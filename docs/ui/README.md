@@ -15,7 +15,7 @@
 | [ACCESSIBILITY_GUIDE.md](ACCESSIBILITY_GUIDE.md) | WCAG 2.1 AA 无障碍改进指南 |
 | [DIALOG-AND-BREAKPOINT-GUIDE.md](DIALOG-AND-BREAKPOINT-GUIDE.md) | 对话框宽度档位与响应式断点规范 |
 | [EMBEDDED_UI_STYLE_GUIDE.md](EMBEDDED_UI_STYLE_GUIDE.md) | 基于 XBK 的嵌入式页面整理规范 |
-| [UI_REDESIGN_ROADMAP.md](UI_REDESIGN_ROADMAP.md) | 50 个页面族的整理顺序、状态和验收记录入口 |
+| [UI_REDESIGN_ROADMAP.md](UI_REDESIGN_ROADMAP.md) | 三个桌面样板、52 个页面族及两个独立教学入口的改版计划与验收边界 |
 | [ui-single-page-governance.md](ui-single-page-governance.md) | 样式护栏、单页体检和最终回归基线 |
 | [颜色规范](../../frontend/src/styles/COLORS.md)、[角色矩阵](../../frontend/src/styles/ROLES.md) | 就近维护的配色与权限约定 |
 

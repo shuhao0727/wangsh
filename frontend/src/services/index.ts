@@ -74,6 +74,7 @@ export { githubSyncApi } from "./informatics";
 export type {
   GithubSyncRun,
   GithubSyncSettings,
+  GithubSyncTarget,
   GithubSyncTaskStatus,
   TypstAssetListItem,
   TypstNote,

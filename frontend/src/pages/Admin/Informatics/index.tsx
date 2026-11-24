@@ -38,6 +38,11 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/constants/tableDefaults";
 import useAuth from "@hooks/useAuth";
+import {
+  resolveMassDeleteConfirmation,
+  resolveSyncTargetFromForm,
+  resolveSyncTargetFromSettings,
+} from "./massDeleteManifest";
 
 const FILTER_ALL = "__all__";
 
@@ -64,6 +69,11 @@ const extractErrorMsg = (e: unknown, fallback = "操作失败"): string => {
       if (typeof d === "string") return d;
       return String(d?.msg || JSON.stringify(d));
     }).join("; ");
+  }
+  if (detail && typeof detail === "object") {
+    const obj = detail as { message?: unknown; msg?: unknown };
+    if (typeof obj.message === "string" && obj.message.trim()) return obj.message;
+    if (typeof obj.msg === "string" && obj.msg.trim()) return obj.msg;
   }
   return err.message || fallback;
 };
@@ -111,6 +121,24 @@ const AdminInformatics: React.FC = () => {
     delete_mode: "unpublish",
   });
   const syncTaskRunning = Boolean(syncTaskId) || Boolean(syncTaskStatus && !syncTaskStatus.ready);
+  const massDeleteConfirm = useMemo(
+    () =>
+      resolveMassDeleteConfirmation({
+        lastRun,
+        syncSettings,
+        syncForm,
+        syncTaskStatus,
+      }),
+    [lastRun, syncSettings, syncForm, syncTaskStatus],
+  );
+  const pendingDeletePaths = massDeleteConfirm.pendingDeletePaths;
+  const pendingDeleteToken = massDeleteConfirm.pendingDeleteToken;
+  const currentTriggerTarget = useMemo(
+    () =>
+      resolveSyncTargetFromForm(syncForm.repo_url, syncForm.branch) ??
+      resolveSyncTargetFromSettings(syncSettings),
+    [syncForm.repo_url, syncForm.branch, syncSettings],
+  );
 
   const openSyncResult = useCallback((title: string, detail: string) => {
     setSyncResultTitle(title);
@@ -190,6 +218,7 @@ const AdminInformatics: React.FC = () => {
         setSyncTaskStatus(taskStatus);
         if (taskStatus.ready) {
           setSyncTaskId("");
+          await loadSync(false);
         }
       } catch {
         return;
@@ -318,22 +347,9 @@ const AdminInformatics: React.FC = () => {
                   );
                   setPublishingIds((s) => new Set(s).add(record.id));
                   try {
-                    const payload: Partial<{
-                      title: string;
-                      summary: string;
-                      category_path: string;
-                      published: boolean;
-                    }> = {
-                      title: record.title,
-                      ...(typeof record.summary !== "undefined"
-                        ? { summary: record.summary ?? undefined }
-                        : {}),
-                      ...(typeof record.category_path !== "undefined"
-                        ? { category_path: record.category_path ?? undefined }
-                        : {}),
+                    const updated = await typstNotesApi.update(record.id, {
                       published: val,
-                    };
-                    const updated = await typstNotesApi.update(record.id, payload);
+                    });
                     setItems((list) =>
                       list.map((it) =>
                         it.id === record.id
@@ -617,25 +633,8 @@ const AdminInformatics: React.FC = () => {
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">删除策略</label>
-              <Select
-                value={syncForm.delete_mode}
-                onValueChange={(v) =>
-                  setSyncForm((prev) => ({
-                    ...prev,
-                    delete_mode: v as "unpublish" | "soft_delete",
-                  }))
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="删除策略" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="unpublish">仅下线（推荐）</SelectItem>
-                  <SelectItem value="soft_delete">软删除</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="rounded-md border border-border bg-surface-2 px-3 py-2 text-xs text-text-secondary">
+              对账规则：只读同步 GitHub（不写回）。GitHub 删除的章节自动清理；后台编辑过的笔记转为手工维护，后台删除的记为本地屏蔽不再同步。
             </div>
 
             <div className="space-y-1.5">
@@ -737,7 +736,14 @@ const AdminInformatics: React.FC = () => {
                     compile_failed: [],
                   });
                   try {
-                    const run = await githubSyncApi.trigger(false);
+                    const run = await githubSyncApi.trigger(
+                      false,
+                      false,
+                      false,
+                      undefined,
+                      undefined,
+                      currentTriggerTarget,
+                    );
                     setLastRun(run);
                     const taskId =
                       run.task_id ||
@@ -773,6 +779,7 @@ const AdminInformatics: React.FC = () => {
                     await loadSync(false);
                   } catch (e: unknown) {
                     setSyncTaskStatus(null);
+                    await loadSync(false);
                     showMessage.error(extractErrorMsg(e, "触发同步失败"));
                   } finally {
                     setSyncTriggering(false);
@@ -806,7 +813,14 @@ const AdminInformatics: React.FC = () => {
                     compile_failed: [],
                   });
                   try {
-                    const run = await githubSyncApi.trigger(false, true);
+                    const run = await githubSyncApi.trigger(
+                      false,
+                      true,
+                      false,
+                      undefined,
+                      undefined,
+                      currentTriggerTarget,
+                    );
                     setLastRun(run);
                     const taskId =
                       run.task_id ||
@@ -841,6 +855,7 @@ const AdminInformatics: React.FC = () => {
                     await loadSync(false);
                   } catch (e: unknown) {
                     setSyncTaskStatus(null);
+                    await loadSync(false);
                     showMessage.error(extractErrorMsg(e, "触发全部重新编译失败"));
                   } finally {
                     setSyncRecompileTriggering(false);
@@ -877,8 +892,84 @@ const AdminInformatics: React.FC = () => {
                 统计：新增 {lastRun?.created_count ?? 0}，更新 {lastRun?.updated_count ?? 0}，删除{" "}
                 {lastRun?.deleted_count ?? 0}，跳过 {lastRun?.skipped_count ?? 0}
               </div>
-              {lastRun?.error_summary ? (
-                <div className="mt-1.5 text-sm text-destructive">错误：{lastRun.error_summary}</div>
+              {lastRun?.error_summary || (pendingDeletePaths && pendingDeletePaths.length > 0) ? (
+                <div className="mt-1.5 space-y-2 text-sm text-destructive">
+                  {lastRun?.error_summary ? <div>错误：{lastRun.error_summary}</div> : null}
+                  {pendingDeletePaths && pendingDeletePaths.length > 0 ? (
+                    <div className="space-y-2">
+                      <div className="rounded-md border border-border bg-surface-1 p-2 text-xs text-text-secondary">
+                        <div className="font-medium text-destructive">
+                          当前待删文件清单（共 {pendingDeletePaths.length} 篇
+                          {massDeleteConfirm.targetLabel ? ` · 目标 ${massDeleteConfirm.targetLabel}` : ""}
+                          {massDeleteConfirm.runId ? ` · 运行 #${massDeleteConfirm.runId}` : ""}）：
+                        </div>
+                        <ul className="mt-1 max-h-36 space-y-0.5 overflow-auto font-mono break-all">
+                          {pendingDeletePaths.map((p) => (
+                            <li key={p}>{p}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      {!massDeleteConfirm.targetMatched ? (
+                        <div className="text-xs text-text-tertiary">
+                          当前待删清单的目标仓库/分支或运行记录与当前配置及表单不一致，请先保存配置并重新点击“立即同步”生成最新待删清单。
+                        </div>
+                      ) : !pendingDeleteToken ? (
+                        <div className="text-xs text-text-tertiary">
+                          当前待删清单缺少确认令牌，请先重新点击“立即同步”生成最新待删清单。
+                        </div>
+                      ) : null}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        disabled={syncTriggering || syncTaskRunning || !massDeleteConfirm.canConfirm}
+                        onClick={async () => {
+                          if (
+                            !massDeleteConfirm.canConfirm ||
+                            !pendingDeleteToken ||
+                            !massDeleteConfirm.runTarget ||
+                            !massDeleteConfirm.runId
+                          ) {
+                            return;
+                          }
+                          setSyncResultShownTaskId("");
+                          setSyncTriggering(true);
+                          try {
+                            const run = await githubSyncApi.trigger(
+                              false,
+                              false,
+                              true,
+                              pendingDeletePaths,
+                              pendingDeleteToken,
+                              massDeleteConfirm.runTarget,
+                              massDeleteConfirm.runId,
+                            );
+                            setLastRun(run);
+                            const taskId =
+                              run.task_id ||
+                              (run.status?.startsWith("queued:")
+                                ? run.status.split("queued:")[1]
+                                : "");
+                            if (taskId) {
+                              setSyncTaskId(taskId);
+                              setSyncTaskStatus(null);
+                            }
+                            await load();
+                            await loadSync(false);
+                          } catch (e: unknown) {
+                            setSyncTaskStatus(null);
+                            await loadSync(false);
+                            showMessage.error(extractErrorMsg(e, "确认删除同步失败"));
+                          } finally {
+                            setSyncTriggering(false);
+                          }
+                        }}
+                      >
+                        确认删除这 {pendingDeletePaths.length} 篇并继续同步
+                      </Button>
+                    </div>
+                  ) : null}
+                </div>
               ) : null}
               {lastRun?.finished_at ? (
                 <div className="mt-1.5 text-sm text-text-tertiary">

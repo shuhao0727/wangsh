@@ -61,8 +61,16 @@ from .learning import LearningChapter, LearningContentItem, LearningProgress
 # ML 学习书模型 (ml_ 前缀)
 from .ml import MLBook, MLBookChapter  # noqa: F401
 
-# IT 游戏资源库模型 (it_ 前缀)
-from .it import GameResource, GameDownloadLog
+# IT 游戏资源库与信息技术会考模型 (it_ 前缀)
+from .it import (
+    GameResource,
+    GameDownloadLog,
+    ItExamKnowledgePoint,
+    ItExamQuestion,
+    ItExamPaper,
+    ItExamAttempt,
+    ItExamStudentMastery,
+)
 from .it.knn import KnnBatch, KnnRosterEntry, KnnSubmission
 
 __all__ = [
@@ -113,4 +121,9 @@ __all__ = [
     "MLBookChapter",
     "GameResource",
     "GameDownloadLog",
+    "ItExamKnowledgePoint",
+    "ItExamQuestion",
+    "ItExamPaper",
+    "ItExamAttempt",
+    "ItExamStudentMastery",
 ]

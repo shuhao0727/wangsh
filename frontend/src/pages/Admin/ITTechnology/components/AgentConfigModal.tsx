@@ -90,7 +90,7 @@ const AgentConfigModal: React.FC<AgentConfigModalProps> = ({ visible, onClose })
         prompt_template: String(promptRes.content || flagValue.prompt_template || ""),
       });
     } catch (_error) {
-      showMessage.error("Failed to load configuration");
+      showMessage.error("加载智能体配置失败");
     } finally {
       setLoading(false);
     }
@@ -135,10 +135,10 @@ const AgentConfigModal: React.FC<AgentConfigModalProps> = ({ visible, onClose })
       // Save Prompt to File
       await pythonlabFlowApi.savePromptTemplate(normalizedValues.prompt_template || "");
 
-      showMessage.success("Configuration saved");
+      showMessage.success("智能体配置已保存");
       onClose();
     } catch (_error) {
-      showMessage.error("Failed to save configuration");
+      showMessage.error("保存智能体配置失败");
     } finally {
       setSaving(false);
     }

@@ -24,6 +24,7 @@
 
 | 文件 | 内容 |
 |---|---|
+| [testing/2026-11-21-release-2213.md](testing/2026-11-21-release-2213.md) | 2.2.13 生产切换、配对备份恢复、服务验收和旧传输缓存整理 |
 | [testing/2026-11-20-mac-2212-validation.md](testing/2026-11-20-mac-2212-validation.md) | 2.2.12 Mac Docker 六镜像、空卷权限修复、隔离功能验收和资源回收 |
 | [testing/2026-11-02-maintenance-batches.md](testing/2026-11-02-maintenance-batches.md) | 2026-11-02 仓库整理各批次的检查结果与未采纳判断 |
 | [testing/2026-11-04-release-226.md](testing/2026-11-04-release-226.md) | 2.2.6发布身份、接力候选验收、外网现场与部署准入阻断 |

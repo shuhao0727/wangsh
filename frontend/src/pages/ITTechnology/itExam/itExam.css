@@ -1,0 +1,435 @@
+/* 信息技术会考工作台 — 严格遵循 WangSh 无边框连续工作区设计系统（零硬编码 px） */
+
+.it-exam-viewport {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--ws-space-2);
+  padding-bottom: var(--ws-space-3);
+  overflow: hidden;
+}
+
+.it-exam-canvas {
+  width: 100%;
+  max-width: var(--ws-shell-max-width);
+  margin-inline: auto;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ws-color-surface);
+  border-radius: var(--ws-radius-lg);
+  overflow: hidden;
+}
+
+.it-exam-topbar {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ws-space-2);
+  padding: var(--ws-space-2) var(--ws-space-4);
+  border-bottom: 1px solid var(--ws-color-border-secondary);
+}
+
+.it-exam-tab-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.45rem 0.75rem;
+  border: 0;
+  border-radius: var(--ws-radius-sm);
+  background: transparent;
+  color: var(--ws-color-text-secondary);
+  font-size: var(--ws-text-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.it-exam-tab-btn:hover {
+  color: var(--ws-color-text);
+  background: var(--ws-color-workspace-muted);
+}
+
+.it-exam-tab-btn-active {
+  color: var(--ws-color-primary-active);
+  background: var(--ws-color-primary-soft);
+  font-weight: 600;
+}
+
+.it-exam-subbar {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ws-space-2);
+  padding: var(--ws-space-2) var(--ws-space-4);
+  background: color-mix(in srgb, var(--ws-color-surface-2) 32%, var(--ws-color-surface));
+  border-bottom: 1px solid var(--ws-color-border-secondary);
+}
+
+.it-exam-scroll-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.it-exam-split-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.it-exam-main-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--ws-space-4);
+}
+
+.it-exam-sheet-rail {
+  width: 17.5rem;
+  flex-shrink: 0;
+  min-height: 0;
+  overflow-y: auto;
+  border-left: 1px solid var(--ws-color-border-secondary);
+  padding: var(--ws-space-3) var(--ws-space-3);
+  background: color-mix(in srgb, var(--ws-color-surface-2) 18%, var(--ws-color-surface));
+}
+
+@media (max-width: 64rem) {
+  .it-exam-split-body {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .it-exam-main-pane {
+    overflow-y: visible;
+    flex: none;
+  }
+  .it-exam-sheet-rail {
+    width: 100%;
+    border-left: 0;
+    border-top: 1px solid var(--ws-color-border-secondary);
+    overflow-y: visible;
+  }
+}
+
+/* 题干与选项高对比排版系统 */
+.it-exam-rich-html {
+  color: var(--ws-color-text);
+  line-height: 1.75;
+  word-break: break-word;
+}
+
+.it-exam-stem-lead-choice {
+  font-size: var(--ws-text-md);
+  font-weight: 500;
+  line-height: 1.8;
+  color: var(--ws-color-text);
+}
+
+.it-exam-stem-lead {
+  font-size: var(--ws-text-md);
+  font-weight: 400;
+  line-height: 1.85;
+  color: var(--ws-color-text);
+}
+
+.it-exam-stem-callout {
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--ws-radius-sm);
+  border-inline-start: 0.1875rem solid var(--ws-color-primary);
+  background: color-mix(in srgb, var(--ws-color-surface-2) 55%, var(--ws-color-surface));
+}
+
+.it-exam-stem-callout .it-exam-rich-html {
+  color: var(--ws-color-text);
+  line-height: 1.75;
+}
+
+.it-exam-stem-code {
+  margin-block: 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--ws-radius-md);
+  background: var(--ws-color-code-bg);
+  color: var(--ws-color-code-text);
+  font-family: var(--ws-font-mono);
+  font-size: var(--ws-text-xs);
+  line-height: 1.7;
+  overflow-x: auto;
+}
+
+.it-exam-stem-steps {
+  margin-block: 0;
+  padding-block: 0.25rem;
+  padding-inline: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.it-exam-stem-step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--ws-radius-sm);
+  background: var(--ws-color-workspace-muted);
+}
+
+.it-exam-stem-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-top: 0.15rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--ws-color-primary-soft);
+  color: var(--ws-color-primary-active);
+  font-size: var(--ws-text-xs);
+  font-weight: 700;
+}
+
+.it-exam-rich-html img {
+  display: inline-block;
+  max-width: 100%;
+  max-height: 22rem;
+  margin-top: var(--ws-space-2);
+  margin-bottom: var(--ws-space-2);
+  border-radius: var(--ws-radius-sm);
+  cursor: zoom-in;
+  transition: transform 0.15s ease;
+}
+
+.it-exam-rich-html img:hover {
+  transform: scale(1.01);
+}
+
+.it-exam-inline-code {
+  padding: 0.08rem 0.38rem;
+  border-radius: var(--ws-radius-sm);
+  background: var(--ws-color-surface-2);
+  color: var(--ws-color-primary-active);
+  font-family: var(--ws-font-mono);
+  font-size: 0.88em;
+  font-weight: 500;
+}
+
+.it-exam-heading-inline {
+  margin-top: var(--ws-space-5);
+  margin-bottom: var(--ws-space-2);
+  padding-bottom: 0.35rem;
+  border-bottom: 0.0625rem solid var(--ws-color-border-secondary);
+  color: var(--ws-color-primary-active);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.it-exam-heading-inline:first-child {
+  margin-top: 0;
+}
+
+.it-exam-bullet-item {
+  position: relative;
+  padding-left: var(--ws-space-3);
+  margin-bottom: 0.42rem;
+  line-height: 1.72;
+}
+
+.it-exam-example-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin-top: 0.55rem;
+  margin-bottom: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--ws-radius-md);
+  background: color-mix(in srgb, var(--ws-color-primary-soft) 55%, var(--ws-color-workspace-muted));
+  border-left: 0.1875rem solid var(--ws-color-primary);
+  color: var(--ws-color-text-secondary);
+  font-size: 0.84rem;
+  line-height: 1.7;
+}
+
+.it-exam-example-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--ws-radius-sm);
+  background: var(--ws-color-primary);
+  color: var(--ws-color-surface);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.it-exam-md-code {
+  margin-top: 0.55rem;
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--ws-radius-md);
+  background: var(--ws-color-code-bg);
+  color: var(--ws-color-code-text);
+  font-family: var(--ws-font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.it-exam-bullet-item::before {
+  content: "";
+  position: absolute;
+  left: 0.15rem;
+  top: 0.65em;
+  width: 0.32rem;
+  height: 0.32rem;
+  border-radius: 9999px;
+  background: var(--ws-color-primary);
+}
+
+/* Python 代码区 — 紧凑无冗余边框 */
+.it-exam-code-frame {
+  background: var(--ws-color-code-bg);
+  color: var(--ws-color-code-text);
+  border-radius: var(--ws-radius-md);
+  overflow: hidden;
+}
+
+.it-exam-code-line {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+  line-height: 1.65;
+  font-family: var(--ws-font-mono);
+  font-size: var(--ws-text-xs);
+}
+
+.it-exam-code-line:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.it-exam-code-gutter {
+  user-select: none;
+  text-align: right;
+  padding-right: 0.7rem;
+  color: var(--ws-color-text-tertiary);
+  border-right: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.it-exam-code-blank-chip {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 0.45rem;
+  margin-inline: 0.12rem;
+  border-radius: var(--ws-radius-sm);
+  border: 0;
+  font-weight: 600;
+  cursor: pointer;
+  background: rgba(20, 184, 166, 0.26);
+  color: var(--ws-color-primary-muted);
+  transition: background-color 0.15s ease;
+}
+
+.it-exam-code-blank-chip:hover {
+  background: rgba(20, 184, 166, 0.42);
+}
+
+.it-exam-code-blank-chip-filled {
+  background: rgba(16, 185, 129, 0.34);
+  color: var(--ws-color-surface);
+}
+
+/* 无边框选择题选项行 — 高对比文字 + 左侧语义色条 */
+.it-exam-option-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ws-space-3);
+  width: 100%;
+  text-align: left;
+  padding: 0.72rem 0.9rem;
+  border: 0;
+  border-radius: var(--ws-radius-md);
+  background: var(--ws-color-workspace-muted);
+  color: var(--ws-color-text);
+  cursor: pointer;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+}
+
+.it-exam-option-row:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ws-color-primary-soft) 75%, var(--ws-color-surface));
+}
+
+.it-exam-option-row-selected {
+  background: var(--ws-color-primary-soft);
+  box-shadow: inset 0.1875rem 0 0 var(--ws-color-primary);
+}
+
+.it-exam-option-row-selected .it-exam-rich-html {
+  color: var(--ws-color-primary-active);
+  font-weight: 500;
+}
+
+.it-exam-option-row-correct {
+  background: var(--ws-color-success-soft);
+  box-shadow: inset 0.1875rem 0 0 var(--ws-color-success);
+}
+
+.it-exam-option-row-wrong {
+  background: var(--ws-color-error-soft);
+  box-shadow: inset 0.1875rem 0 0 var(--ws-color-error);
+}
+
+/* 无边框 Office 拖拽区 */
+.it-exam-dropzone {
+  border-radius: var(--ws-radius-md);
+  background: color-mix(in srgb, var(--ws-color-surface-2) 55%, var(--ws-color-surface));
+  transition: background-color 0.15s ease;
+}
+
+.it-exam-dropzone:hover,
+.it-exam-dropzone-active {
+  background: var(--ws-color-primary-soft);
+}
+
+/* 扁平无边框软分区 */
+.it-exam-soft-block {
+  border-radius: var(--ws-radius-md);
+  background: var(--ws-color-workspace-muted);
+}
+
+.it-exam-flat-row {
+  border-bottom: 1px solid var(--ws-color-border-secondary);
+  transition: background-color 0.14s ease;
+}
+
+.it-exam-flat-row:last-child {
+  border-bottom: 0;
+}
+
+.it-exam-flat-row:hover {
+  background: var(--ws-color-workspace-muted);
+}
+
+.it-exam-sticky-panel {
+  position: sticky;
+  inset-block-start: 0;
+}
+
+.it-exam-chart-box {
+  width: 100%;
+  height: 14.5rem;
+}

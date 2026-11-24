@@ -1,47 +1,120 @@
-/* Keep launchers in the page flow without changing shared launcher styles. */
-.ws-embedded-controls .it-technology-page .it-app-card.it-app-card-embedded {
+/* 信息技术前台与点名播放器样式（统一使用语义 token 与 rem，符合 ui:audit 规范） */
+
+.it-technology-page .it-tech-canvas {
+  background: var(--ws-color-surface);
+  border-radius: var(--ws-radius-lg);
+}
+
+.it-technology-page .it-compact-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--ws-space-3);
+  width: 100%;
+  min-height: 3.75rem;
+  padding: 0.65rem 0.8rem;
   border: 0;
-  border-radius: var(--ws-radius-sm);
+  border-radius: var(--ws-radius-md);
   background: transparent;
-  box-shadow: none;
+  cursor: pointer;
+  transition: background-color 140ms ease;
 }
 
-.it-technology-page .it-app-card-embedded .it-app-icon {
-  background: transparent;
+.it-technology-page .it-compact-tile:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--app-bg, var(--ws-color-primary-soft)) 55%, var(--ws-color-workspace-muted));
 }
 
-.ws-embedded-controls .it-technology-page .it-app-card.it-app-card-embedded:focus-visible {
+.it-technology-page .it-compact-tile:focus-visible {
   outline: 2px solid var(--ws-color-primary);
   outline-offset: 2px;
 }
 
+.it-technology-page .it-compact-tile:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.it-technology-page .it-compact-tile__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: var(--ws-radius-sm);
+  background: var(--app-bg, var(--ws-color-primary-soft));
+  color: var(--app-color, var(--ws-color-primary));
+}
+
+.it-technology-page .it-compact-tile:hover:not(:disabled) .it-compact-tile__arrow {
+  color: var(--app-color, var(--ws-color-primary));
+  transform: translateX(2px);
+  transition: transform 140ms ease, color 140ms ease;
+}
+
 /* Class Selector hover */
+.it-class-card {
+  border: 1px solid var(--ws-color-border-secondary);
+}
+
 .it-class-card:hover {
+  border-color: color-mix(in srgb, var(--ws-color-primary) 40%, var(--ws-color-border-secondary));
   background: rgba(14, 165, 233, 0.06) !important;
 }
 
 /* Roll Call Player — 全屏点名界面 */
 .it-player-container {
   position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
+  inset: 0;
   background: radial-gradient(circle at center, var(--ws-color-code-bg) 0%, var(--ws-color-text) 100%);
   z-index: var(--ws-z-modal);
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem 2rem 3rem;
+}
+
+.it-player-header {
+  width: 100%;
+  max-width: 75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.it-player-header button {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.it-player-header button:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.it-player-info {
+  font-size: var(--ws-text-sm);
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.it-player-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
   justify-content: center;
-  gap: var(--ws-space-5);
+  width: 100%;
 }
 
 .it-player-name {
-  font-size: clamp(64px, 12vw, 120px);
+  font-size: clamp(4rem, 12vw, 7.5rem);
   font-weight: 900;
   color: var(--ws-color-surface);
   letter-spacing: -0.02em;
   text-align: center;
   text-shadow: 0 0 60px rgba(14, 165, 233, 0.6);
-  line-height: 1;
-  padding: 0 32px;
+  line-height: 1.1;
+  padding-inline: 2rem;
   transition: all 0.1s ease;
 }
 
@@ -55,17 +128,19 @@
   100% { transform: scale(1); }
 }
 
-.it-player-actions {
+.it-player-actions,
+.it-player-controls {
   display: flex;
-  gap: 24px;
+  gap: 1.5rem;
   align-items: center;
+  justify-content: center;
 }
 
 .it-player-btn {
-  height: 64px !important;
-  padding: 0 48px !important;
+  height: 4rem !important;
+  padding-inline: 3rem !important;
   font-size: var(--ws-text-lg) !important;
-  border-radius: 32px !important;
+  border-radius: 2rem !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   border: none !important;
   display: flex;
@@ -91,10 +166,13 @@
   transform: translateY(-2px);
 }
 
-@media (max-width: 576px) {
+@media (max-width: 36rem) {
+  .it-player-container {
+    padding: 1rem 1rem 2rem;
+  }
   .it-player-btn {
-    height: 56px !important;
-    padding: 0 32px !important;
+    height: 3.5rem !important;
+    padding-inline: 2rem !important;
     font-size: var(--ws-text-md) !important;
   }
 }

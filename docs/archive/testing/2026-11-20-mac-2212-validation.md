@@ -49,3 +49,14 @@
 - 回写以同一会话、所属账号、启动任务、沙箱令牌和容器 ID 为准，有界重试 CAS，保留最新停止请求编号。老任务的删除授权仍需匹配当前归属。已被后继取代的已发布旧容器按精确 ID 核对；后继资源不参与删除。
 - 修复前同一问题 **3 个复现失败**。修复后隔离 coverage pytest **336 通过 / 8 警告**，迁移守卫与两次治理检查均通过。Mac Docker 的专用 PostgreSQL、Redis、Celery 下，两类竞态均通过，后继容器继续可用。同一账号连续三轮 DAP，继而 Chrome 和 WebKit 各 **2/2** 通过，最终会话索引和沙箱均为空。
 - 本机 `2.2.12` 的 backend、Typst worker、PythonLab worker 已按同一源码补丁重建并更新。Typst worker 编译器启动检查为 0.14.2。复验证据目录 `test-results/pythonlab-cleanup.BrtFMC/`，最终 Image ID 清单 `final-candidates.json`。整理六个临时服务、四个专用卷、两张网络、三个验收别名和三个被替换的旧镜像对象。隔离资源残留为零。源码修复仍为本地分支改动。
+
+## 正式镜像隔离验收
+
+2026-11-20 在 `/Users/wsh/wangsh` 的本地 `main` 复验 [2.2.12 正式发布](../../operations/RELEASE_NOTES.md#2212-正式镜像发布)。使用 `d851d84` 的 `git archive` 和发布任务 `44710744941` 的清单。六张应用镜像均按正式摘要拉取，仓库摘要、本机 Image ID 与运行容器逐项核对，平台为 `linux/amd64`。PostgreSQL 和 Redis 用官方基础镜像的固定摘要在 Mac 上原生运行。首次并行拉取后端镜像超时，复用已下载层串行重试后八张镜像到齐。
+
+- **隔离与启动**。`docker compose up -d --no-build --pull never --wait` 使用专用项目 `wangsh_sim`、四个专用卷、独立空库和内网，网关只在 `127.0.0.1:16608` 监听。七个常驻服务健康。Docker Desktop 报告的挂载路径前缀不同，两个容器读回同一专用工作区的探针内容，两个 socket 均核对为本机 Docker Desktop。三个后端系服务的实效连接均指向专用 PG 和 Redis。Alembic 为 `20261026_0001`，独立事务核对 AUTH ready，网关报告 `2.2.12 healthy`。
+- **业务通过**。管理员登录与登出撤销、教师和学生角色、教师发起投票后学生提交及教师统计回读通过。新上传卷为 `1000:1000`，合成 ZIP 的上传、全文下载、Range 下载、下载日志与删除均通过。Typst worker 异步编译达到 `SUCCESS`，回读带 `%PDF-` 文件头的 PDF。
+- **PythonLab 通过**。Chrome channel 与 WebKit 用同一合成账号串行运行，各 **2/2**。实测单断点和多断点连续 Continue，每场结束后账号会话列表为空。实际观察六个动态沙箱，普通与调试模式均用发布清单的镜像，`NetworkMode=none`、无宿主发布端口，挂载位于本次工作区。首轮探针把普通终端也视作必须为调试模式而提前结束，复验区分两种合法模式且要求观察到真实调试沙箱；应用镜像和配置未变。
+- **回收通过**。清理七个临时容器、四个卷、两张网络、专用工作区和合成凭据，残留为零。原有七个开发容器的 ID、镜像和启动时间不变，六个本机候选标签仍指向原 Image ID。正式拉取的摘要缓存保留。
+
+证据目录为 `test-results/wangsh-official-2212.hfpxn03h/`，含 `downloaded-images.json`、`runtime-verified.json`、`behavior.json`、Chrome/WebKit 报告和 `cleanup.json`。本轮覆盖正式镜像的本机合成运行；生产数据恢复、服务器切换、真实外部供应商和 GitHub 同步未验。回收竞争的受控时序复现见前节。

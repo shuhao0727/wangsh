@@ -38,6 +38,9 @@ interface TocItem {
 
 const normalizePath = (p: string) => (p || "").replace(/\\/g, "/").replace(/^\/+/, "").trim();
 
+const getSavedContent = (note: TypstNote | null) =>
+  note?.files?.[note.entry_path || "main.typ"] ?? note?.content_typst ?? "";
+
 const ensureDefaultStyleImport = (source: string) => {
   let s = source || "";
   const hasImport = /#import\s+['"]style\/my_style\.typ['"]/.test(s);
@@ -76,15 +79,15 @@ const TypstNoteEditorInner: React.FC<{
   const [viewMode, setViewMode] = useState<ViewMode>("split");
   const [sideCollapsed, setSideCollapsed] = useState(false);
 
+  const [savedNote, setSavedNote] = useState(note);
   const [title, setTitle] = useState(note?.title || "");
   const [summary, setSummary] = useState(note?.summary || "");
   const [categoryPath, setCategoryPath] = useState(note?.category_path || "");
   const [published, setPublished] = useState(Boolean(note?.published));
   const [styleKey, setStyleKey] = useState(note?.style_key || "my_style");
   const noteId = note?.id;
-  const entryPath = note?.entry_path || "main.typ";
-  const savedContent = note?.files?.[entryPath] ?? note?.content_typst ?? "";
-  const [content, setContent] = useState(savedContent);
+  const entryPath = savedNote?.entry_path || "main.typ";
+  const [content, setContent] = useState(() => getSavedContent(note));
   const [assetPrefix, setAssetPrefix] = useState<string>("images");
   const [assets, setAssets] = useState<TypstAssetListItem[]>([]);
   const [styleOptions, setStyleOptions] = useState<string[]>(["my_style"]);
@@ -99,7 +102,7 @@ const TypstNoteEditorInner: React.FC<{
   const [newCategoryPath, setNewCategoryPath] = useState("");
   const [styleDraft, setStyleDraft] = useState<TypstStyleResponse | null>(null);
 
-  const [toc, setToc] = useState<TocItem[]>(note?.toc || []);
+  const toc: TocItem[] = savedNote?.toc ?? [];
   const [tocOpen, setTocOpen] = useState(false);
   const [assetSearch, setAssetSearch] = useState("");
   const [renderLoading, setRenderLoading] = useState(false);
@@ -112,21 +115,24 @@ const TypstNoteEditorInner: React.FC<{
   const editorRef = useRef<{ focus: () => void; getLineNumber: (offset: number) => number } | null>(null);
 
   useEffect(() => {
+    setSavedNote(note);
     setTitle(note?.title || "");
     setSummary(note?.summary || "");
     setCategoryPath(note?.category_path || "");
     setPublished(Boolean(note?.published));
     setStyleKey(note?.style_key || "my_style");
-    setContent(savedContent);
-    setToc((note?.toc as TocItem[]) || []);
+    setContent(getSavedContent(note));
+  }, [note]);
+
+  useEffect(() => {
     setAssets([]);
-    if (note?.id) {
+    if (noteId) {
       typstNotesApi
-        .listAssets(note.id)
+        .listAssets(noteId)
         .then((res) => setAssets(res || []))
         .catch(() => {});
     }
-  }, [note, savedContent]);
+  }, [noteId]);
 
   useEffect(() => {
     setPreviewPdfData(null);
@@ -189,9 +195,6 @@ const TypstNoteEditorInner: React.FC<{
       if (mql.addEventListener) {
         mql.addEventListener("change", handler);
         return () => mql.removeEventListener("change", handler);
-      } else if (mql.addListener) {
-        mql.addListener(handler);
-        return () => mql.removeListener(handler);
       }
     }
   }, []);
@@ -266,8 +269,8 @@ const TypstNoteEditorInner: React.FC<{
     };
   }, [noteId, parseAxiosBlobError, previewRefreshSeq, previewVisible]);
 
-  const buildSavePayload = () => {
-    const source = isCreateMode ? ensureDefaultStyleImport(content) : content;
+  const buildCreatePayload = () => {
+    const source = ensureDefaultStyleImport(content);
     return {
       title: title.trim() || "未命名",
       summary,
@@ -275,22 +278,47 @@ const TypstNoteEditorInner: React.FC<{
       published,
       style_key: styleKey || "my_style",
       entry_path: entryPath,
-      files: { ...note?.files, [entryPath]: source },
+      files: { ...savedNote?.files, [entryPath]: source },
       toc,
       content_typst: source,
     };
   };
 
   const save = async () => {
+    if (submitting) return;
     setSubmitting(true);
     try {
       if (isCreateMode) {
-        const created = await typstNotesApi.create(buildSavePayload());
+        const created = await typstNotesApi.create(buildCreatePayload());
         showMessage.success("创建成功");
         onCreated(created);
-      } else if (noteId) {
-        await typstNotesApi.update(noteId, buildSavePayload());
-        showMessage.success("保存成功");
+      } else if (noteId && savedNote) {
+        // GitHub may have published a new project after this editor was opened.
+        const style = styleKey || "my_style";
+        const changes = {
+          ...(title !== savedNote.title ? { title: title.trim() || "未命名" } : {}),
+          ...(summary !== (savedNote.summary || "") ? { summary } : {}),
+          ...(categoryPath !== (savedNote.category_path || "") ? { category_path: categoryPath } : {}),
+          ...(published !== Boolean(savedNote.published) ? { published } : {}),
+          ...(style !== (savedNote.style_key || "my_style") ? { style_key: style } : {}),
+          ...(content !== getSavedContent(savedNote) ? {
+            entry_path: entryPath,
+            files: { ...savedNote.files, [entryPath]: content },
+            content_typst: content,
+          } : {}),
+        };
+        if (Object.keys(changes).length) {
+          const updated = await typstNotesApi.update(noteId, changes);
+          setSavedNote(updated);
+          // Adopt the server values without discarding edits made while saving.
+          setTitle((current) => current === title ? updated.title : current);
+          setSummary((current) => current === summary ? updated.summary || "" : current);
+          setCategoryPath((current) => current === categoryPath ? updated.category_path || "" : current);
+          setPublished((current) => current === published ? Boolean(updated.published) : current);
+          setStyleKey((current) => current === styleKey ? updated.style_key || "my_style" : current);
+          setContent((current) => current === content ? getSavedContent(updated) : current);
+          showMessage.success("保存成功");
+        }
         if (autoPreview) refreshPreview();
       }
     } catch (e: unknown) {
@@ -302,7 +330,7 @@ const TypstNoteEditorInner: React.FC<{
 
   const ensureSavedThen = async <T,>(fn: (id: number) => Promise<T>) => {
     if (!noteId && isCreateMode) {
-      const created = await typstNotesApi.create(buildSavePayload());
+      const created = await typstNotesApi.create(buildCreatePayload());
       onCreated(created);
       return fn(created.id);
     }
@@ -444,7 +472,7 @@ const TypstNoteEditorInner: React.FC<{
             submitting={submitting}
             noteId={note?.id}
             isCreateMode={isCreateMode}
-            compiledAt={note?.compiled_at}
+            compiledAt={savedNote?.compiled_at}
             title={title}
             summary={summary}
             categoryPath={categoryPath}

@@ -39,6 +39,7 @@ EXPECTED_PUBLIC_FEATURE_FLAG_KEYS = {
     "it_agent_exploration_enabled",
     "it_game_lock_cracker_enabled",
     "it_game_repo_enabled",
+    "it_exam_enabled",
 }
 
 
@@ -125,7 +126,7 @@ def test_admin_feature_flags_require_auth():
 
 def test_public_feature_flag_allowlist_matches_existing_consumers():
     assert PUBLIC_FEATURE_FLAG_KEYS == EXPECTED_PUBLIC_FEATURE_FLAG_KEYS
-    assert len(PUBLIC_FEATURE_FLAG_KEYS) == 14
+    assert len(PUBLIC_FEATURE_FLAG_KEYS) == 15
 
 
 @pytest.mark.parametrize("enabled", [True, False])

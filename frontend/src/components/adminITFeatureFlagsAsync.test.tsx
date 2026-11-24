@@ -25,9 +25,9 @@ vi.mock("@/components/Admin", () => ({
   AdminPage: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
-vi.mock("@/pages/Admin/ITTechnology/DianmingManager", () => ({ default: () => null }));
+vi.mock("@/pages/Admin/ITTechnology/DianmingManager", () => ({ default: () => <div>合成点名管理</div> }));
 vi.mock("@/pages/Admin/ITTechnology/components/AgentConfigModal", () => ({ default: () => null }));
-vi.mock("@/pages/Admin/ITTechnology/learning/MindMapManager", () => ({ default: () => null }));
+vi.mock("@/pages/Admin/ITTechnology/learning/MindMapManager", () => ({ default: () => <div>合成导图管理</div> }));
 
 describe("Admin IT feature flags", () => {
   beforeEach(() => {
@@ -52,7 +52,7 @@ describe("Admin IT feature flags", () => {
       expect(within(screen.getByRole("listitem", { name: "随机点名" })).getByText("已启用")).toBeInTheDocument();
     });
     expect(screen.getByRole("alert")).toHaveTextContent(/功能开关加载失败/);
-    expect(within(screen.getByRole("listitem", { name: "问卷调查" })).getByText("未获取")).toBeInTheDocument();
+    expect(within(screen.getByRole("listitem", { name: "思维导图" })).getByText("未获取")).toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(featureFlagsApi.list).not.toHaveBeenCalled();
   });
@@ -69,7 +69,7 @@ describe("Admin IT feature flags", () => {
     expect(featureFlagsApi.save).not.toHaveBeenCalled();
   });
 
-  it("saves a known flag and updates its status within the same application row", async () => {
+  it("enables all switches even when database has not stored rows for every flag yet", async () => {
     session.role = "super_admin";
     vi.mocked(featureFlagsApi.list).mockResolvedValue([
       { key: "it_dianming_enabled", value: { enabled: true } },
@@ -89,6 +89,32 @@ describe("Admin IT feature flags", () => {
       key: "it_dianming_enabled", value: { enabled: false },
     });
     expect(within(screen.getByRole("listitem", { name: "随机点名" })).getByText("已禁用")).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: "问卷调查前台入口" })).toBeDisabled();
+    const unstoredSwitch = screen.getByRole("switch", { name: "思维导图前台入口" });
+    expect(unstoredSwitch).toBeEnabled();
+    expect(unstoredSwitch).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("supports collapsing and expanding individual groups and all groups", async () => {
+    session.role = "super_admin";
+    vi.mocked(featureFlagsApi.list).mockResolvedValue([]);
+    const user = userEvent.setup();
+    render(<MemoryRouter><AdminITTechnology /></MemoryRouter>);
+
+    expect(screen.getByRole("listitem", { name: "Python 实验室" })).toBeInTheDocument();
+    expect(screen.getByRole("listitem", { name: "人工智能初步" })).toBeInTheDocument();
+    expect(screen.getByRole("listitem", { name: "KNN 运动习惯采集" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /AI课程/ }));
+    expect(screen.queryByRole("listitem", { name: "人工智能初步" })).not.toBeInTheDocument();
+    expect(screen.getByRole("listitem", { name: "Python 实验室" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "全部折叠" }));
+    expect(screen.queryByRole("listitem", { name: "Python 实验室" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("listitem", { name: "KNN 运动习惯采集" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "全部展开" }));
+    expect(screen.getByRole("listitem", { name: "Python 实验室" })).toBeInTheDocument();
+    expect(screen.getByRole("listitem", { name: "人工智能初步" })).toBeInTheDocument();
+    expect(screen.getByRole("listitem", { name: "KNN 运动习惯采集" })).toBeInTheDocument();
   });
 });

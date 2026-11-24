@@ -28,9 +28,17 @@ export interface GithubSyncRun {
   deleted_count: number
   skipped_count: number
   error_summary?: string | null
+  pending_delete_paths?: string[] | null
+  confirm_delete_token?: string | null
   started_at: string
   finished_at?: string | null
   task_id?: string | null
+}
+
+export interface GithubSyncTarget {
+  repo_owner: string
+  repo_name: string
+  branch: string
 }
 
 export interface GithubSyncTaskStatus {
@@ -38,6 +46,10 @@ export interface GithubSyncTaskStatus {
   state: string
   ready: boolean
   successful: boolean
+  run_id?: number | null
+  repo_owner?: string
+  repo_name?: string
+  branch?: string
   progress_percent: number
   progress_done: number
   progress_total: number
@@ -46,6 +58,8 @@ export interface GithubSyncTaskStatus {
   created_paths: string[]
   updated_paths: string[]
   deleted_paths: string[]
+  pending_delete_paths?: string[] | null
+  confirm_delete_token?: string | null
   compiled_note_ids: number[]
   compile_failed: Array<{ path?: string; note_id?: number; error?: string }>
   error?: string | null
@@ -71,8 +85,26 @@ export const githubSyncApi = {
     const res = await api.post("/informatics/sync/github/test-connection", payload);
     return res.data as unknown as { ok: boolean; message: string };
   },
-  async trigger(dry_run = false, force_recompile = false): Promise<GithubSyncRun> {
-    const res = await api.post("/informatics/sync/github/trigger", { dry_run, force_recompile });
+  async trigger(
+    dry_run = false,
+    force_recompile = false,
+    allow_mass_delete = false,
+    confirm_delete_paths?: string[],
+    confirm_delete_token?: string,
+    expected_target?: GithubSyncTarget,
+    confirm_delete_run_id?: number,
+  ): Promise<GithubSyncRun> {
+    const res = await api.post("/informatics/sync/github/trigger", {
+      dry_run,
+      force_recompile,
+      allow_mass_delete,
+      ...(confirm_delete_paths ? { confirm_delete_paths } : {}),
+      ...(confirm_delete_token ? { confirm_delete_token } : {}),
+      ...(expected_target ? { expected_target } : {}),
+      ...(typeof confirm_delete_run_id === "number" && confirm_delete_run_id > 0
+        ? { confirm_delete_run_id }
+        : {}),
+    });
     return res.data as unknown as GithubSyncRun;
   },
   async listRuns(limit = 10): Promise<GithubSyncRun[]> {

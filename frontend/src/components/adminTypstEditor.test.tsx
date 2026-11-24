@@ -93,12 +93,13 @@ describe("Typst preview and explicit save", () => {
   });
 
   it("edits the stored entry and preserves other project files on save", async () => {
-    openEditor(note);
+    openEditor({ ...note, published: false });
     const user = userEvent.setup();
     const editor = screen.getByPlaceholderText("输入 Typst 内容…");
     expect(editor).toHaveValue(note.files?.["handout.typ"]);
     const edited = '#import "layout.typ": layout\n#show: layout\n= 显式保存';
     fireEvent.change(editor, { target: { value: edited } });
+    await user.click(screen.getByRole("switch", { checked: false }));
     await user.click(screen.getAllByRole("button", { name: "保存" }).at(-1)!);
     await waitFor(() => expect(typstNotesApi.update).toHaveBeenCalledExactlyOnceWith(19, expect.objectContaining({
       entry_path: "handout.typ",
@@ -106,5 +107,57 @@ describe("Typst preview and explicit save", () => {
       content_typst: edited,
       published: true,
     })));
+  });
+
+  it("saves a summary from a stale form without restoring old source, and adopts the updated note", async () => {
+    const latest: TypstNote = {
+      ...note,
+      title: "同步后的标题",
+      files: { "main.typ": "= 同步后的正文", "layout.typ": "#let layout(body) = strong(body)" },
+      entry_path: "main.typ",
+      content_typst: "= 同步后的正文",
+      toc: [{ level: 1, text: "同步后的正文", offset: 0 }],
+      updated_at: "2030-01-02",
+    };
+    vi.mocked(typstNotesApi.update).mockResolvedValueOnce({ ...latest, summary: "本地摘要" });
+    openEditor({ ...note, toc: [{ level: 1, text: "旧目录", offset: 0 }] });
+    const user = userEvent.setup();
+    const summary = screen.getByPlaceholderText("用于前台列表展示");
+    fireEvent.change(summary, { target: { value: "本地摘要" } });
+    const save = screen.getAllByRole("button", { name: "保存" }).at(-1)!;
+    await user.click(save);
+    expect(typstNotesApi.update).toHaveBeenCalledExactlyOnceWith(19, { summary: "本地摘要" });
+    const editor = screen.getByPlaceholderText("输入 Typst 内容…");
+    await waitFor(() => expect(editor).toHaveValue(latest.content_typst));
+    expect(screen.getByPlaceholderText("请输入标题")).toHaveValue(latest.title);
+
+    const edited = "= 老师在最新版本上修改正文";
+    fireEvent.change(editor, { target: { value: edited } });
+    await user.click(save);
+    expect(typstNotesApi.update).toHaveBeenNthCalledWith(2, 19, {
+      entry_path: "main.typ",
+      files: { ...latest.files, "main.typ": edited },
+      content_typst: edited,
+    });
+  });
+
+  it("includes the full project and default style import when creating a note", async () => {
+    openEditor(null);
+    const user = userEvent.setup();
+    fireEvent.change(screen.getByPlaceholderText("请输入标题"), { target: { value: "新建课件" } });
+    fireEvent.change(screen.getByPlaceholderText("输入 Typst 内容…"), { target: { value: "= 合成草稿" } });
+    await user.click(screen.getAllByRole("button", { name: "保存" }).at(-1)!);
+    const source = '#import "style/my_style.typ":my_style\n#show: my_style\n= 合成草稿';
+    expect(typstNotesApi.create).toHaveBeenCalledExactlyOnceWith({
+      title: "新建课件",
+      summary: "",
+      category_path: "",
+      published: false,
+      style_key: "my_style",
+      entry_path: "main.typ",
+      files: { "main.typ": source },
+      toc: [],
+      content_typst: source,
+    });
   });
 });

@@ -38,6 +38,7 @@ const AIAgentsPage = lazy(() => import("./pages/AIAgents"));
 const InformaticsPage = lazy(() => import("./pages/Informatics"));
 const InformaticsDetailPage = lazy(() => import("./pages/Informatics/Detail"));
 const ITTechnologyPage = lazy(() => import("./pages/ITTechnology"));
+const ITExamPage = lazy(() => import("./pages/ITTechnology/ITExamPage"));
 const ITTechnologyPythonLabPage = lazy(() => import("./pages/ITTechnology/PythonLab"));
 const MLFullPage = lazy(() => import("./pages/ITTechnology/MLFullPage"));
 const AIFullPage = lazy(() => import("./pages/ITTechnology/AIFullPage"));
@@ -159,6 +160,7 @@ function App() {
               <Route path="/informatics" element={<PageErrorBoundary pageName="informatics"><InformaticsPage /></PageErrorBoundary>} />
               <Route path="/informatics/:id" element={<PageErrorBoundary pageName="informatics-detail"><InformaticsDetailPage /></PageErrorBoundary>} />
               <Route path="/it-technology" element={<PageErrorBoundary pageName="it-technology"><ITTechnologyPage /></PageErrorBoundary>} />
+              <Route path="/it-technology/exam" element={<PageErrorBoundary pageName="it-exam"><ITExamPage /></PageErrorBoundary>} />
               <Route path="/it-technology/games" element={<PageErrorBoundary pageName="it-games-repo"><GamesRepoPage /></PageErrorBoundary>} />
               <Route path="/it-technology/python-lab" element={<PageErrorBoundary pageName="python-lab"><ITTechnologyPythonLabPage /></PageErrorBoundary>} />
               <Route path="/it-technology/python-lab/:id" element={<PageErrorBoundary pageName="python-lab"><ITTechnologyPythonLabPage /></PageErrorBoundary>} />

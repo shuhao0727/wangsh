@@ -35,6 +35,7 @@ PUBLIC_FEATURE_FLAG_KEYS = frozenset(
         "it_agent_exploration_enabled",
         "it_game_lock_cracker_enabled",
         "it_game_repo_enabled",
+        "it_exam_enabled",
     }
 )
 

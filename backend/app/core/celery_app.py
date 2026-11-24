@@ -71,6 +71,12 @@ celery_app.conf.update(
             "task": "app.tasks.pythonlab.cleanup_stale_sessions",
             "schedule": 120.0,
         },
+        # 每小时检查一次 GitHub 同步开关与间隔，并回收超期软删除笔记
+        "informatics-github-sync-hourly": {
+            "task": "app.tasks.informatics_sync.sync_informatics_from_github",
+            "schedule": 3600.0,
+            "kwargs": {"trigger_type": "schedule"},
+        },
         # 每周日凌晨 2 点归档 90 天前的对话记录
         "archive-old-conversations": {
             "task": "app.tasks.data_archiving.archive_old_conversations",

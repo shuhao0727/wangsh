@@ -1,17 +1,76 @@
+from datetime import datetime, timedelta
+
+from sqlalchemy import desc, select
+
 from app.celery_app import celery
 from app.db.database import AsyncSessionLocal
+from app.models.informatics.github_sync_run import InformaticsGithubSyncRun
+from app.services.informatics.github_sync import get_or_create_sync_settings, run_github_sync
+from app.services.informatics.typst_maintenance import purge_expired_soft_deletes
 from app.tasks._async_runner import run as run_async
-from app.services.informatics.github_sync import run_github_sync
 
 
-async def _sync(dry_run: bool = False, trigger_type: str = "schedule", force_recompile: bool = False, progress_hook=None):
+async def _schedule_gate(db) -> str | None:
+    setting = await get_or_create_sync_settings(db)
+    if not setting.enabled:
+        return "disabled"
+    last_run = (
+        await db.execute(
+            select(InformaticsGithubSyncRun)
+            .where(
+                InformaticsGithubSyncRun.status == "success",
+                InformaticsGithubSyncRun.repo_owner == setting.repo_owner,
+                InformaticsGithubSyncRun.repo_name == setting.repo_name,
+                InformaticsGithubSyncRun.branch == (setting.branch or "main"),
+            )
+            .order_by(desc(InformaticsGithubSyncRun.id))
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    last_ts = (last_run.finished_at or last_run.started_at) if last_run is not None else None
+    if last_ts is not None:
+        now = datetime.now(last_ts.tzinfo) if last_ts.tzinfo else datetime.now()
+        interval = timedelta(hours=max(1, int(setting.interval_hours or 48)))
+        if now - last_ts < interval:
+            return "not_due"
+    return None
+
+
+async def _sync(
+    dry_run: bool = False,
+    trigger_type: str = "schedule",
+    force_recompile: bool = False,
+    allow_mass_delete: bool = False,
+    confirm_delete_paths=None,
+    confirm_delete_token=None,
+    progress_hook=None,
+    expected_target=None,
+    confirm_delete_run_id=None,
+):
     async with AsyncSessionLocal() as db:
+        if trigger_type == "schedule" and not dry_run and not force_recompile:
+            skip_reason = await _schedule_gate(db)
+            if skip_reason is not None:
+                await purge_expired_soft_deletes(db)
+                return {
+                    "run_id": 0,
+                    "status": f"skipped:{skip_reason}",
+                    "created_count": 0,
+                    "updated_count": 0,
+                    "deleted_count": 0,
+                    "skipped_count": 0,
+                }
         run = await run_github_sync(
             db,
             trigger_type=trigger_type,
             dry_run=dry_run,
             force_recompile=force_recompile,
             progress_hook=progress_hook,
+            allow_mass_delete=allow_mass_delete,
+            confirm_delete_paths=confirm_delete_paths,
+            confirm_delete_token=confirm_delete_token,
+            expected_target=expected_target,
+            confirm_delete_run_id=confirm_delete_run_id,
         )
         return {
             "run_id": run.id,
@@ -24,7 +83,17 @@ async def _sync(dry_run: bool = False, trigger_type: str = "schedule", force_rec
 
 
 @celery.task(bind=True, track_started=True, name="app.tasks.informatics_sync.sync_informatics_from_github")
-def sync_informatics_from_github(self, dry_run: bool = False, trigger_type: str = "schedule", force_recompile: bool = False):
+def sync_informatics_from_github(
+    self,
+    dry_run: bool = False,
+    trigger_type: str = "schedule",
+    force_recompile: bool = False,
+    allow_mass_delete: bool = False,
+    confirm_delete_paths=None,
+    confirm_delete_token=None,
+    expected_target=None,
+    confirm_delete_run_id=None,
+):
     progress_snapshot = {"percent": 0, "done": 0, "total": 0, "phase": "", "current": ""}
     sync_snapshot = {
         "created_paths": [],
@@ -62,7 +131,12 @@ def sync_informatics_from_github(self, dry_run: bool = False, trigger_type: str 
             dry_run=dry_run,
             trigger_type=trigger_type,
             force_recompile=force_recompile,
+            allow_mass_delete=allow_mass_delete,
+            confirm_delete_paths=confirm_delete_paths,
+            confirm_delete_token=confirm_delete_token,
             progress_hook=progress_hook,
+            expected_target=expected_target,
+            confirm_delete_run_id=confirm_delete_run_id,
         )
     )
     if isinstance(result, dict):
