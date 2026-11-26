@@ -166,7 +166,7 @@ export const XbkExportModal: React.FC<XbkExportModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && handleCancel()}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>导出{meta.label}</DialogTitle>
           <DialogDescription>{meta.description}</DialogDescription>
@@ -197,7 +197,7 @@ export const XbkExportModal: React.FC<XbkExportModalProps> = ({
           </div>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="border-t border-[var(--ws-color-border-secondary)] pt-4">
           <Button
             type="button"
             variant="outline"

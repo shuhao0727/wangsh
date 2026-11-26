@@ -1,11 +1,11 @@
 /**
  * 智能体数据页面
- * 布局：摘要与页签同一工作区顶栏 → 内容面板（flex 撑满，分页固定底部）
+ * 布局：内联统计概览 → 下划线页签栏 → 筛选与全高表格工作区（分页固定底部）
  */
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import StatisticsCards from "./components/StatisticsCards";
 import UsageRecordPanel from "./components/UsageRecordPanel";
@@ -32,14 +32,20 @@ const AdminAgentData: React.FC = () => {
     total_usage: 0, active_students: 0, active_agents: 0,
     avg_response_time: 0, today_usage: 0, week_usage: 0, month_usage: 0,
   });
+  const [statsLoading, setStatsLoading] = useState(true);
   const filterRef = useRef<SearchFilterParams>({});
 
   const loadStatistics = useCallback(async (filters?: SearchFilterParams) => {
+    setStatsLoading(true);
     try {
       const params = filters || filterRef.current;
       const res = await agentDataApi.getStatistics(params);
       if (res.success) setStatistics(res.data);
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    } finally {
+      setStatsLoading(false);
+    }
   }, []);
 
   useEffect(() => { void loadStatistics(); }, [loadStatistics]);
@@ -63,43 +69,71 @@ const AdminAgentData: React.FC = () => {
   };
 
   return (
-    <AdminPage padding="var(--ws-panel-padding)" scrollable={false}>
-      <div className="flex min-h-0 flex-1 flex-col">
-        {/* 摘要、页签与内容处于同一条工作区顶栏 */}
+    <AdminPage scrollable={false}>
+      <section
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        aria-label="智能体数据工作区"
+      >
+        <StatisticsCards
+          data={statistics}
+          loading={statsLoading}
+          className="!mb-2.5 !pb-2.5"
+        />
+
         <Tabs
           value={activeTabKey}
           onValueChange={handleTabChange}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="ws-usage-topline">
-            <StatisticsCards data={statistics} />
-            <TabsList className="ws-usage-tabs">
-              <TabsTrigger value="usage" className="gap-1.5">
-                <BarChart3 className="h-3.5 w-3.5" />
+          <div className="mb-3 flex flex-none items-center border-b border-[var(--ws-color-border-secondary)]">
+            <TabsList className="-mb-px h-[var(--ws-control-height)] gap-6 !border-b-0">
+              <TabsTrigger
+                value="usage"
+                className="gap-1.5 px-0.5 text-sm hover:text-text-base"
+              >
+                <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
                 使用记录
               </TabsTrigger>
-              <TabsTrigger value="hot" className="gap-1.5">
-                <MessageSquareText className="h-3.5 w-3.5" />
+              <TabsTrigger
+                value="hot"
+                className="gap-1.5 px-0.5 text-sm hover:text-text-base"
+              >
+                <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
                 热点问题
               </TabsTrigger>
-              <TabsTrigger value="chains" className="gap-1.5">
-                <GitFork className="h-3.5 w-3.5" />
+              <TabsTrigger
+                value="chains"
+                className="gap-1.5 px-0.5 text-sm hover:text-text-base"
+              >
+                <GitFork className="h-3.5 w-3.5" aria-hidden="true" />
                 学生问题链
               </TabsTrigger>
             </TabsList>
           </div>
 
-          <div style={{ display: activeTabKey === "usage" ? "flex" : "none" }} className="flex-1 min-h-0 flex-col">
+          <TabsContent
+            value="usage"
+            forceMount
+            className="mt-0 min-h-0 flex-1 flex-col focus-visible:ring-0 data-[state=active]:flex data-[state=inactive]:hidden"
+          >
             <UsageRecordPanel onFilterChange={handleFilterChange} />
-          </div>
-          <div style={{ display: activeTabKey === "hot" ? "flex" : "none" }} className="flex-1 min-h-0 flex-col pt-3">
+          </TabsContent>
+          <TabsContent
+            value="hot"
+            forceMount
+            className="mt-0 min-h-0 flex-1 flex-col focus-visible:ring-0 data-[state=active]:flex data-[state=inactive]:hidden"
+          >
             <TaskAnalysisListPanel analysisType="hot" detailView="timeline" />
-          </div>
-          <div style={{ display: activeTabKey === "chains" ? "flex" : "none" }} className="flex-1 min-h-0 flex-col pt-3">
+          </TabsContent>
+          <TabsContent
+            value="chains"
+            forceMount
+            className="mt-0 min-h-0 flex-1 flex-col focus-visible:ring-0 data-[state=active]:flex data-[state=inactive]:hidden"
+          >
             <TaskAnalysisListPanel analysisType="chains" detailView="beam" />
-          </div>
+          </TabsContent>
         </Tabs>
-      </div>
+      </section>
     </AdminPage>
   );
 };

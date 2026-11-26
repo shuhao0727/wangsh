@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160" fill="none">
+  <defs>
+    <radialGradient id="dewMistGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(94 86) rotate(10) scale(86 60)">
+      <stop offset="0%" stop-color="#0D9488" stop-opacity="0.12" />
+      <stop offset="62%" stop-color="#34D399" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#0D9488" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="indigoMistGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(168 54) rotate(-16) scale(64 46)">
+      <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.09" />
+      <stop offset="65%" stop-color="#0284C7" stop-opacity="0.03" />
+      <stop offset="100%" stop-color="#4F46E5" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="backSheetGrad" x1="56" y1="24" x2="156" y2="138" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EBF6F2" />
+      <stop offset="100%" stop-color="#F4F8FB" />
+    </linearGradient>
+    <linearGradient id="frontSheetGrad" x1="80" y1="20" x2="174" y2="140" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#F9FCFB" />
+    </linearGradient>
+    <linearGradient id="emeraldAccent" x1="90" y1="32" x2="138" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#086F60" />
+      <stop offset="100%" stop-color="#10B981" />
+    </linearGradient>
+    <linearGradient id="diagramBg" x1="90" y1="61" x2="162" y2="109" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EFF8F5" />
+      <stop offset="100%" stop-color="#F2F4FE" />
+    </linearGradient>
+    <linearGradient id="treePathGrad" x1="126" y1="73" x2="135" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#086F60" />
+      <stop offset="55%" stop-color="#0D9488" />
+      <stop offset="100%" stop-color="#4F46E5" />
+    </linearGradient>
+    <linearGradient id="sealGrad" x1="160" y1="99" x2="186" y2="127" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A7D6C" />
+      <stop offset="100%" stop-color="#086F60" />
+    </linearGradient>
+  </defs>
+
+  <!-- Flat atmospheric dew-mist & indigo color fields -->
+  <ellipse cx="94" cy="86" rx="84" ry="56" fill="url(#dewMistGlow)" />
+  <ellipse cx="168" cy="54" rx="62" ry="44" fill="url(#indigoMistGlow)" />
+
+  <!-- Editorial geometric line-art arcs -->
+  <g stroke-linecap="round">
+    <circle cx="122" cy="82" r="56" stroke="#086F60" stroke-opacity="0.08" stroke-width="1" />
+    <circle cx="122" cy="82" r="70" stroke="#4F46E5" stroke-opacity="0.06" stroke-width="1" stroke-dasharray="3 5" />
+    <path d="M32 114 Q74 88 122 92 T212 64" stroke="#0D9488" stroke-opacity="0.11" stroke-width="1" />
+  </g>
+
+  <!-- Algorithmic coordinate dot grids -->
+  <g fill="#086F60" fill-opacity="0.16">
+    <circle cx="38" cy="46" r="1.5" />
+    <circle cx="50" cy="46" r="1.5" />
+    <circle cx="38" cy="58" r="1.5" />
+    <circle cx="50" cy="58" r="1.5" />
+    <circle cx="196" cy="108" r="1.5" />
+    <circle cx="208" cy="108" r="1.5" />
+    <circle cx="196" cy="120" r="1.5" />
+    <circle cx="208" cy="120" r="1.5" />
+  </g>
+
+  <!-- Back layered lecture sheet (flat tonal offset) -->
+  <g transform="rotate(-6 112 86)">
+    <rect x="62" y="26" width="94" height="112" rx="12" fill="url(#backSheetGrad)" stroke="#C8DFD7" stroke-width="1" />
+    <rect x="74" y="40" width="38" height="4" rx="2" fill="#B2D6CB" />
+    <rect x="74" y="50" width="64" height="3" rx="1.5" fill="#D2E4DE" />
+    <rect x="74" y="58" width="50" height="3" rx="1.5" fill="#DBEAE5" />
+  </g>
+
+  <!-- Foreground crisp flat Typst lecture page -->
+  <g>
+    <rect x="78" y="20" width="96" height="118" rx="12" fill="url(#frontSheetGrad)" stroke="#CBE0D9" stroke-width="1.1" />
+
+    <!-- Top emerald typographic accent bar & indigo tag -->
+    <rect x="90" y="32" width="46" height="4.5" rx="2.25" fill="url(#emeraldAccent)" />
+    <rect x="147" y="32" width="15" height="4.5" rx="2.25" fill="#E4E9FD" />
+
+    <!-- Abstract lecture title & subtitle lines -->
+    <rect x="90" y="43" width="68" height="3.5" rx="1.75" fill="#142B27" fill-opacity="0.16" />
+    <rect x="90" y="51" width="48" height="3" rx="1.5" fill="#475A57" fill-opacity="0.13" />
+
+    <!-- Miniature algorithm / DP tree line-art diagram -->
+    <rect x="90" y="61" width="72" height="48" rx="8" fill="url(#diagramBg)" stroke="#D4E6E0" stroke-width="0.9" />
+    <path d="M96 73 H156 M96 86 H156 M96 98 H156" stroke="#086F60" stroke-opacity="0.06" stroke-width="0.8" stroke-dasharray="2 3" />
+
+    <!-- Tree / graph edges -->
+    <path d="M126 73 L109 86 M126 73 L143 86 M109 86 L101 98 M109 86 L118 98 M143 86 L135 98 M143 86 L152 98" stroke="#8BC4B6" stroke-width="1.3" stroke-linecap="round" />
+
+    <!-- Highlighted optimal path -->
+    <path d="M126 73 L143 86 L135 98" stroke="url(#treePathGrad)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Flat graph nodes with restrained multi-color C1 accents -->
+    <circle cx="126" cy="73" r="6.5" fill="#086F60" fill-opacity="0.1" />
+    <circle cx="126" cy="73" r="3.8" fill="#086F60" />
+    <circle cx="126" cy="73" r="1.4" fill="#FFFFFF" />
+
+    <circle cx="109" cy="86" r="3.2" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.4" />
+    <circle cx="143" cy="86" r="3.4" fill="#0D9488" />
+    <circle cx="143" cy="86" r="1.2" fill="#FFFFFF" />
+
+    <circle cx="101" cy="98" r="2.6" fill="#FFFFFF" stroke="#94BDB2" stroke-width="1.2" />
+    <circle cx="118" cy="98" r="2.6" fill="#0284C7" fill-opacity="0.85" />
+
+    <circle cx="135" cy="98" r="5.6" fill="#4F46E5" fill-opacity="0.13" />
+    <circle cx="135" cy="98" r="3.1" fill="#4F46E5" />
+    <circle cx="135" cy="98" r="1.1" fill="#FFFFFF" />
+
+    <circle cx="152" cy="98" r="2.6" fill="#FFFFFF" stroke="#D97706" stroke-opacity="0.72" stroke-width="1.25" />
+
+    <!-- Footer formula & pagination marks -->
+    <rect x="90" y="117" width="38" height="3" rx="1.5" fill="#475A57" fill-opacity="0.16" />
+    <rect x="90" y="124" width="24" height="2.8" rx="1.4" fill="#475A57" fill-opacity="0.11" />
+    <rect x="136" y="121" width="12" height="3.2" rx="1.6" fill="#086F60" fill-opacity="0.16" />
+  </g>
+
+  <!-- Flat emerald open-book seal with crisp white knockout border -->
+  <g>
+    <circle cx="173" cy="113" r="17.5" fill="#FFFFFF" />
+    <circle cx="173" cy="113" r="15" fill="url(#sealGrad)" />
+    <circle cx="173" cy="113" r="13.2" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="0.9" />
+    <path d="M166.5 109.6 C168.8 109.6 170.9 110.2 173 111.4 C175.1 110.2 177.2 109.6 179.5 109.6 V117.5 C177.2 117.5 175.1 118 173 119.2 C170.9 118 168.8 117.5 166.5 117.5 Z" stroke="#FFFFFF" stroke-width="1.45" stroke-linejoin="round" fill="#FFFFFF" fill-opacity="0.12" />
+    <path d="M173 111.4 V119.1" stroke="#FFFFFF" stroke-width="1.35" stroke-linecap="round" />
+  </g>
+
+  <!-- Crisp flat geometric accents -->
+  <path d="M192 43 L194.2 47.3 L198.5 49.5 L194.2 51.7 L192 56 L189.8 51.7 L185.5 49.5 L189.8 47.3 Z" fill="#0D9488" fill-opacity="0.34" />
+  <circle cx="52" cy="108" r="4" stroke="#4F46E5" stroke-opacity="0.28" stroke-width="1.4" />
+  <circle cx="187" cy="72" r="2.4" fill="#34D399" fill-opacity="0.52" />
+  <rect x="44" y="80" width="6" height="6" rx="1.8" transform="rotate(24 44 80)" fill="#0284C7" fill-opacity="0.24" />
+</svg>

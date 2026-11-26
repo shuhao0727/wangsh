@@ -47,6 +47,18 @@
   padding-left: 2em;
 }
 
+.ws-markdown ul {
+  list-style-type: disc;
+}
+
+.ws-markdown ul ul {
+  list-style-type: circle;
+}
+
+.ws-markdown ol {
+  list-style-type: decimal;
+}
+
 .ws-markdown li {
   margin: 0.4em 0;
 }

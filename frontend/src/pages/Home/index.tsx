@@ -1,109 +1,130 @@
-import React from "react";
-import { Badge } from "@/components/ui/badge";
-import {
-  Rocket, BookOpen, Laptop, LayoutGrid, FileText,
-  Database,
-} from "lucide-react";
-import { config } from "@services";
+import { ArrowUpRight, Database, Rocket } from "lucide-react";
+import heroStudioUrl from "@/assets/home/hero-studio.svg";
 import useAuth from "@hooks/useAuth";
 import useAppMeta from "@hooks/useAppMeta";
-import { useNavigate } from "react-router-dom";
+import { config } from "@services/config";
+import { DigitNetwork } from "./DigitNetwork";
+import { HomeModules } from "./HomeModules";
+import "./Home.css";
 
-const MODULES = [
-  { id: "ai-agents", title: "AI 智能体", icon: Rocket, path: "/ai-agents", color: "var(--ws-color-primary)" },
-  { id: "informatics", title: "信息学竞赛", icon: BookOpen, path: "/informatics", color: "var(--ws-color-purple)" },
-  { id: "it-technology", title: "信息技术", icon: Laptop, path: "/it-technology", color: "var(--ws-color-info)" },
-  { id: "personal-programs", title: "个人项目", icon: LayoutGrid, path: "/personal-programs", color: "var(--ws-color-success)" },
-  { id: "articles", title: "文章", icon: FileText, path: "/articles", color: "var(--ws-color-warning)" },
-];
+const roleNames: Record<string, string> = {
+  super_admin: "超级管理员",
+  admin: "管理员",
+  teacher: "教师",
+  student: "学生",
+  guest: "访客",
+};
 
-const HomePage: React.FC = () => {
-  const navigate = useNavigate();
+const roleTones: Record<string, string> = {
+  super_admin: "violet",
+  admin: "indigo",
+  teacher: "primary",
+  student: "info",
+  guest: "neutral",
+};
+
+const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"] as const;
+
+function greeting(hour: number) {
+  if (hour < 6) return "夜深了，注意休息";
+  if (hour < 11) return "早上好";
+  if (hour < 14) return "中午好";
+  if (hour < 18) return "下午好";
+  return "晚上好";
+}
+
+function formatEditorialDate(date: Date) {
+  const year = date.getFullYear();
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  return {
+    iso: `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
+    dateText: `${month} 月 ${day} 日`,
+    weekday: WEEKDAYS[date.getDay()],
+  };
+}
+
+export default function HomePage() {
   const auth = useAuth();
   const { version } = useAppMeta();
 
-  const externalLinks = [
-    { title: "Dify AI", url: config.difyUrl, icon: Rocket, color: "var(--ws-color-primary)" },
-    { title: "NAS", url: config.nasUrl, icon: Database, color: "var(--ws-color-info)" },
-  ].filter((l) => l.url);
+  const now = new Date();
+  const hour = now.getHours();
+  const editorialDate = formatEditorialDate(now);
+  const roleCode = auth.user?.role_code;
+  const role = roleCode ? roleNames[roleCode] : undefined;
+  const roleTone = roleCode ? (roleTones[roleCode] ?? "neutral") : "neutral";
+  const displayVersion = String(version ?? "").trim();
+  const hasVersion = Boolean(displayVersion) && displayVersion !== "–";
 
-  const greeting = (() => {
-    const h = new Date().getHours();
-    if (h < 6) return "夜深了，注意休息";
-    if (h < 11) return "早上好";
-    if (h < 14) return "中午好";
-    if (h < 18) return "下午好";
-    return "晚上好";
-  })();
-
-  const role = auth.user?.role_code;
-  const roleLabel = role === "super_admin" ? "超级管理员" : role === "admin" ? "管理员" : role === "teacher" ? "教师" : null;
+  const links = [
+    { title: "Dify AI", href: config.difyUrl.trim(), icon: Rocket },
+    { title: "NAS", href: config.nasUrl.trim(), icon: Database },
+  ].filter(link => Boolean(link.href));
 
   return (
-    <div className="home-hero relative flex flex-col items-center justify-center overflow-hidden" style={{ minHeight: "100vh" }}>
-      {/* Decorative blobs */}
-      <div className="home-hero-blob home-hero-blob-1" />
-      <div className="home-hero-blob home-hero-blob-2" />
-      <div className="home-hero-blob home-hero-blob-3" />
-
-      {/* Main content */}
-      <div className="relative z-10 w-full min-w-0 text-center px-6 max-w-4xl mx-auto flex flex-col items-center">
-        <div className="inline-flex items-center gap-2 mb-6 px-4 py-2 rounded-full bg-white/10 backdrop-blur text-white/80 text-sm">
-          <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-          探索 · 学习 · 创造
-        </div>
-
-        <h1 className="text-4xl md:text-6xl font-bold text-white mb-4 tracking-tight leading-tight">
-          WangSh <span className="text-white/60">学习平台</span>
-        </h1>
-
-        {auth.isLoggedIn() ? (
-          <div className="text-white/70 text-lg mb-8">
-            {greeting}，{auth.getDisplayName() || "同学"}
-            {roleLabel && <Badge variant="outline" className="ml-2 text-white/80 border-white/30">{roleLabel}</Badge>}
+    <div className="learning-home">
+      <div className="learning-home-inner">
+        <header className="home-hero">
+          <div className="home-hero-copy">
+            <div className="home-hero-heading">
+              <h1 className="home-intro-title">
+                {auth.isLoggedIn() ? (
+                  <>
+                    {greeting(hour)}，{auth.getDisplayName() || role || "同学"}
+                  </>
+                ) : (
+                  !auth.isLoading ? "欢迎来学习，访客" : "WangSh"
+                )}
+              </h1>
+              {auth.isLoggedIn() && role && (
+                <span className="home-role-tag" data-tone={roleTone}>
+                  {role}
+                </span>
+              )}
+            </div>
+            <p className="home-hero-sub">算法推演、编程实践与智能探索</p>
           </div>
-        ) : (
-          <p className="text-white/60 text-lg mb-8 max-w-lg leading-relaxed">
-            课程、训练与工具入口 — 从 AI 智能体到 Python 编程
-          </p>
+
+          <div className="home-hero-aside">
+            <time className="home-hero-date" dateTime={editorialDate.iso}>
+              <span className="home-hero-date-dot" aria-hidden="true" />
+              <span className="home-hero-date-num">{editorialDate.dateText}</span>
+              <span className="home-hero-date-sep" aria-hidden="true">·</span>
+              <span className="home-hero-date-day">{editorialDate.weekday}</span>
+            </time>
+          </div>
+
+          <div className="home-hero-watermark" aria-hidden="true">
+            <img src={heroStudioUrl} alt="" className="home-hero-art" />
+          </div>
+        </header>
+
+        <HomeModules />
+
+        <DigitNetwork />
+
+        {(links.length > 0 || hasVersion) && (
+          <footer className="home-footer">
+            <div className="home-footer-links">
+              {links.map(({ title, href, icon: Icon }) => (
+                <a
+                  key={title}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="home-ext-link"
+                >
+                  <Icon className="home-ext-icon" aria-hidden="true" />
+                  <span>{title}</span>
+                  <ArrowUpRight className="home-ext-arrow" aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+            {hasVersion && <span className="home-version">v{displayVersion}</span>}
+          </footer>
         )}
-
-        {/* Module pills */}
-        <div className="flex w-full flex-wrap items-center justify-center gap-2 mb-10 md:flex-nowrap">
-          {MODULES.map((mod) => {
-            const Icon = mod.icon;
-            return (
-              <button
-                key={mod.id}
-                onClick={() => navigate(mod.path)}
-                className="home-hero-module-pill shrink-0"
-              >
-                <Icon className="h-3.5 w-3.5" style={{ color: mod.color }} />
-                {mod.title}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* External tools */}
-        <div className="flex w-full min-w-0 items-center justify-center gap-6 text-sm flex-wrap">
-          {externalLinks.map((link, i) => (
-            <a
-              key={i}
-              href={link.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="home-hero-tool-link"
-            >
-              <link.icon className="h-5 w-5" style={{ color: link.color }} />
-              {link.title}
-            </a>
-          ))}
-          <span className="max-w-full break-all text-white/25 text-xs">v{version}</span>
-        </div>
       </div>
     </div>
   );
-};
-
-export default HomePage;
+}

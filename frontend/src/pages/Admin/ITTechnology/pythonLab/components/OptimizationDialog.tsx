@@ -89,14 +89,20 @@ const FlowPreview = ({ nodes, edges }: { nodes: FlowNode[]; edges: FlowEdge[] })
 
   if (loading) {
     return (
-      <div className="flex h-[400px] items-center justify-center text-text-secondary">
-        <Loader2 className="h-5 w-5 animate-spin" />
+      <div
+        className="flex items-center justify-center text-text-secondary"
+        style={{ height: "calc(var(--ws-space-unit) * 100)" }}
+      >
+        <Loader2 className="h-5 w-5 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="relative h-[400px] overflow-hidden rounded border border-border bg-surface-2">
+    <div
+      className="relative overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-surface-2"
+      style={{ height: "calc(var(--ws-space-unit) * 100)" }}
+    >
       <div style={{ position: "relative", width: "100%", height: "100%" }}>
         <FlowEdgesSvg
           edges={layoutEdges}
@@ -180,7 +186,10 @@ export const OptimizationDialog: React.FC<OptimizationDialogProps> = (props) => 
       <div className="flex flex-col gap-4 h-full">
         <>
           {type === "code" ? (
-              <div className="relative min-h-[360px] flex-1 rounded border border-border">
+              <div
+                className="relative flex-1 overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-surface"
+                style={{ minHeight: "calc(var(--ws-space-unit) * 90)" }}
+              >
                 <LazyMonacoDiffEditor
                   original={typeof originalContent === "string" ? originalContent : ""}
                   modified={typeof optimizedContent === "string" ? optimizedContent : ""}
@@ -200,21 +209,24 @@ export const OptimizationDialog: React.FC<OptimizationDialogProps> = (props) => 
                       background: "color-mix(in srgb, var(--ws-color-surface) 72%, transparent)",
                     }}
                   >
-                    <div className="inline-flex items-center gap-2 rounded-md bg-surface px-3 py-2 text-sm text-text-secondary shadow-sm">
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                    <div className="inline-flex items-center gap-2 rounded-md border border-[var(--ws-color-border-secondary)] bg-surface px-3 py-2 text-xs text-text-secondary shadow-sm">
+                      <Loader2 className="h-4 w-4 animate-spin text-primary" />
                       AI 正在思考优化方案...
                     </div>
                   </div>
                 ) : null}
               </div>
           ) : (
-            <div className="relative min-h-[360px] flex-1">
+            <div
+              className="relative flex-1"
+              style={{ minHeight: "calc(var(--ws-space-unit) * 90)" }}
+            >
               <Tabs
                 value={flowPreviewTab}
                 onValueChange={(v) => setFlowPreviewTab(v as "original" | "optimized")}
                 className="h-full"
               >
-                <TabsList>
+                <TabsList className="w-full justify-start border-b border-[var(--ws-color-border-secondary)]">
                   <TabsTrigger value="original">优化前</TabsTrigger>
                   <TabsTrigger value="optimized">优化后</TabsTrigger>
                 </TabsList>
@@ -232,8 +244,8 @@ export const OptimizationDialog: React.FC<OptimizationDialogProps> = (props) => 
                     background: "color-mix(in srgb, var(--ws-color-surface) 72%, transparent)",
                   }}
                 >
-                  <div className="inline-flex items-center gap-2 rounded-md bg-surface px-3 py-2 text-sm text-text-secondary shadow-sm">
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                  <div className="inline-flex items-center gap-2 rounded-md border border-[var(--ws-color-border-secondary)] bg-surface px-3 py-2 text-xs text-text-secondary shadow-sm">
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
                     AI 正在思考优化方案...
                   </div>
                 </div>
@@ -242,21 +254,22 @@ export const OptimizationDialog: React.FC<OptimizationDialogProps> = (props) => 
           )}
 
           <div>
-            <div className="mb-1 text-sm text-text-secondary">反馈与调整（可选）：</div>
+            <div className="mb-1.5 text-xs font-medium text-text-secondary">反馈与调整（可选）：</div>
             <Textarea
               rows={2}
+              className="border-[var(--ws-color-border-secondary)] bg-surface text-sm focus-visible:ring-primary"
               placeholder="例如：请保留原有的变量命名风格，或者减少循环嵌套..."
               value={feedback}
               onChange={(e) => setFeedback(e.target.value)}
               maxLength={280}
             />
-            <div className="mt-1 text-right text-xs text-text-tertiary">{feedback.length}/280</div>
+            <div className="mt-1 text-right text-xs tabular-nums text-text-tertiary">{feedback.length}/280</div>
           </div>
 
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onRegenerate}>重新生成</Button>
-            <Button variant="outline" onClick={onDiscard}>放弃</Button>
-            <Button onClick={onApply}>
+          <div className="flex items-center justify-end gap-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
+            <Button variant="ghost" size="sm" onClick={onDiscard}>放弃</Button>
+            <Button variant="outline" size="sm" onClick={onRegenerate}>重新生成</Button>
+            <Button size="sm" onClick={onApply}>
               应用优化
             </Button>
           </div>

@@ -1,9 +1,11 @@
 import React, { useMemo } from "react";
-import { renderSafeHtml } from "./utils";
+import type { ExamOptionItem } from "@/services/it/exam";
+import { renderSafeHtml, stripTrailingInlineOptions } from "./utils";
 
 interface ExamStemViewProps {
   stem: string;
   questionType: string;
+  options?: ExamOptionItem[];
   onPreviewImage: (src: string) => void;
 }
 
@@ -88,8 +90,12 @@ function parseStemBlocks(raw: string, questionType: string): StemBlock[] {
   return blocks;
 }
 
-const ExamStemView: React.FC<ExamStemViewProps> = ({ stem, questionType, onPreviewImage }) => {
-  const blocks = useMemo(() => parseStemBlocks(stem, questionType), [stem, questionType]);
+const ExamStemView: React.FC<ExamStemViewProps> = ({ stem, questionType, options, onPreviewImage }) => {
+  const cleanedStem = useMemo(
+    () => (options && options.length >= 2 ? stripTrailingInlineOptions(stem, options) : stem),
+    [stem, options],
+  );
+  const blocks = useMemo(() => parseStemBlocks(cleanedStem, questionType), [cleanedStem, questionType]);
 
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
@@ -102,7 +108,7 @@ const ExamStemView: React.FC<ExamStemViewProps> = ({ stem, questionType, onPrevi
   const isChoice = questionType === "single";
 
   return (
-    <div className="it-exam-stem space-y-2.5" onClick={handleClick}>
+    <div className="it-exam-stem space-y-3" onClick={handleClick}>
       {blocks.map((block, idx) => {
         if (block.kind === "code") {
           return (

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMatch, useParams, useSearchParams } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { api } from "@services/api";
@@ -21,8 +21,12 @@ export function useAnalysisDetail() {
   const reportType = explicitType ?? (searchParams.get("view") === "beam" ? "chains" : "hot");
   const id = /^\d+$/.test(analysisId ?? "") ? Number(analysisId) : 0;
   const validId = Number.isSafeInteger(id) && id > 0;
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const request = useMemo(() => ({ id, explicitType, reportType } as const), [id, explicitType, reportType]);
+  const request = useMemo(
+    () => ({ id, explicitType, reportType, reloadKey } as const),
+    [id, explicitType, reportType, reloadKey],
+  );
   const [result, setResult] = useState<{
     request: typeof request;
     detail: TaskAnalysisDetail | null;
@@ -57,6 +61,11 @@ export function useAnalysisDetail() {
     return () => controller.abort();
   }, [request, validId]);
 
+  const retry = useCallback(() => {
+    if (!validId) return;
+    setReloadKey((count) => count + 1);
+  }, [validId]);
+
   // 路由切换的首次渲染就隐藏旧详情，避免等待 effect 清理时仍可导出。
   const current = result?.request === request ? result : undefined;
   return {
@@ -64,5 +73,6 @@ export function useAnalysisDetail() {
     detail: current?.detail ?? null,
     error: validId ? current?.error : "记录不存在",
     isBeamView: reportType === "chains",
+    retry,
   };
 }

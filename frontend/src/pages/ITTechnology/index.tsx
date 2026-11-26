@@ -1,214 +1,99 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Skeleton } from "@/components/ui/skeleton";
+import { useState, useEffect, useCallback } from 'react';
+import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
-  Laptop, RotateCcw, Settings2,
-  Volume2, Code, GitBranch, ChevronRight, TriangleAlert,
-  Cpu, Sparkles, Network, Gamepad2, ClipboardList, LockKeyhole,
-  ClipboardCheck, Layers, Clock
+  Laptop, RotateCcw, Settings2, Volume2, Code, GitBranch, ChevronRight, TriangleAlert,
+  Cpu, Sparkles, Network, Gamepad2, ClipboardList, LockKeyhole, ClipboardCheck, Layers, Clock,
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import RollCallPlayer from './RollCallPlayer';
 import ClassSelector from './ClassSelector';
+import ITResourceDirectory, { type CourseProgress, type DirectoryResource } from './ITResourceDirectory';
 import type { DianmingClass } from '@/services/xxjs/dianming';
 import { featureFlagsApi } from '@/services/system/featureFlags';
 import { api } from '@services';
 import { logger } from '@services/logger';
 import useAuth from '@hooks/useAuth';
-import { canAccessRoles, IT_TECHNOLOGY_MANAGEMENT_ROLES } from '@components/Auth/roleAccess';
-import EmptyState from "@components/Common/EmptyState";
+import { canAccessRoles, canManageFeatureFlags, IT_TECHNOLOGY_MANAGEMENT_ROLES } from '@components/Auth/roleAccess';
 import './ITTechnology.css';
 
-type AppCategory = '工具与娱乐' | 'AI课程' | '公开课' | '信息技术会考';
-
-type AppItem = {
-  id: string;
-  flagKey: string;
-  title: string;
-  meta: string;
-  category: AppCategory;
-  icon: React.ReactNode;
-  color: string;
-  bg: string;
-  action: string;
-  available: boolean;
-};
-
-const APPS: AppItem[] = [
+const APPS: DirectoryResource[] = [
   {
-    id: 'it_python_lab',
-    flagKey: 'it_python_lab_enabled',
-    title: 'Python 实验室',
-    meta: '编程 · DAP 调试',
-    category: '工具与娱乐',
-    icon: <Code className="h-4 w-4" />,
-    color: 'var(--ws-color-success)',
-    bg: 'color-mix(in srgb, var(--ws-color-success) 10%, transparent)',
-    action: 'python',
-    available: true,
+    id: 'it_machine_learning', flagKey: 'it_machine_learning_enabled', group: 'courses',
+    title: '机器学习', meta: '分类、预测与模型实验', icon: Cpu, href: '/it-technology/ml',
+    book: { englishTitle: 'Machine Learning', art: 'waves' },
   },
   {
-    id: 'it_dianming',
-    flagKey: 'it_dianming_enabled',
-    title: '随机点名',
-    meta: '班级随机抽签',
-    category: '工具与娱乐',
-    icon: <Volume2 className="h-4 w-4" />,
-    color: 'var(--ws-color-primary)',
-    bg: 'color-mix(in srgb, var(--ws-color-primary) 10%, transparent)',
-    action: 'dianming',
-    available: true,
+    id: 'it_ai_exploration', flagKey: 'it_ai_exploration_enabled', group: 'courses',
+    title: '人工智能初步', meta: '生成式 AI 与提示工程', icon: Sparkles, href: '/it-technology/ai',
+    book: { englishTitle: 'Artificial Intelligence', art: 'rings' },
   },
   {
-    id: 'it_game_repo',
-    flagKey: 'it_game_repo_enabled',
-    title: '游戏资源',
-    meta: '教学游戏下载',
-    category: '工具与娱乐',
-    icon: <Gamepad2 className="h-4 w-4" />,
-    color: 'var(--ws-color-purple)',
-    bg: 'color-mix(in srgb, var(--ws-color-purple) 10%, transparent)',
-    action: 'games-repo',
-    available: true,
+    id: 'it_agent_exploration', flagKey: 'it_agent_exploration_enabled', group: 'courses',
+    title: '智能体初步', meta: '工具调用与多智能体协作', icon: Network, href: '/it-technology/agents',
+    book: { englishTitle: 'Intelligent Agents', art: 'network' },
   },
   {
-    id: 'it_mindmap',
-    flagKey: 'it_mindmap_enabled',
-    title: '思维导图',
-    meta: '知识结构绘制',
-    category: '工具与娱乐',
-    icon: <GitBranch className="h-4 w-4" />,
-    color: 'var(--ws-color-warning)',
-    bg: 'color-mix(in srgb, var(--ws-color-warning) 10%, transparent)',
-    action: 'mindmap',
-    available: true,
+    id: 'it_python_lab', flagKey: 'it_python_lab_enabled', group: 'tools',
+    title: 'Python 实验室', meta: '编程 · DAP 调试', icon: Code, href: '/it-technology/python-lab',
   },
   {
-    id: 'it_machine_learning',
-    flagKey: 'it_machine_learning_enabled',
-    title: '机器学习',
-    meta: '17 章 · 14 实验',
-    category: 'AI课程',
-    icon: <Cpu className="h-4 w-4" />,
-    color: 'var(--ws-color-purple)',
-    bg: 'color-mix(in srgb, var(--ws-color-purple) 10%, transparent)',
-    action: 'ml',
-    available: true,
+    id: 'it_dianming', flagKey: 'it_dianming_enabled', group: 'tools',
+    title: '随机点名', meta: '班级随机抽签', icon: Volume2, href: null,
   },
   {
-    id: 'it_ai_exploration',
-    flagKey: 'it_ai_exploration_enabled',
-    title: '人工智能初步',
-    meta: '14 章 · 提示工程',
-    category: 'AI课程',
-    icon: <Sparkles className="h-4 w-4" />,
-    color: 'var(--ws-color-primary)',
-    bg: 'color-mix(in srgb, var(--ws-color-primary) 10%, transparent)',
-    action: 'ai',
-    available: true,
+    id: 'it_game_repo', flagKey: 'it_game_repo_enabled', group: 'tools',
+    title: '游戏资源', meta: '教学游戏下载', icon: Gamepad2, href: '/it-technology/games',
   },
   {
-    id: 'it_agent_exploration',
-    flagKey: 'it_agent_exploration_enabled',
-    title: '智能体初步',
-    meta: '13 章 · 16 实验',
-    category: 'AI课程',
-    icon: <Network className="h-4 w-4" />,
-    color: 'var(--ws-color-accent)',
-    bg: 'color-mix(in srgb, var(--ws-color-accent) 10%, transparent)',
-    action: 'agents',
-    available: true,
+    id: 'it_mindmap', flagKey: 'it_mindmap_enabled', group: 'tools',
+    title: '思维导图', meta: '知识结构绘制', icon: GitBranch, href: '/mindmaps',
   },
   {
-    id: 'it_open_knn',
-    flagKey: 'it_game_lock_cracker_enabled',
-    title: 'KNN 运动习惯采集',
-    meta: '运动数据采集',
-    category: '公开课',
-    icon: <ClipboardList className="h-4 w-4" />,
-    color: 'var(--ws-color-primary)',
-    bg: 'color-mix(in srgb, var(--ws-color-primary) 10%, transparent)',
-    action: 'game-knn',
-    available: true,
+    id: 'it_open_knn', flagKey: 'it_game_lock_cracker_enabled', group: 'lessons',
+    title: 'KNN 运动习惯采集', meta: '运动数据采集', icon: ClipboardList, href: '/games/knn',
   },
   {
-    id: 'it_open_ai_partner',
-    flagKey: 'it_game_lock_cracker_enabled',
-    title: '召唤一名AI同学',
-    meta: '三维选型课堂',
-    category: '公开课',
-    icon: <Sparkles className="h-4 w-4" />,
-    color: 'var(--ws-color-accent)',
-    bg: 'color-mix(in srgb, var(--ws-color-accent) 10%, transparent)',
-    action: 'game-ai-partner',
-    available: true,
+    id: 'it_open_ai_partner', flagKey: 'it_game_lock_cracker_enabled', group: 'lessons',
+    title: '召唤一名AI同学', meta: '三维选型课堂', icon: Sparkles, href: '/games/ai-partner/index.html', newTab: true,
   },
   {
-    id: 'it_open_lock_cracker',
-    flagKey: 'it_game_lock_cracker_enabled',
-    title: '密码锁破解',
-    meta: '枚举法实验',
-    category: '公开课',
-    icon: <LockKeyhole className="h-4 w-4" />,
-    color: 'var(--ws-color-warning)',
-    bg: 'color-mix(in srgb, var(--ws-color-warning) 10%, transparent)',
-    action: 'game-lock-cracker',
-    available: true,
+    id: 'it_open_lock_cracker', flagKey: 'it_game_lock_cracker_enabled', group: 'lessons',
+    title: '密码锁破解', meta: '枚举法实验', icon: LockKeyhole, href: '/games/lock-cracker',
   },
   {
-    id: 'it_exam_choice',
-    flagKey: 'it_exam_enabled',
-    title: '选择题库',
-    meta: '1,027 题 · 防重抽题与解析',
-    category: '信息技术会考',
-    icon: <ClipboardCheck className="h-4 w-4" />,
-    color: 'var(--ws-color-primary)',
-    bg: 'color-mix(in srgb, var(--ws-color-primary) 10%, transparent)',
-    action: 'exam-choice',
-    available: true,
+    id: 'it_exam_choice', flagKey: 'it_exam_enabled', group: 'exams',
+    title: '选择题库', meta: '防重抽题与解析', icon: ClipboardCheck, href: '/it-technology/exam?tab=choice',
   },
   {
-    id: 'it_exam_operation',
-    flagKey: 'it_exam_enabled',
-    title: '操作题库',
-    meta: '323 题 · Python/Excel/Access',
-    category: '信息技术会考',
-    icon: <Code className="h-4 w-4" />,
-    color: 'var(--ws-color-success)',
-    bg: 'color-mix(in srgb, var(--ws-color-success) 10%, transparent)',
-    action: 'exam-operation',
-    available: true,
+    id: 'it_exam_operation', flagKey: 'it_exam_enabled', group: 'exams',
+    title: '操作题库', meta: 'Python / Excel / Access', icon: Code, href: '/it-technology/exam?tab=operation',
   },
   {
-    id: 'it_exam_comprehensive',
-    flagKey: 'it_exam_enabled',
-    title: '综合分析题',
-    meta: '91 题 · 情境案例综合分析',
-    category: '信息技术会考',
-    icon: <Layers className="h-4 w-4" />,
-    color: 'var(--ws-color-purple)',
-    bg: 'color-mix(in srgb, var(--ws-color-purple) 10%, transparent)',
-    action: 'exam-comprehensive',
-    available: true,
+    id: 'it_exam_comprehensive', flagKey: 'it_exam_enabled', group: 'exams',
+    title: '综合分析题', meta: '情境案例综合分析', icon: Layers, href: '/it-technology/exam?tab=comprehensive',
   },
   {
-    id: 'it_exam_mock',
-    flagKey: 'it_exam_enabled',
-    title: '模拟考试',
-    meta: '54 套真题 · 100分标准考场',
-    category: '信息技术会考',
-    icon: <Clock className="h-4 w-4" />,
-    color: 'var(--ws-color-warning)',
-    bg: 'color-mix(in srgb, var(--ws-color-warning) 10%, transparent)',
-    action: 'exam-mock',
-    available: true,
+    id: 'it_exam_mock', flagKey: 'it_exam_enabled', group: 'exams',
+    title: '模拟考试', meta: '限时综合练习', icon: Clock, href: '/it-technology/exam?tab=mock',
   },
 ];
 
-const CATEGORIES: AppCategory[] = ['工具与娱乐', 'AI课程', '公开课', '信息技术会考'];
+const flagKeys = Array.from(new Set(APPS.map(app => app.flagKey)));
+const moduleMap: Record<string, string> = {
+  it_machine_learning_enabled: 'ml',
+  it_ai_exploration_enabled: 'ai',
+  it_agent_exploration_enabled: 'agents',
+};
 
-const ITTechnologyPage: React.FC = () => {
+function isHttpNotFoundError(reason: unknown): boolean {
+  if (!reason || typeof reason !== 'object') return false;
+  const err = reason as { response?: { status?: number }; status?: number };
+  return (err.response?.status ?? err.status) === 404;
+}
+
+export default function ITTechnologyPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const auth = useAuth();
@@ -216,169 +101,220 @@ const ITTechnologyPage: React.FC = () => {
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [progressData, setProgressData] = useState<Record<string, { overall: number; label: string }>>({});
-
+  const [partial, setPartial] = useState(false);
+  const progressOwner = auth.isAuthenticated ? auth.user?.id : undefined;
+  const [progressState, setProgressState] = useState<{ owner: number; values: Record<string, CourseProgress> }>();
+  const progressData = progressState && progressState.owner === progressOwner ? progressState.values : {};
   const isRollCallView = params.get('view') === 'rollcall';
   const canManageIT = canAccessRoles(auth.user?.role_code, IT_TECHNOLOGY_MANAGEMENT_ROLES);
 
-  const openRollCallSelector = useCallback(() => {
+  function setRollCallView(open: boolean) {
     setCurrentClass(null);
-    setParams((previous) => {
-      const next = new URLSearchParams(previous);
-      next.set('view', 'rollcall');
-      return next;
-    });
-  }, [setParams]);
-
-  const closeRollCall = useCallback(() => {
-    setCurrentClass(null);
-    setParams((previous) => {
-      const next = new URLSearchParams(previous);
-      next.delete('view');
-      return next;
-    });
-  }, [setParams]);
+    const next = new URLSearchParams(params);
+    if (open) next.set('view', 'rollcall');
+    else next.delete('view');
+    setParams(next);
+  }
 
   const loadFlags = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const keys = Array.from(new Set(APPS.map((app) => app.flagKey)));
-      const results = await Promise.allSettled(keys.map((key) => featureFlagsApi.getPublic(key)));
-      const failures = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
-      if (failures.length === results.length) {
+      const results = await Promise.allSettled(flagKeys.map(key => featureFlagsApi.getPublic(key)));
+      const isLoadFailure = (result: PromiseSettledResult<unknown>) =>
+        result.status === 'rejected' && !isHttpNotFoundError(result.reason);
+      if (results.every(isLoadFailure)) {
         throw new Error('加载配置失败，请检查网络后重试');
       }
+      setPartial(results.some(isLoadFailure));
       const newFlags: Record<string, boolean> = {};
-      results.forEach((res, i) => {
-        const k = keys[i];
-        const value = res.status === 'fulfilled' ? (res.value as any)?.value : undefined;
-        newFlags[k] = k === 'it_exam_enabled' ? value?.enabled !== false : value?.enabled === true;
+      results.forEach((result, i) => {
+        const key = flagKeys[i];
+        const enabled = result.status === 'fulfilled' ? result.value?.value?.enabled : undefined;
+        newFlags[key] = result.status === 'fulfilled' && (key === 'it_exam_enabled' ? enabled !== false : enabled === true);
       });
       setFlags(newFlags);
-
-      // Fetch learning progress for enabled modules
-      const moduleMap: Record<string, string> = {
-        it_machine_learning_enabled: 'ml',
-        it_ai_exploration_enabled: 'ai',
-        it_agent_exploration_enabled: 'agents',
-      };
-      const enabledLearningKeys = Object.keys(moduleMap).filter((k) => newFlags[k]);
-      if (enabledLearningKeys.length > 0) {
-        const progressResults = await Promise.allSettled(
-          enabledLearningKeys.map((key) =>
-            api.get(`/learning/progress/${moduleMap[key]}`).catch(() => null),
-          ),
-        );
-        const newProgress: Record<string, { overall: number; label: string }> = {};
-        progressResults.forEach((result, i) => {
-          const data = (result.status === 'fulfilled' ? result.value?.data?.data : undefined) as
-            | { overall_progress?: number; total_completed?: number; total_items?: number }
-            | undefined;
-          if (data && data.overall_progress !== undefined) {
-            newProgress[enabledLearningKeys[i]] = {
-              overall: data.overall_progress ?? 0,
-              label: `已完成 ${data.total_completed ?? 0}/${data.total_items ?? '?'} 项`,
-            };
-          }
-        });
-        setProgressData(newProgress);
-      }
-    } catch (e: any) {
-      logger.error(e);
-      setError(e?.message || '加载配置失败，请检查网络或刷新重试');
+    } catch (err) {
+      logger.error(err);
+      setError(err instanceof Error ? err.message : '加载配置失败，请检查网络或刷新重试');
     } finally {
       setLoading(false);
     }
   }, []);
 
+  useEffect(() => { void loadFlags(); }, [loadFlags]);
+
   useEffect(() => {
-    void loadFlags();
-  }, [loadFlags]);
-
-  const handleSelectClass = (record: DianmingClass) => {
-    setCurrentClass(record);
-  };
-
-  const renderBreadcrumb = () => {
-    const crumbs = [
-      {
-        key: "it-root",
-        label: "信息技术",
-        onClick: closeRollCall,
-        icon: <Laptop className="h-4 w-4" />,
-      },
-      {
-        key: "dianming",
-        label: "随机点名",
-        onClick: currentClass ? () => setCurrentClass(null) : undefined,
-      },
-      ...(currentClass ? [{ key: "class", label: `${currentClass.year}级 ${currentClass.class_name}` }] : []),
-    ];
-
-    return (
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1 text-sm text-text-secondary">
-          {crumbs.map((item, idx) => (
-            <React.Fragment key={item.key}>
-              {idx > 0 ? <ChevronRight className="h-4 w-4 text-text-tertiary" /> : null}
-              {item.onClick ? (
-                <button
-                  type="button"
-                  onClick={item.onClick}
-                  className="appearance-none border-0 bg-transparent inline-flex items-center gap-1 rounded-sm px-[var(--ws-space-1)] py-[calc(var(--ws-space-1)/2)] text-sm text-text-secondary transition-colors hover:bg-primary-soft hover:text-primary cursor-pointer"
-                >
-                  {item.icon}
-                  {item.label}
-                </button>
-              ) : (
-                <span className="inline-flex items-center gap-1 font-medium text-text-base">
-                  {item.icon}
-                  {item.label}
-                </span>
-              )}
-            </React.Fragment>
-          ))}
-        </div>
-        {canManageIT && (
-          <Button variant="outline" size="sm" onClick={() => navigate('/admin/it-technology?view=dianming')}>
-            <Settings2 className="h-3.5 w-3.5" />
-            管理班级名单
-          </Button>
-        )}
-      </div>
-    );
-  };
+    if (progressOwner === undefined) return;
+    const enabledCourses = Object.keys(moduleMap).filter(key => flags[key]);
+    if (!enabledCourses.length) return;
+    let current = true;
+    void (async () => {
+      const progressResults = await Promise.allSettled(enabledCourses.map(key =>
+        api.get<{ overall_percent?: number; overall_progress?: number; total_completed?: number; total_items?: number }>(`/learning/progress/${moduleMap[key]}`),
+      ));
+      const progress: Record<string, CourseProgress> = {};
+      progressResults.forEach((result, i) => {
+        const data = result.status === 'fulfilled' ? result.value?.data?.data : undefined;
+        const overall = data?.overall_percent ?? data?.overall_progress;
+        if (typeof overall === 'number') {
+          progress[enabledCourses[i]] = {
+            overall,
+            label: typeof data?.total_completed === 'number' && typeof data.total_items === 'number'
+              ? `已完成 ${data.total_completed}/${data.total_items} 项` : undefined,
+          };
+        }
+      });
+      if (current) setProgressState({ owner: progressOwner, values: progress });
+    })();
+    return () => { current = false; };
+  }, [flags, progressOwner]);
 
   if (isRollCallView && currentClass) {
-    return (
-      <RollCallPlayer
-        record={currentClass}
-        onBack={() => {
-          setCurrentClass(null);
-        }}
-      />
-    );
+    return <RollCallPlayer record={currentClass} onBack={() => setCurrentClass(null)} />;
   }
 
   if (loading) {
     return (
-      <div
-        className="it-technology-page flex min-h-0 w-full flex-1 flex-col mx-auto py-[var(--ws-space-2)] pb-[var(--ws-space-3)]"
-        style={{ maxWidth: "var(--ws-shell-max-width)" }}
-      >
-        <div className="it-tech-canvas flex-1 min-h-0 overflow-y-auto p-5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <div key={i} className="flex h-16 items-center gap-3 rounded-lg bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
-                <Skeleton className="h-9 w-9 shrink-0 rounded-lg" />
-                <div className="flex-1 space-y-1.5">
-                  <Skeleton className="h-4 w-24" />
-                  <Skeleton className="h-3 w-20" />
+      <div className="it-technology-page it-directory-viewport" role="status" aria-label="正在加载学习目录" aria-busy="true">
+        <div className="it-directory-shell">
+          {isRollCallView ? (
+            <div className="it-rollcall-workspace" aria-hidden="true">
+              <div className="it-rollcall-header">
+                <div className="it-rollcall-breadcrumb">
+                  <Skeleton className="h-6 w-20" />
+                  <Skeleton className="h-4 w-4 rounded-full" />
+                  <Skeleton className="h-6 w-24" />
                 </div>
               </div>
-            ))}
-          </div>
+              <div className="it-rollcall-body">
+                <div className="it-class-panel">
+                  <div className="it-rollcall-hero it-rollcall-hero--skeleton">
+                    <div className="it-rollcall-hero-copy">
+                      <Skeleton className="h-6 w-36" />
+                      <div className="it-rollcall-hero-stats">
+                        <Skeleton className="h-7 w-28 rounded-full" />
+                        <Skeleton className="h-7 w-32 rounded-full" />
+                      </div>
+                    </div>
+                    <Skeleton className="it-rollcall-hero-art-skeleton rounded-[var(--ws-radius-md)]" />
+                  </div>
+                  <div className="it-class-section-meta">
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="h-5 w-16 rounded-full" />
+                  </div>
+                  <div className="it-class-grid">
+                    {[1, 2, 3, 4, 5, 6].map(i => (
+                      <div key={i} className="it-class-card it-class-card--skeleton">
+                        <div className="it-class-card-head">
+                          <Skeleton className="h-11 w-11 shrink-0 rounded-[var(--ws-radius-sm)]" />
+                          <div className="min-w-0 flex-1 space-y-2">
+                            <Skeleton className="h-4 w-2/3" />
+                            <Skeleton className="h-3.5 w-1/2" />
+                          </div>
+                        </div>
+                        <div className="it-class-card-foot">
+                          <Skeleton className="h-3.5 w-20" />
+                          <Skeleton className="h-3.5 w-16" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="it-directory">
+              <aside className="it-directory-sidebar" aria-hidden="true">
+                <div className="it-directory-sidebar-header">
+                  <div className="it-directory-sidebar-brand">
+                    <Skeleton className="h-6 w-6 rounded-[var(--ws-radius-sm)]" />
+                    <Skeleton className="h-4 w-16" />
+                  </div>
+                  <Skeleton className="h-5 w-7 rounded-full" />
+                </div>
+                <div className="it-directory-menu">
+                  <Skeleton className="h-9 w-full rounded-[var(--ws-radius-sm)]" />
+                  <div className="it-directory-menu-divider" />
+                  {[1, 2, 3, 4].map(i => (
+                    <Skeleton key={i} className="h-9 w-full rounded-[var(--ws-radius-sm)]" />
+                  ))}
+                </div>
+              </aside>
+              <div className="it-directory-content" aria-hidden="true">
+                <div className="it-directory-toolbar">
+                  <div className="it-directory-heading">
+                    <Skeleton className="h-5 w-24" />
+                    <Skeleton className="h-5 w-16 rounded-full" />
+                  </div>
+                  <Skeleton className="h-[var(--ws-control-height)] w-60 rounded-[var(--ws-radius-sm)]" />
+                </div>
+                <div className="it-directory-scroll it-skeleton-section-gap">
+                  <div className="space-y-3">
+                    <Skeleton className="h-4 w-20" />
+                    <div className="it-directory-courses">
+                      {[1, 2, 3].map(i => (
+                        <div key={i} className="overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)]">
+                          <Skeleton className="h-[calc(var(--ws-space-unit)*29)] w-full rounded-none" />
+                          <div className="space-y-2 p-3">
+                            <Skeleton className="h-3.5 w-3/4" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <Skeleton className="h-4 w-20" />
+                    <div className="it-directory-tools">
+                      {[1, 2, 3, 4].map(i => (
+                        <div key={i} className="it-directory-entry it-entry-tools">
+                          <Skeleton className="h-9 w-9 shrink-0 rounded-[var(--ws-radius-sm)]" />
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <Skeleton className="h-4 w-24" />
+                            <Skeleton className="h-3.5 w-20" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="it-directory-sections">
+                    <div className="it-directory-section it-section-lessons">
+                      <div className="it-directory-section-head">
+                        <Skeleton className="h-4 w-16" />
+                      </div>
+                      <div className="it-directory-lessons">
+                        {[1, 2, 3].map(i => (
+                          <div key={i} className="it-directory-entry it-entry-lessons">
+                            <Skeleton className="h-9 w-9 shrink-0 rounded-[var(--ws-radius-sm)]" />
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                              <Skeleton className="h-4 w-32" />
+                              <Skeleton className="h-3.5 w-24" />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="it-directory-section it-section-exams">
+                      <div className="it-directory-section-head">
+                        <Skeleton className="h-4 w-20" />
+                      </div>
+                      <div className="it-directory-exams">
+                        {[1, 2, 3, 4].map(i => (
+                          <div key={i} className="it-directory-entry it-entry-exams">
+                            <Skeleton className="h-9 w-9 shrink-0 rounded-[var(--ws-radius-sm)]" />
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                              <Skeleton className="h-4 w-24" />
+                              <Skeleton className="h-3.5 w-28" />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -386,128 +322,78 @@ const ITTechnologyPage: React.FC = () => {
 
   if (error) {
     return (
-      <div
-        className="it-technology-page w-full flex-1 mx-auto px-[var(--ws-space-3)] py-[var(--ws-space-4)] md:px-[var(--ws-space-4)]"
-        style={{ maxWidth: "var(--ws-shell-max-width)" }}
-      >
-        <Alert variant="destructive" className="border border-destructive/20 bg-destructive/5">
-          <TriangleAlert className="h-4 w-4" />
-          <AlertTitle>加载失败</AlertTitle>
-          <AlertDescription className="mt-1 flex flex-wrap items-center justify-between gap-[var(--ws-space-2)]">
-            <span>{error}</span>
-            <Button size="sm" variant="outline" onClick={() => void loadFlags()}>
-              <RotateCcw className="h-4 w-4" />
-              重试
-            </Button>
-          </AlertDescription>
-        </Alert>
+      <div className="it-technology-page it-directory-viewport">
+        <div className="it-directory-shell">
+          <div className="it-state-center">
+            <Alert variant="destructive" className="it-state-alert">
+              <TriangleAlert className="h-4 w-4" aria-hidden="true" />
+              <AlertTitle>加载失败</AlertTitle>
+              <AlertDescription className="mt-2 flex flex-wrap items-center justify-between gap-[var(--ws-space-2)]">
+                <span>{error}</span>
+                <Button variant="outline" onClick={() => void loadFlags()}>
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  重试
+                </Button>
+              </AlertDescription>
+            </Alert>
+          </div>
+        </div>
       </div>
     );
   }
 
-  const visibleApps = APPS.filter((app) => flags[app.flagKey]);
-
-  const handleOpenApp = (action: string) => {
-    if (action === 'dianming') openRollCallSelector();
-    if (action === 'python') void navigate('/it-technology/python-lab');
-    if (action === 'ml') void navigate('/it-technology/ml');
-    if (action === 'ai') void navigate('/it-technology/ai');
-    if (action === 'agents') void navigate('/it-technology/agents');
-    if (action === 'game-knn') void navigate('/games/knn');
-    if (action === 'game-ai-partner') window.open('/games/ai-partner/index.html', '_blank', 'noopener,noreferrer');
-    if (action === 'game-lock-cracker') void navigate('/games/lock-cracker');
-    if (action === 'games-repo') void navigate('/it-technology/games');
-    if (action === 'mindmap') void navigate('/mindmaps');
-    if (action === 'exam-choice') void navigate('/it-technology/exam?tab=choice');
-    if (action === 'exam-operation') void navigate('/it-technology/exam?tab=operation');
-    if (action === 'exam-comprehensive') void navigate('/it-technology/exam?tab=comprehensive');
-    if (action === 'exam-mock') void navigate('/it-technology/exam?tab=mock');
-  };
-
-  const renderCard = (app: AppItem) => {
-    const progress = progressData[app.flagKey];
-    const hasProgress = progress !== undefined && progress.overall > 0;
-    const metaText = hasProgress ? `${app.meta} · 已学 ${Math.round(progress.overall)}%` : app.meta;
-
-    return (
-      <button
-        key={app.id}
-        type="button"
-        disabled={!app.available}
-        aria-label={app.title}
-        onClick={() => handleOpenApp(app.action)}
-        style={{ "--app-color": app.color, "--app-bg": app.bg } as React.CSSProperties}
-        className="it-compact-tile group appearance-none text-left"
-      >
-        <span className="it-compact-tile__icon" aria-hidden="true">
-          {app.icon}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-text-base">
-            {app.title}
-          </span>
-          <span className="mt-0.5 block truncate text-xs text-text-tertiary">
-            {metaText}
-          </span>
-        </span>
-        <ChevronRight className="it-compact-tile__arrow h-4 w-4 shrink-0 text-text-tertiary" aria-hidden="true" />
-      </button>
-    );
-  };
-
   return (
-    <div
-      className="it-technology-page flex min-h-0 w-full flex-1 flex-col mx-auto py-[var(--ws-space-2)] pb-[var(--ws-space-3)]"
-      style={{ maxWidth: "var(--ws-shell-max-width)" }}
-    >
-      <div className="it-tech-canvas flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-4 sm:px-6">
-        {!isRollCallView ? (
-          visibleApps.length === 0 ? (
-            <div className="flex flex-1 items-center justify-center py-12">
-              <EmptyState
-                description="当前暂无已启用的信息技术应用"
-                action={
-                  canManageIT ? (
-                    <Button size="sm" onClick={() => navigate('/admin/it-technology')}>
-                      <Settings2 className="h-3.5 w-3.5" />
-                      前往后台开启应用
-                    </Button>
-                  ) : undefined
-                }
-              />
-            </div>
-          ) : (
-            <div className="divide-y divide-border-secondary">
-              {CATEGORIES.map((category, idx) => {
-                const items = visibleApps.filter((app) => app.category === category);
-                if (items.length === 0) return null;
-                return (
-                  <section key={category} className="py-4 first:pt-1 last:pb-2 space-y-2.5" aria-labelledby={`it-cat-${idx}`}>
-                    <div className="flex items-center justify-between px-1">
-                      <h2 id={`it-cat-${idx}`} className="text-xs font-semibold tracking-wide text-text-secondary">
-                        {category}
-                      </h2>
-                      <span className="text-xs text-text-tertiary">{items.length} 项</span>
-                    </div>
-                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
-                      {items.map(renderCard)}
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
-          )
-        ) : (
-          <div className="flex flex-1 flex-col">
-            {renderBreadcrumb()}
-            <div className="flex-1 border-t border-[var(--ws-color-border-secondary)] py-[var(--ws-space-3)]">
-              <ClassSelector onSelect={handleSelectClass} />
+    <div className="it-technology-page it-directory-viewport">
+      <div className="it-directory-shell">
+        {partial && (
+          <div role="status" className="it-partial-banner">
+            <span className="it-partial-banner-text">
+              <TriangleAlert className="it-partial-banner-icon" aria-hidden="true" />
+              <span>部分入口配置未加载。</span>
+            </span>
+            <Button variant="outline" size="sm" className="it-partial-banner-action" onClick={() => void loadFlags()}>
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              重试配置
+            </Button>
+          </div>
+        )}
+        {isRollCallView ? (
+          <div className="it-rollcall-workspace">
+            <header className="it-rollcall-header">
+              <nav aria-label="点名导航" className="it-rollcall-breadcrumb">
+                <Button variant="ghost" className="it-rollcall-back-btn" onClick={() => setRollCallView(false)}>
+                  <Laptop className="h-3.5 w-3.5" aria-hidden="true" />
+                  信息技术
+                </Button>
+                <ChevronRight className="h-3.5 w-3.5 text-text-tertiary" aria-hidden="true" />
+                <span className="it-rollcall-current" aria-current="page">
+                  <span className="it-rollcall-current-icon" aria-hidden="true">
+                    <Volume2 className="h-3.5 w-3.5" />
+                  </span>
+                  随机点名
+                </span>
+              </nav>
+              {canManageIT && (
+                <Button variant="outline" onClick={() => navigate('/admin/it-technology?view=dianming')}>
+                  <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  管理班级名单
+                </Button>
+              )}
+            </header>
+            <div className="it-rollcall-body">
+              <ClassSelector onSelect={setCurrentClass} />
             </div>
           </div>
+        ) : (
+          <ITResourceDirectory
+            resources={APPS.filter(app => flags[app.flagKey])}
+            progress={progressData}
+            incomplete={partial}
+            onRollCall={() => setRollCallView(true)}
+            onManage={canManageFeatureFlags(auth.user?.role_code) && !partial ? () => navigate('/admin/it-technology') : undefined}
+          />
         )}
       </div>
     </div>
   );
-};
-
-export default ITTechnologyPage;
+}

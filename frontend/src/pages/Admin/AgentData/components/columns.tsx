@@ -1,64 +1,91 @@
 /**
  * 智能体数据表格列配置
  */
-import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Bot,
-  Calendar,
-  Clock,
-  Eye,
-  MessageCircle,
-  User,
-} from "lucide-react";
+import { Eye } from "lucide-react";
 import dayjs from "dayjs";
 
 import type { AgentUsageData } from "@services/znt/types";
 import { HoverTip } from "@components/Common/HoverTip";
+import { cn } from "@/lib/utils";
+import { stripMarkdownPreview } from "@/utils/stripMarkdownPreview";
 
 // 格式化响应时间
 const formatResponseTime = (ms?: number) => {
-  if (!ms) return "-";
-  if (ms < 1000) return `${ms}ms`;
+  if (ms === null || ms === undefined || ms <= 0) return "—";
+  if (ms < 1000) return `${Math.round(ms)}ms`;
   return `${(ms / 1000).toFixed(2)}s`;
 };
 
-// 格式化问题内容（截断显示）
+const getResponseTimeTone = (ms?: number) => {
+  if (ms === null || ms === undefined || ms <= 0) return "text-text-tertiary";
+  if (ms >= 2000) return "font-medium text-destructive";
+  if (ms >= 1000) return "font-medium text-warning";
+  return "text-text-secondary";
+};
+
+// 格式化问题内容（截断显示，紧凑表格用）
 const formatQuestion = (question: string, maxLength: number = 50) => {
   if (question.length <= maxLength) return question;
   return `${question.substring(0, maxLength)}...`;
 };
 
-// 智能体类型标签配置
-const agentTypeConfig = {
+// 智能体类型语义点配置（与 /admin/ai-agents 色系严格对齐）
+const agentTypeConfig: Record<
+  string,
+  {
+    text: string;
+    dotClassName: string;
+    textClassName: string;
+  }
+> = {
   general: {
     text: "通用",
-    icon: <Bot className="h-4 w-4" />,
-    variant: "info" as const,
+    dotClassName: "bg-[var(--ws-color-info)]",
+    textClassName: "text-[var(--ws-color-info)]",
+  },
+  openai: {
+    text: "OpenAI",
+    dotClassName: "bg-[var(--ws-color-indigo)]",
+    textClassName: "text-[var(--ws-color-indigo)]",
   },
   dify: {
     text: "Dify",
-    icon: <Bot className="h-4 w-4" />,
-    variant: "purple" as const,
+    dotClassName: "bg-[var(--ws-color-violet)]",
+    textClassName: "text-[var(--ws-color-violet)]",
   },
-  default: {
-    text: "未知",
-    icon: <Bot className="h-4 w-4" />,
-    variant: "cyan" as const,
+  anthropic: {
+    text: "Anthropic",
+    dotClassName: "bg-warning",
+    textClassName: "text-warning",
+  },
+  custom: {
+    text: "自定义",
+    dotClassName: "bg-success",
+    textClassName: "text-success",
+  },
+  azure: {
+    text: "Azure",
+    dotClassName: "bg-[var(--ws-color-info)]",
+    textClassName: "text-[var(--ws-color-info)]",
+  },
+  system: {
+    text: "系统",
+    dotClassName: "bg-text-tertiary opacity-65",
+    textClassName: "text-text-tertiary",
   },
 };
 
-// 用户状态标签配置
-const userStatusConfig = {
-  active: {
-    text: "活跃",
-    variant: "success" as const,
-  },
-  inactive: {
-    text: "未激活",
-    variant: "danger" as const,
-  },
+const getAgentTypeConfig = (agentType?: string) => {
+  const key = (agentType || "").trim().toLowerCase();
+  return (
+    agentTypeConfig[key] || {
+      text: agentType?.trim() || "其他",
+      dotClassName: "bg-text-tertiary opacity-65",
+      textClassName: "text-text-tertiary",
+    }
+  );
 };
 
 // 表格列配置函数
@@ -68,28 +95,39 @@ export const getAgentDataColumns = (
   {
     title: "学生信息",
     key: "student_info",
-    width: 150,
+    size: 176,
     fixed: "left" as const,
     render: (_: unknown, record: AgentUsageData) => {
       const user = record.user;
-      if (!user) return "-";
+      if (!user) return <span className="text-sm text-text-tertiary">—</span>;
+
+      const secondaryMeta = [user.class_name, user.student_id]
+        .filter((part) => Boolean(part && String(part).trim()))
+        .join(" · ");
 
       return (
-        <div className="space-y-0.5">
-          <div className="flex min-w-0 items-center gap-1">
-            <User className="h-3.5 w-3.5 flex-shrink-0 text-primary" />
+        <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-1.5">
             <span
-              className="overflow-hidden text-ellipsis whitespace-nowrap text-sm font-semibold"
+              className="min-w-0 truncate text-base font-medium leading-5 text-text-base"
               title={user.name}
             >
               {user.name}
             </span>
-            <Badge
-              variant={user.is_active ? userStatusConfig.active.variant : userStatusConfig.inactive.variant}
-              className="shrink-0 whitespace-nowrap py-0 text-[10px] leading-[16px]"
-            >
-              {user.is_active ? userStatusConfig.active.text : userStatusConfig.inactive.text}
-            </Badge>
+            {!user.is_active ? (
+              <Badge
+                variant="danger"
+                className="shrink-0 whitespace-nowrap text-xs font-medium"
+              >
+                未激活
+              </Badge>
+            ) : null}
+          </div>
+          <div
+            className="mt-0.5 truncate font-mono text-xs leading-4 tabular-nums text-[var(--ws-color-text-tertiary)]"
+            title={secondaryMeta || undefined}
+          >
+            {secondaryMeta || "—"}
           </div>
         </div>
       );
@@ -101,29 +139,32 @@ export const getAgentDataColumns = (
     },
   },
   {
-    title: "智能体信息",
+    title: "智能体",
     key: "agent_info",
-    width: 180,
+    size: 156,
     render: (_: unknown, record: AgentUsageData) => {
       const agent = record.moxing;
-      if (!agent) return "-";
+      if (!agent) return <span className="text-sm text-text-tertiary">—</span>;
 
-      const config =
-        agentTypeConfig[agent.agent_type as keyof typeof agentTypeConfig] ||
-        agentTypeConfig.default;
+      const config = getAgentTypeConfig(agent.agent_type);
 
       return (
-        <div className="flex min-w-0 items-center gap-1.5">
-          <span className="shrink-0">{config.icon}</span>
-          <span
-            className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-sm font-semibold"
+        <div className="min-w-0">
+          <div
+            className="truncate text-base font-medium leading-5 text-text-base"
             title={agent.agent_name}
           >
             {agent.agent_name}
-          </span>
-          <Badge variant={config.variant} className="shrink-0 whitespace-nowrap text-[10px]">
-            {config.text}
-          </Badge>
+          </div>
+          <div className="mt-0.5 inline-flex items-center gap-1.5 text-xs leading-4">
+            <span
+              className={cn("h-1.5 w-1.5 shrink-0 rounded-full", config.dotClassName)}
+              aria-hidden="true"
+            />
+            <span className={cn("font-medium", config.textClassName)}>
+              {config.text}
+            </span>
+          </div>
         </div>
       );
     },
@@ -137,39 +178,61 @@ export const getAgentDataColumns = (
     title: "问题内容",
     dataIndex: "question",
     key: "question",
-    width: 190,
-    render: (question: string) => (
-      <HoverTip title={question} contentClassName="max-w-[460px] break-words">
-        <div className="truncate max-w-full">
-          <MessageCircle className="mr-1 inline h-4 w-4 align-text-bottom text-[var(--ws-color-success)]" />
-          {question}
-        </div>
-      </HoverTip>
-    ),
+    size: 0,
+    render: (question: string, record: AgentUsageData) => {
+      const displayQuestion = stripMarkdownPreview(question, "—");
+      const previewTip =
+        displayQuestion.length > 360
+          ? `${displayQuestion.slice(0, 360)}...`
+          : displayQuestion;
+      return (
+        <HoverTip title={previewTip} contentClassName="max-w-md break-words">
+          <button
+            type="button"
+            onClick={() => handleViewDetail(record)}
+            className="block max-w-full truncate bg-transparent p-0 text-left text-base font-normal leading-5 text-text-base transition-colors hover:text-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {displayQuestion}
+          </button>
+        </HoverTip>
+      );
+    },
   },
   {
     title: "回答摘要",
     dataIndex: "answer",
     key: "answer_summary",
-    width: 200,
-    render: (answer: string) => (
-      <HoverTip title={answer} contentClassName="max-w-[460px] break-words">
-        <div className="truncate max-w-full text-text-secondary">
-          {answer}
-        </div>
-      </HoverTip>
-    ),
+    size: 0,
+    render: (answer: string) => {
+      const cleanedAnswer = stripMarkdownPreview(answer, "—");
+      const previewTip =
+        cleanedAnswer.length > 360
+          ? `${cleanedAnswer.slice(0, 360)}...`
+          : cleanedAnswer;
+
+      return (
+        <HoverTip title={previewTip} contentClassName="max-w-md break-words">
+          <div className="max-w-full truncate text-sm leading-5 text-text-secondary">
+            {cleanedAnswer}
+          </div>
+        </HoverTip>
+      );
+    },
   },
   {
-    title: "响应时间",
+    title: "响应耗时",
     dataIndex: "response_time_ms",
     key: "response_time",
-    width: 90,
+    size: 84,
     render: (responseTime?: number) => (
-      <div className="flex items-center whitespace-nowrap">
-        <Clock className="mr-1 h-4 w-4 text-[var(--ws-color-warning)]" />
+      <span
+        className={cn(
+          "whitespace-nowrap font-mono text-xs tabular-nums",
+          getResponseTimeTone(responseTime),
+        )}
+      >
         {formatResponseTime(responseTime)}
-      </div>
+      </span>
     ),
     sorter: (a: AgentUsageData, b: AgentUsageData) =>
       (a.response_time_ms || 0) - (b.response_time_ms || 0),
@@ -178,12 +241,15 @@ export const getAgentDataColumns = (
     title: "使用时间",
     dataIndex: "used_at",
     key: "used_at",
-    width: 110,
+    size: 108,
     render: (date: string) => (
-      <div className="flex items-center whitespace-nowrap">
-        <Calendar className="mr-1 h-4 w-4 text-primary" />
-        {dayjs(date).format("MM-DD HH:mm")}
-      </div>
+      <time
+        dateTime={date || undefined}
+        className="whitespace-nowrap font-mono text-xs tabular-nums text-text-tertiary"
+        title={date ? dayjs(date).format("YYYY-MM-DD HH:mm:ss") : undefined}
+      >
+        {date ? dayjs(date).format("MM-DD HH:mm") : "—"}
+      </time>
     ),
     sorter: (a: AgentUsageData, b: AgentUsageData) =>
       dayjs(a.used_at).unix() - dayjs(b.used_at).unix(),
@@ -192,18 +258,22 @@ export const getAgentDataColumns = (
   {
     title: "操作",
     key: "action",
-    width: 60,
+    size: 72,
     fixed: "right" as const,
     render: (_: unknown, record: AgentUsageData) => (
-      <HoverTip title="查看详情">
+      <div className="inline-flex items-center justify-end opacity-85 transition-opacity duration-150 group-hover:opacity-100 group-data-[state=selected]:opacity-100 focus-within:opacity-100">
         <Button
+          type="button"
           variant="ghost"
           size="sm"
+          className="h-[var(--ws-control-height-sm)] rounded-sm px-2 text-xs font-medium text-primary hover:bg-primary-soft hover:text-primary-hover"
+          aria-label="查看详情"
+          title="查看完整对话详情"
           onClick={() => handleViewDetail(record)}
         >
-          <Eye className="h-4 w-4" />
+          详情
         </Button>
-      </HoverTip>
+      </div>
     ),
   },
 ];
@@ -215,14 +285,16 @@ export const getCompactAgentDataColumns = (
   {
     title: "学生",
     key: "student",
-    width: 120,
+    size: 120,
     render: (_: unknown, record: AgentUsageData) => {
       const user = record.user;
-      if (!user) return "-";
+      if (!user) return "—";
       return (
         <div>
-          <span className="text-sm font-semibold">{user.name}</span>
-          <div className="text-xs text-text-secondary">{user.student_id}</div>
+          <span className="text-base font-medium text-text-base">{user.name}</span>
+          <div className="font-mono text-xs tabular-nums text-text-secondary">
+            {user.student_id}
+          </div>
         </div>
       );
     },
@@ -230,13 +302,13 @@ export const getCompactAgentDataColumns = (
   {
     title: "智能体",
     key: "agent",
-    width: 120,
+    size: 120,
     render: (_: unknown, record: AgentUsageData) => {
       const agent = record.moxing;
-      if (!agent) return "-";
+      if (!agent) return "—";
       return (
         <HoverTip title={agent.agent_name}>
-          <div className="max-w-[100px] overflow-hidden text-ellipsis">
+          <div className="max-w-28 truncate text-base font-medium text-text-base">
             {agent.agent_name}
           </div>
         </HoverTip>
@@ -247,28 +319,45 @@ export const getCompactAgentDataColumns = (
     title: "问题",
     dataIndex: "question",
     key: "question",
-    width: 200,
-    render: (question: string) => formatQuestion(question, 40),
+    size: 200,
+    render: (question: string) => (
+      <span className="text-base text-text-base">
+        {formatQuestion(stripMarkdownPreview(question, "—"), 40)}
+      </span>
+    ),
   },
   {
     title: "时间",
     dataIndex: "used_at",
     key: "time",
-    width: 120,
-    render: (date: string) => dayjs(date).format("HH:mm"),
+    size: 120,
+    render: (date: string) => (
+      <span
+        className="font-mono text-xs tabular-nums text-text-secondary"
+        title={date ? dayjs(date).format("YYYY-MM-DD HH:mm:ss") : undefined}
+      >
+        {date ? dayjs(date).format("HH:mm") : "—"}
+      </span>
+    ),
   },
   {
     title: "操作",
     key: "action",
-    width: 80,
+    size: 80,
     render: (_: unknown, record: AgentUsageData) => (
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => handleViewDetail(record)}
-      >
-        <Eye className="h-4 w-4" />
-      </Button>
+      <div className="inline-flex items-center justify-end opacity-80 transition-opacity duration-150 group-hover:opacity-100 group-data-[state=selected]:opacity-100 focus-within:opacity-100">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-[var(--ws-control-height-sm)] w-[var(--ws-control-height-sm)] rounded-sm p-0 text-text-secondary hover:bg-[var(--ws-color-info-soft)] hover:text-[var(--ws-color-info)]"
+          aria-label="查看详情"
+          title="查看详情"
+          onClick={() => handleViewDetail(record)}
+        >
+          <Eye className="h-4 w-4" />
+        </Button>
+      </div>
     ),
   },
 ];

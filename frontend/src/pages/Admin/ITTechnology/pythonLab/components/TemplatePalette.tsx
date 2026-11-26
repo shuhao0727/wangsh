@@ -15,7 +15,7 @@ const NodeCard: React.FC<{ tpl: FlowNodeTemplate; badge?: boolean; onClick: () =
       <div className="flex items-center gap-1.5">
         <span className="font-semibold text-sm text-text-base">{tpl.title}</span>
         {badge ? (
-          <Badge className="h-4 border-0 bg-amber-100 px-1.5 text-[11px] leading-4 text-amber-700">高级</Badge>
+          <Badge className="h-5 border-0 bg-[var(--ws-color-warning-soft)] px-1.5 text-xs leading-4 text-[var(--ws-color-warning)]">高级</Badge>
         ) : null}
       </div>
       <div className="text-xs text-text-tertiary truncate">{tpl.description}</div>
@@ -47,7 +47,7 @@ export function TemplatePalette(props: {
 
         {/* 高级模块 */}
         {advanced.length > 0 && (
-          <details className="group mt-2 rounded-lg border border-border bg-surface-2/40">
+          <details className="group mt-2 rounded-lg border border-border bg-[color-mix(in_srgb,var(--ws-color-surface-2)_40%,transparent)]">
             <summary className="cursor-pointer list-none px-3 py-2 text-xs font-medium text-text-secondary">
               高级模块
             </summary>

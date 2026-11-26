@@ -49,7 +49,7 @@ const CircleProgress: React.FC<{
         y="50%"
         dominantBaseline="middle"
         textAnchor="middle"
-        className="fill-text text-xs font-semibold"
+        className="fill-text font-mono text-xs font-semibold tabular-nums"
       >
         {clamped}%
       </text>
@@ -113,7 +113,8 @@ export const BasicProfileView: React.FC<BasicProfileViewProps> = ({ data }) => {
     return cr && Object.keys(cr).length >= 3 ? cr : null;
   }, [data]);
 
-  const radarSize = 240;
+  const radarWidth = 296;
+  const radarHeight = 248;
 
   return (
     <div>
@@ -121,10 +122,10 @@ export const BasicProfileView: React.FC<BasicProfileViewProps> = ({ data }) => {
       <div className="flex items-center gap-4 mb-5 rounded-lg bg-surface-2 px-5 py-4">
         <CircleProgress percent={pct} size={64} color={pct >= 60 ? "var(--ws-color-success)" : "var(--ws-color-error)"} />
         <div className="flex-1 min-w-0">
-          <div className="text-xl font-semibold">
+          <div className="font-mono text-xl font-semibold tabular-nums">
             {data.earned_score} <span className="text-sm text-text-tertiary font-normal">/ {data.total_score}</span>
           </div>
-          <div className="text-xs text-text-tertiary mt-0.5">{new Date(data.created_at).toLocaleString("zh-CN")}</div>
+          <div className="mt-0.5 font-mono text-xs tabular-nums text-text-tertiary">{new Date(data.created_at).toLocaleString("zh-CN")}</div>
         </div>
         {weakPoints.length > 0 && (
           <div className="text-right flex-shrink-0">
@@ -144,10 +145,10 @@ export const BasicProfileView: React.FC<BasicProfileViewProps> = ({ data }) => {
               {classRates ? (
                 <RadarChart series={[
                   { name: "学生水平", data: radarDims, color: "var(--ws-color-primary)" },
-                  { name: "班级平均", data: classRates, color: "var(--ws-color-success)" },
-                ]} size={radarSize} />
+                  { name: "班级平均", data: classRates, color: "var(--ws-color-indigo)" },
+                ]} width={radarWidth} height={radarHeight} />
               ) : (
-                <RadarChart dimensions={radarDims} size={radarSize} />
+                <RadarChart dimensions={radarDims} width={radarWidth} height={radarHeight} />
               )}
             </div>
           )}
@@ -159,9 +160,9 @@ export const BasicProfileView: React.FC<BasicProfileViewProps> = ({ data }) => {
               <div key={kp.name} className="mb-1.5">
                 <div className="flex justify-between text-xs mb-0.5">
                   <span style={{ color: weakPoints.includes(kp.name) ? "var(--ws-color-error)" : "var(--ws-color-text)" }}>{kp.name}</span>
-                  <span className="text-text-tertiary">
+                  <span className="font-mono tabular-nums text-text-tertiary">
                     {kp.earned}/{kp.total}
-                    {kp.classPct != null && <span className="ml-1.5" style={{ color: "var(--ws-color-warning)" }}>班均{kp.classPct}%</span>}
+                    {kp.classPct != null && <span className="ml-1.5 text-[var(--ws-color-indigo)]">班均{kp.classPct}%</span>}
                   </span>
                 </div>
                 <LineProgress percent={kp.pct} color={kp.pct >= 60 ? "var(--ws-color-success)" : "var(--ws-color-error)"} />
@@ -234,7 +235,7 @@ export const AdvancedProfileView: React.FC<AdvancedProfileViewProps> = ({ profil
             );
           })}
         </div>
-        <span className="text-xs text-text-tertiary">
+        <span className="font-mono text-xs tabular-nums text-text-tertiary">
           {new Date(profile.created_at).toLocaleString("zh-CN")}
           {profile.config_title && ` · ${profile.config_title}`}
         </span>
@@ -260,13 +261,13 @@ export const AdvancedProfileView: React.FC<AdvancedProfileViewProps> = ({ profil
             .advanced-profile-md h4, .advanced-profile-md h5, .advanced-profile-md h6 {
               font-size: var(--ws-text-sm);
               font-weight: 600;
-              margin: 8px 0 4px;
+              margin: 0.5rem 0 0.25rem;
               line-height: 1.5;
             }
             .advanced-profile-md p,
             .advanced-profile-md ul,
             .advanced-profile-md ol {
-              margin: 6px 0;
+              margin: 0.375rem 0;
             }
           `}</style>
           <ReactMarkdown>{profile.result_text}</ReactMarkdown>
@@ -285,7 +286,7 @@ interface AdvancedProfileEmptyProps {
 
 export const AdvancedProfileEmpty: React.FC<AdvancedProfileEmptyProps> = ({ onGenerate, loading }) => (
   <div className="text-center py-10">
-    <div className="text-5xl text-border-secondary mb-3"><FlaskConical className="h-12 w-12" /></div>
+    <div className="mb-3 flex justify-center text-border-secondary"><FlaskConical className="h-12 w-12" /></div>
     <div className="text-text-tertiary mb-4">尚未生成三维画像</div>
     {onGenerate && (
       <Button onClick={onGenerate} disabled={loading}>

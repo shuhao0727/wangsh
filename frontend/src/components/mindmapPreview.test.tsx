@@ -60,7 +60,7 @@ describe("MindmapPreview", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { name: "没有可预览的思维导图" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "暂无可预览的思维导图" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "返回导图广场" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /编辑/ })).not.toBeInTheDocument();
   });

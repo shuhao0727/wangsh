@@ -1084,7 +1084,7 @@ const XbkPage: React.FC = () => {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        className="text-destructive hover:bg-error-soft hover:text-destructive"
                         onClick={() => setDeleteVisible(true)}
                       >
                         <Trash2 className="h-4 w-4" />

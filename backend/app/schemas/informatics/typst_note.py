@@ -64,6 +64,8 @@ class TypstNotePublicListItem(BaseModel):
     category_path: str = ""
     source_path: str = ""
     updated_at: datetime
+    compiled_at: Optional[datetime] = None
+    pdf_ready: bool = False
 
 
 class TypstNotePublicResponse(BaseModel):
@@ -72,3 +74,5 @@ class TypstNotePublicResponse(BaseModel):
     summary: str = ""
     toc: list = []
     updated_at: datetime
+    compiled_at: Optional[datetime] = None
+    pdf_ready: bool = False

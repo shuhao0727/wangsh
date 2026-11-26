@@ -279,7 +279,6 @@ describe("async learning editors", () => {
   });
 
   it("does not report a successful deletion when the DELETE request returns 500", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     vi.mocked(fetch)
       .mockResolvedValueOnce(response(200, [{
         id: 1,
@@ -307,6 +306,7 @@ describe("async learning editors", () => {
       .find((button) => button.querySelector(".lucide-trash-2"));
     expect(deleteButton).toBeDefined();
     fireEvent.click(deleteButton!);
+    fireEvent.click(await screen.findByRole("button", { name: "删除" }));
 
     await waitFor(() => expect(showMessage.error).toHaveBeenCalled());
     expect(showMessage.success).not.toHaveBeenCalledWith("已删除");

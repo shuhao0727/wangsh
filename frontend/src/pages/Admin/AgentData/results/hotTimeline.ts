@@ -32,7 +32,10 @@ export function labelText(label: HotQuestionLabel | undefined, subtypeLabels: Re
   if (!label) return "未归类";
   if (label.ambiguous) return "待确认";
   const sub = label.subtype ? subtypeLabels[label.subtype] || label.subtype : "";
-  if (label.category === "response") return `回应 ${label.teacher_ref}${sub ? ` · ${sub}` : ""}`;
+  if (label.category === "response") {
+    const target = label.teacher_ref ? ` ${label.teacher_ref}` : "教师";
+    return `回应${target}${sub ? ` · ${sub}` : ""}`;
+  }
   if (label.category === "generative") return `生成性${sub ? ` · ${sub}` : ""}`;
   return "无关";
 }

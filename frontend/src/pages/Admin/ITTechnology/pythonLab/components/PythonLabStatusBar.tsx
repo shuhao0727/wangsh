@@ -15,32 +15,32 @@ const STATUS_CONFIG: Record<DebugSessionStatus, { icon: React.ReactNode; label: 
   idle: {
     icon: <CheckCircle2 className="h-3 w-3" />,
     label: "就绪",
-    className: "text-text-tertiary bg-surface-2",
+    className: "border border-[var(--ws-color-border-secondary)] bg-surface text-text-secondary",
   },
   starting: {
     icon: <Loader2 className="h-3 w-3 animate-spin" />,
     label: "启动中",
-    className: "text-primary bg-primary-soft",
+    className: "bg-primary-soft text-primary",
   },
   running: {
     icon: <Play className="h-3 w-3" />,
     label: "运行中",
-    className: "text-success bg-success-soft",
+    className: "bg-success-soft text-success",
   },
   paused: {
     icon: <Pause className="h-3 w-3" />,
     label: "已暂停",
-    className: "text-warning bg-warning-soft",
+    className: "bg-warning-soft text-warning",
   },
   stopped: {
     icon: <Square className="h-3 w-3" />,
     label: "已停止",
-    className: "text-text-tertiary bg-surface-2",
+    className: "border border-[var(--ws-color-border-secondary)] bg-surface text-text-tertiary",
   },
   error: {
     icon: <AlertTriangle className="h-3 w-3" />,
     label: "出错",
-    className: "text-destructive bg-error-soft",
+    className: "bg-error-soft text-destructive",
   },
 };
 
@@ -61,23 +61,23 @@ export const PythonLabStatusBar: React.FC<{
 
   return (
     <div
-      className="flex items-center gap-2 px-3 py-1.5 text-xs text-text-secondary border-b border-border-secondary"
+      className="flex items-center gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[color-mix(in_srgb,var(--ws-color-surface-2)_70%,transparent)] px-3 py-1.5 text-xs text-text-secondary"
       role="status"
     >
-      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${cfg.className}`}>
+      <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium leading-4 ${cfg.className}`}>
         {cfg.icon}
         {cfg.label}
       </span>
       {modeLabel && (
-        <span className="text-text-tertiary">
+        <span className="shrink-0 text-text-tertiary tabular-nums">
           · {modeLabel} · {kindLabel}
         </span>
       )}
       {elapsed != null && status === "running" && (
-        <span className="text-text-tertiary tabular-nums">{formatElapsed(elapsed)}</span>
+        <span className="shrink-0 text-text-tertiary tabular-nums">{formatElapsed(elapsed)}</span>
       )}
       {error && (
-        <span className="truncate text-destructive" title={error}>
+        <span className="min-w-0 truncate text-destructive" title={error}>
           {error}
         </span>
       )}

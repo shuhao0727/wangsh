@@ -9,7 +9,13 @@ type Props = {
   textareaRef?: React.MutableRefObject<any>;
 };
 
-export default function LineNumberedTextArea({ value, placeholder, onChange, onKeyDown, textareaRef }: Props) {
+export default function LineNumberedTextArea({
+  value,
+  placeholder,
+  onChange,
+  onKeyDown,
+  textareaRef,
+}: Props) {
   const gutterRef = useRef<HTMLDivElement | null>(null);
   const localTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -30,11 +36,9 @@ export default function LineNumberedTextArea({ value, placeholder, onChange, onK
     return Array.from({ length: n }, (_, i) => i + 1);
   }, [value]);
 
-  // 根据最大行号位数动态计算 gutter 宽度
   const gutterWidth = useMemo(() => {
     const digits = String(lines.length).length;
-    // 每个数字约 8px（13px monospace），加左右 padding
-    return Math.max(32, digits * 8 + 20);
+    return Math.max(36, digits * 8 + 20);
   }, [lines.length]);
 
   useEffect(() => {
@@ -46,12 +50,17 @@ export default function LineNumberedTextArea({ value, placeholder, onChange, onK
     };
     sync();
     ta.addEventListener("scroll", sync, { passive: true });
-    return () => ta.removeEventListener("scroll", sync as any);
+    return () => ta.removeEventListener("scroll", sync as EventListener);
   }, [textareaRef, value]);
 
   return (
     <div className="typst-ln-wrap">
-      <div className="typst-ln-gutter" ref={gutterRef} style={{ width: gutterWidth, flex: `0 0 ${gutterWidth}px` }}>
+      <div
+        aria-hidden="true"
+        className="typst-ln-gutter tabular-nums"
+        ref={gutterRef}
+        style={{ width: gutterWidth, flex: `0 0 ${gutterWidth}px` }}
+      >
         {lines.map((n) => (
           <div key={n} className="typst-ln">
             {n}
@@ -65,11 +74,8 @@ export default function LineNumberedTextArea({ value, placeholder, onChange, onK
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder={placeholder}
-          className="h-full min-h-0 resize-none border-0 bg-transparent text-sm font-mono shadow-none focus-visible:ring-0"
-          style={{
-            height: "100%",
-            lineHeight: "22px",
-          }}
+          spellCheck={false}
+          className="h-full min-h-0 resize-none border-0 bg-transparent font-mono text-xs leading-[22px] shadow-none focus-visible:ring-0"
         />
       </div>
     </div>

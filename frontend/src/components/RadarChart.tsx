@@ -11,14 +11,64 @@ interface RadarChartProps {
   /** 多组数据对比 */
   series?: { name: string; data: Record<string, number>; color?: string }[];
   size?: number;
-  width?: number;
-  height?: number;
+  width?: number | string;
+  height?: number | string;
   color?: string;
 }
 
+const getCharUnits = (ch: string): number =>
+  ch.charCodeAt(0) <= 0x7f ? 0.58 : 1;
+
+const formatRadarAxisLabel = (name: string, maxUnitsPerLine: number): string => {
+  const trimmed = name.trim();
+  if (!trimmed) return "";
+
+  const chars = Array.from(trimmed);
+  let totalUnits = 0;
+  for (const ch of chars) totalUnits += getCharUnits(ch);
+  if (totalUnits <= maxUnitsPerLine) return trimmed;
+
+  const firstLineCap =
+    totalUnits <= maxUnitsPerLine * 2
+      ? Math.min(maxUnitsPerLine, Math.max(3.5, totalUnits / 2 + 0.6))
+      : maxUnitsPerLine;
+
+  let line1 = "";
+  let line1Units = 0;
+  let idx = 0;
+  while (idx < chars.length) {
+    const ch = chars[idx];
+    const u = getCharUnits(ch);
+    if (line1Units > 0 && line1Units + u > firstLineCap) break;
+    line1 += ch;
+    line1Units += u;
+    idx += 1;
+  }
+
+  let line2 = "";
+  let line2Units = 0;
+  let truncated = false;
+  while (idx < chars.length) {
+    const ch = chars[idx];
+    const u = getCharUnits(ch);
+    if (line2Units + u > maxUnitsPerLine) {
+      truncated = true;
+      break;
+    }
+    line2 += ch;
+    line2Units += u;
+    idx += 1;
+  }
+
+  if (truncated) {
+    line2 = line2.slice(0, Math.max(1, line2.length - 1)) + "…";
+  }
+  return line2 ? line1 + "\n" + line2 : line1;
+};
+
 const COLORS = [
   "var(--ws-color-primary)",
-  "var(--ws-color-success)",
+  "var(--ws-color-indigo)",
   "var(--ws-color-warning)",
   "var(--ws-color-purple)",
   "var(--ws-color-error)",
@@ -76,17 +126,25 @@ const RadarChart: React.FC<RadarChartProps> = ({
           lineStyle: { color, width: 2.5 },
           itemStyle: { color, borderColor: "var(--ws-color-surface)", borderWidth: 1 },
         }];
+    const numericWidth = typeof width === "number" ? width : size;
+    const isWideContainer = typeof width === "string" || numericWidth >= 340;
+    const isMediumContainer = !isWideContainer && numericWidth >= 280;
+    const maxUnitsPerLine = isWideContainer ? 7.2 : isMediumContainer ? 6.0 : 4.8;
+
     return {
       color: seriesData.map((item) => item.itemStyle.color),
       radar: {
         indicator,
         center: ["50%", series && series.length > 1 ? "46%" : "50%"],
-        radius: "44%",
+        radius: isWideContainer ? "54%" : isMediumContainer ? "48%" : "44%",
+        axisNameGap: isWideContainer ? 10 : 8,
         axisName: {
           fontSize: 12,
           color: "var(--ws-color-text)",
           lineHeight: 16,
           overflow: "none",
+          formatter: (value?: string) =>
+            formatRadarAxisLabel(value ?? "", maxUnitsPerLine),
         },
         axisLine: {
           lineStyle: { color: "var(--ws-color-border-secondary)", opacity: 0.9 },
@@ -127,7 +185,7 @@ const RadarChart: React.FC<RadarChartProps> = ({
         },
       },
     };
-  }, [dimensions, series, color]);
+  }, [dimensions, series, color, size, width]);
 
   if (!option) return null;
 

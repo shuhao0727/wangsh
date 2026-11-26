@@ -166,3 +166,32 @@ test("does not let regular expressions hide real token references", () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("fails on Tailwind v3 CSS-variable opacity, shadow, and text-size pitfalls", () => {
+  const root = createFixture({
+    "src/styles/index.css": [
+      ":root {",
+      "  --ws-color-primary: #086F60;",
+      "  --ws-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);",
+      "  --ws-text-md: 14px;",
+      "}",
+      "",
+    ].join("\n"),
+    "src/example.tsx": [
+      'export const a = "bg-primary/10 border-[var(--ws-color-primary)]/25";',
+      'export const b = "shadow-[var(--ws-shadow-sm)] text-[var(--ws-text-md)]";',
+      "",
+    ].join("\n"),
+  });
+
+  try {
+    const result = runChecker(root);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /bg-primary\/10/);
+    assert.match(result.stdout, /border-\[var\(--ws-color-primary\)\]\/25/);
+    assert.match(result.stdout, /shadow-\[var\(--ws-shadow-sm\)\]/);
+    assert.match(result.stdout, /text-\[var\(--ws-text-md\)\]/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

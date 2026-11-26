@@ -22,6 +22,7 @@ import {
   DataZoomComponent,
   GridComponent,
   LegendComponent,
+  MarkLineComponent,
   RadarComponent,
   TooltipComponent,
 } from "echarts/components";
@@ -36,6 +37,7 @@ echarts.use([
   GridComponent,
   TooltipComponent,
   LegendComponent,
+  MarkLineComponent,
   DataZoomComponent,
   CanvasRenderer,
   SVGRenderer,

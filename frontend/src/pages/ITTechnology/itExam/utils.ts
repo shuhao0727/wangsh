@@ -97,6 +97,343 @@ export function formatLocalDateTime(iso?: string | null): string {
   return yyyy + "-" + mm + "-" + dd + " " + hh + ":" + mi;
 }
 
+const HTML_ENTITY_DECODE_MAP: Record<string, string> = {
+  "&nbsp;": " ",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&amp;": "&",
+  "&quot;": '"',
+  "&#39;": "'",
+  "&apos;": "'",
+};
+
+const CJK_PUNCT_MAP: Record<string, string> = {
+  "。": ".",
+  "、": ",",
+  "“": '"',
+  "”": '"',
+  "‘": "'",
+  "’": "'",
+  "—": "-",
+  "–": "-",
+};
+
+function normalizeComparableChar(ch: string): string {
+  const code = ch.charCodeAt(0);
+  if (code >= 0xff01 && code <= 0xff5e) {
+    return String.fromCharCode(code - 0xfee0).toLowerCase();
+  }
+  if (ch in CJK_PUNCT_MAP) {
+    return CJK_PUNCT_MAP[ch];
+  }
+  return ch.toLowerCase();
+}
+
+function decodeCommonHtmlEntities(raw: string): string {
+  return raw.replace(/&(?:nbsp|lt|gt|amp|quot|#39|apos);/gi, (m) => {
+    return HTML_ENTITY_DECODE_MAP[m.toLowerCase()] ?? m;
+  });
+}
+
+function stripPairedInlineMarkdown(raw: string): string {
+  return raw
+    .replace(/`([^`\n]+?)`/g, "$1")
+    .replace(/\*\*(?!\s)([^*\n]+?)(?<!\s)\*\*/g, "$1");
+}
+
+function normalizeOptionComparableText(raw: string): string {
+  const withImgSentinel = (raw || "").replace(/<img\b[^>]*>/gi, "@@IMG@@");
+  const withoutTags = withImgSentinel
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/(?:p|div|li|tr)>/gi, " ")
+    .replace(/<\/?[a-z][a-z0-9]*(?:\s[^>]*)?>/gi, "");
+  const plain = stripPairedInlineMarkdown(decodeCommonHtmlEntities(withoutTags));
+
+  let norm = "";
+  for (let i = 0; i < plain.length; i += 1) {
+    const ch = plain[i];
+    if (/\s|\u3000/.test(ch)) continue;
+    norm += normalizeComparableChar(ch);
+  }
+  const trimmedPunct = norm.replace(/[,.;:]+$/, "");
+  return trimmedPunct.length > 0 ? trimmedPunct : norm;
+}
+
+function stripLeadingOptionLabel(text: string, upperLabel: string): string {
+  const trimmed = (text || "").trim();
+  const fullwidthLabel = String.fromCharCode(upperLabel.charCodeAt(0) + 0xfee0);
+  const re = new RegExp(
+    "^(?:[（(]\\s*[" +
+      upperLabel +
+      fullwidthLabel +
+      "]\\s*[）)][\\s.．、:：]*|[" +
+      upperLabel +
+      fullwidthLabel +
+      "][ \\t\\u3000]*[.．、:：)）][\\s\\u3000]*)",
+    "i",
+  );
+  const stripped = trimmed.replace(re, "").trim();
+  return stripped.length > 0 ? stripped : trimmed;
+}
+
+function matchOptionMarkerAt(
+  plain: string,
+  pos: number,
+  upperLabel: string,
+  requireBoundaryBeforeWhitespaceForm: boolean,
+  allowZeroSepBeforePunctForm: boolean,
+): { nextPos: number } | null {
+  const rest = plain.slice(pos);
+  const fullwidthLabel = String.fromCharCode(upperLabel.charCodeAt(0) + 0xfee0);
+  const cls = "[" + upperLabel + fullwidthLabel + "]";
+
+  // Form 1: (A) / （A）
+  const parenRe = new RegExp("^[（(][ \\t\\u3000]*" + cls + "[ \\t\\u3000]*[）)][ \\t\\u3000]*[.．、:：]?[ \\t\\u3000]*", "i");
+  const parenMatch = rest.match(parenRe);
+  if (parenMatch) {
+    return { nextPos: pos + parenMatch[0].length };
+  }
+
+  // Form 2: A. / A． / A、 / A: / A： / A) / A）
+  const punctRe = new RegExp("^" + cls + "[ \\t\\u3000]*[.．、:：)）][ \\t\\u3000]*", "i");
+  const punctMatch = rest.match(punctRe);
+  if (punctMatch) {
+    if (!allowZeroSepBeforePunctForm && pos > 0 && /[A-Za-z0-9_]/.test(plain[pos - 1])) {
+      return null;
+    }
+    return { nextPos: pos + punctMatch[0].length };
+  }
+
+  // Form 3: A <space> (whitespace-separated inline option)
+  const spaceRe = new RegExp("^" + cls + "[ \\t\\u3000]+", "i");
+  const spaceMatch = rest.match(spaceRe);
+  if (spaceMatch) {
+    if (requireBoundaryBeforeWhitespaceForm) {
+      return null;
+    }
+    return { nextPos: pos + spaceMatch[0].length };
+  }
+
+  return null;
+}
+
+function matchesTrailingInlineOptionSequence(
+  plainTail: string,
+  parsedOptions: Array<{ label: string; expectedNorm: string }>,
+  expectClosingParen: boolean,
+): boolean {
+  const normalizedTail = stripPairedInlineMarkdown(plainTail);
+  let pos = 0;
+
+  while (pos < normalizedTail.length && /[\s\u3000]/.test(normalizedTail[pos])) {
+    pos += 1;
+  }
+
+  for (let i = 0; i < parsedOptions.length; i += 1) {
+    let hadSep = i === 0;
+    if (i > 0) {
+      const beforeSep = pos;
+      while (pos < normalizedTail.length && /[\s\u3000,.;:，。；：、/|]/.test(normalizedTail[pos])) {
+        pos += 1;
+      }
+      hadSep = pos > beforeSep;
+    }
+
+    const prevCharIsAsciiWord = pos > 0 && /[A-Za-z0-9_]/.test(normalizedTail[pos - 1]);
+    const marker = matchOptionMarkerAt(
+      normalizedTail,
+      pos,
+      parsedOptions[i].label,
+      i > 0 && !hadSep,
+      !prevCharIsAsciiWord,
+    );
+    if (!marker) return false;
+    pos = marker.nextPos;
+
+    const expected = parsedOptions[i].expectedNorm;
+    let j = 0;
+    while (j < expected.length) {
+      while (pos < normalizedTail.length && /[\s\u3000]/.test(normalizedTail[pos])) {
+        pos += 1;
+      }
+      if (pos >= normalizedTail.length) return false;
+      if (normalizeComparableChar(normalizedTail[pos]) !== expected[j]) {
+        return false;
+      }
+      pos += 1;
+      j += 1;
+    }
+
+    // Consume optional trailing punctuation attached directly to this option item
+    while (pos < normalizedTail.length && /[,.;:，。；：、]/.test(normalizedTail[pos])) {
+      pos += 1;
+    }
+  }
+
+  while (pos < normalizedTail.length && /[\s\u3000,.;:，。；：、!！]/.test(normalizedTail[pos])) {
+    pos += 1;
+  }
+
+  if (expectClosingParen && pos < normalizedTail.length && (normalizedTail[pos] === ")" || normalizedTail[pos] === "）")) {
+    pos += 1;
+    while (pos < normalizedTail.length && /[\s\u3000。.;；!！]/.test(normalizedTail[pos])) {
+      pos += 1;
+    }
+  }
+
+  return pos === normalizedTail.length;
+}
+
+function hasVisibleStemContent(raw: string): boolean {
+  if (/<img\b/i.test(raw)) return true;
+  const plain = decodeCommonHtmlEntities(raw.replace(/<[^>]+>/g, "")).replace(/[\s\u3000]+/g, "");
+  return plain.length > 0;
+}
+
+/**
+ * 当题干下方已渲染结构化 options（>= 2 个，如 A/B/C/D）时，
+ * 若题干末尾段落或尾行依次包含与结构化选项 label + 文本相匹配的内联选项列表，
+ * 则安全剥离该重复尾段；否则保持原题干不变，避免误删正文正常提及的 A/B 方案或图示。
+ */
+export function stripTrailingInlineOptions(
+  stem: string,
+  options?: ExamOptionItem[] | null,
+): string {
+  const raw = stem || "";
+  if (!raw.trim() || !Array.isArray(options) || options.length < 2) {
+    return raw;
+  }
+
+  const parsedOptions: Array<{ label: string; expectedNorm: string }> = [];
+  for (const opt of options) {
+    const label = String(opt?.label ?? "").trim().toUpperCase();
+    if (!/^[A-Z]$/.test(label)) return raw;
+    const strippedText = stripLeadingOptionLabel(String(opt?.text ?? ""), label);
+    const expectedNorm = normalizeOptionComparableText(strippedText);
+    if (!expectedNorm || expectedNorm.includes("@@img@@")) {
+      return raw;
+    }
+    parsedOptions.push({ label, expectedNorm });
+  }
+
+  const firstLabel = parsedOptions[0].label;
+  const firstFullwidth = String.fromCharCode(firstLabel.charCodeAt(0) + 0xfee0);
+  const candidateRe = new RegExp("[" + firstLabel + firstFullwidth + "]", "gi");
+
+  const candidateIndices: number[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = candidateRe.exec(raw)) !== null) {
+    const idx = match.index;
+    if (idx > 0 && /[A-Za-z0-9_]/.test(raw[idx - 1])) continue;
+    candidateIndices.push(idx);
+  }
+
+  // 从后向前优先尝试，避免题干正文前段恰好出现同名选项词干扰尾部剥离
+  for (let c = candidateIndices.length - 1; c >= 0; c -= 1) {
+    let startIdx = candidateIndices[c];
+
+    // 若首个选项采用 (A) 或 （A） 形式，将起点回退到左括号之前
+    const beforeCharIdx = (() => {
+      let k = startIdx - 1;
+      while (k >= 0 && /[ \t\u3000]/.test(raw[k])) k -= 1;
+      return k;
+    })();
+    if (beforeCharIdx >= 0 && (raw[beforeCharIdx] === "(" || raw[beforeCharIdx] === "（")) {
+      const afterLabelMatch = raw.slice(startIdx + 1).match(/^[ \t\u3000]*[）)]/);
+      if (afterLabelMatch) {
+        startIdx = beforeCharIdx;
+      }
+    }
+
+    // 若起点紧贴包裹行内标签（如 <b>A.</b> / <strong>A.</strong>）或成对 Markdown 加粗 **A.**，一并回退
+    let cutIdx = startIdx;
+    while (true) {
+      const prefixSlice = raw.slice(0, cutIdx);
+      const inlineOpen = prefixSlice.match(/<(?:strong|b|span|em|i|font)(?:\s[^>]*)?>$/i);
+      if (inlineOpen) {
+        cutIdx -= inlineOpen[0].length;
+        continue;
+      }
+      if (prefixSlice.endsWith("**") && raw.slice(cutIdx).includes("**")) {
+        cutIdx -= 2;
+        continue;
+      }
+      break;
+    }
+
+    // 检查整个内联选项列表是否被一对括号完整包裹，如 “（A.柱状图 B.折线图）”
+    let wrappedOpenParen: "(" | "（" | null = null;
+    let wrappedCutIdx = cutIdx;
+    {
+      let k = cutIdx - 1;
+      while (k >= 0 && /[ \t\u3000]/.test(raw[k])) k -= 1;
+      if (k >= 0 && (raw[k] === "(" || raw[k] === "（")) {
+        wrappedOpenParen = raw[k] as "(" | "（";
+        wrappedCutIdx = k;
+      }
+    }
+
+    const tail = raw.slice(cutIdx);
+    // 尾部若包含图片则绝不误删
+    if (/<img\b/i.test(tail)) continue;
+
+    const plainTail = decodeCommonHtmlEntities(
+      tail
+        .replace(/<br\s*\/?>/gi, "\n")
+        .replace(/<\/(?:p|div|li|tr)>/gi, "\n")
+        .replace(/<\/?[a-z][a-z0-9]*(?:\s[^>]*)?>/gi, ""),
+    );
+
+    const matchedPlain = matchesTrailingInlineOptionSequence(plainTail, parsedOptions, false);
+    const matchedWrapped =
+      !matchedPlain && wrappedOpenParen !== null
+        ? matchesTrailingInlineOptionSequence(plainTail, parsedOptions, true)
+        : false;
+
+    if (!matchedPlain && !matchedWrapped) {
+      continue;
+    }
+
+    let prefix = raw.slice(0, matchedWrapped ? wrappedCutIdx : cutIdx);
+
+    // 若被整对括号包裹且前缀尚未以括号/标点收尾（例如 “最合适的是（A.柱状图 B.折线图）。”），保留空括号占位与句末标点
+    if (matchedWrapped && wrappedOpenParen) {
+      const trimmedPrefix = prefix.trimEnd();
+      const alreadyTerminated = /[（ ）()。.？?：:；;]$/.test(trimmedPrefix);
+      if (!alreadyTerminated) {
+        const trailingEndPunct = plainTail.trimEnd().match(/[）)]([。.？?!！])$/)?.[1] ?? "";
+        prefix = trimmedPrefix + (wrappedOpenParen === "（" ? "（ ）" : "( )") + trailingEndPunct;
+      }
+    }
+
+    // 平衡尾段被剥离的块级闭合标签（如 <p>题干<br/>A.a B.b</p> vs <p>题干</p><p>A.a B.b</p>）
+    const tailClosingBlock = tail.match(/<\/(p|div)>\s*$/i);
+    prefix = prefix.replace(/(?:<br\s*\/?>|\s|\u3000|&nbsp;)+$/gi, "");
+
+    if (tailClosingBlock) {
+      const tagName = tailClosingBlock[1].toLowerCase();
+      const openBlockRe = new RegExp("<" + tagName + "(?:\\s[^>]*)?>(?:\\s|\\u3000|&nbsp;)*$", "i");
+      if (openBlockRe.test(prefix)) {
+        prefix = prefix.replace(openBlockRe, "").replace(/(?:<br\s*\/?>|\s|\u3000|&nbsp;)+$/gi, "");
+      } else {
+        const tailOpenCount = (tail.match(new RegExp("<" + tagName + "(?:\\s|>)", "gi")) || []).length;
+        const tailCloseCount = (tail.match(new RegExp("<\\/" + tagName + ">", "gi")) || []).length;
+        if (tailCloseCount > tailOpenCount) {
+          prefix = prefix + "</" + tagName + ">";
+        }
+      }
+    }
+
+    const cleaned = prefix.trimEnd();
+    if (!hasVisibleStemContent(cleaned)) {
+      return raw;
+    }
+    return cleaned;
+  }
+
+  return raw;
+}
+
 export function getChoiceOptions(question: ExamQuestionPublic): ExamOptionItem[] {
   if (!Array.isArray(question.options_json)) return [];
   return question.options_json.filter(

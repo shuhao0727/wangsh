@@ -3,22 +3,23 @@
 项目**永久使用浅色主题**。颜色源为 `frontend/src/styles/index.css` 的 `--ws-*`，
 Tailwind 将其映射为语义 class。业务组件不硬编码颜色；模块识别色、分数梯度也先定义 token。
 
-## 设计主题：Tech Cyan + Bento Grids
+## 设计主题：C1 · 玉露清岚（Dew Mist）
 
-- Primary: Teal 青 `#0D9488`
-- Accent: Violet 紫 `#7C3AED`
-- Background: Mint 薄荷白 `#F0FDFA`
-- 内容容器沿用现有布局；按钮与表单控件使用小圆角、细边框的扁平样式。
+- **Primary**：玉露深青 `#086F60`（白底对比度 `6.08:1`，悬停 `#065B4E`，按下 `#0F4F44`）。
+- **正文与中性文字**：主墨绿 `#142B27`（`14.95:1`），次级正文 `#475A57`（`7.32:1`），辅助三级文字 `#6C7F7B`（`4.23:1`，仅用于非正文元信息、时间戳、占位符与大号图标标注）。
+- **克制多色语义**：靛蓝 `--ws-color-indigo`（`#4F46E5`）、紫罗兰 `--ws-color-violet` / `--ws-color-accent`（`#7C3AED`）、琥珀 `--ws-color-warning`（`#D97706`）、天蓝 `--ws-color-info`（`#0284C7`），按角色、分类与教研工具语义分工，避免单一绿调单调。
+- **画布与中性白面**：清透中性底 `#F6F8F8`、壳层柔玉 `#EDF3F1`、纯白内容面 `#FFFFFF`、柔和次表面 `#F4F7F8` 与发丝边框 `rgba(15, 23, 42, 0.11)` / `0.068`。深色仅用于代码块、网络演示、编辑器或终端等专用区域。
+- **字号标尺**：同步固化 6 级固定字阶（`--ws-text-xs/sm/md/lg/xl/2xl` 对应 `12 / 13 / 14 / 16 / 18 / 24px`），禁用 `clamp()` 浮动字号与 `< 12px` 极小字，详见 `docs/ui/EMBEDDED_UI_STYLE_GUIDE.md`。
 
 ## 控件外观
 
 - 几何复用 `--ws-space-unit`（4px）、`--ws-border-width`（1px）；响应式间距用 `--ws-space-1` 至 `--ws-space-5`。
-- `Button`、`Input`、`Textarea`、`SelectTrigger` 用 `--ws-radius-sm`，无立体阴影或按压缩放；页签透明底、主色下划线，菜单小圆角细边线。
+- `Button`、`Input`、`Textarea`、`SelectTrigger` 用 `--ws-radius-sm`，无重阴影或按压缩放（主操作按钮仅保留 `--ws-btn-primary-shadow` 微高光，次要/输入框保持 `shadow-none`）；页签透明底、主色下划线，菜单小圆角细边线。
 - 输入、搜索、日期与筛选用 `--ws-control-bg` / `--ws-control-border`：surface 白底、中性边框，hover 加深；键盘焦点为主色边框及 1px 主色环，无光晕间隔。
 - 主按钮用主色，危险按钮用错误色；outline 用 `--ws-control-action-bg` / `--ws-control-action-border`，嵌入区域透明底、轻边框。次要动作可用 ghost，secondary 用主色柔色背景。
 - 复选框小圆角，开关保留滑块但去阴影；保留状态、禁用、加载及无障碍语义。文章列表复选框使用 28px 标签热区。
 - 页面只覆盖必要尺寸、排布与语义状态；原生表单同样处理，代码编辑区保留专用布局。`Input` 块级显示，防止管理端 `.flex` 响应规则破坏搜索框最小宽度。
-- 工具栏按可用宽度分组换行，日期范围、学号姓名保持成组。控件常规/行内/大号分别用 `--ws-control-height`（36px）、`--ws-control-height-sm`（28px）、`--ws-control-height-lg`（44px）；图标按钮同档正方形，不用 `h-7` / `h-8` 覆盖标准高度。
+- 工具栏按可用宽度分组换行，日期范围、学号姓名保持成组。控件常规/行内/大号分别用 `--ws-control-height`（32px）、`--ws-control-height-sm`（28px）、`--ws-control-height-lg`（38px）；图标按钮同档正方形，不用 `h-7` / `h-8` 覆盖标准高度。
 - `SelectItem` 及普通、勾选、单选、子菜单项用紧凑字号、最小 28px 行高，长文本自然撑开。hover/键盘焦点用浅主色背景，显式处理 `focus-visible`，避免叠加全局紫色描边。
 
 ### 嵌入式控件
@@ -28,22 +29,23 @@ Tailwind 将其映射为语义 class。业务组件不硬编码颜色；模块�
 - `AdminFilterBar` / 工具栏用底部分隔线；`DataTable` 无重复外框和圆角，表头用 `--ws-color-workspace-muted`；页签底线连入内容，统计用标签、数值和分隔线。
 - 使用记录页保留连续摘要、可见筛选标签及成组日期，查询紧随条件、导出放结果区。日期组合外层 36px、内部输入 34px；无记录时保留真实表头。
 - XBK 保留左右分区：摘要与导入/新增共用上栏，页签与导出/分析/维护共用下栏。侧栏筛选 36px、工具动作 32px、页签 40px；表头极浅工作区底色、1px 中性边线。
-- 空表透明且占满可用区域，空状态居中，不应用普通行 hover。`PanelCard` 无装饰边框/阴影，交互卡片用颜色或边框反馈；编辑器、预览区保留专用布局。
+- 空表透明且占满可用区域，空状态居中，不应用普通行 hover。交互卡片用颜色或轻量边框反馈；编辑器、预览区保留专用布局。
 
 ## 语义色一览
 
 | 语义 | Token | 浅色值 | 用途 |
 |------|-------|------|------|
-| **primary** | `--ws-color-primary` | `#0D9488` (Teal 600) | 主按钮、选中；文字用途另验对比度 |
-| **primary-hover** | `--ws-color-primary-hover` | `#14B8A6` | primary 元素 hover 态 |
-| **primary-muted** | `--ws-color-primary-muted` | `#CCFBF1` (Teal 100) | 大面积浅色背景、tag bg |
-| **secondary** | `--ws-color-secondary` | `#7C3AED` (Violet 600) | 品牌装饰与 ML 模块识别；焦点环实际由独立 token `--ws-color-focus-ring` 提供 |
+| **primary** | `--ws-color-primary` | `#086F60` | 主按钮、选中、导航高亮 |
+| **primary-hover** | `--ws-color-primary-hover` | `#065B4E` | 主操作悬停时加深 |
+| **primary-muted** | `--ws-color-primary-muted` | `#DCF0E8` | 目录选区与柔色背景 |
+| **indigo** | `--ws-color-indigo` | `#4F46E5` | 小组讨论、竞赛/角色标签等多色语义区分 |
+| **secondary / violet** | `--ws-color-secondary` / `--ws-color-violet` | `#7C3AED` (Violet 600) | 品牌点缀、ML 模块与课堂/AI 语义标识 |
 | **accent** | `--ws-color-accent` | `#7C3AED` | CTA、强调边框、点缀条 |
-| **success** | `--ws-color-success` | `#059669` (Emerald) | 完成、通过、正向指标 |
-| **warning** | `--ws-color-warning` | `#D97706` (Amber) | 警告、待处理 |
-| **error** | `--ws-color-error` | `#DC2626` (Red) | 错误、删除、危险操作 |
-| **info** | `--ws-color-info` | `#0EA5E9` (Sky 500) | 信息标识、装饰；不直接用作白底正文 |
-| **purple** | `--ws-color-purple` | `#C026D3` | 课堂互动模块识别色 |
+| **success** | `--ws-color-success` | `#059669` (Emerald) | 完成、通过、健康与正向指标 |
+| **warning** | `--ws-color-warning` | `#D97706` (Amber) | 警告、草稿、待处理与讲义类标识 |
+| **error** | `--ws-color-error` | `#DC2626` (Red) | 错误、删除、停用与危险操作 |
+| **info** | `--ws-color-info` | `#0284C7` (Sky 600) | 信息标识、Python/实验类标签与图标；不直接用作白底小号正文 |
+| **purple** | `--ws-color-purple` | `#9333EA` | 课堂互动与评测语义色 |
 
 > 注意：Tailwind 的 `accent` 语义类（`bg-accent`、`text-accent`）映射到
 > `--ws-color-hover-bg`（`tailwind.config.js` 的 `theme.extend.colors.accent`），
@@ -56,7 +58,7 @@ Tailwind 将其映射为语义 class。业务组件不硬编码颜色；模块�
 |------|-------|------|
 | ML（机器学习） | `--ws-color-secondary` | `#7C3AED` |
 | AI（人工智能） | `--ws-tag-blue` | `#2563EB` |
-| Agents（智能体） | `--ws-color-primary` | `#0D9488` |
+| Agents（智能体） | `--ws-color-primary` | `#086F60` |
 
 资源分类中的社区标签使用 `--ws-tag-orange`（`#F97316`）。数据标签色必须从
 `--ws-tag-*` palette 中选择，不要新增无定义的 `--ws-color-*` 引用或用 fallback
@@ -90,7 +92,7 @@ Canvas `fillStyle` 等不解析 CSS 变量的接口，先用 `frontend/src/lib/c
 ```ts
 import { readCssColor, readChartPalette, alphaColor } from "@/lib/cssTokens";
 
-readCssColor("--ws-color-primary");                  // "#0D9488"（浏览器里读实时值）
+readCssColor("--ws-color-primary");                  // "#086F60"（浏览器里读实时值）
 const palette = readChartPalette();                  // 一次性拿到整套语义色 + tag palette
 alphaColor("var(--ws-color-border)", 0.5);           // 在原 alpha 上相乘，不会把半透明变实
 ```
@@ -112,11 +114,10 @@ alphaColor("var(--ws-color-border)", 0.5);           // 在原 alpha 上相乘�
 - 用于识别控件或状态的必要非文本视觉信息 ≥ 3:1
 
 `#0284C7` 对白底为 4.10:1 ❌（未达正常文本 4.5:1；仅可用于大文本、图标或 ≥3:1 的非文本元素）。
-`#0EA5E9` 对白底为 2.77:1 ❌，不能用作正文或必要的非文本识别信息；hover 状态并不豁免对比度要求。
+`#6C7F7B`（`--ws-color-text-tertiary`）对白底为 4.23:1，仅用于辅助说明、时间戳或图标等非核心正文，核心信息使用 `--ws-color-text`（`#142B27`，14.95:1）或 `--ws-color-text-secondary`（`#475A57`，7.32:1）。
 
 > 计算方式：WCAG 2.x 相对亮度公式（sRGB 线性化后取 0.2126R + 0.7152G + 0.0722B）。
-> `--ws-color-primary`（`#0D9488`）对白底约 3.74:1，也不满足正常文本要求。
-> 正文优先用 `--ws-color-text` / `--ws-color-text-*`，仍须核对实际背景与状态；不要直接以品牌色或信息色承载正文。
+> `--ws-color-primary`（`#086F60`）对白底为 6.08:1 ✅，满足正常文本对比度；但长段正文仍优先使用 `--ws-color-text` / `--ws-color-text-secondary`，保持主色用于操作与选中态的克制聚焦。
 
 ## 扩展流程
 

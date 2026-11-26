@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TaskAnalysisDetail, TaskAnalysisResult } from "@/pages/Admin/AgentData/types";
-import { buildHotPhases, buildHotTimeline } from "@/pages/Admin/AgentData/results/hotTimeline";
+import { buildHotPhases, buildHotTimeline, labelText } from "@/pages/Admin/AgentData/results/hotTimeline";
 
 const { useAnalysisDetail, useNormalizedResult, chart, handlers, zrHandlers } = vi.hoisted(() => ({
   useAnalysisDetail: vi.fn(),
@@ -317,5 +317,155 @@ describe("回应 / 生成性归类", () => {
     fireEvent.click(within(region).getByRole("button", { name: "生成性" }));
     expect(within(region).queryByText("如果换成其他数据呢？")).not.toBeInTheDocument();
     expect(model).toBeTruthy();
+  });
+});
+
+describe("状态壳层与图表字号规范", () => {
+  it("加载态与错态接入 TaskAnalysisStateShell，仅非不存在错误提供重试", () => {
+    useAnalysisDetail.mockReturnValue({ loading: true, detail: null, error: null });
+    const { rerender } = render(<HotAnalysisResultPage />);
+    expect(screen.getByText("正在加载热点问题分析")).toBeInTheDocument();
+
+    const retry = vi.fn();
+    useAnalysisDetail.mockReturnValue({ loading: false, detail: null, error: "服务暂不可用，请稍后重试", retry });
+    rerender(<HotAnalysisResultPage />);
+    expect(screen.getByText("服务暂不可用，请稍后重试")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /重新加载/ }));
+    expect(retry).toHaveBeenCalledTimes(1);
+
+    // 记录不存在时隐藏重试按钮
+    useAnalysisDetail.mockReturnValue({ loading: false, detail: null, error: "记录不存在", retry });
+    rerender(<HotAnalysisResultPage />);
+    expect(screen.getByText("记录不存在")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /重新加载/ })).not.toBeInTheDocument();
+
+    // hook 未提供 retry 时安全降级
+    useAnalysisDetail.mockReturnValue({ loading: false, detail: null, error: "获取任务分析失败" });
+    rerender(<HotAnalysisResultPage />);
+    expect(screen.getByText("获取任务分析失败")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /重新加载/ })).not.toBeInTheDocument();
+  });
+
+  it("时间图坐标轴、教师标记与浮层字号均不小于 12px", () => {
+    useResult(classifiedData);
+    render(<HotAnalysisResultPage />);
+    const option = getOption();
+    expect(option.textStyle.fontSize).toBeGreaterThanOrEqual(12);
+    expect(option.tooltip.textStyle.fontSize).toBeGreaterThanOrEqual(12);
+    const mainXAxis = option.xAxis.find((axis: { show?: boolean }) => axis.show !== false);
+    const mainYAxis = option.yAxis.find((axis: { show?: boolean }) => axis.show !== false);
+    const teacherSeries = option.series.find((item: { id?: string }) => item.id === "teachers");
+    expect(mainXAxis.axisLabel.fontSize).toBeGreaterThanOrEqual(12);
+    expect(mainYAxis.axisLabel.fontSize).toBeGreaterThanOrEqual(12);
+    expect(mainYAxis.nameTextStyle.fontSize).toBeGreaterThanOrEqual(12);
+    expect(teacherSeries.label.fontSize).toBeGreaterThanOrEqual(12);
+  });
+});
+
+describe("C1 精修增强", () => {
+  it("堆叠柱 0 值未归类不绘制残线，主图附加静默教师提问竖向虚线并收紧顶部留白", () => {
+    useResult(classifiedData);
+    render(<HotAnalysisResultPage />);
+    const option = getOption();
+    const responseSeries = option.series.find((item: { id?: string }) => item.id === "response");
+    const unclassifiedSeries = option.series.find((item: { id?: string }) => item.id === "unclassified");
+
+    // 0 值未归类全部置 null，防止 1px 灰色描边残留在 X 轴或柱顶
+    expect(unclassifiedSeries.data.map((item: Array<number | null>) => item[1])).toEqual([null, null, null, null]);
+    // 已知 0 数量时段在无描边首系列保留 0 锚点，确保悬浮工具提示仍可定位
+    expect(responseSeries.data.map((item: Array<number | null>) => item[1])).toEqual([2, 0, null, 0]);
+    expect(option.tooltip.formatter([{ seriesId: "response", dataIndex: 1 }])).toContain("学生提问：0 条");
+
+    // 教师提问竖向虚线参考线挂载在主图首系列，且保持静默无标签
+    expect(responseSeries.markLine.silent).toBe(true);
+    expect(responseSeries.markLine.lineStyle.type).toBe("dashed");
+    expect(responseSeries.markLine.lineStyle.width).toBe(1);
+    expect(responseSeries.markLine.label.show).toBe(false);
+    expect(responseSeries.markLine.data).toEqual([
+      { xAxis: Date.parse(at("09:01")) },
+      { xAxis: Date.parse(at("09:02")) },
+    ]);
+    // 教师标记散点带左右补偿 barWidth/2，与 ECharts 柱图时间轴内缩完全一致，避免菱形与竖向虚线错位
+    expect(option.grid[0].left).toBeCloseTo(option.grid[1].left + responseSeries.barWidth / 2, 5);
+    expect(option.grid[0].right).toBeCloseTo(option.grid[1].right + responseSeries.barWidth / 2, 5);
+    // 收紧教师标记带与主图之间的垂直空白
+    expect(option.grid[1].top).toBeLessThan(80);
+  });
+
+  it("回应标签缺少 teacher_ref 时安全回退为「回应教师」，不拼出 undefined", () => {
+    expect(
+      labelText(
+        { category: "response", subtype: "clarify", teacher_ref: null, reason: "" },
+        { clarify: "概念澄清" },
+      ),
+    ).toBe("回应教师 · 概念澄清");
+    expect(
+      labelText(
+        { category: "response", subtype: "clarify", teacher_ref: "T1", reason: "" },
+        { clarify: "概念澄清" },
+      ),
+    ).toBe("回应 T1 · 概念澄清");
+  });
+
+  it("空课前阶段收敛为紧凑单行提示，不占大块空白", () => {
+    useResult({
+      ...classifiedData,
+      student_question_events: classifiedData.student_question_events!.filter((e) => e.message_id !== 1),
+      question_classification: {
+        ...classifiedData.question_classification!,
+        totals: { response: 1, generative: 2, unrelated: 0, unclassified: 0 },
+      },
+    });
+    render(<HotAnalysisResultPage />);
+    const phases = screen.getByRole("region", { name: "按教师提问分阶段" });
+    const firstItem = within(phases).getAllByRole("listitem")[0];
+    expect(firstItem).toHaveTextContent("课前提问");
+    expect(firstItem).toHaveTextContent("暂无提问");
+    expect(firstItem).not.toHaveTextContent("本阶段没有生成性问题");
+  });
+
+  it("优先展示智能体名称与顶部可折叠任务单，并按需渲染 AI 深度洞察摘要", () => {
+    useAnalysisDetail.mockReturnValue({ loading: false, detail: { ...detail, agent_id: 12 } });
+    useResult({ ...classifiedData, agent_name: "循环算法助教" } as TaskAnalysisResult);
+    const { rerender } = render(<HotAnalysisResultPage />);
+
+    // 顶部可折叠任务单与易读智能体名称
+    expect(screen.getByText("任务单")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "分析基础信息" })).getByText("循环算法助教")).toBeInTheDocument();
+    // 无 deep_analysis / teaching_suggestions 时不渲染 AI 深度洞察摘要区
+    expect(screen.queryByRole("region", { name: "AI 深度洞察摘要" })).not.toBeInTheDocument();
+
+    // 无 agent_name 时回退 #agent_id，并渲染深度洞察与教学建议
+    useResult({
+      ...classifiedData,
+      deep_analysis: {
+        executive_summary: "学生在循环终止条件处出现集中追问。",
+        task_sheet_analysis: {
+          blind_spots: [{ topic: "嵌套循环复杂度", actual_questions: 0, insight: "本节无人主动提及复杂度分析。" }],
+        },
+        theme_analysis: [
+          { theme: "终止条件", question_count: 2, unique_students: 2, overall_bloom_level: "应用", diagnosis: "对边界开闭区间易混淆。" },
+        ],
+        teaching_suggestions: [
+          { priority: "high", category: "边界演示", suggested_action: "增加单步跟踪表格对比 i < n 与 i <= n。", root_cause: "多数追问集中在越界报错。" },
+        ],
+      },
+      teaching_suggestions: [
+        { theme: "拓展练习", priority: "low", suggestion: "课后布置一题逆序遍历巩固。" },
+      ],
+    });
+    rerender(<HotAnalysisResultPage />);
+
+    expect(within(screen.getByRole("region", { name: "分析基础信息" })).getByText("#12")).toBeInTheDocument();
+    const insight = screen.getByRole("region", { name: "AI 深度洞察摘要" });
+    expect(within(insight).getByText("学生在循环终止条件处出现集中追问。")).toBeInTheDocument();
+    expect(within(insight).getByText("嵌套循环复杂度")).toBeInTheDocument();
+    expect(within(insight).getByText("对边界开闭区间易混淆。")).toBeInTheDocument();
+    expect(within(insight).getByText("增加单步跟踪表格对比 i < n 与 i <= n。")).toBeInTheDocument();
+    expect(within(insight).getByText("课后布置一题逆序遍历巩固。")).toBeInTheDocument();
+
+    // 支持折叠收起与再展开
+    fireEvent.click(within(insight).getByRole("button", { name: /AI 深度洞察摘要/ }));
+    expect(within(insight).queryByText("学生在循环终止条件处出现集中追问。")).not.toBeInTheDocument();
   });
 });

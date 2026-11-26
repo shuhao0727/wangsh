@@ -125,7 +125,7 @@ export function useAdaptiveKPs(configId: number | null) {
           return {
             key: String(q.id),
             knowledge_point: q.knowledge_point || "",
-            question_type: q.question_type as "choice" | "fill",
+            question_type: q.question_type === "fill" ? "fill" : "choice",
             score: q.score,
             prompt_hint: cfg.prompt_hint,
             mastery_streak: cfg.mastery_streak,

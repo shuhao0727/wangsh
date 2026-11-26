@@ -1,0 +1,283 @@
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ITTechnologyPage from './index';
+
+const { auth, getPublic, getProgress, listClasses, listStudents } = vi.hoisted(() => ({
+  auth: { role: 'student' }, getPublic: vi.fn(), getProgress: vi.fn(), listClasses: vi.fn(), listStudents: vi.fn(),
+}));
+vi.mock('@hooks/useAuth', () => ({ default: () => ({ isAuthenticated: auth.role !== 'guest', user: auth.role === 'guest' ? null : { id: 1, role_code: auth.role } }) }));
+vi.mock('@/services/system/featureFlags', () => ({ featureFlagsApi: { getPublic } }));
+vi.mock('@services', () => ({ api: { get: getProgress } }));
+vi.mock('@services/logger', () => ({ logger: { error: vi.fn() } }));
+vi.mock('@/services/xxjs/dianming', () => ({ dianmingApi: { listClasses, listStudents } }));
+
+function showDirectory(entry = '/it-technology') {
+  const router = createMemoryRouter([
+    { path: '/it-technology', element: <ITTechnologyPage /> },
+    { path: '/it-technology/exam', element: <p>会考路由</p> },
+    { path: '/admin/it-technology', element: <p>管理路由</p> },
+  ], { initialEntries: [entry] });
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+beforeEach(() => {
+  auth.role = 'student';
+  getPublic.mockReset().mockImplementation(async key => ({ key, value: { enabled: true } }));
+  getProgress.mockReset().mockResolvedValue({ data: { data: { overall_percent: 25 } } });
+  listClasses.mockReset().mockResolvedValue([{ year: 2026, class_name: '测试班', count: 0 }]);
+  listStudents.mockReset().mockResolvedValue([]);
+});
+afterEach(cleanup);
+
+describe('信息技术学习目录', () => {
+  it('访客可浏览已启用的课程，不请求私有进度', async () => {
+    auth.role = 'guest';
+    showDirectory();
+    expect(await screen.findByRole('link', { name: '机器学习' })).not.toHaveAccessibleDescription(/已学/);
+    expect(getProgress).not.toHaveBeenCalled();
+  });
+  it('按实际分组显示全开的 14 个入口，课程保留进度，各项沿用正式目的地', async () => {
+    showDirectory();
+    const menu = await screen.findByRole('navigation', { name: '学习目录' });
+    expect(within(menu).getByRole('button', { name: /全部资源\s*14/, pressed: true })).toBeInTheDocument();
+    expect(screen.getByText('14 个入口')).toBeInTheDocument();
+    const courses = within(screen.getByRole('region', { name: 'AI 课程' }));
+    expect(courses.getAllByRole('link')).toHaveLength(3);
+    await waitFor(() => expect(courses.getByRole('link', { name: '机器学习' })).toHaveAccessibleDescription(/已学 25%/));
+    expect(courses.getByRole('link', { name: '机器学习' })).toHaveAttribute('href', '/it-technology/ml');
+    expect(courses.getByRole('link', { name: '人工智能初步' })).toHaveAttribute('href', '/it-technology/ai');
+    expect(courses.getByRole('link', { name: '智能体初步' })).toHaveAttribute('href', '/it-technology/agents');
+    const tools = within(screen.getByRole('region', { name: '课堂工具' }));
+    expect(tools.getByRole('button', { name: '随机点名' })).toBeEnabled();
+    expect(tools.getByRole('link', { name: 'Python 实验室' })).toHaveAttribute('href', '/it-technology/python-lab');
+    expect(tools.getByRole('link', { name: '思维导图' })).toHaveAttribute('href', '/mindmaps');
+    expect(tools.getByRole('link', { name: '游戏资源' })).toHaveAttribute('href', '/it-technology/games');
+    const lessons = within(screen.getByRole('region', { name: '公开课' }));
+    expect(lessons.getByRole('link', { name: 'KNN 运动习惯采集' })).toHaveAttribute('href', '/games/knn');
+    expect(lessons.getByRole('link', { name: '密码锁破解' })).toHaveAttribute('href', '/games/lock-cracker');
+    const partner = lessons.getByRole('link', { name: '召唤一名AI同学' });
+    expect(partner).toHaveAttribute('href', '/games/ai-partner/index.html');
+    expect(partner).toHaveAttribute('target', '_blank');
+    expect(partner).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('兼容旧课程进度，一门课程进度获取失败时不隐藏入口或伪造进度', async () => {
+    getProgress.mockImplementation(async (path: string) => {
+      if (path === '/learning/progress/ai') throw new Error('无法读取进度');
+      return { data: { data: { overall_progress: 12.5, total_completed: 1, total_items: 8 } } };
+    });
+    showDirectory();
+    const ml = await screen.findByRole('link', { name: '机器学习' });
+    await waitFor(() => expect(ml).toHaveAccessibleDescription(/已学 13%/));
+    expect(within(ml).getByTitle('已完成 1/8 项')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '人工智能初步' })).not.toHaveAccessibleDescription(/已学/);
+  });
+
+  it('分类计数排除关闭和获取失败的入口，分类内搜索无结果后可以恢复全部', async () => {
+    getPublic.mockImplementation(async key => {
+      if (key === 'it_game_lock_cracker_enabled') throw new Error('配置读取失败');
+      const enabled = !['it_exam_enabled', 'it_machine_learning_enabled'].includes(key);
+      return { key, value: { enabled } };
+    });
+    const router = showDirectory('/it-technology?source=home');
+    const menu = await screen.findByRole('navigation', { name: '学习目录' });
+    expect(within(menu).getByRole('button', { name: /全部资源\s*6/ })).toBeInTheDocument();
+    expect(within(menu).getByRole('button', { name: /AI 课程\s*2/ })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '公开课' })).not.toBeInTheDocument();
+    expect(getProgress).not.toHaveBeenCalledWith('/learning/progress/ml');
+    fireEvent.click(within(menu).getByRole('button', { name: /会考练习\s*0/ }));
+    expect(screen.getByText('该分类暂无已启用的资源')).toBeInTheDocument();
+    fireEvent.click(within(menu).getByRole('button', { name: /课堂工具\s*4/ }));
+    const search = screen.getByRole('searchbox');
+    fireEvent.change(search, { target: { value: ' dap ' } });
+    expect(screen.getByText('1 个入口')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Python 实验室' })).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: '智能体' } });
+    expect(screen.getByText('0 个入口')).toBeInTheDocument();
+    expect(screen.getByText('没有匹配的资源')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '查看全部资源' }));
+    expect(search).toHaveValue('');
+    expect(search).toHaveFocus();
+    expect(screen.getByText('6 个入口')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?source=home');
+    fireEvent.change(search, { target: { value: '机器学习' } });
+    expect(screen.getByText('0 个入口')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '机器学习' })).not.toBeInTheDocument();
+  });
+
+  it('站点搜索传来的 q 在首次和同路由切换时只筛选目录，不会自动打开或重取资源', async () => {
+    const router = showDirectory('/it-technology?q=knn');
+    const search = await screen.findByRole('searchbox');
+    expect(search).toHaveValue('knn');
+    expect(screen.getByRole('link', { name: 'KNN 运动习惯采集' })).toBeInTheDocument();
+    expect(screen.getByText('1 个入口')).toBeInTheDocument();
+    const initialFlags = getPublic.mock.calls.map(call => call[0]);
+    expect(initialFlags.length).toBe(new Set(initialFlags).size);
+    fireEvent.click(screen.getByRole('button', { name: /课堂工具\s*4/ }));
+    await act(() => router.navigate('/it-technology?q=模拟考试'));
+    expect(search).toHaveValue('模拟考试');
+    expect(screen.getByRole('link', { name: '模拟考试' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/it-technology');
+    expect(getPublic).toHaveBeenCalledTimes(initialFlags.length);
+    expect(getProgress).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    ['选择题库', 'choice'], ['操作题库', 'operation'], ['综合分析题', 'comprehensive'], ['模拟考试', 'mock'],
+  ])('点击%s进入对应会考标签', async (name, tab) => {
+    const router = showDirectory();
+    fireEvent.click(await screen.findByRole('link', { name }));
+    expect(await screen.findByText('会考路由')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/it-technology/exam');
+    expect(router.state.location.search).toBe(`?tab=${tab}`);
+  });
+
+  it('从筛选结果点名、选班、返回目录时保留查询和其他参数', async () => {
+    const router = showDirectory('/it-technology?source=home&category=tools&q=抽签');
+    fireEvent.click(await screen.findByRole('button', { name: '随机点名' }));
+    expect(new URLSearchParams(router.state.location.search).get('view')).toBe('rollcall');
+    fireEvent.click(await screen.findByText('测试班'));
+    expect(await screen.findByRole('heading', { name: '暂无学生' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '开始点名' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: '返回选择' }));
+    expect(await screen.findByText('测试班')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '管理班级名单' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '信息技术' }));
+    expect(await screen.findByRole('searchbox')).toHaveValue('抽签');
+    expect(screen.getByRole('button', { name: /课堂工具\s*4/, pressed: true })).toBeInTheDocument();
+    expect(screen.getByText('1 个入口')).toBeInTheDocument();
+    expect(Object.fromEntries(new URLSearchParams(router.state.location.search))).toEqual({ source: 'home', category: 'tools', q: '抽签' });
+    expect(listStudents).toHaveBeenCalledWith(2026, '测试班');
+  });
+
+  it('点名直达保留 403 提示和管理角色入口', async () => {
+    auth.role = 'admin';
+    listClasses.mockRejectedValue({ response: { status: 403 } });
+    const router = showDirectory('/it-technology?view=rollcall&q=点名');
+    expect(await screen.findByText('无权限查看班级名单，请联系管理员')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '管理班级名单' }));
+    expect(await screen.findByText('管理路由')).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?view=dianming');
+  });
+
+  it.each(['student', 'teacher', 'admin', 'super_admin'])('所有开关关闭时按 %s 的原有管理权限展示空态', async role => {
+    auth.role = role;
+    getPublic.mockImplementation(async key => ({ key, value: { enabled: false } }));
+    showDirectory();
+    expect(await screen.findByText('当前暂无已启用的信息技术应用')).toBeInTheDocument();
+    expect(screen.getByText('0 个入口')).toBeInTheDocument();
+    const manage = screen.queryByRole('button', { name: '前往后台开启应用' });
+    if (role === 'super_admin') expect(manage).toBeInTheDocument();
+    else expect(manage).not.toBeInTheDocument();
+    expect(getProgress).not.toHaveBeenCalled();
+  });
+
+  it('配置全失败可重试，随后保持会考兼容默认值和其他入口的显式启用规则', async () => {
+    getPublic.mockRejectedValue(new Error('网络错误'));
+    showDirectory();
+    expect(screen.getByRole('status', { name: '正在加载学习目录' })).toBeInTheDocument();
+    expect(await screen.findByText('加载失败')).toBeInTheDocument();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    getPublic.mockImplementation(async key => {
+      if (key === 'it_exam_enabled') throw new Error('无公开配置');
+      return { key, value: {} };
+    });
+    fireEvent.click(screen.getByRole('button', { name: '重试' }));
+    expect(await screen.findByText('当前没有已确认开放的入口，部分配置仍未读取。')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '模拟考试' })).not.toBeInTheDocument();
+    getPublic.mockImplementation(async key => ({ key, value: {} }));
+    fireEvent.click(screen.getByRole('button', { name: '重试配置' }));
+    expect(await screen.findByText('4 个入口')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '会考练习' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '课堂工具' })).not.toBeInTheDocument();
+  });
+
+  it('it_exam_enabled 返回 HTTP 404 时静默降级为未开放，不展示部分加载告警也不阻断管理员入口', async () => {
+    auth.role = 'super_admin';
+    getPublic.mockImplementation(async key => {
+      if (key === 'it_exam_enabled') throw { response: { status: 404 } };
+      return { key, value: { enabled: true } };
+    });
+    const router = showDirectory();
+    const menu = await screen.findByRole('navigation', { name: '学习目录' });
+    expect(within(menu).getByRole('button', { name: /全部资源\s*10/, pressed: true })).toBeInTheDocument();
+    expect(within(menu).getByRole('button', { name: /AI 课程\s*3/ })).toBeInTheDocument();
+    expect(within(menu).getByRole('button', { name: /课堂工具\s*4/ })).toBeInTheDocument();
+    expect(within(menu).getByRole('button', { name: /公开课\s*3/ })).toBeInTheDocument();
+    expect(within(menu).getByRole('button', { name: /会考练习\s*0/ })).toBeInTheDocument();
+    expect(screen.getByText('10 个入口')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '会考练习' })).not.toBeInTheDocument();
+    expect(screen.queryByText('部分入口配置未加载。')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '重试配置' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '前往管理' }));
+    expect(await screen.findByText('管理路由')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/admin/it-technology');
+  });
+
+  it('全部公开开关返回 HTTP 404 时按全部关闭空态渲染而非整页加载失败', async () => {
+    auth.role = 'super_admin';
+    getPublic.mockImplementation(async key => {
+      throw key === 'it_exam_enabled' ? { status: 404 } : { response: { status: 404 } };
+    });
+    showDirectory();
+    expect(await screen.findByText('当前暂无已启用的信息技术应用')).toBeInTheDocument();
+    expect(screen.getByText('0 个入口')).toBeInTheDocument();
+    expect(screen.queryByText('加载失败')).not.toBeInTheDocument();
+    expect(screen.queryByText('部分入口配置未加载。')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '前往后台开启应用' })).toBeInTheDocument();
+  });
+
+  it('点名班级页规范拼接年级且不重复“级”字，展示真实班级与学生汇总并在舞台同步复用', async () => {
+    listClasses.mockResolvedValue([
+      { year: '2026级', class_name: '高一(1)班', count: 18 },
+      { year: '2025', class_name: '高二(2)班', count: 22 },
+    ]);
+    listStudents.mockResolvedValue([
+      { id: 1, year: '2026级', class_name: '高一(1)班', student_name: '林知夏', created_at: '' },
+      { id: 2, year: '2026级', class_name: '高一(1)班', student_name: '沈清川', created_at: '' },
+    ]);
+
+    showDirectory('/it-technology?view=rollcall');
+
+    const overview = await screen.findByRole('region', { name: '课堂随机点名概览' });
+    expect(overview).toHaveTextContent('课堂随机点名');
+    expect(overview).toHaveTextContent('共 2 个班级');
+    expect(overview).toHaveTextContent('累计 40 名学生');
+    expect(screen.getByText('2026级')).toBeInTheDocument();
+    expect(screen.getByText('2025级')).toBeInTheDocument();
+    expect(screen.queryByText(/2026级级/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('高一(1)班'));
+    expect(await screen.findByRole('heading', { name: '点击开始' })).toBeInTheDocument();
+    expect(screen.getByText('2026级')).toBeInTheDocument();
+    expect(screen.queryByText(/2026级级/)).not.toBeInTheDocument();
+    expect(screen.getByText('准备就绪')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '开始点名' }));
+    expect(screen.getByText('抽取中...')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '停止抽取' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '停止抽取' }));
+    expect(screen.getByText('已选中')).toBeInTheDocument();
+    expect(screen.getByText('已抽 1 次')).toBeInTheDocument();
+    expect(screen.getByLabelText('最近抽中记录')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '清空抽签记录' }));
+    expect(screen.queryByText('已抽 1 次')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('最近抽中记录')).not.toBeInTheDocument();
+  });
+
+  it('点名页 401 未登录态展示引导卡片与登录/返回目录操作', async () => {
+    auth.role = 'guest';
+    listClasses.mockRejectedValue({ response: { status: 401 } });
+    showDirectory('/it-technology?view=rollcall');
+
+    expect(await screen.findByText('请先登录查看班级名单')).toBeInTheDocument();
+    expect(screen.getByText('随机点名班级名单仅对已登录教师与管理员开放')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '前往登录' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '返回学习目录' })).toBeInTheDocument();
+  });
+});

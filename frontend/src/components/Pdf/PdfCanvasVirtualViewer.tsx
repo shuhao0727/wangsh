@@ -103,7 +103,8 @@ const PdfCanvasVirtualViewer = forwardRef<PdfCanvasVirtualViewerHandle, Props>(
         try {
           const pdfjs = await getPdfJs();
           // PDF.js 3.x 的字体动态求值默认开启；显式关闭以缓解 CVE-2024-4367。
-          const nextPdf = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
+          // 传入独立副本，避免 pdf.js worker 转移底层 ArrayBuffer 后导致缩放重渲染时触发 detached buffer。
+          const nextPdf = await pdfjs.getDocument({ data: data.slice(), isEvalSupported: false }).promise;
           if (loadTokenRef.current !== token) return;
           pdfRef.current = nextPdf;
           onPdfLoaded?.(nextPdf);
@@ -163,9 +164,10 @@ const PdfCanvasVirtualViewer = forwardRef<PdfCanvasVirtualViewerHandle, Props>(
         display: "flex",
         justifyContent: "center",
         width: "100%",
-        maxWidth,
+        maxWidth: typeof maxWidth === "number" ? `min(100%, ${maxWidth}px)` : maxWidth,
         marginLeft: "auto",
         marginRight: "auto",
+        boxSizing: "border-box",
       }),
       [maxWidth, pageGap, pagePadding],
     );
@@ -187,9 +189,9 @@ const PdfCanvasVirtualViewer = forwardRef<PdfCanvasVirtualViewerHandle, Props>(
         if (!context) return;
         canvas.width = meta.width;
         canvas.height = meta.height;
-        canvas.style.width = `${meta.cssWidth}px`;
-        canvas.style.height = `${meta.cssHeight}px`;
+        canvas.style.width = "100%";
         canvas.style.maxWidth = "100%";
+        canvas.style.height = "auto";
         canvas.style.display = "block";
         canvas.style.borderRadius = "var(--ws-radius-lg)";
         canvas.style.boxShadow = "var(--ws-shadow-sm)";
@@ -236,9 +238,9 @@ const PdfCanvasVirtualViewer = forwardRef<PdfCanvasVirtualViewerHandle, Props>(
     if (!data) return null;
 
     return (
-      <div>
+      <div className="w-full min-w-0">
         {loading ? (
-          <div style={{ textAlign: "center", padding: 24 }}>
+          <div className="p-6 text-center">
             <Loader2 className="mx-auto h-5 w-5 animate-spin text-primary" />
           </div>
         ) : null}
@@ -252,12 +254,27 @@ const PdfCanvasVirtualViewer = forwardRef<PdfCanvasVirtualViewerHandle, Props>(
             }}
             style={wrapStyle}
           >
-            <div style={{ width: m.cssWidth, height: m.cssHeight, display: "flex", justifyContent: "center" }}>
+            <div
+              style={{
+                width: m.cssWidth > 0 ? m.cssWidth : "100%",
+                maxWidth: "100%",
+                aspectRatio:
+                  m.cssWidth > 0 && m.cssHeight > 0 ? `${m.cssWidth} / ${m.cssHeight}` : undefined,
+                display: "flex",
+                alignItems: "flex-start",
+                justifyContent: "center",
+              }}
+            >
               <canvas
                 ref={(el) => {
                   canvasRefs.current[idx] = el;
                 }}
-                style={{ width: m.cssWidth, height: m.cssHeight }}
+                style={{
+                  width: "100%",
+                  maxWidth: "100%",
+                  height: "auto",
+                  display: "block",
+                }}
               />
             </div>
           </div>

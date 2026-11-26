@@ -1,8 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { StrictMode } from "react";
+import { StrictMode, type ReactElement } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MindmapGallery from "@/pages/MindmapGallery";
+
+const renderInRouter = (ui: ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
 const runtimeAvailable = vi.hoisted(() => vi.fn(() => true));
 
@@ -55,7 +58,7 @@ describe("MindmapGallery async loading", () => {
       .mockResolvedValueOnce(response(200, []))
       .mockResolvedValueOnce(response(401));
 
-    render(<MindmapGallery />);
+    renderInRouter(<MindmapGallery />);
 
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     expect(fetch).toHaveBeenCalledWith(
@@ -75,7 +78,7 @@ describe("MindmapGallery async loading", () => {
       return publicCalls === 1 ? firstPublic.promise : secondPublic.promise;
     });
 
-    render(<MindmapGallery />);
+    renderInRouter(<MindmapGallery />);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
 
     act(() => {
@@ -112,7 +115,9 @@ describe("MindmapGallery async loading", () => {
 
     render(
       <StrictMode>
-        <MindmapGallery />
+        <MemoryRouter>
+          <MindmapGallery />
+        </MemoryRouter>
       </StrictMode>,
     );
 
@@ -126,7 +131,7 @@ describe("MindmapGallery async loading", () => {
       .mockResolvedValueOnce(response(200, []))
       .mockResolvedValueOnce(response(500));
 
-    render(<MindmapGallery />);
+    renderInRouter(<MindmapGallery />);
 
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     await user.click(screen.getByRole("tab", { name: /我的导图/ }));
@@ -148,7 +153,7 @@ describe("MindmapGallery async loading", () => {
       }]))
       .mockResolvedValueOnce(response(401));
 
-    render(<MindmapGallery />);
+    renderInRouter(<MindmapGallery />);
 
     await screen.findByText("课堂导图");
     fireEvent.click(screen.getByTitle("编辑（新标签页）"));
@@ -174,7 +179,7 @@ describe("MindmapGallery async loading", () => {
       }]))
       .mockResolvedValueOnce(response(401));
 
-    render(<MindmapGallery />);
+    renderInRouter(<MindmapGallery />);
 
     await screen.findByText("可预览导图");
     fireEvent.click(screen.getByTitle("预览"));
@@ -194,7 +199,7 @@ describe("MindmapGallery async loading", () => {
       .mockResolvedValueOnce(response(200, []))
       .mockResolvedValueOnce(response(401));
 
-    render(<MindmapGallery />);
+    renderInRouter(<MindmapGallery />);
 
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByRole("button", { name: /新建导图/ }));

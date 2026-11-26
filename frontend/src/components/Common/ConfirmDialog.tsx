@@ -56,7 +56,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             disabled={loading}
             className={
               variant === "destructive"
-                ? "bg-destructive text-destructive-foreground hover:bg-destructive/80"
+                ? "bg-none bg-destructive text-destructive-foreground shadow-none hover:bg-[var(--ws-color-error-dark)]"
                 : ""
             }
           >

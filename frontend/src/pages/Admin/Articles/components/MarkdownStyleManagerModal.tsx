@@ -1,17 +1,15 @@
 import React, { useEffect, useState } from "react";
+import { Check, Loader2, Palette, Plus, Save, Trash2 } from "lucide-react";
+import { showMessage } from "@/lib/toast";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -62,30 +60,36 @@ export default function MarkdownStyleManagerModal({
 }: Props) {
   const [styleEditingKey, setStyleEditingKey] = useState<string>("");
   const [styleDraft, setStyleDraft] = useState<MarkdownStyleResponse | null>(null);
+  const [loadingDraft, setLoadingDraft] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [newStyleKey, setNewStyleKey] = useState("");
   const [newStyleTitle, setNewStyleTitle] = useState("");
-
-  const [confirmState, setConfirmState] = useState<{ message: string; onOk: () => void } | null>(null);
+  const [confirmState, setConfirmState] = useState<{
+    message: string;
+    onOk: () => Promise<void> | void;
+  } | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    let mounted = true;
     refreshStyles()
       .then((items) => {
+        if (!mounted) return;
         const nextKey = activeStyleKey || items[0]?.key || "";
         setStyleEditingKey(nextKey);
         if (!nextKey) {
           setStyleDraft(null);
-          return;
         }
-        markdownStylesApi
-          .get(nextKey)
-          .then((s) => setStyleDraft(s))
-          .catch(() => setStyleDraft(null));
       })
       .catch(() => {
+        if (!mounted) return;
         setStyleEditingKey("");
         setStyleDraft(null);
       });
+    return () => {
+      mounted = false;
+    };
   }, [open, activeStyleKey, refreshStyles]);
 
   useEffect(() => {
@@ -94,178 +98,355 @@ export default function MarkdownStyleManagerModal({
       setStyleDraft(null);
       return;
     }
+    let mounted = true;
+    setLoadingDraft(true);
     markdownStylesApi
       .get(styleEditingKey)
-      .then((s) => setStyleDraft(s))
-      .catch(() => setStyleDraft(null));
+      .then((s) => {
+        if (mounted) setStyleDraft(s);
+      })
+      .catch(() => {
+        if (mounted) {
+          setStyleDraft(null);
+          showMessage.error("加载样式详情失败");
+        }
+      })
+      .finally(() => {
+        if (mounted) setLoadingDraft(false);
+      });
+    return () => {
+      mounted = false;
+    };
   }, [open, styleEditingKey]);
+
+  const handleCreate = async () => {
+    const key = newStyleKey.trim();
+    if (!key) {
+      showMessage.warning("请输入样式 key");
+      return;
+    }
+    try {
+      setCreating(true);
+      await markdownStylesApi.upsert({
+        key,
+        title: newStyleTitle.trim() || undefined,
+        content: "",
+        sort_order: 0,
+      });
+      setNewStyleKey("");
+      setNewStyleTitle("");
+      await refreshStyles();
+      setStyleEditingKey(key);
+      showMessage.success(`已新建样式方案「${key}」`);
+    } catch {
+      showMessage.error("新建样式方案失败");
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!styleDraft) return;
+    try {
+      setSaving(true);
+      const saved = await markdownStylesApi.update(styleDraft.key, {
+        title: styleDraft.title,
+        sort_order: styleDraft.sort_order,
+        content: styleDraft.content,
+      });
+      setStyleDraft(saved);
+      await refreshStyles();
+      if (activeStyleKey === saved.key) {
+        onStyleCssChange(saved.content || "");
+      }
+      showMessage.success("样式方案已保存");
+    } catch {
+      showMessage.error("保存样式方案失败");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteRequest = () => {
+    if (!styleEditingKey) return;
+    const targetKey = styleEditingKey;
+    setConfirmState({
+      message: `确认删除样式方案「${targetKey}」？删除后无法恢复。`,
+      onOk: async () => {
+        try {
+          await markdownStylesApi.remove(targetKey);
+          const items = await refreshStyles();
+          const next = items[0]?.key || "";
+          setStyleEditingKey(next);
+          if (activeStyleKey === targetKey) {
+            onActiveStyleKeyChange(null);
+            onStyleCssChange("");
+          }
+          showMessage.success("样式方案已删除");
+        } catch {
+          showMessage.error("删除样式方案失败");
+        }
+      },
+    });
+  };
 
   return (
     <>
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="sm:max-w-[1100px]">
-        <DialogHeader>
-          <DialogTitle>管理 CSS 样式方案</DialogTitle>
-        </DialogHeader>
+      <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+        <DialogContent className="flex max-h-[88vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
+          <DialogHeader className="shrink-0 border-b border-border-secondary px-5 py-4 text-left">
+            <div className="flex items-center gap-2">
+              <Palette className="h-4 w-4 text-primary" />
+              <DialogTitle className="text-base font-semibold text-text-base">
+                管理 CSS 样式方案
+              </DialogTitle>
+            </div>
+            <DialogDescription className="text-xs text-text-tertiary">
+              样式方案可跨文章复用，文章通过 style_key 选择并实时应用预览效果。
+            </DialogDescription>
+          </DialogHeader>
 
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-[1fr_1fr_120px]">
-          <Input
-            value={newStyleKey}
-            onChange={(e) => setNewStyleKey(e.target.value)}
-            placeholder="key（如：my_style）"
-          />
-          <Input
-            value={newStyleTitle}
-            onChange={(e) => setNewStyleTitle(e.target.value)}
-            placeholder="标题（可选）"
-          />
-          <Button
-            variant="outline"
-            onClick={async () => {
-              const key = newStyleKey.trim();
-              if (!key) return;
-              await markdownStylesApi.upsert({
-                key,
-                title: newStyleTitle.trim() || undefined,
-                content: "",
-                sort_order: 0,
-              });
-              setNewStyleKey("");
-              setNewStyleTitle("");
-              await refreshStyles();
-              setStyleEditingKey(key);
-            }}
-          >
-            新建
-          </Button>
-        </div>
-
-        <div className="grid min-h-[520px] grid-cols-1 gap-3 md:grid-cols-[260px_1fr]">
-          <div className="flex flex-col gap-2.5">
-            <Select
-              value={styleEditingKey || "__none__"}
-              onValueChange={(v) => {
-                const next = v === "__none__" ? "" : v;
-                setStyleEditingKey(next);
-                onActiveStyleKeyChange(next || null);
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="选择样式" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__">未选择</SelectItem>
-                {styleOptions.map((s) => (
-                  <SelectItem key={s.key} value={s.key}>
-                    {s.title ? `${s.title}（${s.key}）` : s.key}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <div className="flex gap-2">
+          <div className="shrink-0 border-b border-border-secondary bg-[var(--ws-color-workspace-muted)] px-5 py-3">
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-[1fr_1fr_auto]">
+              <Input
+                value={newStyleKey}
+                onChange={(e) => setNewStyleKey(e.target.value)}
+                placeholder="新建样式 key（如：my_style）"
+                className="h-9 bg-surface text-sm"
+                aria-label="新建样式 key"
+              />
+              <Input
+                value={newStyleTitle}
+                onChange={(e) => setNewStyleTitle(e.target.value)}
+                placeholder="显示标题（可选）"
+                className="h-9 bg-surface text-sm"
+                aria-label="新建样式标题"
+              />
               <Button
-                variant="destructive"
+                type="button"
+                variant="outline"
                 size="sm"
-                className="flex-1"
-                aria-label="删除样式方案"
-                onClick={async () => {
-                  if (!styleEditingKey) return;
-                  setConfirmState({ message: `删除样式方案？\n${styleEditingKey}`, onOk: async () => {
-                    await markdownStylesApi.remove(styleEditingKey);
-                    const items = await refreshStyles();
-                    const next = items[0]?.key || "";
-                    setStyleEditingKey(next);
-                    if (activeStyleKey === styleEditingKey) {
-                      onActiveStyleKeyChange(null);
-                      onStyleCssChange("");
-                    }
-                  }});
-                }}
+                disabled={creating || !newStyleKey.trim()}
+                onClick={() => void handleCreate()}
+                className="h-9 gap-1.5 bg-surface px-4"
               >
-                删除
+                {creating ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5" />
+                )}
+                新建
               </Button>
             </div>
-
-            <p className="text-xs text-text-tertiary">样式方案可复用，文章通过 `style_key` 选择</p>
           </div>
 
-          <div className="flex flex-col gap-2.5">
-            {styleDraft ? (
-              <>
-                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-[1fr_160px_120px]">
-                  <Input
-                    value={styleDraft.title || ""}
-                    onChange={(e) =>
-                      setStyleDraft((p) => (p ? { ...p, title: e.target.value } : p))
-                    }
-                    placeholder="标题"
-                  />
-                  <Input
-                    type="number"
-                    value={String(styleDraft.sort_order ?? 0)}
-                    onChange={(e) =>
-                      setStyleDraft((p) =>
-                        p ? { ...p, sort_order: Number(e.target.value || 0) } : p,
-                      )
-                    }
-                    placeholder="排序"
-                  />
+          <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[15.5rem_1fr]">
+            <aside className="flex min-h-0 flex-col border-b border-border-secondary bg-surface md:border-r md:border-b-0">
+              <div className="flex h-9 shrink-0 items-center justify-between border-b border-border-secondary bg-[var(--ws-color-workspace-muted)] px-4">
+                <span className="text-xs font-semibold text-text-secondary">样式列表</span>
+                <span className="text-xs tabular-nums text-text-tertiary">
+                  {styleOptions.length} 项
+                </span>
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-border-secondary">
+                {styleOptions.length === 0 ? (
+                  <div className="px-4 py-8 text-center text-xs text-text-tertiary">
+                    暂无自定义样式方案，可在上方新建
+                  </div>
+                ) : (
+                  styleOptions.map((item) => {
+                    const isSelected = styleEditingKey === item.key;
+                    const isApplied = activeStyleKey === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => {
+                          setStyleEditingKey(item.key);
+                          onActiveStyleKeyChange(item.key);
+                        }}
+                        className={cn(
+                          "flex w-full items-start justify-between gap-2 px-4 py-2.5 text-left transition-colors",
+                          isSelected
+                            ? "bg-primary-soft text-primary"
+                            : "bg-surface text-text-base hover:bg-[var(--ws-color-workspace-muted)]",
+                        )}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-sm font-medium">
+                            {item.title || item.key}
+                          </div>
+                          <div className="mt-0.5 truncate font-mono text-xs text-text-tertiary">
+                            {item.key}
+                          </div>
+                        </div>
+                        {isApplied ? (
+                          <Badge variant="info" className="shrink-0 gap-1 font-normal">
+                            <Check className="h-3 w-3" />
+                            当前
+                          </Badge>
+                        ) : null}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="shrink-0 border-t border-border-secondary bg-[var(--ws-color-workspace-muted)] p-3 flex items-center gap-2">
+                {activeStyleKey ? (
                   <Button
-                    onClick={async () => {
-                      if (!styleDraft) return;
-                      const saved = await markdownStylesApi.update(styleDraft.key, {
-                        title: styleDraft.title,
-                        sort_order: styleDraft.sort_order,
-                        content: styleDraft.content,
-                      });
-                      setStyleDraft(saved);
-                      await refreshStyles();
-                      if (activeStyleKey === saved.key) onStyleCssChange(saved.content || "");
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 bg-surface text-xs"
+                    onClick={() => {
+                      onActiveStyleKeyChange(null);
+                      onStyleCssChange("");
+                      showMessage.success("已切换为默认样式");
                     }}
                   >
-                    保存
+                    恢复默认
                   </Button>
-                </div>
-
-                <div className="grid min-h-[420px] grid-cols-1 gap-3 md:grid-cols-2">
-                  <Textarea
-                    value={styleDraft.content || ""}
-                    onChange={(e) =>
-                      setStyleDraft((p) => (p ? { ...p, content: e.target.value } : p))
-                    }
-                    rows={18}
-                    spellCheck={false}
-                    className="font-mono"
-                  />
-                  <div className="overflow-auto rounded-lg border border-border-secondary bg-surface-2 p-3">
-                    <ArticlePreviewContent
-                      content={STYLE_PREVIEW_MD}
-                      scopeId={`style-preview-${styleDraft.key}`}
-                      styleCss={styleDraft.content || ""}
-                    />
-                  </div>
-                </div>
-              </>
-            ) : (
-              <div className="flex flex-1 items-center justify-center text-sm text-text-tertiary">
-                请选择一个样式
+                ) : null}
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  disabled={!styleEditingKey}
+                  aria-label="删除样式方案"
+                  className={cn("gap-1.5", activeStyleKey ? "shrink-0" : "w-full")}
+                  onClick={handleDeleteRequest}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  删除
+                </Button>
               </div>
-            )}
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+            </aside>
 
-    <ConfirmDialog
-      open={confirmState !== null}
-      onOpenChange={(open) => { if (!open) setConfirmState(null); }}
-      title="确认操作"
-      description={confirmState?.message ?? ""}
-      confirmText="确认"
-      variant="destructive"
-      onConfirm={() => { confirmState?.onOk(); setConfirmState(null); }}
-    />
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface">
+              {loadingDraft ? (
+                <div className="flex flex-1 min-h-[22rem] items-center justify-center gap-2 text-sm text-text-secondary">
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                  正在加载样式内容…
+                </div>
+              ) : styleDraft ? (
+                <>
+                  <div className="shrink-0 border-b border-border-secondary px-4 py-3">
+                    <div className="grid grid-cols-1 items-end gap-2.5 md:grid-cols-[1fr_7rem_auto]">
+                      <div className="flex flex-col gap-1">
+                        <label
+                          htmlFor="style-draft-title"
+                          className="text-xs font-medium text-text-secondary"
+                        >
+                          标题（key: <span className="font-mono">{styleDraft.key}</span>）
+                        </label>
+                        <Input
+                          id="style-draft-title"
+                          value={styleDraft.title || ""}
+                          onChange={(e) =>
+                            setStyleDraft((p) => (p ? { ...p, title: e.target.value } : p))
+                          }
+                          placeholder="样式方案标题"
+                          className="h-9 text-sm"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <label
+                          htmlFor="style-draft-order"
+                          className="text-xs font-medium text-text-secondary"
+                        >
+                          排序
+                        </label>
+                        <Input
+                          id="style-draft-order"
+                          type="number"
+                          value={String(styleDraft.sort_order ?? 0)}
+                          onChange={(e) =>
+                            setStyleDraft((p) =>
+                              p ? { ...p, sort_order: Number(e.target.value || 0) } : p,
+                            )
+                          }
+                          placeholder="排序"
+                          className="h-9 tabular-nums text-sm"
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={saving}
+                        onClick={() => void handleSave()}
+                        className="h-9 gap-1.5 px-4"
+                      >
+                        {saving ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Save className="h-3.5 w-3.5" />
+                        )}
+                        保存
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="grid min-h-[22rem] flex-1 grid-cols-1 divide-y divide-border-secondary overflow-hidden md:grid-cols-2 md:divide-x md:divide-y-0">
+                    <div className="flex min-h-0 flex-col">
+                      <div className="flex h-8 shrink-0 items-center border-b border-border-secondary bg-[var(--ws-color-workspace-muted)] px-3 text-xs font-medium text-text-secondary">
+                        CSS 源码
+                      </div>
+                      <Textarea
+                        value={styleDraft.content || ""}
+                        onChange={(e) =>
+                          setStyleDraft((p) => (p ? { ...p, content: e.target.value } : p))
+                        }
+                        rows={16}
+                        spellCheck={false}
+                        aria-label="CSS 源码"
+                        placeholder="/* 在此编写 scoped CSS 规则 */"
+                        className="h-full min-h-0 flex-1 resize-none rounded-none border-0 bg-surface p-3 font-mono text-xs leading-6 shadow-none focus-visible:ring-0"
+                      />
+                    </div>
+
+                    <div className="flex min-h-0 flex-col">
+                      <div className="flex h-8 shrink-0 items-center border-b border-border-secondary bg-[var(--ws-color-workspace-muted)] px-3 text-xs font-medium text-text-secondary">
+                        实时效果预览
+                      </div>
+                      <div className="min-h-0 flex-1 overflow-auto bg-surface p-4">
+                        <ArticlePreviewContent
+                          content={STYLE_PREVIEW_MD}
+                          scopeId={`style-preview-${styleDraft.key}`}
+                          styleCss={styleDraft.content || ""}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="flex flex-1 min-h-[22rem] flex-col items-center justify-center gap-1.5 px-6 text-center">
+                  <span className="text-sm font-medium text-text-secondary">请选择或新建一个样式方案</span>
+                  <span className="text-xs text-text-tertiary">
+                    选择左侧方案后可编辑 CSS 源码并实时预览渲染效果
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={confirmState !== null}
+        onOpenChange={(next) => {
+          if (!next) setConfirmState(null);
+        }}
+        title="确认删除样式方案"
+        description={confirmState?.message ?? ""}
+        confirmText="确认删除"
+        variant="destructive"
+        onConfirm={() => {
+          void confirmState?.onOk();
+          setConfirmState(null);
+        }}
+      />
     </>
   );
 }

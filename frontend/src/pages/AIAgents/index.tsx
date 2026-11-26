@@ -44,6 +44,7 @@ import type { AIAgent } from "@services/znt/types";
 import { config } from "@services";
 import { logger } from "@services/logger";
 import { useStreamEngine } from "./hooks/useStreamEngine";
+import "./ChatArea.css";
 
 const STREAM_IDLE_TIMEOUT_MS = 120_000;
 
@@ -803,9 +804,8 @@ const AIAgentsPage: React.FC = () => {
     setLoginPassword("");
   };
 
-  return (
-    <AgentErrorBoundary>
-    <div className="ai-agents-page w-full h-full flex flex-col overflow-hidden bg-surface">
+  const dockedTools = (
+    <>
       <GroupDiscussionPanel
         isAuthenticated={auth.isAuthenticated}
         isStudent={auth.isStudent()}
@@ -825,57 +825,85 @@ const AIAgentsPage: React.FC = () => {
         isAdmin={auth.isAdmin()}
         userId={auth.user?.id}
       />
-      <div className="flex-1 flex overflow-hidden min-h-0">
-        {/* Mobile Sidebar Sheet */}
-        <Sheet
-          open={isMobile && historyVisible}
-          onOpenChange={(open) => setHistoryVisible(open)}
-        >
-          <SheetContent side="left" className="w-72 p-0 sm:max-w-72">
-            <SheetHeader className="border-b border-[var(--ws-color-border-secondary)] px-4 py-3">
-              <SheetTitle className="text-base">智能体列表</SheetTitle>
-            </SheetHeader>
-            <div className="flex-1 min-h-0">
+    </>
+  );
+
+  const historyBanner =
+    historyStatus !== "idle" ? (
+      <div
+        role="status"
+        className="border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-4 py-2 text-xs text-[var(--ws-color-text-secondary)]"
+      >
+        {historyStatusMessage}
+      </div>
+    ) : null;
+
+  return (
+    <AgentErrorBoundary>
+      <div className="ai-agents-page">
+        <div className="ai-agents-shell">
+          {/* Mobile Sidebar Sheet */}
+          <Sheet
+            open={isMobile && historyVisible}
+            onOpenChange={(open) => setHistoryVisible(open)}
+          >
+            <SheetContent
+              side="left"
+              className="ai-agents-sidebar flex w-72 flex-col gap-0 p-0 sm:max-w-72"
+            >
+              <SheetHeader className="flex h-14 shrink-0 justify-center border-b border-[var(--ws-color-border-secondary)] px-4 text-left">
+                <SheetTitle className="text-sm font-semibold text-[var(--ws-color-text)]">
+                  智能体与会话
+                </SheetTitle>
+              </SheetHeader>
+              <div className="min-h-0 flex-1">
+                <AgentSidebar
+                  agents={agents}
+                  currentAgent={currentAgent}
+                  sessions={sessions}
+                  currentSessionId={currentSessionId}
+                  historyVisible={true}
+                  showHeader={false}
+                  onAgentChange={(id) => {
+                    handleAgentChange(id);
+                    if (isMobile) setHistoryVisible(false);
+                  }}
+                  onToggleSidebar={() => setHistoryVisible(false)}
+                  onStartNewConversation={() => {
+                    handleStartNewConversation();
+                    if (isMobile) setHistoryVisible(false);
+                  }}
+                  onSelectSession={(id) => {
+                    void handleSelectSession(id);
+                    if (isMobile) setHistoryVisible(false);
+                  }}
+                />
+              </div>
+            </SheetContent>
+          </Sheet>
+
+          {/* Desktop Sidebar */}
+          {!isMobile && historyVisible && (
+            <aside
+              aria-label="智能体与会话"
+              className="ai-agents-sidebar flex h-full w-64 shrink-0 flex-col border-r border-[var(--ws-color-border-secondary)]"
+            >
               <AgentSidebar
                 agents={agents}
                 currentAgent={currentAgent}
                 sessions={sessions}
                 currentSessionId={currentSessionId}
-                historyVisible={true}
-                onAgentChange={(id) => { handleAgentChange(id); if (isMobile) setHistoryVisible(false); }}
-                onToggleSidebar={() => setHistoryVisible(false)}
-                onStartNewConversation={() => { handleStartNewConversation(); if (isMobile) setHistoryVisible(false); }}
-                onSelectSession={(id) => { void handleSelectSession(id); if (isMobile) setHistoryVisible(false); }}
+                historyVisible={historyVisible}
+                onAgentChange={handleAgentChange}
+                onToggleSidebar={handleToggleSidebar}
+                onStartNewConversation={handleStartNewConversation}
+                onSelectSession={handleSelectSession}
               />
-            </div>
-          </SheetContent>
-        </Sheet>
+            </aside>
+          )}
 
-        {/* Desktop Sidebar */}
-        {!isMobile && historyVisible && (
-          <div className="w-72 flex-shrink-0 flex flex-col h-full bg-surface border-r border-[var(--ws-color-border-secondary)]">
-            <AgentSidebar
-              agents={agents}
-              currentAgent={currentAgent}
-              sessions={sessions}
-              currentSessionId={currentSessionId}
-              historyVisible={historyVisible}
-              onAgentChange={handleAgentChange}
-              onToggleSidebar={handleToggleSidebar}
-              onStartNewConversation={handleStartNewConversation}
-              onSelectSession={handleSelectSession}
-            />
-          </div>
-        )}
-
-        {/* Chat Area */}
-        <div className="flex-1 min-w-0 flex flex-col h-full">
-          <div className="flex-1 flex flex-col h-full overflow-hidden">
-            {historyStatus !== "idle" && (
-              <div role="status" className="px-4 py-2 text-sm text-text-secondary">
-                {historyStatusMessage}
-              </div>
-            )}
+          {/* Chat Area */}
+          <div className="flex h-full min-w-0 flex-1 flex-col">
             <ChatArea
               messages={messages}
               currentAgent={currentAgent}
@@ -889,6 +917,8 @@ const AIAgentsPage: React.FC = () => {
               streamingContent={streamingContent}
               currentStreamingMessageId={currentStreamingMessageId}
               streamStartTime={streamStartTime}
+              headerTools={dockedTools}
+              statusBanner={historyBanner}
               onStopStream={handleStopStream}
               onSendMessage={handleSendMessage}
               onInputChange={setInputMessage}
@@ -896,70 +926,71 @@ const AIAgentsPage: React.FC = () => {
             />
           </div>
         </div>
-      </div>
 
-      {/* 登录弹窗 */}
-      <Dialog
-        open={loginModalVisible}
-        onOpenChange={(open) => {
-          if (!open) {
-            handleCloseLoginModal();
-          }
-        }}
-      >
-        <DialogContent className="w-full sm:max-w-[480px]">
-          <DialogHeader>
-            <DialogTitle>
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg flex items-center justify-center text-white text-sm"
-                  style={{ background: "var(--ws-gradient-primary)" }}>
-                  W
+        {/* 登录弹窗 */}
+        <Dialog
+          open={loginModalVisible}
+          onOpenChange={(open) => {
+            if (!open) {
+              handleCloseLoginModal();
+            }
+          }}
+        >
+          <DialogContent className="w-full sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="flex h-7 w-7 items-center justify-center rounded-[var(--ws-radius-sm)] text-sm font-bold text-primary-foreground shadow-[shadow:var(--ws-brand-mark-shadow)]"
+                    style={{ background: "var(--ws-brand-mark-bg)" }}
+                  >
+                    W
+                  </div>
+                  <span>登录</span>
                 </div>
-                <span>登录</span>
+              </DialogTitle>
+              <DialogDescription>登录后可继续与智能体对话。</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3 pt-1">
+              <div className="space-y-1.5">
+                <Label htmlFor="login-username">用户名/姓名</Label>
+                <Input
+                  id="login-username"
+                  value={loginUsername}
+                  onChange={(e) => setLoginUsername(e.target.value)}
+                  placeholder="管理员账号 或 学生姓名"
+                  autoComplete="username"
+                />
               </div>
-            </DialogTitle>
-            <DialogDescription>登录后可继续与智能体对话。</DialogDescription>
-          </DialogHeader>
-          <div className="pt-[var(--ws-space-1)] space-y-[var(--ws-space-2)]">
-            <div className="space-y-2">
-              <Label htmlFor="login-username">用户名/姓名</Label>
-              <Input
-                id="login-username"
-                value={loginUsername}
-                onChange={(e) => setLoginUsername(e.target.value)}
-                placeholder="管理员账号 或 学生姓名"
-                autoComplete="username"
-              />
+              <div className="space-y-1.5">
+                <Label htmlFor="login-password">密码/学号</Label>
+                <Input
+                  id="login-password"
+                  type="password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      void handleLogin();
+                    }
+                  }}
+                  placeholder="管理员密码 或 学号"
+                  autoComplete="current-password"
+                />
+              </div>
+              <Button
+                type="button"
+                className="w-full"
+                onClick={() => void handleLogin()}
+                disabled={auth.isLoading}
+              >
+                <User className="h-4 w-4" />
+                {auth.isLoading ? "登录中..." : "登录"}
+              </Button>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="login-password">密码/学号</Label>
-              <Input
-                id="login-password"
-                type="password"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    void handleLogin();
-                  }
-                }}
-                placeholder="管理员密码 或 学号"
-                autoComplete="current-password"
-              />
-            </div>
-            <Button
-              type="button"
-              className="w-full"
-              onClick={() => void handleLogin()}
-              disabled={auth.isLoading}
-            >
-              <User className="h-4 w-4" />
-              {auth.isLoading ? "登录中..." : "登录"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </div>
+          </DialogContent>
+        </Dialog>
+      </div>
     </AgentErrorBoundary>
   );
 };

@@ -19,6 +19,7 @@ type ColumnLike = {
   title?: React.ReactNode;
   dataIndex?: string;
   key?: string;
+  size?: number;
   width?: number | string;
   ellipsis?: boolean;
   render?: (value: any, record: any, index: number) => React.ReactNode;
@@ -49,9 +50,9 @@ const CompactDataTable: React.FC<{
         id: String(col.key || col.dataIndex || index),
         header: () => <>{col.title ?? ""}</>,
         accessorFn: (row: any) => (col.dataIndex ? row?.[col.dataIndex] : row),
-        size: typeof col.width === "number" ? col.width : undefined,
+        size: typeof col.size === "number" ? col.size : typeof col.width === "number" ? col.width : undefined,
         meta: {
-          className: col.ellipsis ? "max-w-[260px] truncate" : undefined,
+          className: col.ellipsis ? "max-w-64 truncate font-mono tabular-nums" : undefined,
         },
         cell: ({ row }) => {
           const raw = col.dataIndex ? row.original?.[col.dataIndex] : undefined;
@@ -75,8 +76,12 @@ const CompactDataTable: React.FC<{
   return (
     <DataTable
       table={table}
-      tableClassName="text-xs"
-      emptyState={<div className="h-12 text-center text-text-tertiary">{emptyText}</div>}
+      tableClassName="text-xs tabular-nums"
+      emptyState={
+        <div className="flex h-12 items-center justify-center text-xs text-text-tertiary">
+          {emptyText}
+        </div>
+      }
     />
   );
 };
@@ -129,17 +134,23 @@ export function DebugTab(props: {
     [changedSet, variableColumns]
   );
 
-  const watchColumns = useMemo(
+  const watchColumns = useMemo<ColumnLike[]>(
     () => [
-      { title: "表达式", dataIndex: "expr", key: "expr", width: 120 },
+      { title: "表达式", dataIndex: "expr", key: "expr", size: 120 },
       { title: "值", dataIndex: "value", key: "value", ellipsis: true },
-      { title: "类型", dataIndex: "type", key: "type", width: 80 },
+      { title: "类型", dataIndex: "type", key: "type", size: 80 },
       {
         title: "",
         key: "actions",
-        width: 50,
+        size: 50,
         render: (_: any, r: { expr: string }) => (
-          <Button variant="destructive" size="sm" onClick={() => onRemoveWatch(r.expr)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`移除表达式 ${r.expr}`}
+            className="h-6 w-6 p-0 text-text-tertiary hover:bg-error-soft hover:text-destructive"
+            onClick={() => onRemoveWatch(r.expr)}
+          >
             <X className="h-3.5 w-3.5" />
           </Button>
         ),
@@ -149,13 +160,18 @@ export function DebugTab(props: {
   );
 
   return (
-    <div className="h-full overflow-y-auto">
+    <div className="h-full overflow-y-auto bg-surface p-3">
       <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-semibold">变量</span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-text-secondary">变量</span>
           {showExpandButton !== false ? (
-            <Button variant="ghost" size="sm" onClick={onExpand}>
-              <Maximize2 className="h-4 w-4" />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 gap-1 px-2 text-xs text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
+              onClick={onExpand}
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
               调试器放大
             </Button>
           ) : null}
@@ -167,14 +183,19 @@ export function DebugTab(props: {
           emptyText={variablesSupported ? "暂无变量" : "当前运行模式不提供变量面板"}
         />
         {!variablesSupported && variablesNotice ? (
-          <div className="text-xs text-text-tertiary">{variablesNotice}</div>
+          <div className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[color-mix(in_srgb,var(--ws-color-surface-2)_60%,transparent)] px-2.5 py-1.5 text-xs text-text-tertiary">
+            {variablesNotice}
+          </div>
         ) : null}
-        <span className="font-semibold">表达式</span>
-        <div className="flex gap-2">
+        <div className="border-t border-[var(--ws-color-border-secondary)] pt-3">
+          <span className="text-xs font-semibold text-text-secondary">表达式</span>
+        </div>
+        <div className="flex items-center gap-2">
           <Input
             id="pythonlab-watch-expression-input"
             name="pythonlab-watch-expression-input"
             aria-label="调试表达式输入框"
+            className="h-8 border-[var(--ws-color-border-secondary)] bg-surface font-mono text-xs"
             placeholder={watchSupported ? "添加表达式..." : "当前运行模式不支持监视表达式"}
             value={watchInput}
             disabled={!watchSupported}
@@ -191,6 +212,8 @@ export function DebugTab(props: {
           <Button
             variant="outline"
             size="sm"
+            aria-label="添加监视表达式"
+            className="h-8 w-8 shrink-0 p-0"
             disabled={!watchSupported}
             onClick={() => {
               if (!watchSupported) return;

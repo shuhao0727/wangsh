@@ -908,9 +908,9 @@ const PythonLabStudioInner: React.FC<{
     <RunnerActionsProvider value={runnerActionsApi}>
     <div className="flex-1 flex flex-col overflow-hidden">
       {priorSession.sessionId && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border-secondary bg-surface-2 px-3 py-2 text-sm" role="status">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--ws-color-border-secondary)] bg-surface-2 px-3 py-2 text-xs text-text-secondary" role="status">
           <span>{priorSession.error ?? "检测到刷新前的调试会话。请先停止旧会话再启动。"}</span>
-          <Button size="sm" variant="outline" disabled={priorSession.stopping} onClick={() => void priorSession.stop()}>
+          <Button size="sm" variant="outline" className="h-7 text-xs shadow-none" disabled={priorSession.stopping} onClick={() => void priorSession.stop()}>
             {priorSession.stopping ? "正在确认停止…" : "停止旧会话"}
           </Button>
         </div>
@@ -942,31 +942,25 @@ const PythonLabStudioInner: React.FC<{
           </div>
         )}
 
-        <div style={{ padding: isCompactViewport ? "var(--ws-space-1) 0 0 0" : "0 0 0 var(--ws-space-2)", height: "100%", overflow: "hidden", flex: 1, minWidth: 0 }}>
+        <div
+          className="h-full min-w-0 flex-1 overflow-hidden"
+          style={{ padding: isCompactViewport ? "var(--ws-space-1) 0 0 0" : "0 var(--ws-space-2)" }}
+        >
           <div
+            className="flex h-full flex-col overflow-hidden bg-surface shadow-none"
             style={{
               borderRadius: "var(--ws-radius-lg)",
-              height: "100%",
-              display: "flex",
-              flexDirection: "column",
-              boxShadow: "none",
-              border: "1px solid var(--ws-color-border)",
-              overflow: "hidden",
+              border: "1px solid var(--ws-color-border-secondary)",
             }}
           >
             <div
-              className="border-b border-[var(--ws-color-border-secondary)]"
+              className="flex min-h-12 items-center justify-between border-b border-[var(--ws-color-border-secondary)] bg-surface px-3"
               style={{
-                padding: "0 var(--ws-space-2)",
-                minHeight: "var(--ws-control-height)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
                 gap: "var(--ws-space-1)",
               }}
             >
               <div className="flex items-center gap-2">
-                <span className="text-[var(--ws-text-md)] font-semibold">画布</span>
+                <span className="text-sm font-semibold text-text-base">画布</span>
                 {experiment?.title ? (
                   <Badge variant="info">
                     {experiment.title}
@@ -1045,15 +1039,11 @@ const PythonLabStudioInner: React.FC<{
                 />
               </div>
             </div>
-            <div style={{ padding: 0, flex: 1, minHeight: 0 }}>
+            <div className="min-h-0 flex-1 p-0">
               <div
                 ref={canvasRef}
+                className="relative h-full min-h-0 overflow-hidden bg-bg"
                 style={{
-                  height: "100%",
-                  minHeight: 0,
-                  position: "relative",
-                  background: "var(--ws-color-bg)",
-                  overflow: "hidden",
                   cursor: panMode ? (panning ? "grabbing" : "grab") : "default",
                 }}
                 onPointerDown={(e) => onCanvasPointerDown(e)}
@@ -1190,6 +1180,7 @@ const PythonLabStudioInner: React.FC<{
         </div>
 
         <div
+          className={isCompactViewport ? "border-t border-[var(--ws-color-border-secondary)]" : undefined}
           style={{
             width: isCompactViewport ? "100%" : "clamp(380px, 28vw, 460px)",
             flexShrink: 0,
@@ -1227,26 +1218,26 @@ const PythonLabStudioInner: React.FC<{
       >
         {selectedNode ? (
           <div className="flex flex-col gap-3">
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-              <span className="text-sm text-text-tertiary">标题</span>
+            <div className="flex items-center justify-between gap-2.5">
+              <span className="text-xs text-text-tertiary">标题</span>
               <Input
                 id="pythonlab-node-title-input"
                 name="pythonlab-node-title-input"
                 aria-label="节点标题"
                 value={selectedNode.title}
-                className="h-8 w-44"
+                className="h-8 w-44 border-[var(--ws-color-border-secondary)] text-sm"
                 onChange={(e) => {
                   updateNodeTitle(selectedNode.id, e.target.value);
                 }}
               />
             </div>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-              <span className="text-sm text-text-tertiary">代码行</span>
+            <div className="flex items-center justify-between gap-2.5">
+              <span className="text-xs text-text-tertiary">代码行</span>
               <div className="flex items-center gap-2">
-                <Badge variant="outline" className="whitespace-nowrap">
+                <Badge variant="outline" className="whitespace-nowrap tabular-nums">
                   {selectedNode.sourceLine ? `第${selectedNode.sourceLine}行` : "（无）"}
                 </Badge>
-                <Button variant="outline" size="sm" disabled={!selectedNode.sourceLine} onClick={() => setRevealLine(selectedNode.sourceLine ?? null)}>
+                <Button variant="outline" size="sm" className="h-7 text-xs shadow-none" disabled={!selectedNode.sourceLine} onClick={() => setRevealLine(selectedNode.sourceLine ?? null)}>
                   跳到代码
                 </Button>
               </div>

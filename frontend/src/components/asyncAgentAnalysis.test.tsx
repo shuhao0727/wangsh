@@ -131,7 +131,6 @@ describe("async agent analysis pages", () => {
 
   it("does not reload the old analysis type after deletion completes following a type switch", async () => {
     const deletion = deferred<{ success: boolean; message: string; data: null }>();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     vi.mocked(agentDataApi.listHotAnalyses).mockResolvedValue({
       success: true,
       message: "ok",
@@ -159,6 +158,7 @@ describe("async agent analysis pages", () => {
     await screen.findByText("Hot");
     const actionButtons = screen.getByTestId("data-table").querySelectorAll("button");
     fireEvent.click(actionButtons[actionButtons.length - 1]);
+    fireEvent.click(await screen.findByRole("button", { name: "删除" }));
     fireEvent.click(screen.getByRole("button", { name: "switch analysis type" }));
     deletion.resolve({ success: true, message: "ok", data: null });
 

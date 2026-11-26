@@ -54,7 +54,6 @@ function renderPage() {
 beforeEach(() => {
   mock.testAgent.mockReset();
   Object.values(mock.toast).forEach((fn) => fn.mockReset());
-  vi.spyOn(window, "prompt").mockReturnValue("你好");
 });
 afterEach(() => {
   cleanup();
@@ -67,6 +66,9 @@ describe("AI agents list connectivity test", () => {
     renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "测试连接" }));
+    const input = await screen.findByLabelText("测试消息");
+    fireEvent.change(input, { target: { value: "你好" } });
+    fireEvent.click(screen.getByRole("button", { name: "发送测试" }));
 
     await waitFor(() => expect(mock.toast.error).toHaveBeenCalledWith("❌ API连接测试失败"));
     expect(mock.toast.success).not.toHaveBeenCalled();
@@ -78,6 +80,7 @@ describe("AI agents list connectivity test", () => {
     renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "测试连接" }));
+    fireEvent.click(await screen.findByRole("button", { name: "发送测试" }));
 
     await waitFor(() => expect(mock.toast.success).toHaveBeenCalledWith("测试成功（12.00ms）"));
     expect(mock.toast.info).toHaveBeenCalledWith("✅ 测试成功");

@@ -21,8 +21,8 @@
   position: fixed; z-index: 1101; left: max(20px, env(safe-area-inset-left)); top: max(82px, calc(env(safe-area-inset-top) + 62px));
   width: min(440px, calc(100vw - 32px)); max-height: min(70dvh, 600px); overflow: auto;
   box-sizing: border-box; padding: 18px; background: var(--ws-color-surface);
-  border: 1px solid var(--ws-color-border); border-radius: 14px;
-  box-shadow: 0 12px 40px var(--ws-color-border);
+  border: var(--ws-border-width) solid var(--ws-color-border); border-radius: var(--ws-radius-lg);
+  box-shadow: var(--ws-shadow-lg);
 }
 .partner-panel header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .partner-panel h2 { margin: 0; font-size: 18px; }

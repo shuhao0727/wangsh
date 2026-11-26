@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { showMessage } from "@/lib/toast";
 import { classroomApi } from "@services/classroom";
 import { planApi } from "@services/classroomPlan";
-import { floatingBtnRegistry } from "@utils/floatingBtnRegistry";
 
 import ClassroomPanel from "./ClassroomPanel";
 
@@ -37,9 +36,6 @@ describe("ClassroomPanel role boundary", () => {
     vi.stubGlobal("EventSource", MockEventSource);
     vi.spyOn(classroomApi, "getActive").mockResolvedValue([]);
     vi.spyOn(planApi, "getActivePlan").mockResolvedValue(null);
-    vi.spyOn(floatingBtnRegistry, "register").mockImplementation(() => undefined);
-    vi.spyOn(floatingBtnRegistry, "unregister").mockImplementation(() => undefined);
-    vi.spyOn(floatingBtnRegistry, "updateTop").mockImplementation(() => undefined);
   });
 
   afterEach(() => {
@@ -61,11 +57,6 @@ describe("ClassroomPanel role boundary", () => {
     expect(classroomApi.getActive).not.toHaveBeenCalled();
     expect(planApi.getActivePlan).not.toHaveBeenCalled();
     expect(MockEventSource.created).toHaveLength(0);
-    expect(floatingBtnRegistry.register).toHaveBeenCalledWith(
-      "classroom",
-      expect.any(Number),
-      expect.any(Function),
-    );
     expect(screen.getByRole("link", { name: "课堂互动" })).toHaveAttribute(
       "href",
       "/admin/classroom-interaction",
@@ -137,11 +128,6 @@ describe("ClassroomPanel role boundary", () => {
     });
     expect(MockEventSource.created).toHaveLength(1);
     expect(MockEventSource.created[0]?.url).toContain("/classroom/stream");
-    expect(floatingBtnRegistry.register).toHaveBeenCalledWith(
-      "classroom",
-      expect.any(Number),
-      expect.any(Function),
-    );
     expect(screen.getByRole("button", { name: "课堂互动" })).toBeInTheDocument();
   });
 
@@ -187,7 +173,10 @@ describe("ClassroomPanel role boundary", () => {
       />,
     );
     expect(stream?.close).toHaveBeenCalledOnce();
-    expect(floatingBtnRegistry.unregister).toHaveBeenCalledWith("classroom");
+    expect(screen.getByRole("link", { name: "课堂互动" })).toHaveAttribute(
+      "href",
+      "/admin/classroom-interaction",
+    );
 
     const callsBeforeStaleEvents = vi.mocked(classroomApi.getActive).mock.calls.length;
     await act(async () => {

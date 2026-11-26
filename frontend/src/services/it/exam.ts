@@ -375,13 +375,21 @@ export const itExamApi = {
     return res.data;
   },
 
-  async getActiveAttempt(mode?: string, attemptId?: number): Promise<DrawExamResponse | null> {
+  async getActiveAttempt(
+    mode?: string,
+    attemptId?: number,
+    options?: { silent?: boolean },
+  ): Promise<DrawExamResponse | null> {
     const params: Record<string, string | number> = {};
     if (mode) params.mode = mode;
     if (typeof attemptId === "number") params.attempt_id = attemptId;
-    const res = await api.client.get<{ attempt: DrawExamResponse | null }>("/it/exam/attempts/active", {
-      params: Object.keys(params).length > 0 ? params : undefined,
-    });
+    const res = await api.client.get<{ attempt: DrawExamResponse | null }>(
+      "/it/exam/attempts/active",
+      {
+        params: Object.keys(params).length > 0 ? params : undefined,
+        silent: options?.silent ?? true,
+      } as import("axios").AxiosRequestConfig & { silent?: boolean },
+    );
     return res.data.attempt;
   },
 
@@ -403,8 +411,16 @@ export const itExamApi = {
     return res.data;
   },
 
-  async getAttemptDetail(attemptId: number): Promise<AttemptDetailResponse> {
-    const res = await api.client.get<AttemptDetailResponse>("/it/exam/attempts/" + attemptId);
+  async getAttemptDetail(
+    attemptId: number,
+    options?: { silent?: boolean },
+  ): Promise<AttemptDetailResponse> {
+    const res = await api.client.get<AttemptDetailResponse>(
+      "/it/exam/attempts/" + attemptId,
+      {
+        silent: options?.silent ?? true,
+      } as import("axios").AxiosRequestConfig & { silent?: boolean },
+    );
     return res.data;
   },
 
@@ -477,8 +493,13 @@ export const itExamApi = {
     return res.data;
   },
 
-  async getMyRecords(): Promise<StudentRecordsResponse> {
-    const res = await api.client.get<StudentRecordsResponse>("/it/exam/my-records");
+  async getMyRecords(options?: { silent?: boolean }): Promise<StudentRecordsResponse> {
+    const res = await api.client.get<StudentRecordsResponse>(
+      "/it/exam/my-records",
+      {
+        silent: options?.silent ?? true,
+      } as import("axios").AxiosRequestConfig & { silent?: boolean },
+    );
     return res.data;
   },
 

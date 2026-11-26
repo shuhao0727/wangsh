@@ -6,19 +6,22 @@ export const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
+          "border-transparent bg-primary text-primary-foreground hover:bg-primary-hover",
         secondary:
-          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
+          "border-transparent bg-secondary text-secondary-foreground hover:bg-[var(--ws-color-surface-3)]",
         destructive:
-          "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
-        outline: "text-foreground",
-        success: "border-[color-mix(in_srgb,var(--ws-color-success),transparent_80%)] bg-success-soft text-success hover:bg-success-soft",
-        warning: "border-[color-mix(in_srgb,var(--ws-color-warning),transparent_80%)] bg-warning-soft text-warning hover:bg-warning-soft",
-        info: "border-[color-mix(in_srgb,var(--ws-color-primary),transparent_80%)] bg-primary-soft text-primary hover:bg-primary-soft",
-        neutral: "border-[color-mix(in_srgb,var(--ws-color-text-secondary),transparent_80%)] bg-[color-mix(in_srgb,var(--ws-color-text-secondary),transparent_90%)] text-text-secondary hover:bg-[color-mix(in_srgb,var(--ws-color-text-secondary),transparent_90%)]",
-        danger: "border-[color-mix(in_srgb,var(--ws-color-error),transparent_80%)] bg-error-soft text-error hover:bg-error-soft",
-        purple: "border-transparent bg-purple-soft text-purple hover:bg-purple-soft",
-        cyan: "border-[color-mix(in_srgb,var(--ws-color-accent),transparent_80%)] bg-[color-mix(in_srgb,var(--ws-color-accent),transparent_90%)] text-[var(--ws-color-accent)] hover:bg-[color-mix(in_srgb,var(--ws-color-accent),transparent_90%)]",
+          "border-transparent bg-destructive text-destructive-foreground hover:bg-[var(--ws-color-error-dark)]",
+        outline: "border-[var(--ws-color-border)] bg-surface text-foreground",
+        success: "border-transparent bg-success-soft text-success ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-success)_22%,transparent)] hover:bg-success-soft",
+        warning: "border-transparent bg-warning-soft text-warning ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-warning)_22%,transparent)] hover:bg-warning-soft",
+        info: "border-transparent bg-[var(--ws-color-info-soft)] text-[var(--ws-color-info)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-info)_22%,transparent)] hover:bg-[var(--ws-color-info-soft)]",
+        indigo: "border-transparent bg-[var(--ws-color-indigo-soft)] text-[var(--ws-color-indigo)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-indigo)_22%,transparent)] hover:bg-[var(--ws-color-indigo-soft)]",
+        violet: "border-transparent bg-[var(--ws-color-violet-soft)] text-[var(--ws-color-violet)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-violet)_22%,transparent)] hover:bg-[var(--ws-color-violet-soft)]",
+        primary: "border-transparent bg-primary-soft text-primary ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-primary)_22%,transparent)] hover:bg-primary-soft",
+        neutral: "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-text-secondary hover:bg-[var(--ws-color-surface-2)]",
+        danger: "border-transparent bg-error-soft text-error ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-error)_22%,transparent)] hover:bg-error-soft",
+        purple: "border-transparent bg-purple-soft text-purple ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-purple)_22%,transparent)] hover:bg-purple-soft",
+        cyan: "border-transparent bg-[var(--ws-color-info-soft)] text-[var(--ws-color-info)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-info)_22%,transparent)] hover:bg-[var(--ws-color-info-soft)]",
       },
     },
     defaultVariants: {

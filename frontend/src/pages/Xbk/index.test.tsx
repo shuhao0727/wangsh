@@ -840,7 +840,7 @@ describe("XBK permissions and paging guards", () => {
     await screen.findByText("分页学生1");
     await user.click(screen.getByRole("button", { name: /^下一页$/ }));
     await screen.findByText("分页学生52");
-    expect(screen.getByText("2/2")).toBeInTheDocument();
+    expect(screen.getByText(/2\s*\/\s*2/)).toBeInTheDocument();
 
     // 数据变少后自动回退到最后一页，而不是停在空的第 2 页
     vi.mocked(xbkDataApi.listCourseResults).mockResolvedValue({
@@ -848,7 +848,7 @@ describe("XBK permissions and paging guards", () => {
       items: rows.slice(0, 3),
     });
     await user.click(screen.getByRole("button", { name: /^刷新$/ }));
-    await waitFor(() => expect(screen.getByText("1/1")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/1\s*\/\s*1/)).toBeInTheDocument());
     expect(screen.getByText("分页学生1")).toBeInTheDocument();
   });
 });

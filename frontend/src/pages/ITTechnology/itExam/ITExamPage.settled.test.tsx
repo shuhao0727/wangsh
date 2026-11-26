@@ -26,11 +26,14 @@ const mockItExamApi = vi.hoisted(() => ({
   resolveWrongBookItem: vi.fn(),
 }));
 
+const mockAuthState = vi.hoisted(() => ({
+  user: { id: 101, username: "stu101", role_code: "student" } as { id: number; username: string; role_code: string } | null,
+  isLoading: false,
+  isLoggedIn: (() => true) as () => boolean,
+}));
+
 vi.mock("@hooks/useAuth", () => ({
-  default: () => ({
-    user: { id: 101, username: "stu101", role_code: "student" },
-    isLoggedIn: () => true,
-  }),
+  default: () => mockAuthState,
 }));
 
 vi.mock("@/lib/toast", () => ({
@@ -135,6 +138,9 @@ describe("ITExamPage server-settled mock reconciliation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
+    mockAuthState.user = { id: 101, username: "stu101", role_code: "student" };
+    mockAuthState.isLoading = false;
+    mockAuthState.isLoggedIn = () => Boolean(mockAuthState.user);
     mockItExamApi.getMyRecords.mockResolvedValue({ attempts: [], module_mastery: [], wrong_book: [] });
   });
 
@@ -342,5 +348,125 @@ describe("ITExamPage server-settled mock reconciliation", () => {
       expect(screen.queryAllByRole("button", { name: /交卷评分/ })).toHaveLength(0);
     });
     expect(mockShowMessage.warning).toHaveBeenCalled();
+  });
+
+  it("defers overview and my-records while auth is loading and never reconciles active drafts against a guest overview", async () => {
+    saveTabSession("101", "mock", CACHED_MOCK_SESSION);
+    mockAuthState.user = null;
+    mockAuthState.isLoading = true;
+    mockAuthState.isLoggedIn = () => false;
+
+    const { rerender } = render(
+      <MemoryRouter initialEntries={["/it-technology/exam?tab=records"]}>
+        <ITExamPage />
+      </MemoryRouter>,
+    );
+
+    expect(mockItExamApi.getOverview).not.toHaveBeenCalled();
+    expect(mockItExamApi.getMyRecords).not.toHaveBeenCalled();
+    expect(mockItExamApi.getAttemptDetail).not.toHaveBeenCalled();
+
+    // 认证刷新完成，切为已登录用户 101，且服务端返回该用户的活跃草稿 777
+    mockAuthState.user = { id: 101, username: "stu101", role_code: "student" };
+    mockAuthState.isLoading = false;
+    mockAuthState.isLoggedIn = () => true;
+    mockItExamApi.getOverview.mockResolvedValue({
+      ...BASE_OVERVIEW,
+      active_drafts: {
+        mock: {
+          attempt_id: 777,
+          mode: "mock_paper",
+          title: "2026 模拟套卷 501",
+          total_questions: 1,
+          answered_count: 1,
+          duration_seconds: 1200,
+          started_at: new Date().toISOString(),
+        },
+      },
+      active_attempt_ids: [777],
+    });
+    mockItExamApi.getActiveAttempt.mockResolvedValue(CACHED_MOCK_SESSION.session);
+
+    rerender(
+      <MemoryRouter initialEntries={["/it-technology/exam?tab=records"]}>
+        <ITExamPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(mockItExamApi.getOverview).toHaveBeenCalledTimes(1);
+      expect(mockItExamApi.getMyRecords).toHaveBeenCalledTimes(1);
+    });
+    expect(mockItExamApi.getAttemptDetail).not.toHaveBeenCalled();
+  });
+
+  it("does not reconcile logged-in local drafts against a stale guest overview when user switches from guest to logged-in", async () => {
+    saveTabSession("101", "mock", CACHED_MOCK_SESSION);
+    mockAuthState.user = null;
+    mockAuthState.isLoading = false;
+    mockAuthState.isLoggedIn = () => false;
+
+    // 首次游客加载返回空 active_drafts
+    mockItExamApi.getOverview.mockResolvedValueOnce({
+      ...BASE_OVERVIEW,
+      active_drafts: {},
+      active_attempt_ids: [],
+    });
+
+    const { rerender } = render(
+      <MemoryRouter initialEntries={["/it-technology/exam?tab=mock"]}>
+        <ITExamPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(mockItExamApi.getOverview).toHaveBeenCalledTimes(1);
+    });
+    expect(mockItExamApi.getMyRecords).not.toHaveBeenCalled();
+
+    // 随后用户登录为 101，新 overview 尚未返回前不得拿着旧游客 overview 调用 getAttemptDetail(777)
+    let resolveLoggedInOverview!: (v: unknown) => void;
+    mockItExamApi.getOverview.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveLoggedInOverview = resolve;
+        }),
+    );
+    mockAuthState.user = { id: 101, username: "stu101", role_code: "student" };
+    mockAuthState.isLoggedIn = () => true;
+
+    rerender(
+      <MemoryRouter initialEntries={["/it-technology/exam?tab=mock"]}>
+        <ITExamPage />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(mockItExamApi.getOverview).toHaveBeenCalledTimes(2);
+    });
+    expect(mockItExamApi.getAttemptDetail).not.toHaveBeenCalled();
+
+    // 新 overview 返回活跃草稿 777 后，依然不触发 getAttemptDetail(777)
+    mockItExamApi.getActiveAttempt.mockResolvedValue(CACHED_MOCK_SESSION.session);
+    resolveLoggedInOverview({
+      ...BASE_OVERVIEW,
+      active_drafts: {
+        mock: {
+          attempt_id: 777,
+          mode: "mock_paper",
+          title: "2026 模拟套卷 501",
+          total_questions: 1,
+          answered_count: 1,
+          duration_seconds: 1200,
+          started_at: new Date().toISOString(),
+        },
+      },
+      active_attempt_ids: [777],
+    });
+
+    await waitFor(() => {
+      expect(mockItExamApi.getActiveAttempt).toHaveBeenCalledWith("mock", 777);
+    });
+    expect(mockItExamApi.getAttemptDetail).not.toHaveBeenCalled();
   });
 });

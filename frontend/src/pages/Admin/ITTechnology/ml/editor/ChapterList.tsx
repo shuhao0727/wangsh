@@ -1,8 +1,7 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2, GripVertical, CheckCircle2, Circle } from "lucide-react";
+import { BookOpen, Plus, Trash2, GripVertical } from "lucide-react";
 import type { MLBookChapter, ReorderItem } from "@/services/ml/books";
 
 interface ChapterListProps {
@@ -31,34 +30,34 @@ export const ChapterList: React.FC<ChapterListProps> = ({
   onReorder,
   onNewChapter,
 }) => {
-  const enabledCount = chapters.filter((ch) => ch.enabled).length;
+  const enabledCount = chapters.filter((chapter) => chapter.enabled).length;
 
-  const handleDragStart = (e: React.DragEvent, slug: string) => {
-    e.dataTransfer.setData("text/plain", slug);
-    e.dataTransfer.effectAllowed = "move";
+  const handleDragStart = (event: React.DragEvent, slug: string) => {
+    event.dataTransfer.setData("text/plain", slug);
+    event.dataTransfer.effectAllowed = "move";
   };
 
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "move";
+  const handleDragOver = (event: React.DragEvent) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
   };
 
-  const handleDrop = (e: React.DragEvent, targetSlug: string) => {
-    e.preventDefault();
-    const draggedSlug = e.dataTransfer.getData("text/plain");
+  const handleDrop = (event: React.DragEvent, targetSlug: string) => {
+    event.preventDefault();
+    const draggedSlug = event.dataTransfer.getData("text/plain");
     if (draggedSlug === targetSlug) return;
 
     const newChapters = [...chapters];
-    const draggedIdx = newChapters.findIndex((ch) => ch.slug === draggedSlug);
-    const targetIdx = newChapters.findIndex((ch) => ch.slug === targetSlug);
+    const draggedIdx = newChapters.findIndex((chapter) => chapter.slug === draggedSlug);
+    const targetIdx = newChapters.findIndex((chapter) => chapter.slug === targetSlug);
     if (draggedIdx === -1 || targetIdx === -1) return;
 
     const [removed] = newChapters.splice(draggedIdx, 1);
     newChapters.splice(targetIdx, 0, removed);
 
-    const reorderItems: ReorderItem[] = newChapters.map((ch, idx) => ({
-      slug: ch.slug,
-      chapter_number: idx + 1,
+    const reorderItems: ReorderItem[] = newChapters.map((chapter, index) => ({
+      slug: chapter.slug,
+      chapter_number: index + 1,
     }));
     onReorder(reorderItems);
   };
@@ -66,12 +65,12 @@ export const ChapterList: React.FC<ChapterListProps> = ({
   return (
     <div className="ws-book-chapters flex h-full min-h-0 flex-col bg-surface">
       {/* Header */}
-      <div className="border-b border-border-secondary p-3 shrink-0">
-        <div className="mb-1 flex items-center justify-between">
-          <span className="text-sm font-semibold text-text-base">章节列表</span>
-          <span className="text-xs text-text-tertiary">{enabledCount}/{chapters.length} 启用</span>
+      <div className="shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-text-base">章节目录</span>
+          <span className="shrink-0 text-xs text-text-tertiary tabular-nums">{enabledCount}/{chapters.length} 启用</span>
         </div>
-        <div className="h-1.5 mt-2 overflow-hidden rounded-full bg-surface-2">
+        <div className="mt-2 h-1 overflow-hidden rounded-full bg-[var(--ws-color-border-secondary)]">
           <div
             className="h-full rounded-full bg-primary transition-all"
             style={{ width: chapters.length > 0 ? `${Math.round((enabledCount / chapters.length) * 100)}%` : "0%" }}
@@ -82,61 +81,82 @@ export const ChapterList: React.FC<ChapterListProps> = ({
       {/* Chapter Items */}
       <nav aria-label="书籍章节" className="min-h-0 flex-1 overflow-auto p-1.5">
         {chapters.length === 0 && (
-          <div className="p-4 text-center text-xs text-text-tertiary">
-            暂无章节，点击下方按钮创建
+          <div className="mx-0.5 mt-1 flex flex-col items-center gap-1.5 rounded-md border border-dashed border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-6 text-center">
+            <BookOpen className="h-5 w-5 text-text-tertiary" aria-hidden="true" />
+            <span className="text-xs font-medium text-text-secondary">暂无章节</span>
+            <span className="text-xs leading-5 text-text-tertiary">
+              右侧已进入新建章节草稿，填写标题后点击顶部「保存」即可创建第一章。
+            </span>
           </div>
         )}
-        {chapters.map((chapter, index) => (
-          <div
-            key={chapter.slug}
-            draggable
-            onDragStart={(e) => handleDragStart(e, chapter.slug)}
-            onDragOver={handleDragOver}
-            onDrop={(e) => handleDrop(e, chapter.slug)}
-            className={`mb-0.5 flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-xs transition-colors group ${
-              chapter.slug === activeSlug
-                ? "bg-primary/10 text-primary"
-                : "hover:bg-surface-2 text-text-secondary"
-            } ${!chapter.enabled ? "opacity-50" : ""}`}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); onSelectChapter(chapter.slug); } }}
-            onClick={() => onSelectChapter(chapter.slug)}
-          >
-            <GripVertical className="h-3 w-3 shrink-0 text-text-tertiary opacity-0 group-hover:opacity-100 transition-opacity cursor-grab" />
-            <span className="w-5 shrink-0 text-center text-text-tertiary">{index + 1}</span>
-            <span className="min-w-0 flex-1 truncate font-medium">{chapter.title}</span>
-            <div className="flex items-center gap-1 shrink-0">
-              {chapter.difficulty && (
-                <span className="hidden rounded px-1 py-0.5 text-[10px] bg-surface-2 text-text-tertiary group-hover:hidden md:inline">
-                  {DIFFICULTY_LABELS[chapter.difficulty] ?? chapter.difficulty}
-                </span>
-              )}
-              <Switch
-                aria-label={`${chapter.title}启用状态`}
-                checked={chapter.enabled}
-                onClick={(e) => e.stopPropagation()}
-                onCheckedChange={(checked) => onToggleChapter(chapter.slug, checked)}
-                className="scale-75"
+        {chapters.map((chapter, index) => {
+          const active = chapter.slug === activeSlug;
+          const difficultyLabel = chapter.difficulty ? DIFFICULTY_LABELS[chapter.difficulty] ?? chapter.difficulty : "";
+          return (
+            <div
+              key={chapter.slug}
+              draggable
+              onDragStart={(event) => handleDragStart(event, chapter.slug)}
+              onDragOver={handleDragOver}
+              onDrop={(event) => handleDrop(event, chapter.slug)}
+              className={`group mb-0.5 flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md border-l-2 px-2 py-1.5 text-xs transition-colors ${
+                active
+                  ? "border-primary bg-primary-soft font-medium text-primary"
+                  : "border-transparent text-text-secondary hover:bg-[var(--ws-color-surface-2)] hover:text-text-base"
+              } ${chapter.enabled ? "" : "opacity-60"}`}
+              role="button"
+              tabIndex={0}
+              aria-current={active ? "true" : undefined}
+              onKeyDown={(event) => {
+                if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                  event.preventDefault();
+                  onSelectChapter(chapter.slug);
+                }
+              }}
+              onClick={() => onSelectChapter(chapter.slug)}
+            >
+              <GripVertical
+                className="h-3 w-3 shrink-0 cursor-grab text-text-tertiary opacity-0 transition-opacity group-hover:opacity-100"
+                aria-hidden="true"
               />
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 w-7 p-0 opacity-60 hover:opacity-100 focus-visible:opacity-100"
-                onClick={(e) => { e.stopPropagation(); onDeleteChapter(chapter.slug); }}
-                title="删除章节"
-              >
-                <Trash2 className="h-3 w-3 text-destructive" />
-              </Button>
+              <span className="w-5 shrink-0 text-right tabular-nums text-text-tertiary">{index + 1}</span>
+              <span className="min-w-0 flex-1 truncate">{chapter.title || "未命名章节"}</span>
+              <div className="flex shrink-0 items-center gap-0.5">
+                {difficultyLabel && (
+                  <span className="hidden rounded bg-[var(--ws-color-surface-2)] px-1.5 py-0.5 text-xs text-text-tertiary md:inline">
+                    {difficultyLabel}
+                  </span>
+                )}
+                <Switch
+                  aria-label={`${chapter.title} 启用状态`}
+                  checked={chapter.enabled}
+                  onClick={(event) => event.stopPropagation()}
+                  onCheckedChange={(checked) => onToggleChapter(chapter.slug, checked)}
+                  className="scale-75"
+                />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 w-6 p-0 opacity-60 hover:bg-error-soft hover:opacity-100 focus-visible:opacity-100"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onDeleteChapter(chapter.slug);
+                  }}
+                  title="删除章节"
+                  aria-label={`删除章节 ${chapter.title}`}
+                >
+                  <Trash2 className="h-3 w-3 text-destructive" aria-hidden="true" />
+                </Button>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </nav>
 
       {/* Add Chapter Button */}
-      <div className="border-t border-border-secondary p-2 shrink-0">
-        <Button variant="outline" size="sm" className="w-full" onClick={onNewChapter}>
-          <Plus className="mr-2 h-3.5 w-3.5" />
+      <div className="shrink-0 border-t border-[var(--ws-color-border-secondary)] p-2">
+        <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={onNewChapter}>
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           新增章节
         </Button>
       </div>

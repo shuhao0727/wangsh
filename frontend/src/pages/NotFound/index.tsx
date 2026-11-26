@@ -1,31 +1,86 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Home } from 'lucide-react';
 
 const NotFoundPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const currentPath = location.pathname;
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/home');
+    }
+  };
 
   return (
-    <main className="flex min-h-[calc(100dvh-var(--ws-header-height))] items-center justify-center bg-bg px-5 py-10">
-      <div className="w-full max-w-md">
-        <div className="flex items-center gap-4 border-b border-border-secondary pb-5">
-          <span className="text-4xl font-semibold tabular-nums text-text-tertiary">404</span>
-          <div className="min-w-0 border-l border-border-secondary pl-4">
-            <h1 className="text-base font-semibold text-text-base">页面不存在</h1>
-          </div>
+    <main className="flex min-h-dvh items-center justify-center bg-[var(--ws-color-bg)] px-6 py-12">
+      <section
+        aria-labelledby="not-found-title"
+        className="w-full max-w-[440px] text-center"
+      >
+        <div className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--ws-color-text-secondary)]">
+          <span
+            aria-hidden="true"
+            className="grid h-7 w-7 place-content-center rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-primary)] text-xs font-bold text-[var(--ws-color-surface)]"
+          >
+            W
+          </span>
+          <span>WangSh 平台</span>
         </div>
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          <Button onClick={() => navigate('/home')}>
-            <Home className="mr-2 h-4 w-4" />
+
+        <p className="mt-6 font-mono text-6xl font-semibold leading-none tracking-tight tabular-nums text-[var(--ws-color-primary)]">
+          404
+        </p>
+
+        <div
+          aria-hidden="true"
+          className="mx-auto my-5 h-px w-12 bg-[var(--ws-color-border)]"
+        />
+
+        <h1
+          id="not-found-title"
+          className="text-xl font-semibold tracking-tight text-[var(--ws-color-text)]"
+        >
+          页面不存在
+        </h1>
+
+        <p className="mt-2.5 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
+          你访问的链接可能已更名、移除或暂时不可用，请检查地址或返回首页继续浏览。
+        </p>
+
+        {currentPath && currentPath !== '/' ? (
+          <p
+            className="mt-4 inline-block max-w-full truncate rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 py-1 font-mono text-xs text-[var(--ws-color-text-tertiary)]"
+            title={currentPath}
+          >
+            {currentPath}
+          </p>
+        ) : null}
+
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <Button
+            size="lg"
+            className="min-w-[132px] text-sm font-medium"
+            onClick={() => navigate('/home')}
+          >
+            <Home />
             返回首页
           </Button>
-          <Button variant="ghost" onClick={() => navigate(-1)}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
+          <Button
+            variant="outline"
+            size="lg"
+            className="min-w-[132px] text-sm font-medium"
+            onClick={handleBack}
+          >
+            <ArrowLeft />
             返回上一页
           </Button>
         </div>
-      </div>
+      </section>
     </main>
   );
 };

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 168" fill="none" role="presentation">
+  <defs>
+    <radialGradient id="ae-mist-emerald" cx="42%" cy="48%" r="52%">
+      <stop offset="0%" stop-color="#0D9488" stop-opacity="0.13" />
+      <stop offset="65%" stop-color="#34D399" stop-opacity="0.045" />
+      <stop offset="100%" stop-color="#0D9488" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="ae-mist-indigo" cx="72%" cy="34%" r="44%">
+      <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.09" />
+      <stop offset="65%" stop-color="#7C3AED" stop-opacity="0.03" />
+      <stop offset="100%" stop-color="#4F46E5" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="ae-card-surface" x1="46" y1="34" x2="188" y2="132" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#F7FBFA" />
+    </linearGradient>
+    <linearGradient id="ae-tile-teal" x1="58" y1="47" x2="84" y2="73" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EAF7F2" />
+      <stop offset="100%" stop-color="#D7F0E7" />
+    </linearGradient>
+    <linearGradient id="ae-tile-amber" x1="58" y1="90" x2="84" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF8E8" />
+      <stop offset="100%" stop-color="#FDECC8" />
+    </linearGradient>
+    <linearGradient id="ae-badge-ring" x1="160" y1="92" x2="204" y2="136" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D9488" stop-opacity="0.58" />
+      <stop offset="100%" stop-color="#4F46E5" stop-opacity="0.44" />
+    </linearGradient>
+    <linearGradient id="ae-lens-fill" x1="164" y1="96" x2="200" y2="132" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#ECF7F3" />
+    </linearGradient>
+  </defs>
+
+  <!-- Flat Dew Mist atmospheric backdrop pools -->
+  <ellipse cx="102" cy="84" rx="92" ry="62" fill="url(#ae-mist-emerald)" />
+  <ellipse cx="164" cy="64" rx="68" ry="48" fill="url(#ae-mist-indigo)" />
+
+  <!-- Editorial geometric concentric guides & flat wave accent -->
+  <circle cx="120" cy="84" r="68" stroke="#086F60" stroke-opacity="0.09" stroke-width="1" stroke-dasharray="3 5" />
+  <circle cx="120" cy="84" r="54" stroke="#4F46E5" stroke-opacity="0.065" stroke-width="0.9" />
+  <path d="M22 124Q68 106 118 118T218 102" stroke="#0D9488" stroke-opacity="0.1" stroke-width="1" stroke-linecap="round" />
+  <line x1="36" y1="146" x2="204" y2="146" stroke="#086F60" stroke-opacity="0.14" stroke-width="1" stroke-linecap="round" />
+  <circle cx="36" cy="146" r="2" fill="#086F60" fill-opacity="0.22" />
+  <circle cx="204" cy="146" r="2" fill="#4F46E5" fill-opacity="0.22" />
+
+  <!-- Flat layered manuscript sheets (pure hairline geometry, no drop shadows) -->
+  <g transform="rotate(-4.5 112 78)">
+    <rect x="44" y="30" width="132" height="94" rx="12" fill="#ECF5F2" stroke="#CEE2DB" stroke-width="1" />
+  </g>
+
+  <g transform="rotate(3 128 74)">
+    <rect x="60" y="24" width="134" height="94" rx="12" fill="#F4FAF8" stroke="#D5E7E1" stroke-width="1" />
+    <rect x="150" y="34" width="32" height="7" rx="3.5" fill="#EDE9FE" />
+  </g>
+
+  <!-- Primary flat editorial sheet -->
+  <g>
+    <rect x="46" y="34" width="142" height="96" rx="12" fill="url(#ae-card-surface)" stroke="#C8DDD6" stroke-width="1" />
+
+    <!-- Row 1: Flat teal doc icon tile + editorial lines + flat sky pill -->
+    <rect x="58" y="47" width="26" height="26" rx="7" fill="url(#ae-tile-teal)" stroke="#086F60" stroke-opacity="0.16" stroke-width="0.9" />
+    <path d="M67 55.5H75M67 60H75M67 64.5H72" stroke="#086F60" stroke-width="1.6" stroke-linecap="round" />
+
+    <rect x="92" y="51" width="52" height="6" rx="3" fill="#142B27" fill-opacity="0.18" />
+    <rect x="92" y="63" width="38" height="4.5" rx="2.25" fill="#475A57" fill-opacity="0.11" />
+
+    <rect x="151" y="49" width="25" height="10" rx="5" fill="#E0F2FE" stroke="#0284C7" stroke-opacity="0.2" stroke-width="0.75" />
+    <circle cx="157" cy="54" r="2" fill="#0284C7" />
+    <rect x="162" y="52.75" width="9.5" height="2.5" rx="1.25" fill="#0284C7" fill-opacity="0.52" />
+
+    <!-- Flat full-width row hairline divider -->
+    <line x1="47" y1="82" x2="187" y2="82" stroke="#0F172A" stroke-opacity="0.07" stroke-width="1" />
+
+    <!-- Row 2: Flat amber book icon tile + editorial lines + flat violet pill -->
+    <rect x="58" y="90" width="26" height="26" rx="7" fill="url(#ae-tile-amber)" stroke="#D97706" stroke-opacity="0.18" stroke-width="0.9" />
+    <path d="M66.2 98.8C67.7 98.1 69.5 98.1 71 99.1C72.5 98.1 74.3 98.1 75.8 98.8V107.6C74.3 106.9 72.5 106.9 71 107.9C69.5 106.9 67.7 106.9 66.2 107.6V98.8Z" stroke="#D97706" stroke-width="1.45" stroke-linejoin="round" />
+    <line x1="71" y1="99.2" x2="71" y2="107.6" stroke="#D97706" stroke-width="1.25" />
+
+    <rect x="92" y="94" width="44" height="6" rx="3" fill="#142B27" fill-opacity="0.14" />
+    <rect x="92" y="106" width="58" height="4.5" rx="2.25" fill="#475A57" fill-opacity="0.095" />
+
+    <rect x="151" y="92" width="25" height="10" rx="5" fill="#EDE9FE" stroke="#7C3AED" stroke-opacity="0.2" stroke-width="0.75" />
+    <circle cx="157" cy="97" r="2" fill="#7C3AED" />
+    <rect x="162" y="95.75" width="9.5" height="2.5" rx="1.25" fill="#7C3AED" fill-opacity="0.48" />
+  </g>
+
+  <!-- Flat Dew Mist discovery medallion (clean concentric halo ring, zero drop shadow) -->
+  <g>
+    <circle cx="182" cy="114" r="25.5" fill="#EAF6F2" fill-opacity="0.72" stroke="#0D9488" stroke-opacity="0.16" stroke-width="1" />
+    <circle cx="182" cy="114" r="21" fill="url(#ae-lens-fill)" stroke="url(#ae-badge-ring)" stroke-width="1.35" />
+    <circle cx="179.5" cy="111.5" r="7.25" stroke="#086F60" stroke-width="1.9" />
+    <path d="M184.8 116.8L190 122" stroke="#086F60" stroke-width="2" stroke-linecap="round" />
+    <path d="M177 109.2C177.9 108.2 179.3 107.8 180.6 108.1" stroke="#34D399" stroke-width="1.4" stroke-linecap="round" />
+  </g>
+
+  <!-- Flat C1 geometric sparkles & dew nodes -->
+  <path d="M36 46L37.4 49.6L41 51L37.4 52.4L36 56L34.6 52.4L31 51L34.6 49.6L36 46Z" fill="#34D399" fill-opacity="0.68" />
+  <path d="M204 42L205.1 44.9L208 46L205.1 47.1L204 50L202.9 47.1L200 46L202.9 44.9L204 42Z" fill="#7C3AED" fill-opacity="0.5" />
+  <circle cx="42" cy="120" r="2.6" fill="#0284C7" fill-opacity="0.38" />
+  <circle cx="198" cy="76" r="2.2" fill="#0D9488" fill-opacity="0.42" />
+  <circle cx="28" cy="84" r="1.8" fill="#4F46E5" fill-opacity="0.34" />
+</svg>

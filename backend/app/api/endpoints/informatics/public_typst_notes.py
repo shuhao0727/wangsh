@@ -7,7 +7,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import get_db
 from app.models.informatics.github_sync_source import InformaticsGithubSyncSource
 from app.schemas.informatics.typst_note import TypstNotePublicListItem, TypstNotePublicResponse
-from app.services.informatics.typst_notes import get_cached_note_pdf, get_note, list_published_notes
+from app.services.informatics.typst_notes import (
+    get_cached_note_pdf,
+    get_note,
+    list_published_notes,
+)
+from app.services.informatics.typst_pdf_ready import (
+    get_cached_notes_pdf_ready_map,
+    has_cached_note_pdf,
+)
 
 router = APIRouter(prefix="/public/informatics/typst-notes")
 
@@ -42,6 +50,7 @@ async def public_list_notes(
             nid = int(row[0])
             if nid not in source_path_map:
                 source_path_map[nid] = str(row[1] or "")
+    ready_map = await get_cached_notes_pdf_ready_map(db, notes)
     return [
         TypstNotePublicListItem(
             id=n.id,
@@ -50,6 +59,8 @@ async def public_list_notes(
             category_path=n.category_path or "",
             source_path=source_path_map.get(int(n.id), ""),
             updated_at=n.updated_at,
+            compiled_at=n.compiled_at,
+            pdf_ready=ready_map.get(int(n.id), False),
         )
         for n in notes
     ]
@@ -66,12 +77,15 @@ async def public_get_note(
     note = await get_note(db=db, note_id=note_id)
     if not note or not note.published:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="内容不存在")
+    pdf_ready = await has_cached_note_pdf(db, note)
     return TypstNotePublicResponse(
         id=note.id,
         title=note.title,
         summary=note.summary or "",
         toc=note.toc or [],
         updated_at=note.updated_at,
+        compiled_at=note.compiled_at,
+        pdf_ready=pdf_ready,
     )
 
 

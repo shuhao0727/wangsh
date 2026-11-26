@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import type { ExamQuestionPublic, QuestionGradeResult } from "@/services/it/exam";
-import { getChoiceOptions, renderSafeHtml } from "./utils";
+import ExamStemView from "./ExamStemView";
+import { getChoiceOptions, renderSafeHtml, stripTrailingInlineOptions } from "./utils";
 
 interface ChoiceQuestionViewProps {
   question: ExamQuestionPublic;
@@ -20,7 +21,11 @@ const ChoiceQuestionView: React.FC<ChoiceQuestionViewProps> = ({
   disabled = false,
   onPreviewImage,
 }) => {
-  const options = getChoiceOptions(question);
+  const options = useMemo(() => getChoiceOptions(question), [question]);
+  const cleanedStem = useMemo(
+    () => stripTrailingInlineOptions(question.stem_md, options),
+    [question.stem_md, options],
+  );
   const correctLabel = grade?.correct_answer ? String(grade.correct_answer).toUpperCase() : "";
 
   const handleContainerClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -32,51 +37,68 @@ const ChoiceQuestionView: React.FC<ChoiceQuestionViewProps> = ({
   };
 
   return (
-    <div className="space-y-2" onClick={handleContainerClick}>
-      {options.map((opt) => {
-        const label = opt.label.toUpperCase();
-        const isSelected = selected.toUpperCase() === label;
-        const isCorrectOpt = Boolean(grade && correctLabel === label);
-        const isWrongPicked = Boolean(grade && isSelected && !grade.is_correct);
+    <div className="space-y-5">
+      <ExamStemView
+        stem={cleanedStem}
+        questionType={question.question_type}
+        onPreviewImage={onPreviewImage}
+      />
 
-        let stateClass = "";
-        if (isCorrectOpt) stateClass = " it-exam-option-row-correct";
-        else if (isWrongPicked) stateClass = " it-exam-option-row-wrong";
-        else if (isSelected) stateClass = " it-exam-option-row-selected";
+      <div className="space-y-2.5" onClick={handleContainerClick}>
+        {options.map((opt) => {
+          const label = opt.label.toUpperCase();
+          const isSelected = selected.toUpperCase() === label;
+          const isCorrectOpt = Boolean(grade && correctLabel === label);
+          const isWrongPicked = Boolean(grade && isSelected && !grade.is_correct);
 
-        const badgeClass = isCorrectOpt
-          ? "bg-[var(--ws-color-success)] text-white"
-          : isWrongPicked
-            ? "bg-[var(--ws-color-error)] text-white"
-            : isSelected
-              ? "bg-primary text-white"
-              : "bg-surface text-text-base";
+          let stateClass = "";
+          let badgeStateClass = "";
+          if (isCorrectOpt) {
+            stateClass = " it-exam-option-row-correct";
+            badgeStateClass = " it-exam-option-badge-correct";
+          } else if (isWrongPicked) {
+            stateClass = " it-exam-option-row-wrong";
+            badgeStateClass = " it-exam-option-badge-wrong";
+          } else if (isSelected) {
+            stateClass = " it-exam-option-row-selected";
+            badgeStateClass = " it-exam-option-badge-selected";
+          }
 
-        return (
-          <button
-            key={opt.label}
-            type="button"
-            disabled={disabled}
-            onClick={() => onSelect(opt.label)}
-            className={"it-exam-option-row" + stateClass}
-          >
-            <span className={"mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold " + badgeClass}>
-              {opt.label}
-            </span>
-            <div
-              className="it-exam-rich-html min-w-0 flex-1 text-sm"
-              dangerouslySetInnerHTML={{ __html: renderSafeHtml(opt.text) }}
-            />
-            {isCorrectOpt && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ws-color-success)]" />}
-            {isWrongPicked && <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />}
-          </button>
-        );
-      })}
-      {!disabled && (
-        <div className="pt-1.5 text-xs text-text-tertiary">
-          快捷键：按 <kbd className="rounded bg-[var(--ws-color-workspace-muted)] px-1.5 py-0.5 font-mono text-text-secondary">A</kbd>–<kbd className="rounded bg-[var(--ws-color-workspace-muted)] px-1.5 py-0.5 font-mono text-text-secondary">D</kbd> 选答案，<kbd className="rounded bg-[var(--ws-color-workspace-muted)] px-1.5 py-0.5 font-mono text-text-secondary">←</kbd>/<kbd className="rounded bg-[var(--ws-color-workspace-muted)] px-1.5 py-0.5 font-mono text-text-secondary">→</kbd> 切题
-        </div>
-      )}
+          return (
+            <button
+              key={opt.label}
+              type="button"
+              disabled={disabled}
+              onClick={() => onSelect(opt.label)}
+              className={"it-exam-option-row" + stateClass}
+            >
+              <span className={"it-exam-option-badge" + badgeStateClass}>
+                {opt.label}
+              </span>
+              <div
+                className="it-exam-rich-html min-w-0 flex-1 text-base"
+                dangerouslySetInnerHTML={{ __html: renderSafeHtml(opt.text) }}
+              />
+              {isCorrectOpt && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ws-color-success)]" />}
+              {isWrongPicked && <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />}
+            </button>
+          );
+        })}
+
+        {!disabled && (
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 pt-1.5 text-xs text-text-tertiary">
+            <span>快捷键：按</span>
+            <kbd className="it-exam-kbd">A</kbd>
+            <span>–</span>
+            <kbd className="it-exam-kbd">D</kbd>
+            <span>选答案，</span>
+            <kbd className="it-exam-kbd">←</kbd>
+            <span>/</span>
+            <kbd className="it-exam-kbd">→</kbd>
+            <span>切题</span>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

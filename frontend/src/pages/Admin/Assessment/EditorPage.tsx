@@ -4,7 +4,7 @@
  * 编辑时：直接跳转到 QuestionsPage
  */
 import { showMessage } from "@/lib/toast";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,9 +23,8 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Loader2, Save } from "lucide-react";
+import { AlertCircle, Loader2, RefreshCw, Save } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
-import { AdminPage } from "@components/Admin";
 import { assessmentConfigApi } from "@services/assessment";
 import { aiAgentsApi } from "@services/agents";
 import type { AIAgent } from "@services/znt/types";
@@ -40,8 +39,29 @@ const GRADE_OPTIONS = [
   "七年级", "八年级", "九年级",
 ] as const;
 
+const TITLE_MAX_LENGTH = 200;
+
+export const parseKnowledgePoints = (raw?: string): string[] => {
+  const text = String(raw || "").trim();
+  if (!text) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const token of text.split(/[,，、\s]+/)) {
+    const item = token.trim();
+    if (item && !seen.has(item)) {
+      seen.add(item);
+      result.push(item);
+    }
+  }
+  return result;
+};
+
 const formSchema = z.object({
-  title: z.string().trim().min(1, "请输入标题").max(200, "标题不能超过200个字符"),
+  title: z
+    .string()
+    .trim()
+    .min(1, "请输入标题")
+    .max(TITLE_MAX_LENGTH, `标题不能超过${TITLE_MAX_LENGTH}个字符`),
   grade: z.string().optional(),
   agent_id: z.string().min(1, "请选择智能体"),
   knowledge_points: z.string().optional(),
@@ -56,6 +76,8 @@ const EditorPage: React.FC = () => {
   const isNew = id === undefined || id === "new";
   const [saving, setSaving] = useState(false);
   const [agents, setAgents] = useState<AIAgent[]>([]);
+  const [agentsLoading, setAgentsLoading] = useState(false);
+  const [agentsError, setAgentsError] = useState<string | null>(null);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -68,6 +90,13 @@ const EditorPage: React.FC = () => {
     },
   });
 
+  const watchedTitle = form.watch("title") || "";
+  const watchedKnowledgePoints = form.watch("knowledge_points") || "";
+  const parsedKnowledgePoints = useMemo(
+    () => parseKnowledgePoints(watchedKnowledgePoints),
+    [watchedKnowledgePoints],
+  );
+
   useEffect(() => {
     if (!isNew && id) {
       void navigate(`/admin/assessment/${id}/questions`, { replace: true });
@@ -76,12 +105,19 @@ const EditorPage: React.FC = () => {
 
   const loadAgents = useCallback(async () => {
     try {
+      setAgentsLoading(true);
+      setAgentsError(null);
       const resp = await aiAgentsApi.getAgents({ limit: 100 });
       if (resp.success) {
         setAgents(resp.data.items);
+      } else {
+        setAgentsError("智能体列表加载失败，请重试");
       }
     } catch (e) {
       logger.error("加载智能体失败:", e);
+      setAgentsError("智能体列表加载失败，请检查网络后重试");
+    } finally {
+      setAgentsLoading(false);
     }
   }, []);
 
@@ -100,8 +136,7 @@ const EditorPage: React.FC = () => {
 
     try {
       setSaving(true);
-      const kpStr = (values.knowledge_points || "").trim();
-      const kps = kpStr ? kpStr.split(/[,，、\s]+/).filter(Boolean) : [];
+      const kps = parseKnowledgePoints(values.knowledge_points);
 
       const config = await assessmentConfigApi.create({
         title: values.title.trim(),
@@ -113,8 +148,9 @@ const EditorPage: React.FC = () => {
       });
       showMessage.success("创建成功");
       void navigate(`/admin/assessment/${config.id}/questions`, { replace: true });
-    } catch (e: any) {
-      showMessage.error(e?.message || "创建失败");
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : "创建失败";
+      showMessage.error(message || "创建失败");
     } finally {
       setSaving(false);
     }
@@ -122,163 +158,262 @@ const EditorPage: React.FC = () => {
 
   if (!isNew) {
     return (
-      <AdminPage>
-        <div className="flex justify-center p-24">
-          <Loader2 className="h-7 w-7 animate-spin text-text-tertiary" />
-        </div>
-      </AdminPage>
+      <div className="mx-auto flex w-full max-w-3xl flex-col items-center justify-center gap-3 py-24 text-sm text-text-secondary">
+        <Loader2 className="h-6 w-6 animate-spin text-text-tertiary" />
+        <span>正在进入测评题库管理…</span>
+      </div>
     );
   }
 
   return (
-    <AdminPage scrollable>
-      <div className="mx-auto w-full max-w-[760px] py-4">
-        <div className="rounded-sm border border-border bg-surface px-4 py-4 md:px-5 md:py-5">
-          <div className="mb-4 flex items-center justify-between border-b border-border-secondary pb-3">
-            <div className="text-base font-semibold">新建测评</div>
-            <span className="text-xs text-text-tertiary">基本信息</span>
+    <div className="mx-auto w-full max-w-3xl py-2">
+      <div className="overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] px-6 py-4">
+          <div className="min-w-0">
+            <h2 className="m-0 text-base font-semibold text-text-base">测评基础配置</h2>
+            <p className="mt-0.5 text-xs text-text-tertiary">
+              设置测评名称、关联智能体与核心知识点，创建后即可编排固定题与自适应题
+            </p>
           </div>
+          <span className="inline-flex shrink-0 items-center rounded-[var(--ws-radius-pill)] bg-[var(--ws-color-surface-2)] px-2.5 py-1 text-xs font-medium text-text-secondary">
+            步骤 1 / 2 · 基本信息
+          </span>
+        </div>
 
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3.5">
-              <FormField
-                control={form.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem className="space-y-1.5">
-                    <FormLabel>测评标题</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="如：Python循环结构课堂检测"
-                        maxLength={200}
-                        disabled={saving}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)}>
+            <div className="divide-y divide-[var(--ws-color-border-secondary)]">
+              {/* 分区一：基础信息 */}
+              <section className="space-y-4 px-6 py-5">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="m-0 text-sm font-semibold text-text-base">基础信息</h3>
+                  <span className="text-xs text-text-tertiary">用于课堂发布识别与 AI 评分路由</span>
+                </div>
 
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <FormField
                   control={form.control}
-                  name="grade"
+                  name="title"
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
-                      <FormLabel>年级</FormLabel>
-                      <Select
-                        value={field.value || "__none__"}
-                        onValueChange={(v) => field.onChange(v === "__none__" ? "" : v)}
-                        disabled={saving}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="选择年级" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="__none__">不设置</SelectItem>
-                          {GRADE_OPTIONS.map((g) => (
-                            <SelectItem key={g} value={g}>
-                              {g}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <div className="flex items-center justify-between gap-2">
+                        <FormLabel className="text-xs font-medium text-text-secondary">
+                          测评标题 <span className="text-destructive" aria-hidden="true">*</span>
+                        </FormLabel>
+                        <span className="text-xs tabular-nums text-text-tertiary">
+                          {watchedTitle.length} / {TITLE_MAX_LENGTH}
+                        </span>
+                      </div>
+                      <FormControl>
+                        <Input
+                          placeholder="如：Python 循环结构随堂测评"
+                          maxLength={TITLE_MAX_LENGTH}
+                          disabled={saving}
+                          {...field}
+                        />
+                      </FormControl>
                       <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="grade"
+                    render={({ field }) => (
+                      <FormItem className="space-y-1.5">
+                        <FormLabel className="text-xs font-medium text-text-secondary">
+                          适用年级
+                        </FormLabel>
+                        <Select
+                          value={field.value || "__none__"}
+                          onValueChange={(v) => field.onChange(v === "__none__" ? "" : v)}
+                          disabled={saving}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="选择年级（可选）" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="__none__">不设置</SelectItem>
+                            {GRADE_OPTIONS.map((g) => (
+                              <SelectItem key={g} value={g}>
+                                {g}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                        <p className="text-xs text-text-tertiary">用于筛选与 AI 题目难度参考</p>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="agent_id"
+                    render={({ field }) => (
+                      <FormItem className="space-y-1.5">
+                        <FormLabel className="text-xs font-medium text-text-secondary">
+                          关联智能体 <span className="text-destructive" aria-hidden="true">*</span>
+                        </FormLabel>
+                        <Select
+                          value={field.value || undefined}
+                          onValueChange={field.onChange}
+                          disabled={saving || agentsLoading || agents.length === 0}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue
+                                placeholder={
+                                  agentsLoading
+                                    ? "正在加载智能体…"
+                                    : agents.length === 0
+                                      ? "暂无可用智能体"
+                                      : "选择智能体"
+                                }
+                              />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {agents.map((a) => (
+                              <SelectItem key={a.id} value={String(a.id)}>
+                                {a.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                        <p className="text-xs text-text-tertiary">用于 AI 辅助出题、自动评分与学情诊断</p>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {agentsError && (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] border-l-2 border-l-destructive bg-[var(--ws-color-surface-2)] px-3.5 py-2.5 text-xs text-text-secondary"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <AlertCircle className="h-4 w-4 shrink-0 text-destructive" />
+                      {agentsError}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void loadAgents()}
+                      disabled={agentsLoading}
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      重新加载
+                    </Button>
+                  </div>
+                )}
+              </section>
+
+              {/* 分区二：教学范围 */}
+              <section className="space-y-4 px-6 py-5">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="m-0 text-sm font-semibold text-text-base">教学范围</h3>
+                  <span className="text-xs text-text-tertiary">选填，帮助生成更贴合课堂的题目</span>
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name="knowledge_points"
+                  render={({ field }) => (
+                    <FormItem className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <FormLabel className="text-xs font-medium text-text-secondary">
+                          核心知识点
+                        </FormLabel>
+                        {parsedKnowledgePoints.length > 0 && (
+                          <span className="text-xs tabular-nums text-text-tertiary">
+                            已识别 {parsedKnowledgePoints.length} 项
+                          </span>
+                        )}
+                      </div>
+                      <FormControl>
+                        <Input
+                          placeholder="如：for循环、while循环、循环终止条件"
+                          disabled={saving}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                      <p className="text-xs text-text-tertiary">
+                        使用逗号、顿号或空格分隔，自动去重用于知识点掌握度统计
+                      </p>
+                      {parsedKnowledgePoints.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1" aria-label="已识别知识点预览">
+                          {parsedKnowledgePoints.map((kp) => (
+                            <span
+                              key={kp}
+                              className="inline-flex items-center rounded-[var(--ws-radius-pill)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 py-0.5 text-xs text-text-secondary"
+                            >
+                              {kp}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </FormItem>
                   )}
                 />
 
                 <FormField
                   control={form.control}
-                  name="agent_id"
+                  name="teaching_objectives"
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
-                      <FormLabel>智能体</FormLabel>
-                      <Select
-                        value={field.value || undefined}
-                        onValueChange={field.onChange}
-                        disabled={saving}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="选择智能体" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {agents.map((a) => (
-                            <SelectItem key={a.id} value={String(a.id)}>
-                              {a.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormLabel className="text-xs font-medium text-text-secondary">
+                        教学目标
+                      </FormLabel>
+                      <FormControl>
+                        <Textarea
+                          rows={4}
+                          placeholder="描述本节课需要学生掌握的核心能力或常见易错点，AI 出题时会参考"
+                          disabled={saving}
+                          {...field}
+                        />
+                      </FormControl>
                       <FormMessage />
-                      <p className="text-xs text-text-tertiary">用于 AI 出题和评分</p>
                     </FormItem>
                   )}
                 />
-              </div>
+              </section>
+            </div>
 
-              <FormField
-                control={form.control}
-                name="knowledge_points"
-                render={({ field }) => (
-                  <FormItem className="space-y-1.5">
-                    <FormLabel>知识点</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="如：for循环、while循环、递归"
-                        disabled={saving}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                    <p className="text-xs text-text-tertiary">用逗号、顿号或空格分隔</p>
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="teaching_objectives"
-                render={({ field }) => (
-                  <FormItem className="space-y-1.5">
-                    <FormLabel>教学目标</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        rows={3}
-                        placeholder="可选，AI 出题时会参考"
-                        disabled={saving}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="flex items-center justify-end gap-2 border-t border-border-secondary pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-6 py-4">
+              <span className="text-xs text-text-tertiary">
+                带 <span className="text-destructive" aria-hidden="true">*</span> 为必填项，提交后将自动进入题库管理
+              </span>
+              <div className="flex items-center gap-2">
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigate("/admin/assessment")}
+                  size="sm"
+                  onClick={() => void navigate("/admin/assessment")}
                   disabled={saving}
                 >
                   取消
                 </Button>
-                <Button type="submit" disabled={saving}>
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                <Button type="submit" size="sm" disabled={saving}>
+                  {saving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
                   创建测评
                 </Button>
               </div>
-            </form>
-          </Form>
-        </div>
+            </div>
+          </form>
+        </Form>
       </div>
-    </AdminPage>
+    </div>
   );
 };
 

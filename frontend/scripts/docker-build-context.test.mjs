@@ -11,6 +11,12 @@ const repoRoot = path.resolve(frontendRoot, "..");
 const reviewedStaticAssets = new Map([
   ["frontend/public/favicon.svg", 64 * 1024],
   ["frontend/public/games/ai-partner/favicon.svg", 64 * 1024],
+  ["frontend/src/assets/articles/articles-empty.svg", 16 * 1024],
+  ["frontend/src/assets/home/hero-studio.svg", 16 * 1024],
+  ["frontend/src/assets/informatics/reader-empty.svg", 16 * 1024],
+  ["frontend/src/assets/it-technology/rollcall-hero.svg", 16 * 1024],
+  ["frontend/src/assets/it-technology/rollcall-state.svg", 16 * 1024],
+  ["frontend/src/assets/personal-programs/programs-empty.svg", 16 * 1024],
 ]);
 const reviewedStaticExtension =
   /\.(?:ttf|otf|woff2?|eot|svg|png|jpe?g|gif|webp|wasm|map)$/i;

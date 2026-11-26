@@ -1,0 +1,369 @@
+/* ============================================
+ * C1 · 玉露清岚（Dew Mist）学习首页
+ * 1. 克制纯白编辑风迎宾顶带 + 右缘几何蓝图暗纹
+ * 2. 与顶栏 .top-header-inner 严格水平齐平的容器骨架与四档一屏节奏
+ * 3. 极简发丝线页脚（外链 + 版本号）
+ * ============================================ */
+
+.learning-home {
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  color: var(--ws-color-text);
+  flex: 1 1 auto;
+  --home-divider: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  --home-divider-strong: var(--ws-border-width) solid var(--ws-color-border);
+}
+
+.learning-home-inner {
+  width: min(100%, var(--ws-shell-max-width));
+  min-height: 100%;
+  margin-inline: auto;
+  padding-inline: var(--ws-space-3);
+  padding-block: var(--ws-space-2) var(--ws-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ws-space-3);
+}
+
+.learning-home button:focus-visible,
+.learning-home a:focus-visible,
+.learning-home summary:focus-visible {
+  outline: var(--ws-border-accent-width) solid var(--ws-color-focus-ring);
+  outline-offset: var(--ws-border-accent-width);
+}
+
+/* ============================================
+ * Band 1: C1 纯白编辑风迎宾横带
+ * ============================================ */
+.home-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ws-space-4);
+  min-height: calc(var(--ws-space-unit) * 20.5);
+  padding-block: calc(var(--ws-space-unit) * 3.5);
+  padding-inline: var(--ws-panel-padding-lg);
+  border-radius: var(--ws-radius-lg);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  background: linear-gradient(
+    108deg,
+    var(--ws-color-surface) 0%,
+    var(--ws-color-surface) 62%,
+    color-mix(in srgb, var(--ws-color-primary) 5.5%, var(--ws-color-surface)) 100%
+  );
+  box-shadow: none;
+}
+
+.home-hero-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--ws-space-unit) * 1.25);
+  min-width: 0;
+}
+
+.home-hero-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--ws-space-unit) * 1.5) calc(var(--ws-space-unit) * 2.5);
+  min-width: 0;
+}
+
+.home-intro-title {
+  margin: 0;
+  font-size: calc(var(--ws-text-xl) + var(--ws-border-accent-width));
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--ws-color-text);
+}
+
+.home-hero-sub {
+  margin: 0;
+  font-size: var(--ws-text-sm);
+  font-weight: 450;
+  line-height: 1.45;
+  color: var(--ws-color-text-tertiary);
+}
+
+.home-role-tag {
+  display: inline-flex;
+  align-items: center;
+  height: calc(var(--ws-space-unit) * 5.5);
+  padding-inline: calc(var(--ws-space-unit) * 2.25);
+  border-radius: var(--ws-radius-pill);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  font-size: var(--ws-text-xs);
+  font-weight: 580;
+  line-height: 1;
+  color: var(--ws-color-text-secondary);
+  background: color-mix(in srgb, var(--ws-color-surface) 90%, transparent);
+  box-shadow: none;
+}
+
+.home-role-tag[data-tone="primary"] {
+  color: var(--ws-color-primary);
+  background: color-mix(in srgb, var(--ws-color-primary-soft) 72%, var(--ws-color-surface));
+  border-color: color-mix(in srgb, var(--ws-color-primary) 22%, transparent);
+}
+
+.home-role-tag[data-tone="indigo"] {
+  color: var(--ws-color-indigo);
+  background: color-mix(in srgb, var(--ws-color-indigo-soft) 72%, var(--ws-color-surface));
+  border-color: color-mix(in srgb, var(--ws-color-indigo) 22%, transparent);
+}
+
+.home-role-tag[data-tone="violet"] {
+  color: var(--ws-color-violet);
+  background: color-mix(in srgb, var(--ws-color-violet-soft) 72%, var(--ws-color-surface));
+  border-color: color-mix(in srgb, var(--ws-color-violet) 22%, transparent);
+}
+
+.home-role-tag[data-tone="info"] {
+  color: var(--ws-color-info);
+  background: color-mix(in srgb, var(--ws-color-info-soft) 72%, var(--ws-color-surface));
+  border-color: color-mix(in srgb, var(--ws-color-info) 22%, transparent);
+}
+
+.home-hero-aside {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.home-hero-date {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--ws-space-unit) * 1.75);
+  padding-block: calc(var(--ws-space-unit) * 1.25);
+  padding-inline: calc(var(--ws-space-unit) * 2.75);
+  border-radius: var(--ws-radius-pill);
+  border: var(--ws-border-width) solid
+    color-mix(in srgb, var(--ws-color-primary) 12%, var(--ws-color-border-secondary));
+  background: color-mix(in srgb, var(--ws-color-surface) 86%, transparent);
+  color: var(--ws-color-text-secondary);
+  font-size: var(--ws-text-xs);
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.home-hero-date-dot {
+  width: calc(var(--ws-space-unit) * 1.5);
+  height: calc(var(--ws-space-unit) * 1.5);
+  flex: none;
+  border-radius: var(--ws-radius-pill);
+  background: color-mix(in srgb, var(--ws-color-success) 76%, var(--ws-color-primary));
+  outline: var(--ws-border-accent-width) solid
+    color-mix(in srgb, var(--ws-color-success) 16%, transparent);
+}
+
+.home-hero-date-num {
+  font-family: var(--ws-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 560;
+  color: var(--ws-color-text-secondary);
+}
+
+.home-hero-date-sep {
+  color: var(--ws-color-text-tertiary);
+  opacity: 0.6;
+}
+
+.home-hero-date-day {
+  font-weight: 500;
+  color: var(--ws-color-text-tertiary);
+}
+
+.home-hero-watermark {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 0;
+  width: min(46%, 28rem);
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+.home-hero-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+}
+
+/* ============================================
+ * Band 4: 极简发丝线页脚
+ * ============================================ */
+.home-footer {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ws-space-2) var(--ws-space-3);
+  padding-block-start: var(--ws-space-2);
+  border-top: var(--home-divider);
+}
+
+.home-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--ws-space-unit) * 1.5);
+}
+
+.home-ext-link {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--ws-space-unit) * 1.5);
+  padding-block: calc(var(--ws-space-unit) * 1.15);
+  padding-inline: calc(var(--ws-space-unit) * 2.25);
+  border-radius: var(--ws-radius-sm);
+  border: var(--ws-border-width) solid transparent;
+  color: var(--ws-color-text-tertiary);
+  font-size: var(--ws-text-xs);
+  font-weight: 520;
+  line-height: 1.3;
+  box-shadow: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.home-ext-link:hover {
+  color: var(--ws-color-text);
+  background: var(--ws-color-hover-bg);
+}
+
+.home-ext-icon {
+  width: var(--ws-text-sm);
+  height: var(--ws-text-sm);
+  color: var(--ws-color-text-tertiary);
+  flex: none;
+  transition: color 0.15s ease;
+}
+
+.home-ext-link:hover .home-ext-icon {
+  color: var(--ws-color-text-secondary);
+}
+
+.home-ext-arrow {
+  width: var(--ws-text-xs);
+  height: var(--ws-text-xs);
+  color: var(--ws-color-text-tertiary);
+  opacity: 0.52;
+  flex: none;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.home-ext-link:hover .home-ext-arrow {
+  opacity: 0.9;
+  color: var(--ws-color-text-secondary);
+}
+
+.home-version {
+  font-family: var(--ws-font-mono);
+  font-size: var(--ws-text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  color: var(--ws-color-text-tertiary);
+  white-space: nowrap;
+}
+
+/* ============================================
+ * 四档桌面视口平滑适配（1440×900 / 1280×800 / 1280×720）
+ * ============================================ */
+@media (max-height: 58.5rem) and (min-width: 68rem) {
+  .learning-home-inner {
+    padding-block: calc(var(--ws-space-unit) * 1.5) var(--ws-space-2);
+    gap: var(--ws-space-2);
+  }
+
+  .home-hero {
+    min-height: calc(var(--ws-space-unit) * 19.5);
+    padding-block: calc(var(--ws-space-unit) * 3);
+  }
+
+  .home-footer {
+    padding-block-start: calc(var(--ws-space-unit) * 1.5);
+  }
+}
+
+@media (max-height: 52rem) and (min-width: 68rem) {
+  .learning-home-inner {
+    padding-block: calc(var(--ws-space-unit) * 1.25) calc(var(--ws-space-unit) * 2);
+    gap: calc(var(--ws-space-unit) * 2);
+  }
+
+  .home-hero {
+    min-height: calc(var(--ws-space-unit) * 18);
+    padding-block: calc(var(--ws-space-unit) * 2.5);
+  }
+
+  .home-footer {
+    padding-block-start: calc(var(--ws-space-unit) * 1.25);
+  }
+}
+
+@media (max-height: 46.5rem) and (min-width: 68rem) {
+  .learning-home-inner {
+    padding-block: var(--ws-space-unit) calc(var(--ws-space-unit) * 1.5);
+    gap: calc(var(--ws-space-unit) * 1.75);
+  }
+
+  .home-hero {
+    min-height: calc(var(--ws-space-unit) * 16.5);
+    padding-block: calc(var(--ws-space-unit) * 2);
+  }
+
+  .home-hero-copy {
+    gap: calc(var(--ws-space-unit) * 0.75);
+  }
+
+  .home-intro-title {
+    font-size: var(--ws-text-xl);
+  }
+
+  .home-footer {
+    padding-block-start: var(--ws-space-unit);
+  }
+}
+
+@media (max-width: 48rem) {
+  .learning-home-inner {
+    padding-inline: var(--ws-space-2);
+    padding-block: var(--ws-space-2) var(--ws-space-3);
+  }
+
+  .home-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(var(--ws-space-unit) * 2.5);
+    min-height: 0;
+    padding-block: var(--ws-panel-padding);
+    padding-inline: var(--ws-panel-padding);
+  }
+
+  .home-intro-title {
+    font-size: var(--ws-text-xl);
+  }
+
+  .home-hero-watermark {
+    width: 68%;
+    opacity: 0.65;
+  }
+}
