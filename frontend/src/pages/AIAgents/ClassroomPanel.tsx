@@ -14,22 +14,21 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { X, Pin, PinOff, Zap, RotateCcw, Loader2 } from "lucide-react";
+import { X, Pin, PinOff, Zap, RotateCcw, Loader2, Clock, CircleCheck } from "lucide-react";
 import type { Activity, ActivityStats, OptionItem } from "@services/classroom";
 import { classroomApi } from "@services/classroom";
 import type { Plan } from "@services/classroomPlan";
 import { planApi } from "@services/classroomPlan";
 import { config as appConfig } from "@services";
 import { getStoredAccessToken } from "@services/api";
-import { floatingBtnRegistry } from "@utils/floatingBtnRegistry";
 import { cn } from "@/lib/utils";
 import { formatBlankAnswers, parseBlankAnswers } from "@/lib/classroomAnswers";
+import "./ChatArea.css";
 
 const STORAGE_KEYS = {
   POS: "ci_floating_pos",
   SIZE: "ci_floating_size",
   PINNED: "ci_floating_pinned",
-  BTN_TOP: "ci_btn_top",
 };
 
 type ViewType = "idle" | "vote" | "fill_blank" | "submitted" | "result" | "review";
@@ -146,7 +145,6 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
   const canManage = isAuthenticated && isAdmin;
   const canShowEntry = canParticipate || canManage;
   const participantId = canParticipate ? userId : null;
-  const entryScope = canParticipate ? `student:${participantId}` : canManage ? "admin" : null;
   const participantIdRef = useRef<number | null>(participantId);
   participantIdRef.current = participantId;
   const [open, setOpen] = useState(false);
@@ -154,16 +152,12 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
     try { return localStorage.getItem(STORAGE_KEYS.PINNED) === "true"; } catch { return false; }
   });
   const [pos, setPos] = useState(() => {
-    try { const s = localStorage.getItem(STORAGE_KEYS.POS); return s ? JSON.parse(s) : { x: 60, y: 300 }; } catch { return { x: 60, y: 300 }; }
+    const defaultX = Math.max(16, (typeof window !== "undefined" ? window.innerWidth : 1280) - DEFAULT_W - 24);
+    try { const s = localStorage.getItem(STORAGE_KEYS.POS); return s ? JSON.parse(s) : { x: defaultX, y: 92 }; } catch { return { x: defaultX, y: 92 }; }
   });
   const [size] = useState(() => {
     try { const s = localStorage.getItem(STORAGE_KEYS.SIZE); return s ? JSON.parse(s) : { w: DEFAULT_W, h: DEFAULT_H }; } catch { return { w: DEFAULT_W, h: DEFAULT_H }; }
   });
-  const [btnTop, setBtnTop] = useState(() => {
-    try { const v = localStorage.getItem(STORAGE_KEYS.BTN_TOP); return v ? Number(v) : 65; } catch { return 65; }
-  });
-  const btnDragRef = useRef<{ startY: number; origTop: number } | null>(null);
-  const btnDragged = useRef(false);
 
   const [view, setView] = useState<ViewType>("idle");
   useEffect(() => { viewRef.current = view; }, [view]);
@@ -202,10 +196,10 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
 
   // 拖拽
   const handleDragStart = useCallback((e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest("button, input, textarea, .ci-option-item")) return;
+    if (pinned || (e.target as HTMLElement).closest("button, input, textarea, .ci-option-item")) return;
     dragRef.current = { startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y };
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  }, [pos]);
+  }, [pinned, pos]);
   const handleDragMove = useCallback((e: React.PointerEvent) => {
     if (!dragRef.current) return;
     setPos({ x: dragRef.current.origX + (e.clientX - dragRef.current.startX), y: dragRef.current.origY + (e.clientY - dragRef.current.startY) });
@@ -565,119 +559,105 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
   const formatTime = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
   // 浮动按钮拖拽（仅垂直）
-  const handleBtnDragStart = useCallback((e: React.PointerEvent) => {
-    btnDragRef.current = { startY: e.clientY, origTop: btnTop };
-    btnDragged.current = false;
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    e.preventDefault();
-  }, [btnTop]);
-  const handleBtnDragMove = useCallback((e: React.PointerEvent) => {
-    if (!btnDragRef.current) return;
-    if (Math.abs(e.clientY - btnDragRef.current.startY) > 3) btnDragged.current = true;
-    const newTop = Math.max(0, Math.min(90, btnDragRef.current.origTop + (e.clientY - btnDragRef.current.startY) / window.innerHeight * 100));
-    setBtnTop(newTop);
-  }, []);
-  const handleBtnDragEnd = useCallback(() => {
-    if (!btnDragRef.current) return;
-    btnDragRef.current = null;
-    setBtnTop(cur => { try { localStorage.setItem(STORAGE_KEYS.BTN_TOP, String(cur)); } catch {} return cur; });
-    floatingBtnRegistry.settle("classroom");
-  }, []);
-
-  // 注册到全局按钮注册表
-  useEffect(() => {
-    if (entryScope == null) return;
-    floatingBtnRegistry.register("classroom", btnTop, (v) => {
-      setBtnTop(v);
-      try { localStorage.setItem(STORAGE_KEYS.BTN_TOP, String(v)); } catch {}
-    });
-    return () => floatingBtnRegistry.unregister("classroom");
-  }, [entryScope]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (entryScope == null) return;
-    floatingBtnRegistry.updateTop("classroom", btnTop);
-  }, [entryScope, btnTop]);
-
   if (!canShowEntry) return null;
 
   const opensManagementPage = !canParticipate && canManage;
+  const hasLiveActivity = Boolean(activity && activity.status === "active" && !myAnswer);
 
-  const floatingBtn = (opensManagementPage || !open) && (
-    <div
-      style={{ position: "fixed", left: 0, top: `${btnTop}%`, zIndex: "var(--ws-z-floating-btn)", cursor: "grab", touchAction: "none" }}
-      onPointerDown={handleBtnDragStart}
-      onPointerMove={handleBtnDragMove}
-      onPointerUp={handleBtnDragEnd}
+  const dockedChip = opensManagementPage ? (
+    <a
+      href="/admin/classroom-interaction"
+      className="ai-dock-chip ai-dock-chip--classroom"
     >
-      {opensManagementPage ? (
-        <Button asChild className="ws-floating-entry-btn ws-floating-entry-btn--classroom">
-          <a
-            href="/admin/classroom-interaction"
-            onClick={(event) => {
-              if (btnDragged.current) event.preventDefault();
-            }}
-          >
-            <Zap className="h-4 w-4" />课堂互动
-          </a>
-        </Button>
-      ) : (
-        <Button
-          onClick={() => { if (!btnDragged.current) handleOpen(); }}
-          className="ws-floating-entry-btn ws-floating-entry-btn--classroom"
-        >
-          <Zap className="h-4 w-4" />课堂互动
-        </Button>
+      <Zap className="h-3.5 w-3.5 shrink-0" />
+      <span>课堂互动</span>
+    </a>
+  ) : (
+    <button
+      type="button"
+      aria-pressed={open}
+      onClick={() => (open ? setOpen(false) : handleOpen())}
+      className={cn(
+        "ai-dock-chip ai-dock-chip--classroom",
+        open && "ai-dock-chip--active",
       )}
-    </div>
+    >
+      <Zap className="h-3.5 w-3.5 shrink-0" />
+      <span>课堂互动</span>
+      {hasLiveActivity && (
+        <span
+          aria-hidden="true"
+          className="ai-dock-dot animate-pulse bg-[var(--ws-color-purple)]"
+        />
+      )}
+    </button>
   );
 
-  if (opensManagementPage || !open) return ReactDOM.createPortal(floatingBtn, document.body);
+  if (opensManagementPage || !open) return dockedChip;
 
   const panel = (
     <div ref={floatingRef} onMouseUp={handleResizeUp} style={{
       position: "fixed", left: pos.x, top: pos.y, width: size.w, height: size.h,
       zIndex: "var(--ws-z-floating-panel)", resize: "both",
-    }} className="ws-floating-panel flex flex-col">
+    }} className="ai-c1-panel flex flex-col">
       {/* 标题栏 */}
       <div
         onPointerDown={handleDragStart} onPointerMove={handleDragMove} onPointerUp={handleDragEnd}
-        className="ws-floating-panel-header ws-floating-panel-header--classroom flex-shrink-0 cursor-move select-none"
+        className={cn(
+          "ai-c1-panel-header flex-shrink-0 select-none",
+          pinned ? "cursor-default" : "cursor-move",
+        )}
       >
-        <span className="font-semibold text-sm flex items-center gap-1.5">
-          <Zap className="h-4 w-4" /> 课堂互动
+        <span className="flex items-center gap-2 text-sm font-semibold text-[var(--ws-color-text)]">
+          <span className="inline-flex h-6 w-6 items-center justify-center rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-purple-soft)] text-[var(--ws-color-purple)]">
+            <Zap className="h-3.5 w-3.5" />
+          </span>
+          课堂互动
         </span>
         <div className="flex gap-1" onPointerDown={e => e.stopPropagation()}>
           <InlineTooltip title={pinned ? "取消固定" : "固定窗口"}>
-            <Button variant="ghost" size="sm" className="!text-[var(--ws-color-surface)]"
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={pinned ? "取消固定" : "固定窗口"}
+              className="ai-c1-panel-action h-8 w-8"
               onClick={() => { const v = !pinned; setPinned(v); try { localStorage.setItem(STORAGE_KEYS.PINNED, String(v)); } catch {} }}
             >
               {pinned ? <Pin className="h-4 w-4" /> : <PinOff className="h-4 w-4" />}
             </Button>
           </InlineTooltip>
-          <Button variant="ghost" size="sm" className="!text-[var(--ws-color-surface)]"
+          <Button
+            variant="ghost"
+            size="icon"
+            className="ai-c1-panel-action h-8 w-8"
             aria-label="刷新"
             disabled={refreshing}
-            onClick={() => { void handleManualRefresh(); }}>
+            onClick={() => { void handleManualRefresh(); }}
+          >
             {refreshing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
           </Button>
-          <Button variant="ghost" size="sm" className="!text-[var(--ws-color-surface)]"
-            onClick={() => setOpen(false)}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="关闭窗口"
+            className="ai-c1-panel-action h-8 w-8"
+            onClick={() => setOpen(false)}
+          >
             <X className="h-4 w-4" />
           </Button>
         </div>
       </div>
 
       {/* 内容区 */}
-      <div className="flex-1 overflow-hidden flex flex-col">
+      <div className="flex flex-1 flex-col overflow-hidden bg-[var(--ws-color-surface)]">
         {/* 题目进度条 - 始终显示在顶部（有计划时）*/}
         {activePlan && (() => {
           const sortedItems = [...activePlan.items].sort((a, b) => a.order_index - b.order_index);
           return (
-            <div className="px-[var(--ws-space-3)] pt-[var(--ws-space-2)] pb-[var(--ws-space-1)] border-b border-[var(--ws-color-border)] bg-surface-2">
-              <div className="text-xs text-[var(--ws-color-purple)] font-semibold mb-1.5 tracking-wide">{activePlan.title}</div>
+            <div className="border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-[var(--ws-space-3)] pt-[var(--ws-space-2)] pb-[var(--ws-space-2)]">
+              <div className="mb-1.5 text-xs font-semibold tracking-wide text-[var(--ws-color-purple)]">{activePlan.title}</div>
               {/* 横排题号进度 */}
-              <div className="flex gap-1.5 flex-wrap">
+              <div className="flex flex-wrap gap-1.5">
                 {sortedItems.map((item, idx) => {
                   const isItemActive = item.status === "active";
                   const isItemDone = item.status === "ended";
@@ -705,12 +685,16 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                         style={{
                           background: dotColor,
                           color: isPending ? "var(--ws-color-text-tertiary)" : "var(--ws-color-surface)",
-                          boxShadow: isReviewing ? "0 0 0 3px var(--ws-color-purple)40" : isItemActive ? "0 0 0 3px var(--ws-color-purple)30" : "none",
-                          outline: isReviewing ? "2px solid var(--ws-color-purple)" : isItemActive ? "2px solid var(--ws-color-purple)" : "none",
+                          boxShadow: isReviewing
+                            ? "0 0 0 0.1875rem color-mix(in srgb, var(--ws-color-purple) 25%, transparent)"
+                            : isItemActive
+                              ? "0 0 0 0.1875rem color-mix(in srgb, var(--ws-color-purple) 18%, transparent)"
+                              : "none",
+                          outline: isReviewing || isItemActive ? "var(--ws-border-accent-width) solid var(--ws-color-purple)" : "none",
                           outlineOffset: 1,
-                          opacity: isPending ? 0.4 : 1,
+                          opacity: isPending ? 0.5 : 1,
                         }}
-                        className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-semibold transition-all flex-shrink-0 ${isPending ? "cursor-not-allowed" : "cursor-pointer"}`}
+                        className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-all ${isPending ? "cursor-not-allowed" : "cursor-pointer"}`}
                       >
                         {idx + 1}
                       </div>
@@ -723,11 +707,11 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
         })()}
 
         {/* 主内容区 */}
-        <div className="flex-1 overflow-auto p-[var(--ws-panel-padding)]">
+        <div className="flex-1 overflow-auto bg-bg p-[var(--ws-panel-padding)]">
           {/* 倒计时 */}
           {remaining != null && remaining > 0 && (view === "vote" || view === "fill_blank" || view === "submitted") && (
-            <div className="text-center mb-3">
-              <Badge variant="warning" className="px-[var(--ws-space-2)] py-[calc(var(--ws-space-1)/2)] text-[var(--ws-text-md)] font-semibold">
+            <div className="mb-3 text-center">
+              <Badge variant="warning" className="px-[var(--ws-space-2)] py-[calc(var(--ws-space-1)/2)] text-base font-semibold tabular-nums">
                 {formatTime(remaining)}
               </Badge>
             </div>
@@ -735,19 +719,19 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
 
           {/* IDLE */}
           {view === "idle" && (
-            <div className="flex flex-col items-center justify-center h-full pt-10">
+            <div className="flex h-full flex-col items-center justify-center py-10">
               {unavailable ? (
                 <p role="status" className="text-sm text-text-secondary">暂时无法读取课堂。请确认班级后刷新。</p>
               ) : activePlan ? (
-                <div className="text-center text-text-tertiary">
-                  <div className="text-4xl mb-3">⏳</div>
-                  <div className="text-sm font-medium text-text-tertiary mb-1">等待下一题</div>
+                <div className="flex flex-col items-center text-center text-text-tertiary">
+                  <Clock className="mb-3 h-9 w-9 opacity-45" />
+                  <div className="mb-1 text-sm font-medium text-text-secondary">等待下一题</div>
                   <div className="text-xs text-text-tertiary">老师开始后将自动弹出题目</div>
                 </div>
               ) : (
-                <div className="text-center text-text-tertiary">
-                  <Zap className="text-5xl text-border-secondary mb-3 block h-12 w-12" />
-                  <div className="text-sm">暂无进行中的活动</div>
+                <div className="flex flex-col items-center text-center text-text-tertiary">
+                  <Zap className="mb-3 h-10 w-10 opacity-35" />
+                  <div className="text-sm text-text-secondary">暂无进行中的活动</div>
                 </div>
               )}
             </div>
@@ -756,11 +740,14 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
           {/* VOTE */}
           {view === "vote" && activity && (
             <div>
-              <div className="text-[var(--ws-text-md)] font-semibold mb-4 leading-relaxed">{activity.title}</div>
+              <div className="mb-4 text-base font-semibold leading-relaxed text-text-base">{activity.title}</div>
               {activity.allow_multiple ? (
-                <div className="flex flex-col gap-[var(--ws-space-2)]">
+                <div className="flex flex-col gap-2">
                   {(activity.options || []).map(opt => (
-                    <label key={opt.key} className="ci-option-item flex cursor-pointer items-center gap-[var(--ws-space-2)] text-sm">
+                    <label
+                      key={opt.key}
+                      className="ci-option-item flex cursor-pointer items-center gap-[var(--ws-space-2)] rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3.5 py-2.5 text-sm text-[var(--ws-color-text)] transition-all hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-surface-2)]"
+                    >
                       <input
                         type="checkbox"
                         checked={multiSelected.includes(opt.key)}
@@ -783,9 +770,12 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                   ))}
                 </div>
               ) : (
-                <div className="flex flex-col gap-[var(--ws-space-2)]">
+                <div className="flex flex-col gap-2">
                   {(activity.options || []).map(opt => (
-                    <label key={opt.key} className="ci-option-item flex cursor-pointer items-center gap-[var(--ws-space-2)] text-sm">
+                    <label
+                      key={opt.key}
+                      className="ci-option-item flex cursor-pointer items-center gap-[var(--ws-space-2)] rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3.5 py-2.5 text-sm text-[var(--ws-color-text)] transition-all hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-surface-2)]"
+                    >
                       <input
                         type="radio"
                         name={`classroom-vote-${activity.id}`}
@@ -803,7 +793,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                   ))}
                 </div>
               )}
-              <Button className="w-full mt-5 !bg-[var(--ws-color-purple)] !border-[var(--ws-color-purple)]" onClick={handleSubmit} disabled={submitting}>
+              <Button className="mt-5 w-full !border-[var(--ws-color-purple)] !bg-[var(--ws-color-purple)] hover:!bg-[var(--ws-color-purple-hover)]" onClick={handleSubmit} disabled={submitting}>
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}提交答案
               </Button>
             </div>
@@ -819,26 +809,26 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                 <React.Fragment key={i}>
                   <span>{part}</span>
                   {i < parts.length - 1 && (
-                  <span className="mx-[calc(var(--ws-space-1)/2)] rounded-sm bg-[var(--ws-color-code-purple)] px-[var(--ws-space-1)] text-xs font-[inherit] text-white">▢ {i + 1}</span>
+                  <span className="mx-[calc(var(--ws-space-1)/2)] rounded-sm bg-[var(--ws-color-code-purple)] px-[var(--ws-space-1)] text-xs font-[inherit] text-primary-foreground">▢ {i + 1}</span>
                   )}
                 </React.Fragment>
               ));
             };
             return (
               <div>
-                <div className="text-[var(--ws-text-md)] font-semibold mb-3 leading-relaxed">{activity.title}</div>
+                <div className="mb-3 text-base font-semibold leading-relaxed text-text-base">{activity.title}</div>
                 {codeTemplate && (
-                  <pre className="bg-code-bg text-code-text rounded-lg overflow-auto mb-4 whitespace-pre-wrap break-all px-[var(--ws-space-2)] py-[var(--ws-space-2)] text-sm leading-[1.6] font-mono">
+                  <pre className="mb-4 overflow-auto break-all whitespace-pre-wrap rounded-md bg-code-bg px-[var(--ws-space-2)] py-[var(--ws-space-2)] font-mono text-sm leading-[1.6] text-code-text">
                     {renderCodeWithBlanks(codeTemplate)}
                   </pre>
                 )}
                 {Array.from({ length: blankCount }).map((_, idx) => (
                   <div key={idx} className="mb-2">
-                    <div className="text-xs text-text-tertiary mb-1">空位 {idx + 1}</div>
-                    <Input value={fillAnswers[idx] || ""} onChange={e => { const a = [...fillAnswers]; a[idx] = e.target.value; setFillAnswers(a); }} placeholder={`填写第 ${idx + 1} 处答案`} maxLength={120} className="font-mono" />
+                    <div className="mb-1 text-xs text-text-tertiary">空位 {idx + 1}</div>
+                    <Input value={fillAnswers[idx] || ""} onChange={e => { const a = [...fillAnswers]; a[idx] = e.target.value; setFillAnswers(a); }} placeholder={`填写第 ${idx + 1} 处答案`} maxLength={120} className="bg-surface font-mono" />
                   </div>
                 ))}
-                <Button className="w-full !mt-4 !bg-[var(--ws-color-purple)] !border-[var(--ws-color-purple)]" onClick={handleSubmit} disabled={submitting}>
+                <Button className="!mt-4 w-full !border-[var(--ws-color-purple)] !bg-[var(--ws-color-purple)] hover:!bg-[var(--ws-color-purple-hover)]" onClick={handleSubmit} disabled={submitting}>
                   {submitting && <Loader2 className="h-4 w-4 animate-spin" />}提交答案
                 </Button>
               </div>
@@ -847,29 +837,29 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
 
           {/* SUBMITTED */}
           {view === "submitted" && activity && (
-            <div className="text-center py-8">
-              <div className="text-5xl mb-3">✅</div>
-              <div className="text-[var(--ws-text-md)] font-semibold mb-2 text-text-secondary">已提交</div>
-              <div className="text-text-tertiary text-sm mb-1">你的答案：{formatBlankAnswers(myAnswer)}</div>
-              <div className="text-text-tertiary text-xs">等待老师结束活动后查看结果…</div>
+            <div className="flex flex-col items-center py-8 text-center">
+              <CircleCheck className="mb-3 h-10 w-10 text-success" />
+              <div className="mb-2 text-base font-semibold text-text-base">已提交</div>
+              <div className="mb-1 text-sm text-text-secondary">你的答案：{formatBlankAnswers(myAnswer)}</div>
+              <div className="text-xs text-text-tertiary">等待老师结束活动后查看结果…</div>
             </div>
           )}
 
           {/* RESULT */}
           {view === "result" && activity && (
             <div>
-              <div className="text-[var(--ws-text-md)] font-semibold mb-3 leading-relaxed">{activity.title}</div>
+              <div className="mb-3 text-base font-semibold leading-relaxed text-text-base">{activity.title}</div>
               <div
                 className={cn(
-                  "px-4 py-3 rounded-lg mb-4 border",
+                  "mb-4 rounded-md border px-4 py-3",
                   isCorrect === true
-                    ? "bg-[var(--ws-color-success-soft)] border-[var(--ws-color-success)]"
+                    ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)]"
                     : isCorrect === false
-                      ? "bg-[var(--ws-color-error-soft)] border-[var(--ws-color-error-light)]"
-                      : "bg-surface-2 border-border-secondary"
+                      ? "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)]"
+                      : "border-[var(--ws-color-border-secondary)] bg-surface"
                 )}
               >
-                <div className="text-xs text-text-tertiary mb-1">我的答案</div>
+                <div className="mb-1 text-xs text-text-tertiary">我的答案</div>
                 <div
                   className={cn(
                     "text-base font-bold",
@@ -877,18 +867,18 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                       ? "text-[var(--ws-color-success)]"
                       : isCorrect === false
                         ? "text-[var(--ws-color-error)]"
-                        : "text-text"
+                        : "text-text-base"
                   )}
                 >
                   {formatBlankAnswers(myAnswer) || "未作答"}{isCorrect === true && " ✓ 正确"}{isCorrect === false && " ✗ 错误"}
                 </div>
                 {activity.correct_answer && (
-                  <div className="text-sm text-text-tertiary mt-1">参考答案：{formatBlankAnswers(activity.correct_answer)}</div>
+                  <div className="mt-1 text-sm text-text-secondary">参考答案：{formatBlankAnswers(activity.correct_answer)}</div>
                 )}
               </div>
               {stats && activity.activity_type === "vote" && Array.isArray(activity.options) && (
                 <div>
-                  <div className="text-sm font-semibold mb-2.5 text-text-secondary">班级投票结果 <span className="font-normal text-text-tertiary text-xs">· {stats.total_responses} 人参与</span></div>
+                  <div className="mb-2.5 text-sm font-semibold text-text-secondary">班级投票结果 <span className="text-xs font-normal text-text-tertiary tabular-nums">· {stats.total_responses} 人参与</span></div>
                   {(activity.options as OptionItem[]).map((opt) => {
                     const count = stats.option_counts?.[opt.key] || 0;
                     const pct = stats.total_responses > 0 ? Math.round(count / stats.total_responses * 100) : 0;
@@ -896,16 +886,16 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                     const isCorrectOpt = activity.correct_answer?.split(",").includes(opt.key);
                     return (
                       <div key={opt.key} className="mb-2.5">
-                        <div className="flex justify-between text-sm mb-1 items-center">
-                            <span className={cn(isCorrectOpt ? "font-semibold text-[var(--ws-color-success)]" : "text-text")}>
-                              {opt.key}. {opt.text}
-                              {isMyAnswer && (
+                        <div className="mb-1 flex items-center justify-between text-sm">
+                          <span className={cn(isCorrectOpt ? "font-semibold text-[var(--ws-color-success)]" : "text-text-base")}>
+                            {opt.key}. {opt.text}
+                            {isMyAnswer && (
                               <Badge variant="purple" className="ml-[var(--ws-space-1)] px-[var(--ws-space-1)] py-0 text-xs">
                                 我选的
                               </Badge>
                             )}
                           </span>
-                          <span className="text-text-tertiary text-xs">{count} ({pct}%)</span>
+                          <span className="text-xs text-text-tertiary tabular-nums">{count} ({pct}%)</span>
                         </div>
                         <LineProgress percent={pct} color={isCorrectOpt ? "var(--ws-color-success)" : isMyAnswer ? "var(--ws-color-purple)" : "var(--ws-color-primary)"} />
                       </div>
@@ -914,9 +904,9 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                 </div>
               )}
               {stats && activity.activity_type === "fill_blank" && stats.correct_rate != null && (
-                <div className="text-center py-4">
+                <div className="py-4 text-center">
                   <CircleProgress percent={stats.correct_rate} size={80} strokeColor="var(--ws-color-purple)" />
-                  <div className="mt-2 text-text-tertiary text-xs">班级正确率 · {stats.total_responses} 人参与</div>
+                  <div className="mt-2 text-xs text-text-tertiary tabular-nums">班级正确率 · {stats.total_responses} 人参与</div>
                 </div>
               )}
             </div>
@@ -934,25 +924,25 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
             if (!item || !reviewActivity) return null;
             const globalIdx = sortedItems.indexOf(item);
             return (
-                <div className="flex flex-col min-h-full">
-                  <div className="flex items-center justify-between mb-3">
-                    <Badge variant="purple" className="px-2 py-0.5 text-xs">
-                      第 {globalIdx + 1} 题回顾
-                    </Badge>
-                  <Button variant="ghost" size="sm" className="!text-text-tertiary !text-xs" onClick={() => { setView("idle"); setSelectedDoneActivityId(null); }}>关闭 x</Button>
+              <div className="flex min-h-full flex-col">
+                <div className="mb-3 flex items-center justify-between">
+                  <Badge variant="purple" className="px-2 py-0.5 text-xs tabular-nums">
+                    第 {globalIdx + 1} 题回顾
+                  </Badge>
+                  <Button variant="ghost" size="sm" className="!text-xs !text-text-tertiary" onClick={() => { setView("idle"); setSelectedDoneActivityId(null); }}>关闭 x</Button>
                 </div>
-                <div className="text-[var(--ws-text-md)] font-semibold mb-3.5 leading-relaxed">{reviewActivity.title}</div>
+                <div className="mb-3.5 text-base font-semibold leading-relaxed text-text-base">{reviewActivity.title}</div>
                 <div
                   className={cn(
-                    "px-3.5 py-2.5 rounded-lg mb-3.5 border",
+                    "mb-3.5 rounded-md border px-3.5 py-2.5",
                     ans?.is_correct === true
-                      ? "bg-[var(--ws-color-success-soft)] border-[var(--ws-color-success)]"
+                      ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)]"
                       : ans?.is_correct === false
-                        ? "bg-[var(--ws-color-error-soft)] border-[var(--ws-color-error-light)]"
-                        : "bg-surface-2 border-border-secondary"
+                        ? "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)]"
+                        : "border-[var(--ws-color-border-secondary)] bg-surface"
                   )}
                 >
-                  <div className="text-xs text-text-tertiary mb-0.5">我的答案</div>
+                  <div className="mb-0.5 text-xs text-text-tertiary">我的答案</div>
                   <div
                     className={cn(
                       "text-sm font-bold",
@@ -960,20 +950,20 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                         ? "text-[var(--ws-color-success)]"
                         : ans?.is_correct === false
                           ? "text-[var(--ws-color-error)]"
-                          : "text-text"
+                          : "text-text-base"
                     )}
                   >
                     {formatBlankAnswers(ans?.my_answer) || "未作答"}{ans?.is_correct === true && " ✓ 正确"}{ans?.is_correct === false && " ✗ 错误"}
                   </div>
                   {ans?.correct_answer && (
-                    <div className="text-xs text-text-tertiary mt-0.5">参考答案：{formatBlankAnswers(ans.correct_answer)}</div>
+                    <div className="mt-0.5 text-xs text-text-secondary">参考答案：{formatBlankAnswers(ans.correct_answer)}</div>
                   )}
-                  {ans?.is_correct == null && <div className="text-xs mt-0.5 text-[var(--ws-color-warning)]">等待公布结果…</div>}
+                  {ans?.is_correct == null && <div className="mt-0.5 text-xs text-[var(--ws-color-warning)]">等待公布结果…</div>}
                 </div>
                 {reviewActivity.activity_type === "vote" && Array.isArray(reviewActivity.options) && (
                   <div className="mb-3.5">
-                    <div className="text-sm font-semibold mb-2 text-text-secondary">班级投票结果
-                      {reviewStats && <span className="font-normal text-text-tertiary text-xs"> · {reviewStats.total_responses} 人参与</span>}
+                    <div className="mb-2 text-sm font-semibold text-text-secondary">班级投票结果
+                      {reviewStats && <span className="text-xs font-normal text-text-tertiary tabular-nums"> · {reviewStats.total_responses} 人参与</span>}
                     </div>
                     {(reviewActivity.options as OptionItem[]).map((opt) => {
                       const isMyAns = ans?.my_answer?.split(",").includes(opt.key);
@@ -982,8 +972,8 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                       const pct = reviewStats && reviewStats.total_responses > 0 ? Math.round(count / reviewStats.total_responses * 100) : 0;
                       return (
                         <div key={opt.key} className="mb-2.5">
-                          <div className="flex justify-between text-sm mb-0.5 items-center">
-                            <span className={cn(isCorrectOpt ? "font-semibold text-[var(--ws-color-success)]" : "text-text")}>
+                          <div className="mb-0.5 flex items-center justify-between text-sm">
+                            <span className={cn(isCorrectOpt ? "font-semibold text-[var(--ws-color-success)]" : "text-text-base")}>
                               {opt.key}. {opt.text}
                               {isMyAns && (
                                 <Badge variant="purple" className="ml-[var(--ws-space-1)] px-[var(--ws-space-1)] py-0 text-xs">
@@ -991,12 +981,12 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                                 </Badge>
                               )}
                             </span>
-                            {reviewStats && <span className="text-text-tertiary text-xs">{count} ({pct}%)</span>}
+                            {reviewStats && <span className="text-xs text-text-tertiary tabular-nums">{count} ({pct}%)</span>}
                           </div>
                           {reviewStats ? (
                             <LineProgress percent={pct} color={isCorrectOpt ? "var(--ws-color-success)" : isMyAns ? "var(--ws-color-purple)" : "var(--ws-color-primary)"} />
                           ) : reviewStatsLoading ? (
-                            <div className="h-1.5 bg-surface-2 rounded" />
+                            <div className="h-1.5 rounded bg-surface-2" />
                           ) : null}
                         </div>
                       );
@@ -1004,15 +994,15 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                   </div>
                 )}
                 {reviewActivity.activity_type === "fill_blank" && reviewStats && reviewStats.correct_rate != null && (
-                  <div className="text-center py-3 mb-3.5">
+                  <div className="mb-3.5 py-3 text-center">
                     <CircleProgress percent={reviewStats.correct_rate} size={80} strokeColor="var(--ws-color-purple)" />
-                    <div className="mt-2 text-text-tertiary text-xs">班级正确率 · {reviewStats.total_responses} 人参与</div>
+                    <div className="mt-2 text-xs text-text-tertiary tabular-nums">班级正确率 · {reviewStats.total_responses} 人参与</div>
                   </div>
                 )}
-                {reviewStatsLoading && <div className="text-center text-text-tertiary text-xs mb-3">加载班级数据中…</div>}
-                <div className="flex gap-2 pt-4 mt-2 border-t border-[var(--ws-color-border)]">
+                {reviewStatsLoading && <div className="mb-3 text-center text-xs text-text-tertiary">加载班级数据中…</div>}
+                <div className="mt-2 flex gap-2 border-t border-[var(--ws-color-border-secondary)] pt-4">
                   <Button variant="outline" className="flex-1" disabled={curIdx <= 0} onClick={() => doneItems[curIdx - 1] && openReview(doneItems[curIdx - 1].activity!.id)}>&#8249; 上一题</Button>
-                  <Button className="flex-1 !bg-[var(--ws-color-purple)] !border-[var(--ws-color-purple)]" disabled={curIdx >= doneItems.length - 1} onClick={() => doneItems[curIdx + 1] && openReview(doneItems[curIdx + 1].activity!.id)}>下一题 &#8250;</Button>
+                  <Button className="flex-1 !border-[var(--ws-color-purple)] !bg-[var(--ws-color-purple)] hover:!bg-[var(--ws-color-purple-hover)]" disabled={curIdx >= doneItems.length - 1} onClick={() => doneItems[curIdx + 1] && openReview(doneItems[curIdx + 1].activity!.id)}>下一题 &#8250;</Button>
                 </div>
               </div>
             );
@@ -1022,9 +1012,14 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
     </div>
   );
 
-  return ReactDOM.createPortal(
-    <TooltipProvider delayDuration={120}>{panel}</TooltipProvider>,
-    document.body,
+  return (
+    <>
+      {dockedChip}
+      {ReactDOM.createPortal(
+        <TooltipProvider delayDuration={120}>{panel}</TooltipProvider>,
+        document.body,
+      )}
+    </>
   );
 };
 

@@ -26,8 +26,8 @@ import { getJoinLockRemainingSeconds, parseJoinLockHint, type JoinLockHint } fro
 import EmptyState from "@components/Common/EmptyState";
 import { ConfirmDialog } from "@components/Common/ConfirmDialog";
 import dayjs from "dayjs";
-import { floatingBtnRegistry } from "@utils/floatingBtnRegistry";
 import { Button } from "@/components/ui/button";
+import "./ChatArea.css";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -97,7 +97,6 @@ const STORAGE_KEYS = {
   FLOATING_POS: "gd_floating_pos",
   FLOATING_SIZE: "gd_floating_size",
   FLOATING_PINNED: "gd_floating_pinned",
-  BTN_TOP: "gd_btn_top",
 };
 
 type Props = {
@@ -113,10 +112,11 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
   const [open, setOpen] = useState(false);
   const [floatingPinned, setFloatingPinned] = useState(() => localStorage.getItem(STORAGE_KEYS.FLOATING_PINNED) === "1");
   const [floatingPos, setFloatingPos] = useState(() => {
+    const defaultX = Math.max(16, (typeof window !== "undefined" ? window.innerWidth : 1280) - 444);
     try {
       const v = JSON.parse(localStorage.getItem(STORAGE_KEYS.FLOATING_POS) || "{}");
-      return { x: Number(v.x) || 16, y: Number(v.y) || 120 };
-    } catch { return { x: 16, y: 120 }; }
+      return { x: Number(v.x) || defaultX, y: Number(v.y) || 92 };
+    } catch { return { x: defaultX, y: 92 }; }
   });
   const [floatingSize, setFloatingSize] = useState(() => {
     try {
@@ -125,14 +125,9 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
     } catch { return { w: 420, h: 500 }; }
   });
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth || 1280);
-  
+
   const draggingRef = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null);
   const floatingRef = useRef<HTMLDivElement>(null);
-  const [btnTop, setBtnTop] = useState(() => {
-    try { const v = localStorage.getItem(STORAGE_KEYS.BTN_TOP); return v ? Number(v) : 45; } catch { return 45; }
-  });
-  const btnDragRef = useRef<{ startY: number; origTop: number } | null>(null);
-  const btnDragged = useRef(false);
 
   const [config, setConfig] = useState<GroupDiscussionPublicConfig>({ enabled: true, join_lock_seconds: 180, rate_limit_seconds: 5 });
   const [filterDate, setFilterDate] = useState<string | null>(() => dayjs().format("YYYY-MM-DD"));
@@ -319,38 +314,22 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
     localStorage.setItem(STORAGE_KEYS.FLOATING_POS, JSON.stringify(floatingPos));
   };
 
-  // --- 浮动按钮拖拽（仅垂直）---
-  const handleBtnDragStart = useCallback((e: React.PointerEvent) => {
-    btnDragRef.current = { startY: e.clientY, origTop: btnTop };
-    btnDragged.current = false;
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    e.preventDefault();
-  }, [btnTop]);
-  const handleBtnDragMove = useCallback((e: React.PointerEvent) => {
-    if (!btnDragRef.current) return;
-    if (Math.abs(e.clientY - btnDragRef.current.startY) > 3) btnDragged.current = true;
-    const newTop = Math.max(0, Math.min(90, btnDragRef.current.origTop + (e.clientY - btnDragRef.current.startY) / window.innerHeight * 100));
-    setBtnTop(newTop);
+  // --- 面板互斥：打开其他工具窗口时自动收起 ---
+  useEffect(() => {
+    const handler = (e: Event) => {
+      if ((e as CustomEvent).detail !== "discussion" && open) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener("panel-open", handler);
+    return () => window.removeEventListener("panel-open", handler);
+  }, [open]);
+
+  const handleOpen = useCallback(() => {
+    setOpen(true);
+    window.dispatchEvent(new CustomEvent("panel-open", { detail: "discussion" }));
   }, []);
-  const handleBtnDragEnd = useCallback(() => {
-    if (!btnDragRef.current) return;
-    btnDragRef.current = null;
-    try { localStorage.setItem(STORAGE_KEYS.BTN_TOP, String(btnTop)); } catch {}
-    floatingBtnRegistry.settle("discussion");
-  }, [btnTop]);
 
-  // 注册到全局按钮注册表
-  useEffect(() => {
-    floatingBtnRegistry.register("discussion", btnTop, (v) => {
-      setBtnTop(v);
-      try { localStorage.setItem(STORAGE_KEYS.BTN_TOP, String(v)); } catch {}
-    });
-    return () => floatingBtnRegistry.unregister("discussion");
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    floatingBtnRegistry.updateTop("discussion", btnTop);
-  }, [btnTop]);
   const handleResizeUp = () => {
     if (floatingRef.current) {
       const rect = floatingRef.current.getBoundingClientRect();
@@ -736,8 +715,8 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
   // --- 渲染组件 ---
 
   const renderIntro = () => (
-    <div className="flex h-full flex-col px-1">
-      <div className="mb-3 grid grid-cols-2 gap-[var(--ws-space-1)] rounded-md border border-[var(--ws-color-border)] bg-surface p-1">
+    <div className="flex h-full flex-col bg-[var(--ws-color-bg)] p-3.5">
+      <div className="mb-3 grid grid-cols-2 gap-1 rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] p-1">
         {[
           { key: "join", label: "加入小组", icon: <TeamOutlined className="h-4 w-4" /> },
           { key: "create", label: "新建小组", icon: <PlusOutlined className="h-4 w-4" /> },
@@ -746,10 +725,10 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
             key={item.key}
             type="button"
             className={cn(
-              "flex items-center justify-center gap-1.5 rounded-sm px-3 py-1.5 text-sm transition-colors",
+              "flex items-center justify-center gap-1.5 rounded-[var(--ws-radius-sm)] px-3 py-1.5 text-sm transition-all",
               introMode === item.key
-                ? "bg-surface text-text shadow-none"
-                : "text-text-tertiary hover:text-text",
+                ? "bg-[var(--ws-color-surface)] font-semibold text-[var(--ws-color-primary)] shadow-[shadow:var(--ws-nav-active-shadow)]"
+                : "text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]",
             )}
             onClick={() => setIntroMode(item.key as "join" | "create")}
           >
@@ -760,7 +739,7 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
       </div>
 
       {joinLockHint && joinLockRemaining > 0 ? (
-        <Alert className="mb-3 border-warning/25 bg-warning-soft text-warning [&>svg]:text-warning">
+        <Alert className="mb-3 border-[var(--ws-color-border-secondary)] bg-warning-soft text-warning [&>svg]:text-warning">
           <AlertTitle>{`组号已锁定为 ${joinLockHint.lockedGroupNo} 组`}</AlertTitle>
           <AlertDescription>
             {`请在 ${joinLockRemaining} 秒后切换到其他组，或直接加入 ${joinLockHint.lockedGroupNo} 组。`}
@@ -827,31 +806,31 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
                 {groups.map((item) => (
                   <div
                     key={`${item.session_date}-${item.class_name || ""}-${item.group_no}`}
-                    className="rounded-lg border border-[var(--ws-color-border)] bg-surface p-3"
+                    className="rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3 transition-all hover:border-[var(--ws-color-primary)] hover:shadow-sm"
                   >
-                    <div className="flex justify-between gap-3">
+                    <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold">{item.group_no}组</span>
+                          <span className="font-semibold text-text-base">{item.group_no}组</span>
                           {item.group_name ? (
                             <Badge variant="outline">{item.group_name}</Badge>
                           ) : null}
                         </div>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-text-tertiary">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-text-tertiary tabular-nums">
                           <span className="inline-flex items-center gap-1">
-                            <UserOutlined className="h-4 w-4" />
+                            <UserOutlined className="h-3.5 w-3.5" />
                             {item.member_count}人
                           </span>
-                          <span className="text-text-tertiary/40">|</span>
+                          <span className="text-[color:color-mix(in_srgb,var(--ws-color-text-tertiary)_40%,transparent)]">|</span>
                           <span>{item.message_count}条消息</span>
-                          <span className="text-text-tertiary/40">|</span>
+                          <span className="text-[color:color-mix(in_srgb,var(--ws-color-text-tertiary)_40%,transparent)]">|</span>
                           <span>{dayjs(item.session_date).format("MM-DD")}</span>
                         </div>
                       </div>
                       <div className="flex-shrink-0">
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
                           onClick={() =>
                             void handleJoinOrCreate({
@@ -922,8 +901,8 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
             立即创建并加入
           </Button>
 
-          <div className="rounded-lg bg-surface-2 p-3 text-xs text-text-tertiary">
-            <div className="mb-1">注意事项：</div>
+          <div className="rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] p-3 text-xs text-[var(--ws-color-text-secondary)]">
+            <div className="mb-1 font-medium text-[var(--ws-color-text)]">注意事项</div>
             <div>
               1. 创建/加入小组后，需等待 {Math.ceil(config.join_lock_seconds / 60)} 分钟才能切换其他小组。
             </div>
@@ -936,54 +915,54 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
 
   const renderChat = () => (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b border-[var(--ws-color-border-secondary)] bg-surface px-4 py-3">
+      <div className="flex items-center justify-between border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3.5 py-2.5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-base font-semibold">{currentGroup.no}组</span>
+            <span className="text-sm font-semibold text-[var(--ws-color-text)]">{currentGroup.no}组</span>
             {currentGroup.name ? (
               <Badge variant="info">{currentGroup.name}</Badge>
             ) : null}
           </div>
-          <div className="mt-0.5 text-xs text-text-tertiary">
-            <TeamOutlined className="mr-1 inline h-4 w-4" />
+          <div className="mt-0.5 text-xs text-[var(--ws-color-text-tertiary)]">
+            <TeamOutlined className="mr-1 inline h-3.5 w-3.5" />
             正在讨论中
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => setMembersDrawerOpen(true)}
           >
-            <TeamOutlined className="h-4 w-4" />
+            <TeamOutlined className="h-3.5 w-3.5" />
             成员
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={handleExit}>
-            <LogoutOutlined className="h-4 w-4" />
+            <LogoutOutlined className="h-3.5 w-3.5" />
             切换小组
           </Button>
         </div>
       </div>
 
-      <div ref={listRef} className="flex flex-1 flex-col gap-[var(--ws-space-2)] overflow-y-auto bg-surface-2 p-4">
+      <div ref={listRef} className="flex flex-1 flex-col gap-[var(--ws-space-2)] overflow-y-auto bg-[var(--ws-color-bg)] p-3.5">
         {messages.map((msg) => (
           <div
             key={msg.id}
             className={`max-w-3/4 ${msg.is_mine ? "self-end" : "self-start"}`}
           >
             <div
-              className={`mb-0.5 px-[var(--ws-space-1)] text-xs text-text-tertiary ${msg.is_mine ? "text-right" : "text-left"}`}
+              className={`mb-0.5 px-[var(--ws-space-1)] text-xs text-[var(--ws-color-text-tertiary)] tabular-nums ${msg.is_mine ? "text-right" : "text-left"}`}
             >
               {msg.is_mine ? "" : `${msg.user_display_name} · `}
               {dayjs(msg.created_at).format("HH:mm")}
             </div>
             <div
-              className={`break-words whitespace-pre-wrap px-3 py-2 text-sm leading-relaxed ${
+              className={
                 msg.is_mine
-                  ? "rounded-xl rounded-bl-[4px] bg-primary text-primary-foreground"
-                  : "rounded-xl rounded-br-[4px] bg-surface text-text-base"
-              }`}
+                  ? "ai-discussion-mine break-words whitespace-pre-wrap px-3 py-2 text-sm leading-relaxed"
+                  : "break-words whitespace-pre-wrap rounded-[var(--ws-radius-md)] rounded-bl-[0.3125rem] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 py-2 text-sm leading-relaxed text-[var(--ws-color-text)]"
+              }
             >
               {msg.content}
             </div>
@@ -991,7 +970,7 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
         ))}
       </div>
 
-      <div className="border-t border-[var(--ws-color-border-secondary)] bg-surface p-3">
+      <div className="border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3">
         <div className="flex w-full items-center gap-2">
           <Input
             value={draft}
@@ -1014,7 +993,7 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
             发送
           </Button>
         </div>
-        <div className="mt-1 text-center text-xs text-text-tertiary">
+        <div className="mt-1 text-center text-xs text-[var(--ws-color-text-tertiary)]">
           每 {config.rate_limit_seconds} 秒可发送一条消息
         </div>
       </div>
@@ -1024,117 +1003,121 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
   // --- 主渲染 ---
   if (!canUse) return null;
 
-  return ReactDOM.createPortal(
-    <>
-      {/* 悬浮按钮 */}
-      {!open && (
-        <div
-          style={{
-            position: "fixed",
-            left: 0,
-            top: `${btnTop}%`,
-            zIndex: "var(--ws-z-floating-btn)",
-            cursor: "grab",
-            touchAction: "none",
-          }}
-          onPointerDown={handleBtnDragStart}
-          onPointerMove={handleBtnDragMove}
-          onPointerUp={handleBtnDragEnd}
-        >
-          <Button
-            type="button"
-            onClick={() => { if (!btnDragged.current) setOpen(true); }}
-            className="ws-floating-entry-btn ws-floating-entry-btn--discussion"
-          >
-            <TeamOutlined className="h-4 w-4" />
-            小组讨论
-          </Button>
-        </div>
-      )}
+  const hasJoinedGroup = Boolean(sessionId);
 
-      {/* 悬浮窗口 */}
-      {open && (
-        <div
-          ref={floatingRef}
-          className="ws-floating-panel flex flex-col"
-          style={{
-            position: "fixed",
-            left: floatingRenderLeft,
-            top: floatingRenderTop,
-            width: floatingRenderWidth,
-            height: floatingRenderHeight,
-            zIndex: "var(--ws-z-floating-panel)",
-            resize: isCompactViewport ? "none" : "both",
-          }}
-          onMouseUp={handleResizeUp}
-        >
-          {/* 窗口标题栏 */}
-          <div
-            className={`ws-floating-panel-header ws-floating-panel-header--discussion ${floatingPinned ? "cursor-default" : "cursor-move"}`}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-          >
-            <span className="font-semibold text-sm flex items-center gap-1.5">
-              <TeamOutlined className="h-4 w-4" /> 小组讨论
-            </span>
-            <div className="flex gap-1" onPointerDown={(e) => e.stopPropagation()}>
-              <Tooltip>
-                <TooltipTrigger asChild>
+  return (
+    <>
+      <button
+        type="button"
+        aria-pressed={open}
+        title={hasJoinedGroup && currentGroup.no ? `当前在 ${currentGroup.no} 组` : "打开小组讨论"}
+        onClick={() => (open ? setOpen(false) : handleOpen())}
+        className={cn(
+          "ai-dock-chip ai-dock-chip--discussion",
+          open && "ai-dock-chip--active",
+        )}
+      >
+        <TeamOutlined className="h-3.5 w-3.5 shrink-0" />
+        <span>小组讨论</span>
+        {hasJoinedGroup && (
+          <span
+            aria-hidden="true"
+            className="ai-dock-dot bg-[var(--ws-color-success)]"
+          />
+        )}
+      </button>
+
+      {ReactDOM.createPortal(
+        <>
+          {/* C1 浮层讨论窗口 */}
+          {open && (
+            <div
+              ref={floatingRef}
+              className="ai-c1-panel flex flex-col"
+              style={{
+                position: "fixed",
+                left: floatingRenderLeft,
+                top: floatingRenderTop,
+                width: floatingRenderWidth,
+                height: floatingRenderHeight,
+                zIndex: "var(--ws-z-floating-panel)",
+                resize: isCompactViewport ? "none" : "both",
+              }}
+              onMouseUp={handleResizeUp}
+            >
+              {/* 窗口标题栏 */}
+              <div
+                className={cn(
+                  "ai-c1-panel-header select-none",
+                  floatingPinned ? "cursor-default" : "cursor-move",
+                )}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+              >
+                <span className="flex items-center gap-2 text-sm font-semibold text-[var(--ws-color-text)]">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]">
+                    <TeamOutlined className="h-3.5 w-3.5" />
+                  </span>
+                  小组讨论
+                </span>
+                <div className="flex gap-1" onPointerDown={(e) => e.stopPropagation()}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={floatingPinned ? "取消固定" : "固定窗口"}
+                        className="ai-c1-panel-action h-8 w-8"
+                        onClick={() => {
+                          const next = !floatingPinned;
+                          setFloatingPinned(next);
+                          localStorage.setItem(STORAGE_KEYS.FLOATING_PINNED, next ? "1" : "0");
+                        }}
+                      >
+                        {floatingPinned ? <PushpinFilled className="h-4 w-4" /> : <PushpinOutlined className="h-4 w-4" />}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{floatingPinned ? "取消固定" : "固定窗口"}</TooltipContent>
+                  </Tooltip>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
-                    aria-label={floatingPinned ? "取消固定" : "固定窗口"}
-                    className="h-8 w-8 ws-floating-panel-header-action"
-                    onClick={() => {
-                      const next = !floatingPinned;
-                      setFloatingPinned(next);
-                      localStorage.setItem(STORAGE_KEYS.FLOATING_PINNED, next ? "1" : "0");
-                    }}
+                    aria-label="刷新"
+                    className="ai-c1-panel-action h-8 w-8"
+                    disabled={view !== "intro" && (!sessionId || chatRefreshing)}
+                    onClick={() => { void handleManualRefresh(); }}
                   >
-                    {floatingPinned ? <PushpinFilled className="h-4 w-4" /> : <PushpinOutlined className="h-4 w-4" />}
+                    {(view === "intro" ? groupsLoading : chatRefreshing)
+                      ? <Loader2 className="h-4 w-4 animate-spin" />
+                      : <ReloadOutlined className="h-4 w-4" />}
                   </Button>
-                </TooltipTrigger>
-                <TooltipContent>{floatingPinned ? "取消固定" : "固定窗口"}</TooltipContent>
-              </Tooltip>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="刷新"
-                className="h-8 w-8 ws-floating-panel-header-action"
-                disabled={view !== "intro" && (!sessionId || chatRefreshing)}
-                onClick={() => { void handleManualRefresh(); }}
-              >
-                {(view === "intro" ? groupsLoading : chatRefreshing)
-                  ? <Loader2 className="h-4 w-4 animate-spin" />
-                  : <ReloadOutlined className="h-4 w-4" />}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="关闭窗口"
-                className="h-8 w-8 ws-floating-panel-header-action"
-                onClick={() => setOpen(false)}
-              >
-                <CloseOutlined className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label="关闭窗口"
+                    className="ai-c1-panel-action h-8 w-8"
+                    onClick={() => setOpen(false)}
+                  >
+                    <CloseOutlined className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
 
-          {/* 窗口内容区 */}
-          <div className="flex-1 overflow-hidden bg-surface">
-            {view === 'intro' ? renderIntro() : renderChat()}
-          </div>
-        </div>
-      )}
+              {/* 窗口内容区 */}
+              <div className="flex-1 overflow-hidden bg-[var(--ws-color-surface)]">
+                {view === "intro" ? renderIntro() : renderChat()}
+              </div>
+            </div>
+          )}
 
       {/* 成员列表抽屉 */}
       <Sheet open={membersDrawerOpen} onOpenChange={setMembersDrawerOpen}>
-        <SheetContent side="right" className="w-[26rem] p-0 sm:max-w-[26rem]">
-          <SheetHeader className="border-b border-[var(--ws-color-border)] px-4 py-3">
+        <SheetContent side="right" className="w-[26rem] bg-[var(--ws-color-bg)] p-0 sm:max-w-[26rem]">
+          <SheetHeader className="border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-3.5">
             <div className="flex items-center justify-between gap-3 pr-8">
               <SheetTitle>{`成员列表 (${members.length})`}</SheetTitle>
               {isAdmin ? (
@@ -1152,30 +1135,30 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
           <div className="h-[calc(100dvh-4rem)] overflow-y-auto p-4">
         {membersLoading ? (
           <div className="p-6 flex justify-center">
-            <Loader2 className="h-5 w-5 animate-spin text-text-tertiary" />
+            <Loader2 className="h-5 w-5 animate-spin text-[var(--ws-color-text-tertiary)]" />
           </div>
         ) : members.length ? (
           <div className="flex flex-col gap-2">
             {members.map((item) => (
               <div
                 key={String(item.user_id)}
-                className="rounded-lg border border-[var(--ws-color-border)] bg-surface p-3"
+                className="rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3"
               >
-                <div className="flex justify-between gap-3">
-                  <div className="flex gap-3 min-w-0">
-                    <Avatar className="h-9 w-9 bg-primary text-white">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 gap-3">
+                    <Avatar className="h-9 w-9 bg-primary text-primary-foreground">
                       <AvatarFallback>
                         <UserOutlined className="h-4 w-4" />
                       </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                      <div className="font-medium overflow-hidden text-ellipsis whitespace-nowrap">
+                      <div className="overflow-hidden text-ellipsis whitespace-nowrap font-medium text-text-base">
                         {item.full_name || item.username || `User ${item.user_id}`}
                       </div>
                       {item.student_id ? (
-                        <div className="text-xs text-text-tertiary">{item.student_id}</div>
+                        <div className="text-xs text-text-tertiary tabular-nums">{item.student_id}</div>
                       ) : null}
-                      <div className="text-xs text-text-tertiary">
+                      <div className="text-xs text-text-tertiary tabular-nums">
                         {dayjs(item.joined_at).format("MM-DD HH:mm")}
                       </div>
                     </div>
@@ -1207,7 +1190,7 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
 
       {/* 邀请用户弹窗 */}
       <Dialog open={inviteModalOpen} onOpenChange={setInviteModalOpen}>
-        <DialogContent className="w-[92vw] sm:max-w-[640px]">
+        <DialogContent className="w-[92vw] sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>邀请用户</DialogTitle>
           </DialogHeader>
@@ -1231,7 +1214,7 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
               {inviteUsers.map((user) => {
                 const isMember = members.some((m) => m.user_id === user.id);
                 return (
-                  <div key={String(user.id)} className="rounded-lg border border-[var(--ws-color-border)] bg-surface p-3">
+                  <div key={String(user.id)} className="rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3">
                     <div className="flex justify-between gap-3">
                       <div className="flex gap-3 min-w-0">
                         <Avatar>
@@ -1277,8 +1260,10 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
         variant="destructive"
         onConfirm={() => { confirmState?.onOk(); setConfirmState(null); }}
       />
-    </>,
-    document.body
+        </>,
+        document.body,
+      )}
+    </>
   );
 };
 

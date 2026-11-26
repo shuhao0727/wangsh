@@ -1,7 +1,160 @@
-/* 消息气泡容器 */
+/* ============================================
+ * C1 · 玉露清岚（Dew Mist）AI 智能体工作台样式
+ * 严格对齐顶栏 + 柔玉侧栏 + 纯白对话画布 + 停靠工具胶囊
+ * ============================================ */
+
+/* 与 BasicLayout .top-header-inner 左右基线严格齐平，顶部紧贴导航、底部贴边一体化 */
+.ai-agents-page {
+  width: min(100%, var(--ws-shell-max-width));
+  margin-inline: auto;
+  padding-block: 0;
+  padding-inline: var(--ws-space-3);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-agents-shell {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--ws-radius-lg) var(--ws-radius-lg) 0 0;
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-bottom: 0;
+  background: var(--ws-color-surface);
+  box-shadow: var(--ws-table-shadow);
+}
+
+.ai-agents-sidebar {
+  background: var(--ws-chat-side-bg);
+}
+
+.ai-session-item {
+  position: relative;
+}
+
+.ai-session-item--active::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0.25rem;
+  inset-block: 0.5rem;
+  width: 0.1875rem;
+  border-radius: var(--ws-radius-pill);
+  background: var(--ws-color-primary);
+}
+
+/* 统一对话主列宽度：消息流、欢迎建议卡、底部输入区三者严格左右齐平 */
+.ai-chat-column {
+  width: min(100%, 58rem);
+  margin-inline: auto;
+}
+
+/* 顶栏停靠工具胶囊：三枚教研工具各具清晰语义色，避免单调同色 */
+.ai-dock-chip {
+  height: 2rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--ws-radius-pill);
+  background: var(--ws-color-surface);
+  color: var(--ws-color-text-secondary);
+  font-size: var(--ws-text-xs);
+  font-weight: 550;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+  border: var(--ws-border-width) solid var(--ws-color-border);
+  text-decoration: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ai-dock-chip:hover {
+  background: var(--ws-color-primary-soft);
+  border-color: color-mix(in srgb, var(--ws-color-primary) 28%, transparent);
+  color: var(--ws-color-primary);
+}
+
+.ai-dock-chip--active {
+  background: var(--ws-color-primary-soft);
+  border-color: color-mix(in srgb, var(--ws-color-primary) 34%, transparent);
+  color: var(--ws-color-primary);
+  font-weight: 600;
+}
+
+.ai-dock-chip--discussion svg {
+  color: var(--ws-color-indigo);
+}
+
+.ai-dock-chip--discussion:hover,
+.ai-dock-chip--discussion.ai-dock-chip--active {
+  background: var(--ws-color-indigo-soft);
+  border-color: color-mix(in srgb, var(--ws-color-indigo) 30%, transparent);
+  color: var(--ws-color-indigo);
+}
+
+.ai-dock-chip--assessment svg {
+  color: var(--ws-color-primary);
+}
+
+.ai-dock-chip--classroom svg {
+  color: var(--ws-color-violet);
+}
+
+.ai-dock-chip--classroom:hover,
+.ai-dock-chip--classroom.ai-dock-chip--active {
+  background: var(--ws-color-violet-soft);
+  border-color: color-mix(in srgb, var(--ws-color-violet) 30%, transparent);
+  color: var(--ws-color-violet);
+}
+
+.ai-dock-dot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: var(--ws-radius-pill);
+  flex-shrink: 0;
+}
+
+/* C1 浮层工具窗口（小组讨论 / 自我评价 / 课堂互动） */
+.ai-c1-panel {
+  border-radius: var(--ws-radius-lg);
+  border: var(--ws-border-width) solid var(--ws-color-border);
+  box-shadow: var(--ws-shadow-xl);
+  background: var(--ws-color-surface);
+  overflow: hidden;
+}
+
+.ai-c1-panel-header {
+  min-height: 3rem;
+  padding-inline: 0.875rem;
+  padding-block: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ws-space-2);
+  background: var(--ws-chat-side-bg);
+  color: var(--ws-color-text);
+  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
+}
+
+.ai-c1-panel-action {
+  color: var(--ws-color-text-secondary);
+  border-radius: var(--ws-radius-sm);
+}
+
+.ai-c1-panel-action:hover:not(:disabled) {
+  background: var(--ws-color-surface);
+  color: var(--ws-color-text);
+}
+
+.ai-c1-panel-action:disabled {
+  opacity: 0.45;
+}
+
+/* 聊天气泡：用户使用柔青发丝气泡，智能体直接落于纯白画布 */
 .message-bubble-container {
   display: flex;
-  margin-bottom: var(--ws-space-2);
 }
 
 .message-bubble-container.user {
@@ -13,68 +166,268 @@
 }
 
 .message-content-wrapper {
-  max-width: 80%;
   display: flex;
-  gap: var(--ws-space-1);
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
 }
 
 .message-content-wrapper.user {
+  max-width: 76%;
   flex-direction: row-reverse;
 }
 
-/* 聊天气泡 */
+.message-content-wrapper.agent {
+  width: 100%;
+  max-width: 100%;
+}
+
 .message-bubble {
-  padding: var(--ws-space-2) var(--ws-space-2);
-  box-shadow: none;
-  font-size: var(--ws-text-sm);
-  line-height: var(--ws-line-height-base);
+  font-size: var(--ws-text-md);
+  line-height: 1.72;
+  min-width: 0;
 }
 
 .message-bubble.user {
-  background: var(--ws-color-primary-soft);
+  background: var(--ws-bubble-user-bg);
   color: var(--ws-color-text);
-  border-radius: var(--ws-radius-lg) var(--ws-radius-lg) var(--ws-radius-sm) var(--ws-radius-lg);
-  border: none;
+  border-radius: var(--ws-radius-md);
+  border-top-right-radius: 0.3125rem;
+  padding: 0.75rem 1.0625rem;
+  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 16%, transparent);
 }
 
 .message-bubble.agent {
-  background: var(--ws-color-surface);
+  flex: 1;
+  background: transparent;
   color: var(--ws-color-text);
-  border-radius: var(--ws-radius-lg) var(--ws-radius-lg) var(--ws-radius-lg) var(--ws-radius-sm);
-  border: none;
+  border-radius: 0;
+  border: 0;
+  padding: 0;
 }
 
-/* Markdown 内容 */
+/* 智能体 Markdown 精修排版 */
+.markdown-body {
+  color: var(--ws-color-text);
+  font-size: var(--ws-text-md);
+  line-height: 1.72;
+  word-break: break-word;
+}
+
+.markdown-body > *:first-child {
+  margin-top: 0;
+}
+
+.markdown-body > *:last-child {
+  margin-bottom: 0;
+}
+
 .markdown-body p {
-  margin-bottom: var(--ws-space-1);
+  margin-top: 0;
+  margin-bottom: 0.625rem;
 }
 
 .markdown-body p:last-child {
   margin-bottom: 0;
 }
 
-.markdown-body pre {
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4 {
+  color: var(--ws-color-text);
+  font-weight: 650;
+  line-height: var(--ws-line-height-heading);
+  letter-spacing: var(--ws-letter-spacing-tight);
+  margin: 1rem 0 0.5rem;
+}
+
+.markdown-body h1 {
+  font-size: var(--ws-text-xl);
+}
+
+.markdown-body h2,
+.markdown-body h3 {
+  font-size: var(--ws-text-lg);
+}
+
+.markdown-body h4 {
+  font-size: var(--ws-text-md);
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  margin: 0.5rem 0 0.75rem;
+  padding-left: 1.375rem;
+}
+
+.markdown-body ul {
+  list-style-type: disc;
+}
+
+.markdown-body ol {
+  list-style-type: decimal;
+}
+
+.markdown-body li {
+  margin: 0.25rem 0;
+  line-height: 1.7;
+}
+
+.markdown-body blockquote {
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.875rem;
+  border-left: 0.1875rem solid var(--ws-color-primary);
+  border-radius: 0 var(--ws-radius-sm) var(--ws-radius-sm) 0;
   background: var(--ws-color-surface-2);
-  padding: var(--ws-space-2) var(--ws-space-2);
-  border-radius: var(--ws-radius-md);
-  overflow-x: auto;
-  margin: var(--ws-space-1) 0;
-  border: none;
-  font-size: var(--ws-text-xs);
+  color: var(--ws-color-text-secondary);
+}
+
+.markdown-body table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0.75rem 0;
+  font-size: var(--ws-text-sm);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-radius: var(--ws-radius-sm);
+  overflow: hidden;
+}
+
+.markdown-body th {
+  background: var(--ws-color-surface-2);
+  color: var(--ws-color-text-secondary);
+  font-weight: 600;
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
+}
+
+.markdown-body td {
+  padding: 0.4375rem 0.75rem;
+  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
+}
+
+.markdown-body tr:last-child td {
+  border-bottom: 0;
+}
+
+.markdown-body hr {
+  border: 0;
+  border-top: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  margin: 0.875rem 0;
 }
 
 .markdown-body code {
   background: var(--ws-color-surface-2);
-  padding: 1px var(--ws-space-1);
-  border-radius: var(--ws-radius-sm);
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 0.88em;
+  color: var(--ws-color-primary-active);
+  padding: 0.09375rem 0.375rem;
+  border-radius: 0.3125rem;
+  font-family: var(--ws-font-mono);
+  font-size: var(--ws-text-xs);
+}
+
+.markdown-body pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+/* 深墨绿代码卡片 + 顶部栏与复制反馈 */
+.ai-code-block {
+  margin: 0.75rem 0;
+  border-radius: var(--ws-radius-md);
+  background: var(--ws-color-code-bg);
+  color: var(--ws-color-code-text);
+  overflow: hidden;
+}
+
+.ai-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ws-space-2);
+  padding: 0.4375rem 0.875rem;
+  background: color-mix(in srgb, var(--ws-color-code-text) 7%, var(--ws-color-code-bg));
+  border-bottom: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-code-text) 11%, transparent);
+}
+
+.ai-code-lang {
+  font-family: var(--ws-font-mono);
+  font-size: var(--ws-text-xs);
+  color: color-mix(in srgb, var(--ws-color-code-text) 72%, transparent);
+  text-transform: lowercase;
+}
+
+.ai-code-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1875rem 0.5rem;
+  border-radius: 0.375rem;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--ws-color-code-text) 80%, transparent);
+  font-size: var(--ws-text-xs);
+  line-height: 1.2;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ai-code-copy-btn:hover {
+  background: color-mix(in srgb, var(--ws-color-code-text) 12%, transparent);
+  color: var(--ws-color-code-text);
+}
+
+.ai-code-copy-btn--copied {
+  color: var(--ws-color-primary-muted);
+}
+
+.ai-code-pre {
+  margin: 0;
+  padding: 0.875rem 1rem;
+  overflow-x: auto;
+  font-family: var(--ws-font-mono);
+  font-size: var(--ws-text-sm);
+  line-height: 1.65;
+  color: var(--ws-color-code-text);
+  background: transparent;
+}
+
+/* 精雕悬浮指令输入条：纯白微影、聚焦青岚柔环 */
+.ai-composer-well {
+  border-radius: var(--ws-radius-lg);
+  background: var(--ws-color-surface);
+  border: var(--ws-border-width) solid var(--ws-color-border);
+  box-shadow: var(--ws-table-shadow);
+  transition: border-color 0.16s ease, box-shadow 0.18s ease;
+}
+
+.ai-composer-well:hover {
+  border-color: var(--ws-color-border-strong);
+}
+
+.ai-composer-well:focus-within {
+  background: var(--ws-color-surface);
+  border-color: var(--ws-color-primary);
+  box-shadow: 0 0 0 0.1875rem var(--ws-color-primary-soft), var(--ws-shadow-sm);
+}
+
+/* 欢迎空状态极简徽章 */
+.ai-welcome-badge {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ws-color-primary) 12%, var(--ws-color-surface)) 0%,
+    color-mix(in srgb, var(--ws-color-indigo) 10%, var(--ws-color-surface)) 100%
+  );
+  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 16%, transparent);
 }
 
 /* Thinking 动画 */
 @keyframes jump {
   0%, 100% { transform: translateY(0); opacity: 0.4; }
-  50% { transform: translateY(-4px); opacity: 1; }
+  50% { transform: translateY(-0.25rem); opacity: 1; }
 }
 
 .thinking-bubble {
@@ -99,14 +452,31 @@
   animation: jump 1s infinite;
 }
 
+/* 讨论组我的消息气泡（与聊天用户气泡同源） */
+.ai-discussion-mine {
+  background: var(--ws-bubble-user-bg);
+  color: var(--ws-color-text);
+  border-radius: var(--ws-radius-md);
+  border-bottom-right-radius: 0.3125rem;
+}
+
 /* 移动端 */
-@media (max-width: 768px) {
-  .message-content-wrapper {
-    max-width: 92%;
+@media (max-width: 48rem) {
+  .ai-agents-page {
+    padding: 0.25rem var(--ws-space-2) var(--ws-space-3);
+  }
+
+  .message-content-wrapper.user {
+    max-width: 90%;
     gap: var(--ws-space-1);
   }
-  .message-bubble {
-    padding: var(--ws-space-2);
-    font-size: var(--ws-text-sm);
+
+  .message-content-wrapper.agent {
+    max-width: 100%;
+    gap: var(--ws-space-2);
+  }
+
+  .message-bubble.user {
+    padding: var(--ws-space-2) 0.75rem;
   }
 }

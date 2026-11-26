@@ -52,6 +52,7 @@ export interface AgentSidebarProps {
   sessions: ConversationSummary[];
   currentSessionId: string | null;
   historyVisible: boolean;
+  showHeader?: boolean;
   onAgentChange: (agentId: string) => void;
   onToggleSidebar: () => void;
   onStartNewConversation: () => void;
@@ -72,8 +73,10 @@ export interface ChatAreaProps {
   streamingContent?: string; // 新增：流式生成内容（独立于messages）
   currentStreamingMessageId?: string | null; // 新增：当前正在流式生成的消息ID
   streamStartTime?: number | null;
+  headerTools?: React.ReactNode;
+  statusBanner?: React.ReactNode;
   onStopStream?: () => void;
-  onSendMessage: () => void;
+  onSendMessage: (text?: string) => void;
   onInputChange: (value: string) => void;
   onToggleSidebar: () => void;
 }

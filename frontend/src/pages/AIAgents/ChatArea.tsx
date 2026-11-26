@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useState, useMemo } from "react";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -8,6 +8,7 @@ import "katex/dist/katex.min.css"; // Import KaTeX CSS
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Tooltip,
@@ -15,7 +16,19 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { History, SendHorizonal, User, Clock, GitBranch, Settings, CircleCheck, CircleX, Loader2 } from "lucide-react";
+import {
+  Check,
+  CircleCheck,
+  CircleX,
+  Copy,
+  GitBranch,
+  Loader2,
+  PanelLeftOpen,
+  SendHorizonal,
+  Settings,
+  Square,
+  User,
+} from "lucide-react";
 import dayjs from "dayjs";
 import type { ChatAreaProps, Message, WorkflowGroup, Agent } from "./types";
 import { logger } from "@services/logger";
@@ -34,12 +47,81 @@ const workflowMessagePrefixes = [
 export const isWorkflowEventContent = (content: string) =>
   workflowMessagePrefixes.some((prefix) => content.startsWith(prefix));
 
+const extractNodeText = (node: React.ReactNode): string => {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(extractNodeText).join("");
+  if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
+    return extractNodeText(node.props.children);
+  }
+  return "";
+};
+
+const CodeBlock: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const language = useMemo(() => {
+    const child = Array.isArray(children) ? children[0] : children;
+    if (React.isValidElement<{ className?: string }>(child)) {
+      const match = /language-([\w-]+)/.exec(child.props.className || "");
+      if (match?.[1]) return match[1];
+    }
+    return "code";
+  }, [children]);
+
+  const handleCopy = () => {
+    const text = extractNodeText(children).replace(/\n$/, "");
+    if (!text) return;
+    const markCopied = () => {
+      setCopied(true);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 1800);
+    };
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(text).then(markCopied).catch(() => {});
+    }
+  };
+
+  return (
+    <div className="ai-code-block">
+      <div className="ai-code-header">
+        <span className="ai-code-lang">{language}</span>
+        <button
+          type="button"
+          className={`ai-code-copy-btn ${copied ? "ai-code-copy-btn--copied" : ""}`}
+          onClick={handleCopy}
+          aria-label="复制代码"
+        >
+          {copied ? (
+            <>
+              <Check className="h-3.5 w-3.5" />
+              <span>已复制</span>
+            </>
+          ) : (
+            <>
+              <Copy className="h-3.5 w-3.5" />
+              <span>复制</span>
+            </>
+          )}
+        </button>
+      </div>
+      <pre className="ai-code-pre">{children}</pre>
+    </div>
+  );
+};
+
 const ThinkingBubble = () => (
   <div className="thinking-bubble">
     <div className="thinking-dots">
-      <div className="thinking-dot" style={{ animationDelay: '0s' }} />
-      <div className="thinking-dot" style={{ animationDelay: '0.2s' }} />
-      <div className="thinking-dot" style={{ animationDelay: '0.4s' }} />
+      <div className="thinking-dot" style={{ animationDelay: "0s" }} />
+      <div className="thinking-dot" style={{ animationDelay: "0.2s" }} />
+      <div className="thinking-dot" style={{ animationDelay: "0.4s" }} />
     </div>
     <span className="text-xs opacity-80">思考中...</span>
   </div>
@@ -47,56 +129,28 @@ const ThinkingBubble = () => (
 
 // Markdown components definition (stable reference)
 const markdownComponents: Components = {
-  p: ({ children }) => (
-    <div className="!m-0 leading-relaxed">{children}</div>
-  ),
-  h1: ({ children }) => (
-    <div className="text-lg font-semibold !m-0 leading-relaxed">
-      {children}
-    </div>
-  ),
-  h2: ({ children }) => (
-    <div className="text-base font-semibold !m-0 leading-relaxed">
-      {children}
-    </div>
-  ),
-  h3: ({ children }) => (
-    <div className="text-sm font-semibold !m-0 leading-relaxed">
-      {children}
-    </div>
-  ),
-  ul: ({ children }) => (
-    <ul className="!m-0 pl-4 leading-relaxed list-inside">
-      {children}
-    </ul>
-  ),
-  ol: ({ children }) => (
-    <ol className="!m-0 pl-4 leading-relaxed list-inside">
-      {children}
-    </ol>
-  ),
-  li: ({ children }) => (
-    <li className="!m-0 !p-0 leading-relaxed">
-      {children}
-    </li>
-  ),
-  code: ({ children }) => (
-    <code>{children}</code>
-  ),
-  pre: ({ children }) => (
-    <pre>{children}</pre>
-  ),
+  p: ({ children }) => <p>{children}</p>,
+  h1: ({ children }) => <h1>{children}</h1>,
+  h2: ({ children }) => <h2>{children}</h2>,
+  h3: ({ children }) => <h3>{children}</h3>,
+  h4: ({ children }) => <h4>{children}</h4>,
+  ul: ({ children }) => <ul>{children}</ul>,
+  ol: ({ children }) => <ol>{children}</ol>,
+  li: ({ children }) => <li>{children}</li>,
+  blockquote: ({ children }) => <blockquote>{children}</blockquote>,
+  code: ({ className, children }) => <code className={className}>{children}</code>,
+  pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
   a: ({ children, href }) => (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-primary"
+      className="font-medium text-[var(--ws-color-primary)] underline decoration-[color-mix(in_srgb,var(--ws-color-primary)_35%,transparent)] underline-offset-2 hover:decoration-[var(--ws-color-primary)]"
     >
       {children}
     </a>
   ),
-  hr: () => null,
+  hr: () => <hr />,
 };
 
 // Memoized MessageBubble component
@@ -109,7 +163,7 @@ const MessageBubble = React.memo<{
 }>(({ message, currentAgent, workflowGroups, userDisplayName, isThinking }) => {
   const [expanded, setExpanded] = React.useState(false);
   const formatTimestamp = (timestamp: string) => {
-    return dayjs(timestamp).format("YYYY-MM-DD HH:mm:ss");
+    return dayjs(timestamp).format("HH:mm");
   };
 
   const isUser = message.sender === "user";
@@ -152,13 +206,13 @@ const MessageBubble = React.memo<{
               : currentAgent?.color;
     const icon =
       type === "start"
-        ? <GitBranch className="h-4 w-4" />
+        ? <GitBranch className="h-3.5 w-3.5" />
         : type === "node"
-          ? <Settings className="h-4 w-4" />
-        : type === "finish"
-            ? <CircleCheck className="h-4 w-4" />
+          ? <Settings className="h-3.5 w-3.5" />
+          : type === "finish"
+            ? <CircleCheck className="h-3.5 w-3.5" />
             : type === "error"
-              ? <CircleX className="h-4 w-4" />
+              ? <CircleX className="h-3.5 w-3.5" />
               : currentAgent?.icon;
     const label =
       type === "start"
@@ -175,7 +229,7 @@ const MessageBubble = React.memo<{
   const renderWorkflowGroups = () => {
     if (!workflowGroups || workflowGroups.length === 0) return null;
     return (
-      <div className="mt-2 mb-3 space-y-2">
+      <div className="mb-3 space-y-2">
         {workflowGroups.map((group) => {
           const nodes = group.nodes || [];
           const count = nodes.length;
@@ -197,23 +251,24 @@ const MessageBubble = React.memo<{
             durationText = `${seconds}s`;
           }
           return (
-            <details key={group.id} open className="overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-surface">
-              <summary className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm text-text-tertiary">
-                <GitBranch className="h-4 w-4" />
-                <span>{group.label}</span>
-                <span>节点 {count}</span>
-                <span>耗时 {durationText}</span>
+            <details
+              key={group.id}
+              open
+              className="overflow-hidden rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]"
+            >
+              <summary className="flex cursor-pointer items-center gap-2 px-3 py-2 text-xs text-[var(--ws-color-text-secondary)]">
+                <GitBranch className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
+                <span className="font-medium text-[var(--ws-color-text)]">{group.label}</span>
+                <span className="tabular-nums text-[var(--ws-color-text-tertiary)]">节点 {count}</span>
+                <span className="tabular-nums text-[var(--ws-color-text-tertiary)]">耗时 {durationText}</span>
               </summary>
-              <div className="px-3 pb-2">
+              <div className="border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 py-2">
                 {nodes.length === 0 ? (
-                  <p className="text-sm text-text-tertiary">暂无节点</p>
+                  <p className="m-0 text-xs text-[var(--ws-color-text-tertiary)]">暂无节点</p>
                 ) : (
-                  <div className="pl-3 border-l-2 border-[var(--ws-color-border-secondary)]">
+                  <div className="border-l-2 border-[var(--ws-color-border-secondary)] pl-3">
                     {nodes.map((n) => (
-                      <div
-                        key={n.id}
-                        className="flex items-center gap-3 py-1 text-sm"
-                      >
+                      <div key={n.id} className="flex items-center gap-2.5 py-1 text-xs">
                         <Badge
                           variant={
                             n.status === "finished"
@@ -231,11 +286,11 @@ const MessageBubble = React.memo<{
                               : "执行中"}
                         </Badge>
 
-                        <span className="min-w-24 text-sm font-semibold">
+                        <span className="min-w-24 font-medium text-[var(--ws-color-text)]">
                           {n.name}
                         </span>
 
-                        <span className="text-sm text-text-tertiary">
+                        <span className="text-[var(--ws-color-text-tertiary)] tabular-nums">
                           {n.startedAt ? dayjs(n.startedAt).format("HH:mm:ss") : ""}
                           {n.finishedAt
                             ? ` → ${dayjs(n.finishedAt).format("HH:mm:ss")}`
@@ -253,43 +308,69 @@ const MessageBubble = React.memo<{
     );
   };
 
+  if (isUser) {
+    return (
+      <div className="message-bubble-container user">
+        <div className="message-content-wrapper user">
+          <Avatar className="mt-0.5 h-7 w-7 shrink-0 rounded-full">
+            <AvatarFallback
+              aria-label="用户头像"
+              className="rounded-full bg-[var(--ws-color-primary)] text-xs text-primary-foreground"
+            >
+              <User className="h-3.5 w-3.5" />
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <div className="mb-1 flex items-center justify-end gap-1.5 px-0.5 text-xs text-[var(--ws-color-text-tertiary)]">
+              <span className="font-medium text-[var(--ws-color-text-secondary)]">
+                {displayName}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="tabular-nums">
+                {formatTimestamp(message.timestamp)}
+              </span>
+            </div>
+            <div className="message-bubble user">
+              <div className="whitespace-pre-wrap break-words text-base leading-[1.72] text-[var(--ws-color-text)]">
+                {message.content}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className={`message-bubble-container ${isUser ? 'user' : 'agent'}`}>
-      <div className={`message-content-wrapper ${isUser ? 'user' : 'agent'}`}>
-        <Avatar className="h-8 w-8 flex-shrink-0">
+    <div className="message-bubble-container agent">
+      <div className="message-content-wrapper agent">
+        <Avatar className="mt-0.5 h-7 w-7 shrink-0 rounded-[var(--ws-radius-sm)]">
           <AvatarFallback
-            aria-label={isUser ? "用户头像" : `${currentAgent?.name || "智能体"}头像`}
-            className="text-white"
-            style={{
-              backgroundColor: isUser
-                ? "var(--ws-color-primary)"
-                : (wf ? wf.color : currentAgent?.color),
-            }}
+            aria-label={`${currentAgent?.name || "智能体"}头像`}
+            className="rounded-[var(--ws-radius-sm)] text-primary-foreground"
+            style={{ backgroundColor: wf ? wf.color : currentAgent?.color }}
           >
-            {isUser ? <User className="h-4 w-4" /> : (wf ? wf.icon : currentAgent?.icon)}
+            {wf ? wf.icon : currentAgent?.icon}
           </AvatarFallback>
         </Avatar>
-        <div className={`message-bubble ${isUser ? 'user' : 'agent'}`}>
-          <div className="mb-1">
+        <div className="message-bubble agent">
+          <div className="mb-1.5 flex items-center gap-1.5">
             <span
-              className="text-sm font-semibold"
-              style={{
-                color: isUser ? "var(--ws-color-primary)" : (wf ? wf.color : currentAgent?.color),
-              }}
+              className="text-xs font-semibold"
+              style={{ color: wf ? wf.color : "var(--ws-color-text)" }}
             >
-              {isUser ? displayName : (wf ? wf.label : currentAgent?.name)}
+              {wf ? wf.label : currentAgent?.name}
             </span>
-            <span className="text-sm text-text-tertiary ml-[var(--ws-space-1)]">
-              <Clock className="h-4 w-4 inline" /> {formatTimestamp(message.timestamp)}
+            <span className="text-xs text-[var(--ws-color-text-tertiary)]" aria-hidden="true">·</span>
+            <span className="text-xs text-[var(--ws-color-text-tertiary)] tabular-nums">
+              {formatTimestamp(message.timestamp)}
             </span>
           </div>
           {wf ? (
             <div>
               {wf.detail ? (
                 <>
-                  <div
-                    className="text-sm whitespace-pre-wrap break-words text-text-secondary"
-                  >
+                  <div className="whitespace-pre-wrap break-words text-sm text-[var(--ws-color-text-secondary)]">
                     <Button
                       variant="link"
                       size="sm"
@@ -301,10 +382,10 @@ const MessageBubble = React.memo<{
                   </div>
                   {expanded && (
                     <div
-                      className="mt-2 px-3 py-2 rounded-lg text-sm whitespace-pre-wrap break-words"
+                      className="mt-2 whitespace-pre-wrap break-words rounded-[var(--ws-radius-sm)] px-3 py-2 text-sm"
                       style={{
                         background: "var(--ws-color-surface-2)",
-                        border: `1px solid ${wf.color}`,
+                        border: `var(--ws-border-width) solid ${wf.color}`,
                       }}
                     >
                       {wf.detail}
@@ -312,31 +393,27 @@ const MessageBubble = React.memo<{
                   )}
                 </>
               ) : (
-                <div
-                  className="text-sm whitespace-pre-wrap break-words text-text-secondary"
-                >
+                <div className="whitespace-pre-wrap break-words text-sm text-[var(--ws-color-text-secondary)]">
                   {message.content}
                 </div>
               )}
             </div>
           ) : (
             <>
-              {!isUser && renderWorkflowGroups()}
+              {renderWorkflowGroups()}
               {isThinking ? (
-                <div className="px-2 py-1" style={{ color: currentAgent?.color }}>
+                <div className="py-1" style={{ color: currentAgent?.color }}>
                   <ThinkingBubble />
                 </div>
-              ) : (isUser || displayContent) ? (
+              ) : displayContent ? (
                 <div className="markdown-body">
-                  {isUser ? message.content : (
-                    <ReactMarkdown
-                      remarkPlugins={[remarkGfm, remarkMath]}
-                      rehypePlugins={[rehypeKatex]}
-                      components={markdownComponents}
-                    >
-                      {normalizeMarkdown(displayContent || "")}
-                    </ReactMarkdown>
-                  )}
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm, remarkMath]}
+                    rehypePlugins={[rehypeKatex]}
+                    components={markdownComponents}
+                  >
+                    {normalizeMarkdown(displayContent)}
+                  </ReactMarkdown>
                 </div>
               ) : null}
             </>
@@ -346,12 +423,12 @@ const MessageBubble = React.memo<{
     </div>
   );
 }, (prevProps, nextProps) => {
-  // Custom comparison to prevent re-renders unless necessary
   return (
     prevProps.message.id === nextProps.message.id &&
     prevProps.message.content === nextProps.message.content &&
     prevProps.isThinking === nextProps.isThinking &&
-    prevProps.workflowGroups === nextProps.workflowGroups // This might need deeper comparison if array changes ref but content is same
+    prevProps.workflowGroups === nextProps.workflowGroups &&
+    prevProps.currentAgent?.id === nextProps.currentAgent?.id
   );
 });
 
@@ -365,50 +442,106 @@ const ChatArea: React.FC<ChatAreaProps> = ({
   isStudent: _isStudent,
   userDisplayName,
   isStreaming,
-  streamingContent, // 新增：流式内容
+  streamingContent,
   currentStreamingMessageId,
   streamStartTime,
+  headerTools,
+  statusBanner,
   onStopStream,
   onSendMessage,
   onInputChange,
   onToggleSidebar,
 }) => {
   const messageListRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const prevScrollMetaRef = useRef<{
+    agentId: string | null;
+    firstId: string | null;
+    count: number;
+  }>({
+    agentId: null,
+    firstId: null,
+    count: 0,
+  });
 
-  // 自动滚动到最新消息
-  useEffect(() => {
-    if (messageListRef.current) {
-      messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
-    }
-  }, [messages, streamingContent]);
-
-  // 如果当前智能体为null，显示加载状态或空状态
-  if (!currentAgent) {
-    return (
-      <div className="h-full min-h-0 flex-1 flex flex-col">
-        <div
-          className="flex-1 flex items-center justify-center flex-col"
-        >
-          <Loader2 className="h-6 w-6 animate-spin text-text-tertiary" />
-          <span className="mt-4 block text-sm text-text-secondary">正在加载智能体...</span>
-        </div>
-      </div>
+  // 获取当前智能体的可见消息
+  const visibleMessages = useMemo(() => {
+    if (!currentAgent) return [];
+    const currentAgentIdStr = String(currentAgent.id);
+    return messages.filter(
+      (msg) =>
+        String(msg.agentId) === currentAgentIdStr &&
+        !(msg.sender !== "user" && isWorkflowEventContent(msg.content)),
     );
-  }
+  }, [messages, currentAgent]);
 
-  // 获取当前智能体的消息
-  // 使用 String() 转换以兼容数字/字符串类型的 ID
-  const currentAgentMessages = messages.filter(
-    (msg) => String(msg.agentId) === String(currentAgent?.id),
-  );
-  const isWorkflowMessage = (msg: Message) =>
-    msg.sender !== "user" && isWorkflowEventContent(msg.content);
-  const visibleMessages = currentAgentMessages.filter(
-    (msg) => !isWorkflowMessage(msg),
-  );
+  // 空对话或仅有初始合成欢迎语时展示 C1 清岚引导画布
+  const isWelcomeOnly =
+    visibleMessages.length === 1 &&
+    visibleMessages[0].sender === "agent" &&
+    visibleMessages[0].id.startsWith("welcome-");
+  const showWelcomeState =
+    Boolean(currentAgent) &&
+    !isStreaming &&
+    (visibleMessages.length === 0 || isWelcomeOnly);
 
-  // 处理键盘事件
+  const currentAgentId = currentAgent?.id ?? null;
+  const firstMessageId = visibleMessages[0]?.id ?? null;
+  const visibleCount = visibleMessages.length;
+
+  // 智能滚动策略：切换历史会话/首次载入历史时从顶部第 1 轮自然阅读；流式输出或同会话追加新消息时自动滚到底部
+  useEffect(() => {
+    const container = messageListRef.current;
+    const prev = prevScrollMetaRef.current;
+
+    if (container) {
+      if (isStreaming) {
+        container.scrollTop = container.scrollHeight;
+      } else {
+        const agentChanged = prev.agentId !== currentAgentId;
+        const sessionChanged = prev.firstId !== firstMessageId;
+        const loadedFromEmpty = prev.count === 0 && visibleCount > 0;
+        const sameConversationAppended =
+          !agentChanged &&
+          prev.count > 0 &&
+          prev.firstId === firstMessageId &&
+          visibleCount > prev.count;
+
+        if (showWelcomeState || agentChanged || loadedFromEmpty || sessionChanged) {
+          container.scrollTop = 0;
+        } else if (sameConversationAppended) {
+          container.scrollTop = container.scrollHeight;
+        }
+      }
+    }
+
+    prevScrollMetaRef.current = {
+      agentId: currentAgentId,
+      firstId: firstMessageId,
+      count: visibleCount,
+    };
+  }, [
+    currentAgentId,
+    firstMessageId,
+    visibleCount,
+    showWelcomeState,
+    isStreaming,
+    streamingContent,
+  ]);
+
+  // 多行输入随内容平滑增高（上限 160px），清空后自动回弹单行
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [inputMessage]);
+
+  // 处理键盘事件（兼容中文输入法选词回车不误发）
   const handleKeyPress = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing || e.key === "Process") {
+      return;
+    }
     logger.debug("ChatArea.handleKeyPress", {
       key: e.key,
       shiftKey: e.shiftKey,
@@ -417,12 +550,12 @@ const ChatArea: React.FC<ChatAreaProps> = ({
 
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
+      if (isStreaming) return;
       logger.debug("ChatArea.handleKeyPress: onSendMessage");
       onSendMessage();
     }
   };
 
-  // 增强的发送消息函数，添加第二层登录检查
   const handleSendMessageWithAuth = () => {
     logger.debug("ChatArea.handleSendMessageWithAuth", {
       isAuthenticated,
@@ -433,97 +566,228 @@ const ChatArea: React.FC<ChatAreaProps> = ({
 
   return (
     <TooltipProvider delayDuration={120}>
-      <div className="flex flex-col h-full overflow-hidden pr-[var(--ws-space-3)]">
-        {/* 对话头部 */}
-        <div className="flex items-center justify-between px-[var(--ws-space-4)] py-[var(--ws-space-2)] flex-shrink-0 bg-surface border-b border-[var(--ws-color-border-secondary)] min-h-14">
-          <div className="flex items-center gap-2">
+      <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[var(--ws-color-surface)]">
+        {/* 对话顶栏：桌面端精简为 h-12 (3rem)，与左侧边栏顶栏严格齐平并减轻双顶栏叠压 */}
+        <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-1.5 sm:h-12 sm:flex-nowrap sm:py-0">
+          <div className="flex min-w-0 items-center gap-2.5">
             {!historyVisible && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" onClick={onToggleSidebar}>
-                    <History className="h-4 w-4" />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 shrink-0 rounded-[var(--ws-radius-sm)] text-[var(--ws-color-text-secondary)] hover:bg-[var(--ws-color-surface-2)] hover:text-[var(--ws-color-text)]"
+                    aria-label="显示侧边栏"
+                    onClick={onToggleSidebar}
+                  >
+                    <PanelLeftOpen className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>显示侧边栏</TooltipContent>
               </Tooltip>
             )}
-            <Avatar className="h-8 w-8">
-              <AvatarFallback
-                aria-label={`${currentAgent?.name || "智能体"}头像`}
-                className="text-white"
-                style={{ backgroundColor: currentAgent?.color }}
-              >
-                {currentAgent?.icon}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex items-center gap-2 ml-[var(--ws-space-1)]">
-              <span className="text-base font-semibold" style={{ color: currentAgent?.color }}>
-                {currentAgent?.name}
-              </span>
-              <span className="text-sm text-text-tertiary hidden sm:inline">
-                {currentAgent?.description}
-              </span>
-            </div>
-            <Badge
-              variant={currentAgent?.status === "online" ? "success" : "neutral"}
-              className="ml-1"
-            >
-              {currentAgent?.status === "online" ? "在线" : "离线"}
-            </Badge>
-          </div>
-          <div className="flex items-center gap-2">
-            {isStreaming && (
+            {currentAgent ? (
               <>
-                <Badge variant="info">
-                  <TimerDisplay startTime={streamStartTime || null} isRunning={true} prefix="执行中 " />
-                </Badge>
-                <Button size="sm" variant="destructive" onClick={onStopStream}>停止</Button>
+                <Avatar className="h-7 w-7 shrink-0 rounded-[var(--ws-radius-sm)]">
+                  <AvatarFallback
+                    aria-label={`${currentAgent.name || "智能体"}头像`}
+                    className="rounded-[var(--ws-radius-sm)] text-primary-foreground"
+                    style={{ backgroundColor: currentAgent.color }}
+                  >
+                    {currentAgent.icon}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="truncate text-lg font-semibold tracking-tight text-[var(--ws-color-text)]">
+                  {currentAgent.name}
+                </span>
+                <span
+                  title={currentAgent.status === "online" ? "在线" : "离线"}
+                  className="inline-flex shrink-0 items-center gap-1.5 text-xs text-[var(--ws-color-text-tertiary)]"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 w-2 rounded-full ${
+                      currentAgent.status === "online"
+                        ? "bg-[var(--ws-color-success)]"
+                        : "bg-[var(--ws-color-border)]"
+                    }`}
+                  />
+                  <span className="hidden lg:inline">
+                    {currentAgent.status === "online" ? "在线" : "离线"}
+                  </span>
+                </span>
               </>
+            ) : (
+              <div className="flex items-center gap-2.5">
+                <Skeleton className="h-7 w-7 rounded-[var(--ws-radius-sm)]" />
+                <Skeleton className="h-4 w-24 rounded-sm" />
+              </div>
             )}
-            <span className="text-sm text-text-tertiary">{visibleMessages.length} 条消息</span>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+            {isStreaming && (
+              <div className="flex shrink-0 items-center gap-1.5">
+                <span className="inline-flex h-8 items-center rounded-full bg-[var(--ws-color-primary-soft)] px-2.5 text-xs font-medium text-[var(--ws-color-primary)] tabular-nums">
+                  <TimerDisplay
+                    startTime={streamStartTime || null}
+                    isRunning={true}
+                    prefix="生成中 "
+                  />
+                </span>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  className="h-8 rounded-full px-3 text-xs"
+                  onClick={onStopStream}
+                >
+                  停止
+                </Button>
+              </div>
+            )}
+            {headerTools ? (
+              <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">{headerTools}</div>
+            ) : null}
           </div>
         </div>
 
-        {/* 消息列表 */}
-        <div ref={messageListRef} className="flex-1 overflow-y-auto min-h-0 px-[var(--ws-space-4)] py-[var(--ws-space-3)] bg-surface-2">
-          {visibleMessages.map((message) => {
-            const messageWorkflows = workflowGroups?.filter((group) => group.messageId === message.id) || [];
-            return (
-              <MessageBubble key={message.id} message={message} currentAgent={currentAgent}
-                workflowGroups={messageWorkflows} userDisplayName={userDisplayName} />
-            );
-          })}
-          {isStreaming && (
-            <MessageBubble
-              message={{ id: 'streaming-temp', content: streamingContent || "", sender: 'agent', timestamp: new Date().toISOString(), agentId: currentAgent?.id }}
-              currentAgent={currentAgent}
-              workflowGroups={workflowGroups?.filter((group) => group.messageId === currentStreamingMessageId)}
-              userDisplayName={userDisplayName}
-              isThinking={!streamingContent && workflowGroups?.filter((group) => group.messageId === currentStreamingMessageId && group.nodes.length > 0).length === 0}
-            />
-          )}
-        </div>
+        {/* 历史状态提示条置于顶栏下方，不破坏左右顶栏水平对齐 */}
+        {statusBanner}
 
-        {/* 输入区域 */}
-        <div className="flex-shrink-0 px-[var(--ws-space-4)] pt-[var(--ws-space-2)] pb-[var(--ws-space-3)] bg-surface border-t border-[var(--ws-color-border-secondary)]">
-          <Textarea
-            id="message-input"
-            aria-label="输入消息"
-            value={inputMessage}
-            onChange={(e) => onInputChange(e.target.value)}
-            placeholder={`向${currentAgent?.name}发送消息...`}
-            rows={2}
-            onKeyDown={handleKeyPress}
-            className="mb-2 min-h-[calc(var(--ws-control-height)*1.8)] max-h-[calc(var(--ws-control-height)*4)] resize-y"
-          />
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-text-tertiary">Enter 发送，Shift+Enter 换行</span>
-            <Button size="sm" onClick={handleSendMessageWithAuth}
-              disabled={!inputMessage.trim() || isStreaming}>
-              <SendHorizonal className="h-4 w-4" />发送
-            </Button>
+        {/* 消息画布（纯白画布，无多余灰色外框） */}
+        {!currentAgent ? (
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center bg-[var(--ws-color-surface)]">
+            <Loader2 className="h-6 w-6 animate-spin text-[var(--ws-color-primary)]" />
+            <span className="mt-3 block text-sm text-[var(--ws-color-text-secondary)]">
+              正在加载智能体...
+            </span>
           </div>
-        </div>
+        ) : (
+          <>
+            <div
+              ref={messageListRef}
+              className="min-h-0 flex-1 overflow-y-auto bg-[var(--ws-color-surface)] px-5 pt-8 pb-8 sm:px-8"
+            >
+              <div
+                className={`ai-chat-column flex min-h-full flex-col ${
+                  showWelcomeState ? "" : "gap-6"
+                }`}
+              >
+                {showWelcomeState ? (
+                  <div className="my-auto flex flex-col items-center justify-center py-10 text-center">
+                    <div
+                      className="ai-welcome-badge mb-4 flex h-12 w-12 items-center justify-center rounded-[var(--ws-radius-md)]"
+                      style={{ color: currentAgent.color }}
+                    >
+                      <span className="scale-110">{currentAgent.icon}</span>
+                    </div>
+                    <h2 className="m-0 text-lg font-semibold tracking-tight text-[var(--ws-color-text)]">
+                      {currentAgent.name}
+                    </h2>
+                    <p className="mt-1.5 mb-0 max-w-md text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
+                      {currentAgent.description ||
+                        (isWelcomeOnly
+                          ? visibleMessages[0].content
+                          : "输入你的问题，开启学习对话")}
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    {visibleMessages.map((message) => {
+                      const messageWorkflows =
+                        workflowGroups?.filter(
+                          (group) => group.messageId === message.id,
+                        ) || [];
+                      return (
+                        <MessageBubble
+                          key={message.id}
+                          message={message}
+                          currentAgent={currentAgent}
+                          workflowGroups={messageWorkflows}
+                          userDisplayName={userDisplayName}
+                        />
+                      );
+                    })}
+                    {isStreaming && (
+                      <MessageBubble
+                        message={{
+                          id: "streaming-temp",
+                          content: streamingContent || "",
+                          sender: "agent",
+                          timestamp: new Date().toISOString(),
+                          agentId: currentAgent.id,
+                        }}
+                        currentAgent={currentAgent}
+                        workflowGroups={workflowGroups?.filter(
+                          (group) => group.messageId === currentStreamingMessageId,
+                        )}
+                        userDisplayName={userDisplayName}
+                        isThinking={
+                          !streamingContent &&
+                          workflowGroups?.filter(
+                            (group) =>
+                              group.messageId === currentStreamingMessageId &&
+                              group.nodes.length > 0,
+                          ).length === 0
+                        }
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* 精雕宽幅悬浮输入条 */}
+            <div className="shrink-0 bg-[var(--ws-color-surface)] px-5 pt-2 pb-4 sm:px-8">
+              <div className="ai-chat-column">
+                <div className="ai-composer-well px-3.5 pt-2.5 pb-2.5">
+                  <Textarea
+                    ref={textareaRef}
+                    id="message-input"
+                    aria-label="输入消息"
+                    value={inputMessage}
+                    onChange={(e) => onInputChange(e.target.value)}
+                    placeholder={`向 ${currentAgent.name} 发送消息...`}
+                    rows={1}
+                    onKeyDown={handleKeyPress}
+                    className="min-h-[2.5rem] max-h-40 w-full resize-none border-0 bg-transparent px-1 py-1 text-base leading-relaxed text-[var(--ws-color-text)] shadow-none placeholder:text-[var(--ws-color-text-tertiary)] hover:border-transparent focus-visible:border-transparent focus-visible:ring-0"
+                  />
+                  <div className="mt-1.5 flex items-center justify-between gap-3 px-1">
+                    <span className="text-xs text-[var(--ws-color-text-tertiary)]">
+                      {isStreaming
+                        ? "正在生成回复，可随时停止"
+                        : !isAuthenticated
+                          ? "未登录 · 发送时将引导登录"
+                          : "Enter 发送 · Shift + Enter 换行"}
+                    </span>
+                    {isStreaming ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={onStopStream}
+                        aria-label="停止生成"
+                        className="h-[var(--ws-control-height)] rounded-[var(--ws-radius-sm)] border-[var(--ws-color-border)] bg-error-soft px-3 text-sm font-medium text-destructive hover:border-destructive hover:bg-destructive hover:text-destructive-foreground"
+                      >
+                        <Square className="h-3.5 w-3.5 fill-current" />
+                        停止生成
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        onClick={handleSendMessageWithAuth}
+                        disabled={!inputMessage.trim()}
+                        className="h-[var(--ws-control-height)] rounded-[var(--ws-radius-sm)] px-3.5 text-sm font-medium"
+                      >
+                        <SendHorizonal className="h-3.5 w-3.5" />
+                        发送
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </TooltipProvider>
   );
