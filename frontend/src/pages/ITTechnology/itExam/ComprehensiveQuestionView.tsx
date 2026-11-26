@@ -3,7 +3,7 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import type { ExamQuestionPublic, ExamSubQuestion, QuestionGradeResult } from "@/services/it/exam";
 import ExamStemView from "./ExamStemView";
-import { getSubQuestions, renderSafeHtml } from "./utils";
+import { getSubQuestions, renderSafeHtml, stripTrailingInlineOptions } from "./utils";
 
 interface ComprehensiveQuestionViewProps {
   question: ExamQuestionPublic;
@@ -21,6 +21,37 @@ const TYPE_LABEL: Record<ExamSubQuestion["type"], string> = {
   fill: "填空",
   list: "排序/枚举",
 };
+
+function isSubAnswered(val: string | boolean | string[] | undefined): boolean {
+  if (typeof val === "boolean") return true;
+  if (typeof val === "string") return val.trim().length > 0;
+  if (Array.isArray(val)) return val.some((x) => String(x ?? "").trim().length > 0);
+  return false;
+}
+
+function extractCorrectOptionSet(raw: unknown, isMultiple: boolean): Set<string> {
+  const set = new Set<string>();
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      const normalized = String(item ?? "").trim().toUpperCase();
+      if (normalized) set.add(normalized);
+    }
+    return set;
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim().toUpperCase();
+    if (!trimmed) return set;
+    if (isMultiple) {
+      const letters = trimmed.match(/[A-Z]/g);
+      if (letters) {
+        for (const ch of letters) set.add(ch);
+      }
+    } else {
+      set.add(trimmed);
+    }
+  }
+  return set;
+}
 
 const ComprehensiveQuestionView: React.FC<ComprehensiveQuestionViewProps> = ({
   question,
@@ -49,185 +80,274 @@ const ComprehensiveQuestionView: React.FC<ComprehensiveQuestionViewProps> = ({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-      {/* 左栏：情境材料与拓扑图 */}
-      <div className="lg:col-span-5 lg:border-r lg:border-border-secondary lg:pr-5">
-        <div className="it-exam-sticky-panel space-y-2.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-primary">情境背景材料</span>
-            {question.stem_md.includes("<img") && <span className="text-text-tertiary">点击图片可放大</span>}
-          </div>
-          <ExamStemView
-            stem={question.stem_md}
-            questionType={question.question_type}
-            onPreviewImage={onPreviewImage}
-          />
+    <div className="it-exam-comp-grid">
+      {/* 左栏（约 35%）：淡雅浅底吸顶情境材料与拓扑图 */}
+      <aside className="it-exam-comp-material" aria-label="情境背景材料">
+        <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5 text-xs">
+          <span className="font-semibold text-primary">情境背景材料</span>
+          {question.stem_md.includes("<img") && (
+            <span className="text-text-tertiary">点击图片可放大</span>
+          )}
         </div>
-      </div>
+        <ExamStemView
+          stem={question.stem_md}
+          questionType={question.question_type}
+          onPreviewImage={onPreviewImage}
+        />
+      </aside>
 
-      {/* 右栏：无边框分隔线子题列表 */}
-      <div className="lg:col-span-7 divide-y divide-border-secondary" onClick={handleMaterialClick}>
+      {/* 右栏（约 65%）：舒展双层结构子题作答区 */}
+      <div
+        className="it-exam-comp-subs min-w-0 divide-y divide-[var(--ws-color-border-secondary)]"
+        onClick={handleMaterialClick}
+      >
         {subs.map((sub) => {
           const sKey = String(sub.sub_number);
           const sVal = value[sKey];
           const sRes = subResultMap.get(sub.sub_number);
           const opts = sub.options || [];
+          const cleanedStem = opts.length >= 2 ? stripTrailingInlineOptions(sub.stem, opts) : sub.stem;
+          const answered = isSubAnswered(sVal);
+          const correctSet = sRes
+            ? extractCorrectOptionSet(sRes.correct_answer, sub.type === "multiple")
+            : new Set<string>();
 
           return (
-            <div key={sub.sub_number} className="py-3.5 first:pt-0 space-y-2.5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-2 min-w-0 flex-1">
-                  <span className="mt-0.5 shrink-0 rounded bg-[var(--ws-color-primary-soft)] px-1.5 py-0.5 text-xs font-semibold text-primary">
-                    第 {sub.sub_number} 题 · {TYPE_LABEL[sub.type] || sub.type} · {sub.score} 分
+            <section key={sub.sub_number} className="py-6 first:pt-0.5 last:pb-2">
+              {/* 第一行：子题元信息头（左：题号 + 题型 + 分值；右：判分结果或作答状态） */}
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="it-exam-sub-index-badge">
+                    第 {sub.sub_number} 题
                   </span>
-                  <div
-                    className="it-exam-rich-html min-w-0 flex-1 text-sm font-medium text-text-base"
-                    dangerouslySetInnerHTML={{ __html: renderSafeHtml(sub.stem) }}
-                  />
+                  <span className="it-exam-sub-type-badge">
+                    {TYPE_LABEL[sub.type] || sub.type}
+                  </span>
+                  <span className="font-mono text-xs tabular-nums text-text-tertiary">
+                    {sub.score} 分
+                  </span>
                 </div>
-                {sRes && (
+
+                {sRes ? (
                   <span
                     className={
-                      "inline-flex shrink-0 items-center gap-1 text-xs font-semibold " +
-                      (sRes.is_correct ? "text-[var(--ws-color-success)]" : "text-destructive")
+                      "inline-flex shrink-0 items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-xs font-semibold tabular-nums " +
+                      (sRes.is_correct
+                        ? "border-[color-mix(in_srgb,var(--ws-color-success)_32%,transparent)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
+                        : "border-[color-mix(in_srgb,var(--ws-color-error)_32%,transparent)] bg-[var(--ws-color-error-soft)] text-destructive")
                     }
                   >
                     {sRes.is_correct ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
-                    {sRes.earned_score}/{sRes.max_score}
+                    {sRes.earned_score} / {sRes.max_score} 分
+                  </span>
+                ) : (
+                  <span
+                    className={
+                      "shrink-0 text-xs font-medium " +
+                      (answered ? "text-primary" : "text-text-tertiary")
+                    }
+                  >
+                    {answered ? "已作答" : "未作答"}
                   </span>
                 )}
               </div>
 
-              {sub.type === "single" && (
-                <div className="space-y-1.5">
-                  {opts.map((opt) => {
-                    const selected = String(sVal || "").toUpperCase() === opt.label.toUpperCase();
-                    return (
-                      <button
-                        key={opt.label}
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => updateSub(sub.sub_number, opt.label)}
-                        className={"it-exam-option-row py-2 " + (selected ? "it-exam-option-row-selected" : "")}
-                      >
-                        <span
-                          className={
-                            "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold " +
-                            (selected ? "bg-primary text-white" : "bg-surface text-text-base")
-                          }
+              {/* 第二行：独立占满 100% 宽度的子题题干正文 */}
+              <div
+                className="it-exam-rich-html it-exam-sub-stem w-full"
+                dangerouslySetInnerHTML={{ __html: renderSafeHtml(cleanedStem) }}
+              />
+
+              {/* 第三行：子题作答交互区 */}
+              <div className="mt-3.5">
+                {sub.type === "single" && (
+                  <div className="space-y-2.5">
+                    {opts.map((opt) => {
+                      const label = opt.label.toUpperCase();
+                      const selected = String(sVal || "").toUpperCase() === label;
+                      const isCorrectOpt = Boolean(sRes && correctSet.has(label));
+                      const isWrongPicked = Boolean(sRes && selected && !isCorrectOpt);
+
+                      let rowState = "";
+                      let badgeState = "";
+                      if (isCorrectOpt) {
+                        rowState = " it-exam-option-row-correct";
+                        badgeState = " it-exam-option-badge-correct";
+                      } else if (isWrongPicked) {
+                        rowState = " it-exam-option-row-wrong";
+                        badgeState = " it-exam-option-badge-wrong";
+                      } else if (selected) {
+                        rowState = " it-exam-option-row-selected";
+                        badgeState = " it-exam-option-badge-selected";
+                      }
+
+                      return (
+                        <button
+                          key={opt.label}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => updateSub(sub.sub_number, opt.label)}
+                          className={"it-exam-option-row" + rowState}
                         >
-                          {opt.label}
-                        </span>
-                        <span
-                          className="it-exam-rich-html min-w-0 flex-1 text-sm"
-                          dangerouslySetInnerHTML={{ __html: renderSafeHtml(opt.text) }}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {sub.type === "multiple" && (
-                <div className="space-y-1.5">
-                  {opts.map((opt) => {
-                    const picked = Array.isArray(sVal) ? sVal : [];
-                    const selected = picked.includes(opt.label);
-                    const toggle = () => {
-                      const next = selected
-                        ? picked.filter((x) => x !== opt.label)
-                        : [...picked, opt.label].sort();
-                      updateSub(sub.sub_number, next);
-                    };
-                    return (
-                      <button
-                        key={opt.label}
-                        type="button"
-                        disabled={disabled}
-                        onClick={toggle}
-                        className={"it-exam-option-row py-2 " + (selected ? "it-exam-option-row-selected" : "")}
-                      >
-                        <span
-                          className={
-                            "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-xs font-bold " +
-                            (selected ? "bg-primary text-white" : "bg-surface text-text-base")
-                          }
-                        >
-                          {opt.label}
-                        </span>
-                        <span
-                          className="it-exam-rich-html min-w-0 flex-1 text-sm"
-                          dangerouslySetInnerHTML={{ __html: renderSafeHtml(opt.text) }}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {sub.type === "judge" && (
-                <div className="flex items-center gap-2.5">
-                  {[
-                    { val: true, label: "正确（√）" },
-                    { val: false, label: "错误（×）" },
-                  ].map((item) => {
-                    const selected = sVal === item.val;
-                    return (
-                      <button
-                        key={String(item.val)}
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => updateSub(sub.sub_number, item.val)}
-                        className={
-                          "rounded-md border-0 px-4 py-1.5 text-sm font-medium transition-colors " +
-                          (selected
-                            ? "bg-[var(--ws-color-primary-soft)] text-primary font-semibold"
-                            : "bg-[var(--ws-color-workspace-muted)] text-text-base hover:bg-[var(--ws-color-surface-2)]")
-                        }
-                      >
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {(sub.type === "fill" || sub.type === "list") && (
-                <div className="space-y-2">
-                  {(sub.blank_count || 1) > 1 ? (
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {Array.from({ length: sub.blank_count || 1 }).map((_, idx) => {
-                        const arr = Array.isArray(sVal) ? [...sVal] : [];
-                        return (
-                          <Input
-                            key={idx}
-                            disabled={disabled}
-                            className="h-9 border-0 bg-[var(--ws-color-workspace-muted)] text-sm text-text-base shadow-none focus-visible:ring-1 focus-visible:ring-primary"
-                            placeholder={"第 " + (idx + 1) + " 空答案..."}
-                            value={arr[idx] || ""}
-                            onChange={(e) => {
-                              const next = Array.from({ length: sub.blank_count || 1 }, (_, i) => arr[i] || "");
-                              next[idx] = e.target.value;
-                              updateSub(sub.sub_number, next);
-                            }}
+                          <span className={"it-exam-option-badge" + badgeState}>
+                            {opt.label}
+                          </span>
+                          <span
+                            className="it-exam-rich-html min-w-0 flex-1 text-base"
+                            dangerouslySetInnerHTML={{ __html: renderSafeHtml(opt.text) }}
                           />
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <Input
-                      disabled={disabled}
-                      className="h-9 border-0 bg-[var(--ws-color-workspace-muted)] text-sm text-text-base shadow-none focus-visible:ring-1 focus-visible:ring-primary"
-                      placeholder={sub.type === "list" ? "请按顺序填写，多个答案用逗号分隔..." : "请输入本题答案..."}
-                      value={typeof sVal === "string" ? sVal : Array.isArray(sVal) ? sVal.join(", ") : ""}
-                      onChange={(e) => updateSub(sub.sub_number, e.target.value)}
-                    />
-                  )}
-                </div>
-              )}
+                          {isCorrectOpt && (
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ws-color-success)]" />
+                          )}
+                          {isWrongPicked && (
+                            <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {sub.type === "multiple" && (
+                  <div className="space-y-2.5">
+                    {opts.map((opt) => {
+                      const label = opt.label.toUpperCase();
+                      const picked = Array.isArray(sVal) ? sVal : [];
+                      const selected = picked.some((x) => x.toUpperCase() === label);
+                      const isCorrectOpt = Boolean(sRes && correctSet.has(label));
+                      const isWrongPicked = Boolean(sRes && selected && !isCorrectOpt);
+
+                      let rowState = "";
+                      let badgeState = "";
+                      if (isCorrectOpt) {
+                        rowState = " it-exam-option-row-correct";
+                        badgeState = " it-exam-option-badge-correct";
+                      } else if (isWrongPicked) {
+                        rowState = " it-exam-option-row-wrong";
+                        badgeState = " it-exam-option-badge-wrong";
+                      } else if (selected) {
+                        rowState = " it-exam-option-row-selected";
+                        badgeState = " it-exam-option-badge-selected";
+                      }
+
+                      const toggle = () => {
+                        const next = selected
+                          ? picked.filter((x) => x.toUpperCase() !== label)
+                          : [...picked, opt.label].sort();
+                        updateSub(sub.sub_number, next);
+                      };
+
+                      return (
+                        <button
+                          key={opt.label}
+                          type="button"
+                          disabled={disabled}
+                          onClick={toggle}
+                          className={"it-exam-option-row" + rowState}
+                        >
+                          <span
+                            className={
+                              "it-exam-option-badge it-exam-option-badge-square" + badgeState
+                            }
+                          >
+                            {opt.label}
+                          </span>
+                          <span
+                            className="it-exam-rich-html min-w-0 flex-1 text-base"
+                            dangerouslySetInnerHTML={{ __html: renderSafeHtml(opt.text) }}
+                          />
+                          {isCorrectOpt && (
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ws-color-success)]" />
+                          )}
+                          {isWrongPicked && (
+                            <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {sub.type === "judge" && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {[
+                      { val: true, label: "正确（√）" },
+                      { val: false, label: "错误（×）" },
+                    ].map((item) => {
+                      const selected = sVal === item.val;
+                      const isCorrectOpt = Boolean(sRes && typeof sRes.correct_answer === "boolean" && sRes.correct_answer === item.val);
+                      const isWrongPicked = Boolean(sRes && selected && !isCorrectOpt);
+
+                      let btnCls =
+                        "border-[var(--ws-color-border)] bg-surface text-text-base hover:border-[var(--ws-color-border-strong)] hover:bg-[var(--ws-color-hover-bg)]";
+                      if (isCorrectOpt) {
+                        btnCls =
+                          "border-[color-mix(in_srgb,var(--ws-color-success)_52%,transparent)] bg-[var(--ws-color-success-soft)] font-semibold text-[var(--ws-color-success)]";
+                      } else if (isWrongPicked) {
+                        btnCls =
+                          "border-[color-mix(in_srgb,var(--ws-color-error)_48%,transparent)] bg-[var(--ws-color-error-soft)] font-semibold text-destructive";
+                      } else if (selected) {
+                        btnCls =
+                          "border-primary bg-[var(--ws-color-primary-soft)] font-semibold text-primary";
+                      }
+
+                      return (
+                        <button
+                          key={String(item.val)}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => updateSub(sub.sub_number, item.val)}
+                          className={
+                            "inline-flex h-[var(--ws-control-height)] items-center gap-1.5 rounded-sm border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-color-focus-ring)] focus-visible:ring-offset-1 " +
+                            btnCls
+                          }
+                        >
+                          <span>{item.label}</span>
+                          {isCorrectOpt && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
+                          {isWrongPicked && <XCircle className="h-3.5 w-3.5 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {(sub.type === "fill" || sub.type === "list") && (
+                  <div className="space-y-2.5">
+                    {(sub.blank_count || 1) > 1 ? (
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        {Array.from({ length: sub.blank_count || 1 }).map((_, idx) => {
+                          const arr = Array.isArray(sVal) ? [...sVal] : [];
+                          return (
+                            <Input
+                              key={idx}
+                              disabled={disabled}
+                              className="h-[var(--ws-control-height)] border border-[var(--ws-color-border)] bg-surface text-sm text-text-base shadow-none focus-visible:ring-2 focus-visible:ring-[var(--ws-color-focus-ring)]"
+                              placeholder={"第 " + (idx + 1) + " 空答案..."}
+                              value={arr[idx] || ""}
+                              onChange={(e) => {
+                                const next = Array.from({ length: sub.blank_count || 1 }, (_, i) => arr[i] || "");
+                                next[idx] = e.target.value;
+                                updateSub(sub.sub_number, next);
+                              }}
+                            />
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <Input
+                        disabled={disabled}
+                        className="h-[var(--ws-control-height)] border border-[var(--ws-color-border)] bg-surface text-sm text-text-base shadow-none focus-visible:ring-2 focus-visible:ring-[var(--ws-color-focus-ring)]"
+                        placeholder={sub.type === "list" ? "请按顺序填写，多个答案用逗号分隔..." : "请输入本题答案..."}
+                        value={typeof sVal === "string" ? sVal : Array.isArray(sVal) ? sVal.join(", ") : ""}
+                        onChange={(e) => updateSub(sub.sub_number, e.target.value)}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
 
               {sRes && (
-                <div className="rounded-md bg-[var(--ws-color-workspace-muted)] px-3 py-2 text-xs text-text-secondary space-y-0.5">
+                <div className="mt-3.5 space-y-1.5 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] px-4 py-3 text-sm text-text-secondary">
                   <div>
                     <span className="font-semibold text-text-base">参考答案：</span>
                     <code className="it-exam-inline-code">
@@ -240,10 +360,10 @@ const ComprehensiveQuestionView: React.FC<ComprehensiveQuestionViewProps> = ({
                           : String(sRes.correct_answer ?? "")}
                     </code>
                   </div>
-                  {sRes.explanation && <div>{sRes.explanation}</div>}
+                  {sRes.explanation && <div className="leading-relaxed">{sRes.explanation}</div>}
                 </div>
               )}
-            </div>
+            </section>
           );
         })}
       </div>

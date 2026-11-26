@@ -123,6 +123,7 @@ function isDraftRevisionConflictError(err: unknown): boolean {
 const ITExamPage: React.FC = () => {
   const navigate = useNavigate();
   const auth = useAuth();
+  const authLoading = Boolean(auth.isLoading);
   const isLoggedIn = auth.isLoggedIn();
   const userKey = auth.user?.id ? String(auth.user.id) : "guest";
   const [searchParams, setSearchParams] = useSearchParams();
@@ -131,6 +132,11 @@ const ITExamPage: React.FC = () => {
 
   const [overview, setOverview] = useState<ExamOverviewResponse | null>(null);
   const [overviewFetchedAt, setOverviewFetchedAt] = useState<number>(0);
+  const [overviewUserKey, setOverviewUserKey] = useState<string | null>(null);
+  const userKeyRef = useRef(userKey);
+  userKeyRef.current = userKey;
+  const prevUserKeyRef = useRef(userKey);
+  const overviewReqSeqRef = useRef(0);
   const [records, setRecords] = useState<StudentRecordsResponse | null>(null);
   const [loadingOverview, setLoadingOverview] = useState(true);
   const [loadingSession, setLoadingSession] = useState(false);
@@ -221,6 +227,12 @@ const ITExamPage: React.FC = () => {
 
   // 切换用户或刷新页面时重新加载本地缓存，并恢复未上传云端的脏草稿标记
   useEffect(() => {
+    if (prevUserKeyRef.current !== userKey) {
+      prevUserKeyRef.current = userKey;
+      overviewReqSeqRef.current += 1;
+      setOverviewUserKey(null);
+      setOverviewFetchedAt(0);
+    }
     const loaded = loadAllTabSessions(userKey);
     tabSessionsRef.current = loaded;
     setTabSessions(loaded);
@@ -322,30 +334,39 @@ const ITExamPage: React.FC = () => {
 
   const loadOverview = useCallback(async () => {
     const startedAt = Date.now();
+    const reqSeq = ++overviewReqSeqRef.current;
+    const reqUserKey = userKeyRef.current;
     setLoadingOverview(true);
     try {
       const data = await itExamApi.getOverview();
+      if (reqSeq !== overviewReqSeqRef.current || reqUserKey !== userKeyRef.current) return;
       setOverview(data);
       setOverviewFetchedAt(startedAt);
+      setOverviewUserKey(reqUserKey);
     } catch (err) {
+      if (reqSeq !== overviewReqSeqRef.current) return;
       showMessage.error(extractErrorMessage(err, "加载会考题库概览失败"));
     } finally {
-      setLoadingOverview(false);
+      if (reqSeq === overviewReqSeqRef.current) {
+        setLoadingOverview(false);
+      }
     }
   }, []);
 
   const loadRecords = useCallback(async () => {
+    if (!isLoggedIn || authLoading) return;
     try {
       const data = await itExamApi.getMyRecords();
       setRecords(data);
     } catch {
       // 未登录时不打扰
     }
-  }, []);
+  }, [isLoggedIn, authLoading]);
 
   useEffect(() => {
+    if (authLoading) return;
     void loadOverview();
-  }, [loadOverview, userKey]);
+  }, [authLoading, loadOverview, userKey]);
 
   const reconcileSettledAttempt = useCallback(
     async (
@@ -426,10 +447,10 @@ const ITExamPage: React.FC = () => {
   );
 
   useEffect(() => {
-    if (activeTab === "records") {
+    if (activeTab === "records" && isLoggedIn && !authLoading) {
       void loadRecords();
     }
-  }, [activeTab, loadRecords]);
+  }, [activeTab, isLoggedIn, authLoading, loadRecords]);
 
   // 恢复或校准云端未交卷会话（严格同步服务端剩余时间与版本号，同时保留本地尚未上传的脏答案）
   const applyResumedAttempt = useCallback(
@@ -465,7 +486,7 @@ const ITExamPage: React.FC = () => {
       expectedAttemptId: number,
       opts?: { force?: boolean; notifyOnConflict?: boolean },
     ) => {
-      if (!isLoggedIn) return;
+      if (!isLoggedIn || authLoading) return;
       const resyncKey = userKey + ":" + tab + ":" + expectedAttemptId;
       if (!opts?.force && resyncedAttemptKeysRef.current.has(resyncKey)) return;
       if (inFlightResyncKeysRef.current.has(resyncKey)) {
@@ -518,11 +539,11 @@ const ITExamPage: React.FC = () => {
         }
       }
     },
-    [isLoggedIn, userKey, applyResumedAttempt, reconcileSettledAttempt],
+    [isLoggedIn, authLoading, userKey, applyResumedAttempt, reconcileSettledAttempt],
   );
 
   useEffect(() => {
-    if (!overview?.active_drafts || !activeSessionTab) return;
+    if (authLoading || !isLoggedIn || overviewUserKey !== userKey || !overview?.active_drafts || !activeSessionTab) return;
     if (activeSessionTab === "mock") return; // 模考由大厅「继续作答」或已有本地会话恢复
     if (tabSessions[activeSessionTab]) return;
     const serverDraft = overview.active_drafts[activeSessionTab];
@@ -539,11 +560,11 @@ const ITExamPage: React.FC = () => {
         // 静默忽略
       }
     })();
-  }, [overview?.active_drafts, activeSessionTab, tabSessions, userKey, applyResumedAttempt]);
+  }, [authLoading, isLoggedIn, overviewUserKey, overview?.active_drafts, activeSessionTab, tabSessions, userKey, applyResumedAttempt]);
 
   // 与服务端概览对账：既同步进行中会话的服务端时钟与草稿版本，也将已结算会话转为终态
   useEffect(() => {
-    if (!overview?.active_drafts || overviewFetchedAt <= 0 || !isLoggedIn) return;
+    if (authLoading || !isLoggedIn || !overview?.active_drafts || overviewFetchedAt <= 0 || overviewUserKey !== userKey) return;
     const activeIds = Array.isArray(overview.active_attempt_ids) ? overview.active_attempt_ids : null;
     for (const tab of SESSION_TABS) {
       const local = tabSessions[tab];
@@ -610,9 +631,11 @@ const ITExamPage: React.FC = () => {
     overview?.active_drafts,
     overview?.active_attempt_ids,
     overviewFetchedAt,
+    overviewUserKey,
     tabSessions,
     userKey,
     isLoggedIn,
+    authLoading,
     mutateTabSession,
     resyncActiveAttempt,
     reconcileSettledAttempt,
@@ -1430,9 +1453,9 @@ const ITExamPage: React.FC = () => {
 
   const timerTone =
     remainingSec <= 300
-      ? "text-destructive font-bold"
+      ? "border-[color-mix(in_srgb,var(--ws-color-error)_35%,transparent)] bg-[var(--ws-color-error-soft)] text-destructive font-bold"
       : remainingSec <= 600
-        ? "text-[var(--ws-color-warning)] font-semibold"
+        ? "border-[color-mix(in_srgb,var(--ws-color-warning)_35%,transparent)] bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)] font-semibold"
         : "text-text-base font-semibold";
 
   const savedLabel = formatSavedTime(lastSavedAt || currentTabState?.savedAt || null);
@@ -1440,36 +1463,44 @@ const ITExamPage: React.FC = () => {
   return (
     <div className="it-exam-viewport">
       <div className="it-exam-canvas">
-        {/* 顶部统一无边框工作区栏 */}
+        {/* 顶部 C1 工作区栏 */}
         <header className="it-exam-topbar">
           {isMockInProgress && session ? (
             <>
-              <div className="flex items-center gap-2.5">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-primary-soft)] px-2.5 py-0.5 text-xs font-semibold text-primary">
+              <div className="it-exam-topbar-brand min-w-0">
+                <span className="inline-flex h-[var(--ws-control-height-sm)] shrink-0 items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--ws-color-primary)_26%,transparent)] bg-[var(--ws-color-primary-soft)] px-2.5 text-xs font-semibold text-primary">
                   <Clock className="h-3.5 w-3.5" />
                   模拟考场
                 </span>
-                <h1 className="text-sm font-bold text-text-base">{session.title}</h1>
+                <span className="it-exam-topbar-divider" aria-hidden="true" />
+                <h1 className="it-exam-topbar-title truncate">{session.title}</h1>
                 {savedLabel && (
-                  <span className="hidden text-xs text-text-tertiary sm:inline">· 已保存 {savedLabel}</span>
+                  <span className="hidden shrink-0 font-mono text-xs tabular-nums text-text-tertiary sm:inline">
+                    · 已保存 {savedLabel}
+                  </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className={"inline-flex items-center gap-1.5 rounded-md bg-[var(--ws-color-workspace-muted)] px-2.5 py-1 font-mono text-sm " + timerTone}>
-                  <Clock className="h-4 w-4" />
-                  {formatTimer(remainingSec)}
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <span className={"it-exam-timer-badge " + timerTone}>
+                  <Clock className="h-3.5 w-3.5" />
+                  <span>{formatTimer(remainingSec)}</span>
                 </span>
                 <Button
                   size="sm"
-                  variant="ghost"
-                  className="h-8 text-xs"
+                  variant="outline"
+                  className="h-[var(--ws-control-height)] px-3 text-xs"
                   disabled={savingDraft}
                   onClick={() => void persistCloudDraft("mock", false)}
                 >
                   <Save className="mr-1 h-3.5 w-3.5" />
                   暂存
                 </Button>
-                <Button size="sm" className="h-8" disabled={submitting || uploadingId !== null} onClick={() => setSubmitConfirmOpen(true)}>
+                <Button
+                  size="sm"
+                  className="h-[var(--ws-control-height)] px-3.5 text-xs"
+                  disabled={submitting || uploadingId !== null}
+                  onClick={() => setSubmitConfirmOpen(true)}
+                >
                   {submitting ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1.5 h-3.5 w-3.5" />}
                   交卷评分
                 </Button>
@@ -1477,21 +1508,26 @@ const ITExamPage: React.FC = () => {
             </>
           ) : (
             <>
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => navigate("/it-technology")} aria-label="返回信息技术">
-                  <ArrowLeft className="h-4 w-4" />
-                </Button>
-                <div className="flex items-baseline gap-2.5">
-                  <h1 className="text-sm font-bold text-text-base sm:text-base">信息技术会考</h1>
-                  {overview && (
-                    <span className="hidden text-xs text-text-tertiary md:inline">
-                      母题 {overview.bank_stats.total_unique} 道 · 真题 {overview.papers.length} 套
-                    </span>
-                  )}
-                </div>
+              <div className="it-exam-topbar-brand">
+                <button
+                  type="button"
+                  className="it-exam-back-btn"
+                  onClick={() => navigate("/it-technology")}
+                  aria-label="返回信息技术"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>信息技术</span>
+                </button>
+                <span className="it-exam-topbar-divider" aria-hidden="true" />
+                <h1 className="it-exam-topbar-title">信息技术会考</h1>
+                {overview && (
+                  <span className="it-exam-stats-pill hidden lg:inline-flex">
+                    母题 {overview.bank_stats.total_unique} 道 · 真题 {overview.papers.length} 套
+                  </span>
+                )}
               </div>
 
-              <nav className="flex flex-wrap items-center gap-0.5" aria-label="会考板块切换">
+              <nav className="it-exam-tab-track" aria-label="会考板块切换">
                 {TAB_ITEMS.map((item) => {
                   const active = activeTab === item.key;
                   const hasLive = isSessionTab(item.key) && Boolean(tabSessions[item.key] && !tabSessions[item.key]?.paperResult);
@@ -1515,18 +1551,18 @@ const ITExamPage: React.FC = () => {
           )}
         </header>
 
-        {/* 专项筛选子工具栏（扁平嵌入式，无边框浮卡片） */}
+        {/* 专项筛选子工具栏（全部控件统一 32px / --ws-control-height） */}
         {!isMockInProgress && (activeTab === "choice" || activeTab === "operation" || activeTab === "comprehensive") && (
           <div className="it-exam-subbar">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {activeTab === "choice" && (
                 <>
-                  <span className="text-text-secondary">模块</span>
+                  <span className="font-medium text-text-secondary">模块</span>
                   <select
                     aria-label="选择考点模块"
                     value={choiceTag}
                     onChange={(e) => setChoiceTag(e.target.value)}
-                    className="h-8 rounded-md border-0 bg-surface px-2.5 text-xs text-text-base focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="it-exam-select"
                   >
                     <option value="">全部 8 大理论模块</option>
                     {theoryModules.map((kp) => (
@@ -1535,12 +1571,12 @@ const ITExamPage: React.FC = () => {
                       </option>
                     ))}
                   </select>
-                  <span className="ml-1 text-text-secondary">题量</span>
+                  <span className="ml-1 font-medium text-text-secondary">题量</span>
                   <select
                     aria-label="选择抽题数量"
                     value={drawCount}
                     onChange={(e) => setDrawCount(Number(e.target.value))}
-                    className="h-8 rounded-md border-0 bg-surface px-2.5 text-xs text-text-base focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="it-exam-select font-mono tabular-nums"
                   >
                     <option value={10}>10 题</option>
                     <option value={15}>15 题</option>
@@ -1550,7 +1586,7 @@ const ITExamPage: React.FC = () => {
               )}
 
               {activeTab === "operation" && (
-                <div className="flex flex-wrap items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {[
                     { key: "", label: "全部操作题 (" + (overview?.bank_stats.operation ?? 0) + ")" },
                     { key: "op_python", label: "Python 编程 (" + (overview?.bank_stats.op_python ?? 0) + ")" },
@@ -1563,12 +1599,7 @@ const ITExamPage: React.FC = () => {
                         key={item.key || "all"}
                         type="button"
                         onClick={() => setOpType(item.key as "" | "op_python" | "op_excel" | "op_access")}
-                        className={
-                          "rounded-md border-0 px-2.5 py-1 text-xs font-medium transition-colors " +
-                          (active
-                            ? "bg-[var(--ws-color-primary-soft)] text-primary font-semibold"
-                            : "bg-transparent text-text-secondary hover:bg-surface hover:text-text-base")
-                        }
+                        className={"it-exam-filter-pill tabular-nums" + (active ? " it-exam-filter-pill-active" : "")}
                       >
                         {item.label}
                       </button>
@@ -1578,21 +1609,27 @@ const ITExamPage: React.FC = () => {
               )}
 
               {activeTab === "comprehensive" && (
-                <span className="text-text-secondary">
-                  综合分析去重母题共 <strong className="text-text-base">{overview?.bank_stats.comprehensive ?? 0}</strong> 道 · 左材料右子题对照作答
+                <span className="inline-flex h-[var(--ws-control-height)] items-center text-text-secondary">
+                  综合分析去重母题共{" "}
+                  <strong className="mx-1 font-mono tabular-nums text-text-base">
+                    {overview?.bank_stats.comprehensive ?? 0}
+                  </strong>{" "}
+                  道 · 左材料右子题对照作答
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {isWorkspaceShowingSession && !paperResult && savedLabel && (
-                <span className="hidden text-xs text-text-tertiary sm:inline">已自动保存 {savedLabel}</span>
+                <span className="hidden h-[var(--ws-control-height)] items-center font-mono text-xs tabular-nums text-text-tertiary sm:inline-flex">
+                  已自动保存 {savedLabel}
+                </span>
               )}
               {isWorkspaceShowingSession && !paperResult && activeSessionTab && (
                 <Button
                   size="sm"
-                  variant="ghost"
-                  className="h-8 px-2.5 text-xs text-text-secondary"
+                  variant="outline"
+                  className="h-[var(--ws-control-height)] px-3 text-xs"
                   disabled={savingDraft}
                   onClick={() => void persistCloudDraft(activeSessionTab, false)}
                 >
@@ -1603,7 +1640,7 @@ const ITExamPage: React.FC = () => {
               <Button
                 size="sm"
                 variant={isWorkspaceShowingSession ? "secondary" : "default"}
-                className="h-8 text-xs"
+                className="h-[var(--ws-control-height)] px-3 text-xs"
                 disabled={loadingSession}
                 onClick={() =>
                   handleDraw(activeTab, {
@@ -1617,7 +1654,12 @@ const ITExamPage: React.FC = () => {
                 {isWorkspaceShowingSession ? "换一批" : "开始防重抽题"}
               </Button>
               {isWorkspaceShowingSession && !paperResult && (
-                <Button size="sm" className="h-8 text-xs" disabled={submitting || uploadingId !== null} onClick={() => setSubmitConfirmOpen(true)}>
+                <Button
+                  size="sm"
+                  className="h-[var(--ws-control-height)] px-3.5 text-xs"
+                  disabled={submitting || uploadingId !== null}
+                  onClick={() => setSubmitConfirmOpen(true)}
+                >
                   <Send className="mr-1 h-3.5 w-3.5" />
                   提交本组
                 </Button>
@@ -1628,23 +1670,32 @@ const ITExamPage: React.FC = () => {
 
         {/* 整卷提交成绩条 */}
         {paperResult && isWorkspaceShowingSession && (
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border-secondary bg-[var(--ws-color-primary-soft)] px-5 py-3">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-primary-soft)] px-5 py-3">
             <div className="space-y-0.5">
-              <div className="flex items-center gap-2 text-sm font-bold text-text-base">
+              <div className="flex items-center gap-2 text-sm font-semibold text-text-base">
                 <Award className="h-4 w-4 text-primary" />
-                {paperResult.title} · 得分
-                <span className="text-base text-primary">
+                <span>{paperResult.title} · 得分</span>
+                <span className="font-mono text-base font-bold tabular-nums text-primary">
                   {paperResult.earned_score} / {paperResult.total_score}
                 </span>
               </div>
               <p className="text-xs text-text-secondary">{paperResult.ai_summary}</p>
             </div>
             <div className="flex items-center gap-2">
-              <Button size="sm" variant="secondary" className="h-8 text-xs" onClick={() => void handleOpenReview(paperResult.attempt_id)}>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-[var(--ws-control-height)] px-3 text-xs"
+                onClick={() => void handleOpenReview(paperResult.attempt_id)}
+              >
                 <Eye className="mr-1.5 h-3.5 w-3.5" />
                 逐题复盘
               </Button>
-              <Button size="sm" className="h-8 text-xs" onClick={() => void handleClearCurrentSession()}>
+              <Button
+                size="sm"
+                className="h-[var(--ws-control-height)] px-3.5 text-xs"
+                onClick={() => void handleClearCurrentSession()}
+              >
                 <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
                 返回大厅
               </Button>
@@ -1709,111 +1760,149 @@ const ITExamPage: React.FC = () => {
           />
         )}
 
-        {/* 专项未抽题时的极简无边框入口 */}
+        {/* 专项未抽题时的 C1 发丝模块入口 */}
         {(activeTab === "choice" || activeTab === "operation" || activeTab === "comprehensive") && !isWorkspaceShowingSession && (
-          <div className="it-exam-scroll-body p-5 space-y-5">
-            <div className="space-y-1">
-              <h2 className="text-sm font-bold text-text-base">
-                {activeTab === "choice"
-                  ? "按 8 大理论模块精准刷题（共 " + (overview?.bank_stats.choice ?? 0) + " 道去重母题）"
-                  : activeTab === "operation"
-                    ? "操作题专项实训（共 " + (overview?.bank_stats.operation ?? 0) + " 道 · Python 浏览器试运行 + Office 内存阅卷）"
-                    : "综合分析情境大题（共 " + (overview?.bank_stats.comprehensive ?? 0) + " 道 · 左材料右子题对照作答）"}
-              </h2>
-              <p className="text-xs text-text-secondary">
-                {activeTab === "choice"
-                  ? "点击任意理论模块立即按「未做新题 > 历史错题 > 最早做过」防重抽题；作答过程实时自动保存，切换标签或刷新页面均不丢失。"
-                  : "选择上方筛选条件后点击「开始防重抽题」进入沉浸式实训工作台，作答过程全程自动保存。"}
-              </p>
+          <div className="it-exam-scroll-body px-5 py-6">
+            <div className="it-exam-question-shell-wide space-y-5">
+              <div className="space-y-1.5">
+                <h2 className="text-base font-semibold text-text-base">
+                  {activeTab === "choice"
+                    ? "按 8 大理论模块精准刷题（共 " + (overview?.bank_stats.choice ?? 0) + " 道去重母题）"
+                    : activeTab === "operation"
+                      ? "操作题专项实训（共 " + (overview?.bank_stats.operation ?? 0) + " 道 · Python 浏览器试运行 + Office 内存阅卷）"
+                      : "综合分析情境大题（共 " + (overview?.bank_stats.comprehensive ?? 0) + " 道 · 左材料右子题对照作答）"}
+                </h2>
+                <p className="text-xs leading-relaxed text-text-secondary">
+                  {activeTab === "choice"
+                    ? "点击任意理论模块立即按「未做新题 > 历史错题 > 最早做过」防重抽题；作答过程实时自动保存，切换标签或刷新页面均不丢失。"
+                    : activeTab === "operation"
+                      ? "选择上方题型筛选后点击「开始防重抽题」或点选下方专项入口，进入沉浸式实训工作台，作答过程全程自动保存。"
+                      : "直接点击「开始防重抽题」或下方入口进入双栏对照工作台，左侧吸顶展示情境材料，右侧分步子题作答并全程自动保存。"}
+                </p>
+              </div>
+
+              {activeTab === "choice" && theoryModules.length > 0 && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {theoryModules.map((kp) => {
+                    const isSelected = choiceTag === kp.title;
+                    return (
+                      <button
+                        key={kp.id}
+                        type="button"
+                        onClick={() => {
+                          setChoiceTag(kp.title);
+                          handleDraw("choice", { knowledge_tag: kp.title, count: drawCount });
+                        }}
+                        className={"it-exam-module-card group" + (isSelected ? " it-exam-module-card-active" : "")}
+                      >
+                        <div className="line-clamp-2 text-sm font-semibold leading-snug text-text-base" title={kp.module_name}>
+                          {kp.module_name}
+                        </div>
+                        <div className="flex items-center justify-between gap-3 pt-1">
+                          <span className="font-mono text-xs tabular-nums text-text-tertiary">
+                            {kp.question_count ?? 0} 道关联母题
+                          </span>
+                          <ChevronRight
+                            className={
+                              "h-4 w-4 shrink-0 transition-colors " +
+                              (isSelected ? "text-primary" : "text-text-tertiary group-hover:text-primary")
+                            }
+                          />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {activeTab === "operation" && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {[
+                    {
+                      key: "op_python" as const,
+                      title: "Python 编程填空",
+                      desc: (overview?.bank_stats.op_python ?? 0) + " 道 · 代码空位联动 + 浏览器 Pyodide 试运行",
+                    },
+                    {
+                      key: "op_excel" as const,
+                      title: "WPS / Excel 表格操作",
+                      desc: (overview?.bank_stats.op_excel ?? 0) + " 道 · 素材下载 + 内存即判即焚",
+                    },
+                    {
+                      key: "op_access" as const,
+                      title: "Access 数据库操作",
+                      desc: (overview?.bank_stats.op_access ?? 0) + " 道 · 数据表与查询结构自动评分",
+                    },
+                  ].map((item) => {
+                    const isSelected = opType === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => {
+                          setOpType(item.key);
+                          handleDraw("operation", { question_type: item.key, count: 3 });
+                        }}
+                        className={"it-exam-module-card group" + (isSelected ? " it-exam-module-card-active" : "")}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="text-sm font-semibold text-text-base">{item.title}</div>
+                          <div className="text-xs leading-relaxed tabular-nums text-text-tertiary">{item.desc}</div>
+                        </div>
+                        <div className="flex items-center justify-between gap-3 pt-1 text-xs font-medium text-primary">
+                          <span>进入实训</span>
+                          <ChevronRight className="h-4 w-4 shrink-0" />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {activeTab === "comprehensive" && (
+                <div className="it-exam-soft-block flex flex-wrap items-center justify-between gap-4 px-4 py-4">
+                  <div className="space-y-1">
+                    <div className="text-sm font-semibold text-text-base">
+                      双栏对照实训 · 左侧吸顶情境材料 + 右侧分步子题作答
+                    </div>
+                    <p className="text-xs text-text-secondary">
+                      每次按防重策略抽取 2 道大题，涵盖单选、多选、判断与填空子题，支持即时逐题判分。
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    className="h-[var(--ws-control-height)] shrink-0 px-4 text-xs"
+                    disabled={loadingSession}
+                    onClick={() => handleDraw("comprehensive", { count: 2 })}
+                  >
+                    <Play className="mr-1.5 h-3.5 w-3.5" />
+                    抽取 2 道综合分析情境大题
+                  </Button>
+                </div>
+              )}
             </div>
-
-            {activeTab === "choice" && theoryModules.length > 0 && (
-              <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-4 border-t border-border-secondary">
-                {theoryModules.map((kp) => (
-                  <button
-                    key={kp.id}
-                    type="button"
-                    onClick={() => {
-                      setChoiceTag(kp.title);
-                      handleDraw("choice", { knowledge_tag: kp.title, count: drawCount });
-                    }}
-                    className="it-exam-flat-row flex items-center justify-between gap-2 border-0 bg-transparent px-3 py-3.5 text-left"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-text-base">{kp.module_name}</div>
-                      <div className="mt-0.5 text-xs text-text-tertiary">{kp.question_count ?? 0} 道关联母题</div>
-                    </div>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-primary" />
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {activeTab === "operation" && (
-              <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-3 border-t border-border-secondary">
-                {[
-                  {
-                    key: "op_python" as const,
-                    title: "Python 编程填空",
-                    desc: (overview?.bank_stats.op_python ?? 0) + " 道 · 代码空位联动 + 浏览器 Pyodide 试运行",
-                  },
-                  {
-                    key: "op_excel" as const,
-                    title: "WPS / Excel 表格操作",
-                    desc: (overview?.bank_stats.op_excel ?? 0) + " 道 · 素材下载 + 内存即判即焚",
-                  },
-                  {
-                    key: "op_access" as const,
-                    title: "Access 数据库操作",
-                    desc: (overview?.bank_stats.op_access ?? 0) + " 道 · 数据表与查询结构自动评分",
-                  },
-                ].map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => {
-                      setOpType(item.key);
-                      handleDraw("operation", { question_type: item.key, count: 3 });
-                    }}
-                    className="it-exam-flat-row flex items-center justify-between gap-3 border-0 bg-transparent px-3 py-4 text-left"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-text-base">{item.title}</div>
-                      <div className="mt-1 text-xs text-text-tertiary">{item.desc}</div>
-                    </div>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-primary" />
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {activeTab === "comprehensive" && (
-              <div className="border-t border-border-secondary pt-4">
-                <Button
-                  size="sm"
-                  disabled={loadingSession}
-                  onClick={() => handleDraw("comprehensive", { count: 2 })}
-                >
-                  <Play className="mr-1.5 h-3.5 w-3.5" />
-                  抽取 2 道综合分析情境大题
-                </Button>
-              </div>
-            )}
           </div>
         )}
 
-        {/* 答题主工作区：左侧独立滚动题面 + 右侧无边框固定答题卡轨 */}
+        {/* 答题主工作区：左侧独立滚动题面 + 右侧固定答题卡轨 */}
         {isWorkspaceShowingSession && session && currentQuestion && (
           <div className="it-exam-split-body">
             <main className="it-exam-main-pane">
-              <div className="mx-auto max-w-4xl space-y-5 pb-6">
+              <div
+                className={
+                  "space-y-5 pb-8 " +
+                  (currentQuestion.section_type === "comprehensive"
+                    ? "it-exam-question-shell-wide"
+                    : "it-exam-question-shell")
+                }
+              >
                 {/* 题头元信息与存疑 */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-secondary pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-0.5 text-xs font-semibold text-primary">
+                    <span className="inline-flex items-center rounded-sm border border-[color-mix(in_srgb,var(--ws-color-primary)_26%,transparent)] bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-primary">
                       第 {currentIndex + 1} / {session.questions.length} 题
                     </span>
-                    <span className="rounded bg-[var(--ws-color-workspace-muted)] px-2 py-0.5 text-xs font-medium text-text-secondary">
+                    <span className="inline-flex items-center rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2 py-0.5 text-xs font-medium tabular-nums text-text-secondary">
                       {getSectionLabel(currentQuestion.section_type, currentQuestion.question_type)} · {currentQuestion.score} 分
                     </span>
                     {currentQuestion.knowledge_tag && (
@@ -1823,14 +1912,14 @@ const ITExamPage: React.FC = () => {
                           setKpHighlight(currentQuestion.knowledge_tag || "");
                           switchTab("knowledge");
                         }}
-                        className="border-0 bg-transparent text-xs text-text-secondary underline-offset-2 hover:text-primary hover:underline"
+                        className="rounded-sm border-0 bg-transparent px-1 py-0.5 text-xs text-text-secondary underline-offset-2 hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-color-focus-ring)]"
                         title="前往考点手册（当前答题进度自动保留）"
                       >
                         {currentQuestion.knowledge_tag}
                       </button>
                     )}
                     {currentQuestion.appear_count > 1 && (
-                      <span className="rounded bg-[var(--ws-color-warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--ws-color-warning)]">
+                      <span className="inline-flex items-center rounded-sm border border-[color-mix(in_srgb,var(--ws-color-warning)_26%,transparent)] bg-[var(--ws-color-warning-soft)] px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-[var(--ws-color-warning)]">
                         高频 ×{currentQuestion.appear_count}
                       </span>
                     )}
@@ -1838,7 +1927,12 @@ const ITExamPage: React.FC = () => {
                   <Button
                     size="sm"
                     variant="ghost"
-                    className={"h-7 px-2 text-xs " + (flaggedSet.has(currentQuestion.id) ? "text-[var(--ws-color-warning)]" : "text-text-tertiary")}
+                    className={
+                      "h-[var(--ws-control-height-sm)] px-2.5 text-xs " +
+                      (flaggedSet.has(currentQuestion.id)
+                        ? "border border-[color-mix(in_srgb,var(--ws-color-warning)_32%,transparent)] bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)] hover:bg-[var(--ws-color-warning-soft)] hover:text-[var(--ws-color-warning)]"
+                        : "text-text-tertiary hover:text-text-base")
+                    }
                     onClick={() => toggleFlag(currentQuestion.id)}
                   >
                     <Flag className={"mr-1 h-3.5 w-3.5 " + (flaggedSet.has(currentQuestion.id) ? "fill-current" : "")} />
@@ -1846,8 +1940,8 @@ const ITExamPage: React.FC = () => {
                   </Button>
                 </div>
 
-                {/* 题干（综合题在双栏内部渲染材料，其余题型使用结构化高对比 ExamStemView） */}
-                {currentQuestion.section_type !== "comprehensive" && (
+                {/* 题干（综合题与选择题在各自视图内部渲染经清洗的题干；操作题在此统一渲染） */}
+                {currentQuestion.section_type !== "comprehensive" && currentQuestion.section_type !== "choice" && (
                   <ExamStemView
                     stem={currentQuestion.stem_md}
                     questionType={currentQuestion.question_type}
@@ -1923,26 +2017,31 @@ const ITExamPage: React.FC = () => {
                 {currentGrade && !isMockInProgress && (
                   <div
                     className={
-                      "rounded-lg p-3.5 text-sm space-y-1.5 " +
+                      "space-y-2.5 rounded-md border p-4 text-sm " +
                       (currentGrade.is_correct
-                        ? "bg-[var(--ws-color-success-soft)]"
-                        : "bg-[var(--ws-color-warning-soft)]")
+                        ? "border-[color-mix(in_srgb,var(--ws-color-success)_28%,transparent)] bg-[var(--ws-color-success-soft)]"
+                        : "border-[color-mix(in_srgb,var(--ws-color-warning)_30%,transparent)] bg-[var(--ws-color-warning-soft)]")
                     }
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
-                      <span className={currentGrade.is_correct ? "text-[var(--ws-color-success)]" : "text-[var(--ws-color-warning)]"}>
+                      <span
+                        className={
+                          "font-mono tabular-nums " +
+                          (currentGrade.is_correct ? "text-[var(--ws-color-success)]" : "text-[var(--ws-color-warning)]")
+                        }
+                      >
                         {currentGrade.is_correct ? "回答正确" : "判分反馈"} · 得分 {currentGrade.earned_score} / {currentGrade.max_score}
                       </span>
                       {currentGrade.correct_answer !== undefined && currentQuestion.section_type === "choice" && (
                         <span className="text-text-secondary">
-                          标准答案：<strong className="text-text-base">{String(currentGrade.correct_answer)}</strong>
+                          标准答案：<strong className="font-mono text-text-base">{String(currentGrade.correct_answer)}</strong>
                         </span>
                       )}
                     </div>
-                    {currentGrade.feedback && <div className="text-xs text-text-base">{currentGrade.feedback}</div>}
+                    {currentGrade.feedback && <div className="text-sm leading-relaxed text-text-base">{currentGrade.feedback}</div>}
                     {currentGrade.analysis_md && (
                       <div
-                        className="it-exam-rich-html border-t border-border-secondary pt-2 text-xs text-text-secondary"
+                        className="it-exam-rich-html border-t border-[var(--ws-color-border-secondary)] pt-2.5 text-sm text-text-secondary"
                         dangerouslySetInnerHTML={{ __html: renderSafeHtml(currentGrade.analysis_md) }}
                       />
                     )}
@@ -1950,11 +2049,12 @@ const ITExamPage: React.FC = () => {
                 )}
 
                 {/* 底部切题与单题核对栏 */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-secondary pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--ws-color-border-secondary)] pt-5">
                   <div className="flex items-center gap-2">
                     <Button
                       size="sm"
-                      variant="ghost"
+                      variant="outline"
+                      className="h-[var(--ws-control-height)] px-3 text-xs"
                       disabled={currentIndex === 0}
                       onClick={() => setIndexInTab(currentIndex - 1)}
                     >
@@ -1963,7 +2063,8 @@ const ITExamPage: React.FC = () => {
                     </Button>
                     <Button
                       size="sm"
-                      variant="ghost"
+                      variant="outline"
+                      className="h-[var(--ws-control-height)] px-3 text-xs"
                       disabled={currentIndex >= session.questions.length - 1}
                       onClick={() => setIndexInTab(currentIndex + 1)}
                     >
@@ -1980,6 +2081,7 @@ const ITExamPage: React.FC = () => {
                         <Button
                           size="sm"
                           variant="secondary"
+                          className="h-[var(--ws-control-height)] px-3.5 text-xs"
                           disabled={checkingId === currentQuestion.id}
                           onClick={() => void handleCheckCurrent()}
                         >
@@ -1992,7 +2094,12 @@ const ITExamPage: React.FC = () => {
                         </Button>
                       )}
                     {!paperResult && currentIndex === session.questions.length - 1 && (
-                      <Button size="sm" disabled={submitting || uploadingId !== null} onClick={() => setSubmitConfirmOpen(true)}>
+                      <Button
+                        size="sm"
+                        className="h-[var(--ws-control-height)] px-3.5 text-xs"
+                        disabled={submitting || uploadingId !== null}
+                        onClick={() => setSubmitConfirmOpen(true)}
+                      >
                         <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
                         {isMockInProgress ? "交卷评分" : "提交本组计入成绩"}
                       </Button>
@@ -2019,7 +2126,7 @@ const ITExamPage: React.FC = () => {
 
       {/* 交卷确认弹窗 */}
       <AlertDialog open={submitConfirmOpen} onOpenChange={setSubmitConfirmOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="border border-[var(--ws-color-border-secondary)] bg-surface p-6 gap-4">
           <AlertDialogHeader>
             <AlertDialogTitle>{isMockInProgress ? "确认结束模拟考试并交卷？" : "确认提交本组练习并评分？"}</AlertDialogTitle>
             <AlertDialogDescription>
@@ -2028,25 +2135,32 @@ const ITExamPage: React.FC = () => {
                 : "所有题目均已作答，交卷后系统将生成逐题评分解析并记录到个人学情曲线。"}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>继续检查</AlertDialogCancel>
-            <AlertDialogAction disabled={submitting || uploadingId !== null} onClick={() => void handleSubmitAttempt()}>确认交卷</AlertDialogAction>
+          <AlertDialogFooter className="gap-2 pt-2 sm:space-x-0">
+            <AlertDialogCancel className="h-[var(--ws-control-height)]">继续检查</AlertDialogCancel>
+            <AlertDialogAction
+              className="h-[var(--ws-control-height)]"
+              disabled={submitting || uploadingId !== null}
+              onClick={() => void handleSubmitAttempt()}
+            >
+              确认交卷
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
       {/* 换一批确认弹窗（防止误触丢失当前未提交作答） */}
       <AlertDialog open={pendingRedraw !== null} onOpenChange={(open) => !open && setPendingRedraw(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="border border-[var(--ws-color-border-secondary)] bg-surface p-6 gap-4">
           <AlertDialogHeader>
             <AlertDialogTitle>切换为一组新题目？</AlertDialogTitle>
             <AlertDialogDescription>
               当前这组题目还有未提交的作答内容。重新抽题将替换为新的一组题目；如果你想保留当前成绩，请先点击「提交本组」。
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>保留当前进度</AlertDialogCancel>
+          <AlertDialogFooter className="gap-2 pt-2 sm:space-x-0">
+            <AlertDialogCancel className="h-[var(--ws-control-height)]">保留当前进度</AlertDialogCancel>
             <AlertDialogAction
+              className="h-[var(--ws-control-height)]"
               onClick={() => {
                 const req = pendingRedraw;
                 setPendingRedraw(null);

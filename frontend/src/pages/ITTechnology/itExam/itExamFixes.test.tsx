@@ -217,8 +217,15 @@ describe("IT Exam frontend review fixes", () => {
       }),
     );
 
-    const classSelect = screen.getByLabelText("按班级筛选");
-    fireEvent.change(classSelect, { target: { value: encodeClassScopeKey("", "高一1班") } });
+    if (!HTMLElement.prototype.hasPointerCapture) {
+      HTMLElement.prototype.hasPointerCapture = () => false;
+    }
+    if (!HTMLElement.prototype.scrollIntoView) {
+      HTMLElement.prototype.scrollIntoView = () => {};
+    }
+    const classSelect = screen.getByRole("combobox", { name: "按班级筛选" });
+    fireEvent.click(classSelect);
+    fireEvent.click(await screen.findByRole("option", { name: "未设学年 · 高一1班" }));
 
     await waitFor(() =>
       expect(mockGetAdminAnalytics).toHaveBeenLastCalledWith({

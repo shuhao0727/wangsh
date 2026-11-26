@@ -117,7 +117,7 @@ export const XbkDeleteModal: React.FC<XbkDeleteModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && handleCancel()}>
-      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-[480px]">
+      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>删除数据（彻底删除）</DialogTitle>
           <DialogDescription className="sr-only">
@@ -125,7 +125,7 @@ export const XbkDeleteModal: React.FC<XbkDeleteModalProps> = ({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <Alert className="border border-[var(--ws-color-warning)]/20 bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)] [&>svg]:text-[var(--ws-color-warning)]">
+          <Alert variant="warning">
             <AlertTitle>该操作为物理删除，不可恢复</AlertTitle>
             <AlertDescription>
               删除“学生名单/选课目录”时会同时删除其关联的选课结果，避免出现孤立数据。
@@ -183,7 +183,7 @@ export const XbkDeleteModal: React.FC<XbkDeleteModalProps> = ({
             >
               <SelectTrigger
                 id="xbk-delete-scope"
-                className="w-full h-8 text-xs"
+                className="mt-1.5 h-[var(--ws-control-height)] w-full text-sm"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -208,7 +208,7 @@ export const XbkDeleteModal: React.FC<XbkDeleteModalProps> = ({
               : ""}
           </div>
         </div>
-        <DialogFooter>
+        <DialogFooter className="border-t border-[var(--ws-color-border-secondary)] pt-4">
           <Button
             type="button"
             variant="outline"

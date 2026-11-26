@@ -46,9 +46,9 @@ const StatCard: React.FC<{ title: string; value: number; valueClassName?: string
   value,
   valueClassName,
 }) => (
-  <div className="flex items-center justify-between rounded-md border border-border bg-surface-2 px-3 py-2">
-    <div className="text-sm text-text-tertiary">{title}：</div>
-    <div className={`text-2xl font-semibold leading-none ${valueClassName || ""}`}>{value}</div>
+  <div className="flex items-center justify-between rounded-md border border-[var(--ws-color-border-secondary)] bg-surface-2 px-3 py-2">
+    <div className="text-sm text-text-secondary">{title}</div>
+    <div className={`font-mono tabular-nums text-xl font-semibold leading-none ${valueClassName || "text-text-base"}`}>{value}</div>
   </div>
 );
 
@@ -100,13 +100,13 @@ const CourseTable: React.FC<{ data: XbkCourseStatItem[]; className?: string }> =
           const record = row.original;
           if (typeof record.allowed_total === "number" && record.allowed_total > 0) {
             return (
-              <Badge variant={record.count > record.allowed_total ? "danger" : "warning"}>
+              <Badge variant={record.count > record.allowed_total ? "danger" : "warning"} className="font-mono tabular-nums">
                 {record.count}/{record.allowed_total}
               </Badge>
             );
           }
           return (
-            <Badge variant="warning">
+            <Badge variant="warning" className="font-mono tabular-nums">
               {record.count}
             </Badge>
           );
@@ -142,7 +142,7 @@ const ClassTable: React.FC<{ data: XbkClassStatItem[]; className?: string }> = (
         header: "人数",
         meta: { className: "text-right" },
         cell: ({ row }) => (
-          <Badge variant="warning">
+          <Badge variant="warning" className="font-mono tabular-nums">
             {row.original.count}
           </Badge>
         ),
@@ -172,21 +172,21 @@ const NoSelectionTable: React.FC<{ data: XbkStudentRow[]; className?: string }> 
         id: "class_name",
         header: "班级",
         size: 160,
-        meta: { className: "w-[160px] max-w-[160px] truncate" },
+        meta: { className: "w-40 max-w-40 truncate" },
       },
       {
         accessorFn: (row) => row.student_no || "-",
         id: "student_no",
         header: "学号",
         size: 160,
-        meta: { className: "w-[160px] max-w-[160px] truncate" },
+        meta: { className: "w-40 max-w-40 truncate font-mono tabular-nums" },
       },
       {
         accessorFn: (row) => row.name || "-",
         id: "name",
         header: "姓名",
         size: 140,
-        meta: { className: "w-[140px] max-w-[140px] truncate" },
+        meta: { className: "w-36 max-w-36 truncate" },
       },
     ],
     [],
@@ -275,7 +275,7 @@ export const XbkAnalysisModal: React.FC<XbkAnalysisModalProps> = ({ open, onCanc
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
-      <DialogContent className="h-[86vh] max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-[1100px]">
+      <DialogContent className="h-[86vh] max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>数据分析</DialogTitle>
           <DialogDescription className="sr-only">
@@ -357,7 +357,7 @@ export const XbkAnalysisModal: React.FC<XbkAnalysisModalProps> = ({ open, onCanc
                     placeholder="搜索课程代码/名称"
                     value={courseQuery}
                     onChange={(e) => setCourseQuery(e.target.value)}
-                    className="max-w-[300px] flex-shrink-0 h-8 text-xs"
+                    className="max-w-xs flex-shrink-0 h-[var(--ws-control-height)] text-sm"
                   />
                   <CourseTable data={filteredCourseStats} className="min-h-0 flex-1" />
                 </div>
@@ -381,7 +381,7 @@ export const XbkAnalysisModal: React.FC<XbkAnalysisModalProps> = ({ open, onCanc
                     placeholder="搜索班级/姓名/学号"
                     value={studentQuery}
                     onChange={(e) => setStudentQuery(e.target.value)}
-                    className="max-w-[300px] flex-shrink-0 h-8 text-xs"
+                    className="max-w-xs flex-shrink-0 h-[var(--ws-control-height)] text-sm"
                   />
                   <NoSelectionTable data={filteredNoSelection} className="min-h-0 flex-1" />
                 </div>
@@ -390,7 +390,7 @@ export const XbkAnalysisModal: React.FC<XbkAnalysisModalProps> = ({ open, onCanc
           </div>
         )}
 
-        <DialogFooter>
+        <DialogFooter className="border-t border-[var(--ws-color-border-secondary)] pt-4">
           <Button type="button" variant="outline" size="sm" onClick={onCancel}>
             关闭
           </Button>

@@ -93,7 +93,7 @@ export function buildXbkColumns(
               <Button
                 size="sm"
                 variant="outline"
-                className="h-8 px-3 border-destructive/30 text-destructive hover:bg-destructive/10"
+                className="h-8 px-3 border-[color-mix(in_srgb,var(--ws-color-error)_30%,transparent)] text-destructive hover:bg-error-soft"
                 onClick={() => {
                   onDeleteRequest(() => {
                     void handleDeleteRow(kind, record.id);

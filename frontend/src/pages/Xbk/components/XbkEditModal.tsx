@@ -322,7 +322,7 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
-      <DialogContent className="sm:max-w-[780px]">
+      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{getTitle()}</DialogTitle>
           <DialogDescription className="sr-only">
@@ -331,7 +331,7 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4 [&_input]:h-8 [&_input]:text-xs">
+          <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4 [&_input]:h-[var(--ws-control-height)] [&_input]:text-sm">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <FormField
                 control={form.control}
@@ -360,7 +360,7 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
                     <FormLabel>学期</FormLabel>
                     <Select value={field.value || undefined} onValueChange={field.onChange}>
                       <FormControl>
-                        <SelectTrigger className="h-8 text-xs">
+                        <SelectTrigger className="h-[var(--ws-control-height)] text-sm">
                           <SelectValue placeholder="请选择学期" />
                         </SelectTrigger>
                       </FormControl>
@@ -390,7 +390,7 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
                       }
                     >
                       <FormControl>
-                        <SelectTrigger className="h-8 text-xs">
+                        <SelectTrigger className="h-[var(--ws-control-height)] text-sm">
                           <SelectValue placeholder="选择年级" />
                         </SelectTrigger>
                       </FormControl>
@@ -469,7 +469,7 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
                         onValueChange={(v) => field.onChange(v === "__none__" ? "" : (v as "男" | "女"))}
                       >
                         <FormControl>
-                          <SelectTrigger className="h-8 text-xs">
+                          <SelectTrigger className="h-[var(--ws-control-height)] text-sm">
                             <SelectValue placeholder="选择性别" />
                           </SelectTrigger>
                         </FormControl>
@@ -608,7 +608,7 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
                 />
               </>
             )}
-            <DialogFooter>
+            <DialogFooter className="border-t border-[var(--ws-color-border-secondary)] pt-4">
               <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={saving}>
                 取消
               </Button>

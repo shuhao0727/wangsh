@@ -166,7 +166,7 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
         accessorFn: (row) => row[header],
         meta: { className: "whitespace-nowrap" },
         cell: ({ row }) => (
-          <span className="inline-block max-w-[220px] truncate">
+          <span className="inline-block max-w-56 truncate">
             {String(row.original[header] ?? "")}
           </span>
         ),
@@ -372,7 +372,7 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && handleCancel()}>
-      <DialogContent className="max-h-[88vh] overflow-y-auto overflow-x-hidden sm:max-w-[780px]">
+      <DialogContent className="max-h-[88vh] overflow-y-auto overflow-x-hidden sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>导入{meta.label}</DialogTitle>
           <DialogDescription>{meta.description}</DialogDescription>
@@ -563,7 +563,7 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
             {importFile ? (
               <div className="inline-flex items-center gap-2 rounded-md border border-border bg-surface-2 px-3 py-1.5 text-sm">
                 <FileSpreadsheet className="h-4 w-4 text-text-tertiary" />
-                <span className="max-w-[340px] truncate">
+                <span className="max-w-sm truncate">
                   {importFile.name}
                 </span>
                 <Button
@@ -608,7 +608,7 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
           ) : null}
 
           {previewLoading ? (
-            <Alert className="border border-primary/20 bg-primary-soft">
+            <Alert className="border border-[color-mix(in_srgb,var(--ws-color-primary)_20%,transparent)] bg-primary-soft">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
               <AlertTitle>正在预检文件…</AlertTitle>
             </Alert>
@@ -618,10 +618,10 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
             <Alert
               className={
                 preview.total_rows === 0
-                  ? "border border-[var(--ws-color-warning)]/25 bg-[var(--ws-color-warning-soft)]"
+                  ? "border border-[color-mix(in_srgb,var(--ws-color-warning)_25%,transparent)] bg-[var(--ws-color-warning-soft)]"
                   : preview.invalid_rows > 0
-                    ? "border border-[var(--ws-color-warning)]/25 bg-[var(--ws-color-warning-soft)]"
-                    : "border border-[var(--ws-color-success)]/20 bg-[var(--ws-color-success-soft)]"
+                    ? "border border-[color-mix(in_srgb,var(--ws-color-warning)_25%,transparent)] bg-[var(--ws-color-warning-soft)]"
+                    : "border border-[color-mix(in_srgb,var(--ws-color-success)_20%,transparent)] bg-[var(--ws-color-success-soft)]"
               }
             >
               <AlertTitle>
@@ -655,13 +655,13 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
           {previewContext === context && previewRows.length ? (
             <DataTable
               table={previewTable}
-              className="max-h-[360px]"
+              className="max-h-96"
               tableClassName="min-w-full"
             />
           ) : null}
 
           {importResult ? (
-            <Alert className="border border-[var(--ws-color-success)]/20 bg-[var(--ws-color-success-soft)]">
+            <Alert className="border border-[color-mix(in_srgb,var(--ws-color-success)_20%,transparent)] bg-[var(--ws-color-success-soft)]">
               <AlertTitle>
                 导入完成：处理 {importResult.processed} 行（新增{" "}
                 {importResult.inserted}，更新 {importResult.updated}，无效{" "}
@@ -688,7 +688,7 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
           </div>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="border-t border-[var(--ws-color-border-secondary)] pt-4">
           <Button
             type="button"
             variant="outline"
@@ -704,7 +704,7 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
             onClick={handleImport}
             disabled={!canImport || importing}
           >
-            {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {importing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             导入
           </Button>
         </DialogFooter>

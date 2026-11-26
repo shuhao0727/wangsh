@@ -14,6 +14,8 @@ const reviewedStaticAssets = new Map([
   ["frontend/src/assets/articles/articles-empty.svg", 16 * 1024],
   ["frontend/src/assets/home/hero-studio.svg", 16 * 1024],
   ["frontend/src/assets/informatics/reader-empty.svg", 16 * 1024],
+  ["frontend/src/assets/it-technology/rollcall-hero.svg", 16 * 1024],
+  ["frontend/src/assets/it-technology/rollcall-state.svg", 16 * 1024],
   ["frontend/src/assets/personal-programs/programs-empty.svg", 16 * 1024],
 ]);
 const reviewedStaticExtension =

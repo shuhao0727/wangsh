@@ -240,7 +240,7 @@ const XbkFilterBar: React.FC<XbkFilterBarProps> = ({
           <span className="text-xs leading-[var(--ws-control-height)] text-text-secondary">
             搜索
           </span>
-          <p className="text-xs text-text-tertiary">
+          <p className="min-w-0 break-words text-xs leading-4 text-text-tertiary">
             当前页签不支持搜索，切换回列表页签后可用
           </p>
         </div>

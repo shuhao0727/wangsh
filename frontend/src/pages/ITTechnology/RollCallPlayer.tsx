@@ -1,23 +1,36 @@
-import { showMessage } from "@/lib/toast";
+import { showMessage } from '@/lib/toast';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-
 import { Button } from '@/components/ui/button';
 import type { DianmingClass, DianmingStudent } from '@/services/xxjs/dianming';
 import { dianmingApi } from '@/services/xxjs/dianming';
-import { PlayCircle, Square, ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, PlayCircle, RotateCcw, Sparkles, Square, Users } from 'lucide-react';
+function formatYearLabel(year: string | number | null | undefined): string {
+  const raw = String(year ?? '').trim();
+  if (!raw) return '';
+  return raw.includes('级') ? raw : `${raw}级`;
+}
 
 interface Props {
   record: DianmingClass;
   onBack: () => void;
 }
 
+const INTERACTIVE_SELECTOR =
+  'button, a, input, textarea, select, [contenteditable="true"], [role="button"]';
+
+const MAX_RECENT_PICKS = 6;
+
 const RollCallPlayer: React.FC<Props> = ({ record, onBack }) => {
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [students, setStudents] = useState<DianmingStudent[]>([]);
   const [currentName, setCurrentName] = useState<string>('准备就绪');
   const [isRunning, setIsRunning] = useState(false);
+  const [hasPicked, setHasPicked] = useState(false);
+  const [pickedHistory, setPickedHistory] = useState<string[]>([]);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const studentsRef = useRef<DianmingStudent[]>([]);
+  const requestIdRef = useRef(0);
 
   const startAnimation = useCallback(() => {
     const availableStudents = studentsRef.current;
@@ -26,13 +39,14 @@ const RollCallPlayer: React.FC<Props> = ({ record, onBack }) => {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
     }
+    setHasPicked(false);
     setIsRunning(true);
     intervalRef.current = setInterval(() => {
       const currentStudents = studentsRef.current;
       if (currentStudents.length === 0) return;
       const randomIndex = Math.floor(Math.random() * currentStudents.length);
       setCurrentName(currentStudents[randomIndex].student_name);
-    }, 50); // 50ms 快速切换
+    }, 50);
   }, []);
 
   const stopAnimation = useCallback((finalize = true) => {
@@ -41,98 +55,229 @@ const RollCallPlayer: React.FC<Props> = ({ record, onBack }) => {
       intervalRef.current = null;
     }
     setIsRunning(false);
-    // 最终确定一个名字
     const availableStudents = studentsRef.current;
     if (finalize && availableStudents.length > 0) {
       const randomIndex = Math.floor(Math.random() * availableStudents.length);
-      setCurrentName(availableStudents[randomIndex].student_name);
+      const pickedName = availableStudents[randomIndex].student_name;
+      setCurrentName(pickedName);
+      setHasPicked(true);
+      setPickedHistory((prev) => [pickedName, ...prev]);
     }
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
+  const fetchStudents = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     setLoading(true);
+    setLoadFailed(false);
+    setHasPicked(false);
+    setPickedHistory([]);
     stopAnimation(false);
     studentsRef.current = [];
     setStudents([]);
     setCurrentName('准备就绪');
-    const fetchStudents = async () => {
-      try {
-        const res = await dianmingApi.listStudents(record.year, record.class_name);
-        if (cancelled) return;
-        studentsRef.current = res;
-        setStudents(res);
-        if (res.length > 0) {
-          setCurrentName('点击开始');
-        } else {
-          setCurrentName('暂无学生');
-        }
-      } catch (_error) {
-        if (!cancelled) showMessage.error('获取学生名单失败');
-      } finally {
-        if (!cancelled) setLoading(false);
+    try {
+      const res = await dianmingApi.listStudents(record.year, record.class_name);
+      if (requestIdRef.current !== requestId) return;
+      studentsRef.current = res;
+      setStudents(res);
+      setCurrentName(res.length > 0 ? '点击开始' : '暂无学生');
+    } catch {
+      if (requestIdRef.current !== requestId) return;
+      setLoadFailed(true);
+      setCurrentName('名单加载失败');
+      showMessage.error('获取学生名单失败');
+    } finally {
+      if (requestIdRef.current === requestId) {
+        setLoading(false);
       }
-    };
-    void fetchStudents();
-    return () => {
-      cancelled = true;
-      stopAnimation(false);
-    };
+    }
   }, [record, stopAnimation]);
 
-  const toggle = () => {
+  useEffect(() => {
+    void fetchStudents();
+    return () => {
+      requestIdRef.current += 1;
+      stopAnimation(false);
+    };
+  }, [fetchStudents, stopAnimation]);
+
+  const toggle = useCallback(() => {
+    if (loading || studentsRef.current.length === 0) return;
     if (isRunning) {
-      stopAnimation();
+      stopAnimation(true);
     } else {
       startAnimation();
     }
-  };
+  }, [isRunning, loading, startAnimation, stopAnimation]);
+
+  useEffect(() => {
+    if (loading || students.length === 0) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.code !== 'Space' && event.key !== ' ') return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest(INTERACTIVE_SELECTOR)) return;
+      event.preventDefault();
+      toggle();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [loading, students.length, toggle]);
+
+  const yearLabel = formatYearLabel(record.year);
+  const isEmptyState = !loading && (students.length === 0 || loadFailed);
+  const stageState = loading
+    ? 'loading'
+    : isRunning
+      ? 'rolling'
+      : hasPicked && students.length > 0
+        ? 'picked'
+        : isEmptyState
+          ? 'empty'
+          : 'idle';
+
+  const statusText =
+    stageState === 'loading'
+      ? '正在加载'
+      : stageState === 'rolling'
+        ? '抽取中...'
+        : stageState === 'picked'
+          ? '已选中'
+          : stageState === 'empty'
+            ? loadFailed
+              ? '加载失败'
+              : '暂无名单'
+            : '准备就绪';
+
+  const recentPicks = pickedHistory.slice(0, MAX_RECENT_PICKS);
 
   return (
-    <div className="it-player-container">
-      <div className="it-player-header">
-        <Button variant="ghost" onClick={onBack}>
-          <ArrowLeft className="h-4 w-4" />
+    <div className="it-player-container" data-state={stageState}>
+      <header className="it-player-header">
+        <Button variant="ghost" className="it-player-back-btn" onClick={onBack}>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           返回选择
         </Button>
-        <div className="it-player-info">
-          {record.year}级 {record.class_name} · 共{students.length}人
-        </div>
-      </div>
 
-      <div className="it-player-main">
-        {loading ? (
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        ) : (
-          <div style={{ textAlign: 'center' }}>
-             <h1 
-               className="it-player-name" 
-               style={{ 
-                 fontSize: isRunning ? 'min(15vw, 120px)' : 'min(20vw, 180px)',
-                 opacity: isRunning ? 0.8 : 1
-               }}
-             >
-               {currentName}
-             </h1>
-             {!isRunning && students.length > 0 && currentName !== '点击开始' && (
-               <div className="mt-6 text-2xl opacity-60 text-primary-hover">
-                 幸运儿诞生
-               </div>
-             )}
+        <div className="it-player-header-right">
+          <div className="it-player-info">
+            <span className="it-player-info-icon" aria-hidden="true">
+              <Users className="h-3.5 w-3.5" />
+            </span>
+            <span className="it-player-info-title">
+              {yearLabel && (
+                <span className="it-player-info-year font-mono tabular-nums">{yearLabel}</span>
+              )}
+              <span className="it-player-info-class">{record.class_name}</span>
+            </span>
+            <span className="it-player-info-sep" aria-hidden="true">·</span>
+            <span className="it-player-info-count font-mono tabular-nums">共 {students.length} 人</span>
+          </div>
+
+          {pickedHistory.length > 0 && (
+            <div className="it-player-picked-stat">
+              <span className="font-mono tabular-nums">已抽 {pickedHistory.length} 次</span>
+              <button
+                type="button"
+                className="it-player-history-reset"
+                onClick={() => setPickedHistory([])}
+                aria-label="清空抽签记录"
+                title="清空抽签记录"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <main className="it-player-main">
+        <div className="it-player-stage" data-state={stageState}>
+          <div
+            className="it-player-status-pill"
+            data-state={stageState}
+            role="status"
+            aria-live="polite"
+          >
+            {stageState === 'picked' ? (
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <span className="it-player-status-dot" aria-hidden="true" />
+            )}
+            <span>{statusText}</span>
+          </div>
+
+          <div className="it-player-name-wrap">
+            {loading ? (
+              <div className="it-player-loading" role="status" aria-live="polite">
+                <Loader2 className="h-8 w-8 animate-spin" aria-hidden="true" />
+                <span>正在加载学生名单…</span>
+              </div>
+            ) : (
+              <>
+                {stageState === 'picked' && (
+                  <span
+                    key={pickedHistory.length}
+                    className="it-player-picked-ring"
+                    aria-hidden="true"
+                  />
+                )}
+                <h1
+                  className={`it-player-name${isRunning ? ' it-player-name--rolling' : ''}${isEmptyState ? ' it-player-name--empty' : ''}${hasPicked && !isRunning ? ' it-player-name--picked' : ''}`}
+                >
+                  {currentName}
+                </h1>
+              </>
+            )}
+          </div>
+
+          {loadFailed && !loading && (
+            <Button variant="outline" className="it-player-retry-btn" onClick={() => void fetchStudents()}>
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              重新加载名单
+            </Button>
+          )}
+        </div>
+
+        {recentPicks.length > 0 && (
+          <div className="it-player-history" aria-label="最近抽中记录">
+            <span className="it-player-history-label">最近抽中</span>
+            <div className="it-player-history-list">
+              {recentPicks.map((name, idx) => (
+                <span
+                  key={`${pickedHistory.length - idx}-${name}`}
+                  className="it-player-history-chip"
+                  data-latest={idx === 0 ? 'true' : undefined}
+                >
+                  {name}
+                </span>
+              ))}
+            </div>
           </div>
         )}
-      </div>
+      </main>
 
-      <div className="it-player-controls">
+      <footer className="it-player-controls">
         <Button
           className={`it-player-btn ${isRunning ? 'it-player-btn-stop' : 'it-player-btn-start'}`}
           onClick={toggle}
-          disabled={students.length === 0}
+          disabled={loading || students.length === 0}
         >
-          {isRunning ? <Square className="h-4 w-4" /> : <PlayCircle className="h-4 w-4" />}
-          {isRunning ? '停止' : '开始点名'}
+          {isRunning ? (
+            <Square className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <PlayCircle className="h-4 w-4" aria-hidden="true" />
+          )}
+          {isRunning ? '停止抽取' : '开始点名'}
         </Button>
-      </div>
+        {!loading && students.length > 0 && (
+          <p className="it-player-shortcut-hint">
+            <span>按</span>
+            <kbd className="it-player-kbd">Space</kbd>
+            <span>{isRunning ? '停止抽取' : '开始 / 停止'}</span>
+          </p>
+        )}
+      </footer>
     </div>
   );
 };

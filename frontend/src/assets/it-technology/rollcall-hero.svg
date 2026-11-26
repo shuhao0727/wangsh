@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 156" fill="none">
+  <defs>
+    <linearGradient id="rc-wash-jade" x1="120" y1="12" x2="292" y2="144" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D9488" stop-opacity="0.14" />
+      <stop offset="60%" stop-color="#34D399" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="rc-wash-indigo" x1="230" y1="8" x2="344" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.13" />
+      <stop offset="100%" stop-color="#7C3AED" stop-opacity="0.02" />
+    </linearGradient>
+    <linearGradient id="rc-wash-sky" x1="24" y1="68" x2="146" y2="148" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0284C7" stop-opacity="0.11" />
+      <stop offset="100%" stop-color="#0284C7" stop-opacity="0.01" />
+    </linearGradient>
+    <linearGradient id="rc-wave-stroke" x1="14" y1="30" x2="144" y2="132" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0284C7" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#086F60" stop-opacity="0.14" />
+    </linearGradient>
+    <linearGradient id="rc-orbit-stroke" x1="66" y1="20" x2="310" y2="136" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#086F60" stop-opacity="0.26" />
+      <stop offset="52%" stop-color="#0284C7" stop-opacity="0.2" />
+      <stop offset="100%" stop-color="#4F46E5" stop-opacity="0.28" />
+    </linearGradient>
+    <linearGradient id="rc-plate-bg" x1="118" y1="26" x2="254" y2="130" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96" />
+      <stop offset="100%" stop-color="#F1F9F6" stop-opacity="0.92" />
+    </linearGradient>
+    <linearGradient id="rc-tile-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88" />
+      <stop offset="100%" stop-color="#F4F8F7" stop-opacity="0.72" />
+    </linearGradient>
+    <linearGradient id="rc-name-bar" x1="148" y1="74" x2="210" y2="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#086F60" />
+      <stop offset="100%" stop-color="#0D9488" />
+    </linearGradient>
+  </defs>
+
+  <!-- Flat C1 translucent color-block geometry -->
+  <circle cx="204" cy="78" r="68" fill="url(#rc-wash-jade)" />
+  <circle cx="288" cy="46" r="44" fill="url(#rc-wash-indigo)" />
+  <ellipse cx="86" cy="112" rx="64" ry="34" fill="url(#rc-wash-sky)" />
+
+  <!-- Left geometric wave lines (matching CourseArtwork waves) -->
+  <g stroke="url(#rc-wave-stroke)" stroke-width="1.15" stroke-linecap="round">
+    <path d="M12 126 Q50 84 90 92 T146 68" />
+    <path d="M12 114 Q52 72 92 80 T146 56" opacity="0.78" />
+    <path d="M12 102 Q54 60 94 68 T146 44" opacity="0.54" />
+    <path d="M12 90 Q56 48 96 56 T146 32" opacity="0.34" />
+  </g>
+
+  <!-- Concentric hairline geometric radar rings (matching CourseArtwork rings) -->
+  <circle cx="192" cy="78" r="64" stroke="url(#rc-orbit-stroke)" stroke-width="1.1" stroke-dasharray="4 5" />
+  <circle cx="192" cy="78" r="46" stroke="#086F60" stroke-opacity="0.16" stroke-width="1" />
+  <circle cx="192" cy="78" r="28" stroke="#4F46E5" stroke-opacity="0.14" stroke-width="1" />
+
+  <!-- Right node constellation (matching CourseArtwork network) -->
+  <g stroke="#4F46E5" stroke-opacity="0.22" stroke-width="1.1">
+    <path d="M262 34 L306 24 L334 58 L314 114 L268 122 L286 76 L306 24 M286 76 L334 58" />
+  </g>
+  <circle cx="262" cy="34" r="2.75" fill="#0D9488" fill-opacity="0.72" />
+  <circle cx="306" cy="24" r="3" fill="#4F46E5" fill-opacity="0.62" />
+  <circle cx="334" cy="58" r="2.75" fill="#7C3AED" fill-opacity="0.56" />
+  <circle cx="286" cy="76" r="2.5" fill="#0284C7" fill-opacity="0.62" />
+  <circle cx="314" cy="114" r="2.75" fill="#086F60" fill-opacity="0.56" />
+  <circle cx="268" cy="122" r="2.25" fill="#4F46E5" fill-opacity="0.5" />
+
+  <!-- Architectural dot matrix -->
+  <g fill="#086F60" opacity="0.2">
+    <circle cx="32" cy="24" r="1.25" />
+    <circle cx="46" cy="24" r="1.25" />
+    <circle cx="60" cy="24" r="1.25" />
+    <circle cx="32" cy="38" r="1.25" />
+    <circle cx="46" cy="38" r="1.25" />
+    <circle cx="318" cy="130" r="1.25" />
+    <circle cx="332" cy="130" r="1.25" />
+    <circle cx="346" cy="130" r="1.25" />
+  </g>
+
+  <!-- Left flat hairline roster tile (Sky accent) -->
+  <rect x="44" y="48" width="84" height="62" rx="10" fill="url(#rc-tile-bg)" stroke="#0284C7" stroke-opacity="0.2" stroke-width="1" />
+  <rect x="54" y="58" width="15" height="15" rx="4.5" fill="#0284C7" fill-opacity="0.12" />
+  <circle cx="61.5" cy="64" r="2.4" fill="#0284C7" />
+  <path d="M57.5 69.5 C58.3 67.9 59.8 67.1 61.5 67.1 C63.2 67.1 64.7 67.9 65.5 69.5" stroke="#0284C7" stroke-width="1.25" stroke-linecap="round" />
+  <rect x="75" y="60.5" width="40" height="4.5" rx="2.25" fill="#142B27" fill-opacity="0.2" />
+  <rect x="75" y="68.5" width="26" height="3.2" rx="1.6" fill="#475A57" fill-opacity="0.2" />
+  <line x1="54" y1="82" x2="118" y2="82" stroke="#0F172A" stroke-opacity="0.065" stroke-width="1" />
+  <rect x="54" y="90" width="24" height="8" rx="4" fill="#0284C7" fill-opacity="0.12" />
+  <rect x="84" y="92" width="32" height="4" rx="2" fill="#475A57" fill-opacity="0.2" />
+
+  <!-- Right flat hairline roster tile (Indigo / Violet accent) -->
+  <rect x="242" y="44" width="84" height="66" rx="10" fill="url(#rc-tile-bg)" stroke="#4F46E5" stroke-opacity="0.2" stroke-width="1" />
+  <rect x="252" y="54" width="15" height="15" rx="4.5" fill="#4F46E5" fill-opacity="0.12" />
+  <circle cx="259.5" cy="60" r="2.4" fill="#4F46E5" />
+  <path d="M255.5 65.5 C256.3 63.9 257.8 63.1 259.5 63.1 C261.2 63.1 262.7 63.9 263.5 65.5" stroke="#4F46E5" stroke-width="1.25" stroke-linecap="round" />
+  <rect x="273" y="56.5" width="40" height="4.5" rx="2.25" fill="#142B27" fill-opacity="0.2" />
+  <rect x="273" y="64.5" width="26" height="3.2" rx="1.6" fill="#475A57" fill-opacity="0.2" />
+  <line x1="252" y1="78" x2="316" y2="78" stroke="#0F172A" stroke-opacity="0.065" stroke-width="1" />
+  <circle cx="258" cy="92" r="4.5" fill="#7C3AED" fill-opacity="0.16" />
+  <circle cx="270" cy="92" r="4.5" fill="#4F46E5" fill-opacity="0.16" />
+  <circle cx="282" cy="92" r="4.5" fill="#0D9488" fill-opacity="0.18" />
+  <rect x="294" y="90" width="22" height="4" rx="2" fill="#4F46E5" fill-opacity="0.24" />
+
+  <!-- Center flat hairline spotlight plate (no shadow, no hard gradient strip) -->
+  <rect x="116" y="28" width="138" height="100" rx="14" fill="url(#rc-plate-bg)" stroke="#086F60" stroke-opacity="0.24" stroke-width="1.1" />
+  <rect x="122" y="34" width="126" height="88" rx="10" stroke="#086F60" stroke-opacity="0.08" stroke-width="1" />
+
+  <!-- Status indicator chip -->
+  <rect x="157" y="42" width="56" height="14" rx="7" fill="#086F60" fill-opacity="0.09" />
+  <circle cx="166.5" cy="49" r="2.5" fill="#0D9488" />
+  <rect x="173" y="47" width="31" height="4" rx="2" fill="#086F60" fill-opacity="0.54" />
+
+  <!-- Spotlight selected name slot -->
+  <rect x="134" y="64" width="102" height="30" rx="9" fill="#EBF8F2" stroke="#086F60" stroke-opacity="0.24" stroke-width="1" />
+  <rect x="148" y="75" width="46" height="8" rx="4" fill="url(#rc-name-bar)" />
+  <rect x="200" y="75" width="22" height="8" rx="4" fill="#086F60" fill-opacity="0.24" />
+
+  <!-- Bottom flat dock indicator -->
+  <rect x="148" y="103" width="74" height="13" rx="6.5" fill="#086F60" fill-opacity="0.075" />
+  <circle cx="160" cy="109.5" r="2.75" fill="#086F60" fill-opacity="0.55" />
+  <rect x="167.5" y="107.5" width="28" height="4" rx="2" fill="#142B27" fill-opacity="0.3" />
+  <rect x="201" y="106" width="14" height="7" rx="3" fill="#FFFFFF" stroke="#086F60" stroke-opacity="0.24" stroke-width="0.9" />
+
+  <!-- Minimal crisp geometric diamond sparkles -->
+  <path d="M100 26 L101.6 30 L105.6 31.6 L101.6 33.2 L100 37.2 L98.4 33.2 L94.4 31.6 L98.4 30 Z" fill="#0D9488" fill-opacity="0.7" />
+  <path d="M276 20 L277.3 23.2 L280.5 24.5 L277.3 25.8 L276 29 L274.7 25.8 L271.5 24.5 L274.7 23.2 Z" fill="#4F46E5" fill-opacity="0.6" />
+</svg>

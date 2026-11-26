@@ -1,11 +1,27 @@
 import React, { useEffect, useRef } from "react";
 import { ensureContentRuntime } from "@/lib/contentRuntimeLoader";
 
-interface Props { markdown: string; onNodeClick?: (text: string) => void; compact?: boolean; }
+interface Props {
+  markdown: string;
+  onNodeClick?: (text: string) => void;
+  compact?: boolean;
+  /** 相对缩放倍率（例如 1 = 100%），供外层工具栏驱动缩放 */
+  zoomScale?: number;
+  /** 递增计数，触发自适应视图 fit() */
+  fitTrigger?: number;
+}
 
-const MindMapViewer: React.FC<Props> = ({ markdown, onNodeClick, compact }) => {
+const MindMapViewer: React.FC<Props> = ({
+  markdown,
+  onNodeClick: _onNodeClick,
+  compact,
+  zoomScale,
+  fitTrigger,
+}) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const renderedRef = useRef(false);
+  const mmInstanceRef = useRef<any>(null);
+  const prevZoomScaleRef = useRef<number>(1);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -20,7 +36,10 @@ const MindMapViewer: React.FC<Props> = ({ markdown, onNodeClick, compact }) => {
 
     const render = () => {
       const m = (window as any).markmap;
-      if (!m?.Transformer || !m?.Markmap) { timer = setTimeout(render, 200); return; }
+      if (!m?.Transformer || !m?.Markmap) {
+        timer = setTimeout(render, 200);
+        return;
+      }
       if (cancelled) return;
 
       const transformer = new m.Transformer();
@@ -43,13 +62,16 @@ const MindMapViewer: React.FC<Props> = ({ markdown, onNodeClick, compact }) => {
         duration: compact ? 0 : 300,
       });
       mmInstance = instance;
+      mmInstanceRef.current = instance;
+      prevZoomScaleRef.current = 1;
 
       const fitWhenMeasurable = () => {
         if (cancelled || mmInstance !== instance) return;
         const viewport = svg.getBoundingClientRect();
         const layout = instance.state?.rect;
-        const layoutIsFinite = !layout || [layout.x1, layout.x2, layout.y1, layout.y2]
-          .every(Number.isFinite);
+        const layoutIsFinite =
+          !layout ||
+          [layout.x1, layout.x2, layout.y1, layout.y2].every(Number.isFinite);
         if (viewport.width > 0 && viewport.height > 0 && layoutIsFinite) {
           fitObserver?.disconnect();
           fitObserver = null;
@@ -75,15 +97,49 @@ const MindMapViewer: React.FC<Props> = ({ markdown, onNodeClick, compact }) => {
       if (timer) clearTimeout(timer);
       if (fitFrame != null) window.cancelAnimationFrame(fitFrame);
       fitObserver?.disconnect();
-      if (mmInstance) try { mmInstance.destroy(); } catch {}
+      if (mmInstance) {
+        try {
+          mmInstance.destroy();
+        } catch {}
+      }
+      if (mmInstanceRef.current === mmInstance) {
+        mmInstanceRef.current = null;
+      }
       if (container && renderedRef.current) container.innerHTML = "";
       renderedRef.current = false;
     };
   }, [compact, markdown]);
 
+  useEffect(() => {
+    if (zoomScale == null || !Number.isFinite(zoomScale) || zoomScale <= 0) return;
+    const instance = mmInstanceRef.current;
+    const prev = prevZoomScaleRef.current || 1;
+    if (Math.abs(zoomScale - prev) < 0.001) return;
+    const factor = zoomScale / prev;
+    prevZoomScaleRef.current = zoomScale;
+    if (instance?.rescale) {
+      try {
+        void instance.rescale(factor);
+      } catch {}
+    }
+  }, [zoomScale]);
+
+  useEffect(() => {
+    if (!fitTrigger) return;
+    const instance = mmInstanceRef.current;
+    prevZoomScaleRef.current = 1;
+    if (instance?.fit) {
+      try {
+        void instance.fit();
+      } catch {}
+    }
+  }, [fitTrigger]);
+
   return (
-    <div ref={containerRef} className="mindmap-container"
-      style={{ width: "100%", height: compact ? 160 : "100%", minHeight: compact ? 160 : 500, overflow: "hidden" }} />
+    <div
+      ref={containerRef}
+      className={`mindmap-container w-full overflow-hidden ${compact ? "h-40 min-h-40" : "h-full min-h-96"}`}
+    />
   );
 };
 

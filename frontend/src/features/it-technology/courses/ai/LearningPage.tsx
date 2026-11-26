@@ -10,8 +10,9 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { SectionKey, TabKey } from "../shared-types";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +40,7 @@ import MindMapViewer from "@/features/it-technology/learning/MindMapViewer";
 import { AI_BOOK } from "@/features/it-technology/courses/ai/book";
 
 import {
+  ArrowLeft,
   Map,
   FlaskConical,
   Wrench,
@@ -54,6 +56,9 @@ import {
   Monitor,
   BarChart3,
   Lightbulb,
+  Clock,
+  Database,
+  Target,
 } from "lucide-react";
 
 // ────────────────────────────────────────
@@ -110,63 +115,85 @@ const ExperimentCard: React.FC<{
         completed ? "border-[var(--ws-color-success)]" : "border-[var(--ws-color-border-secondary)]",
       )} onClick={() => { setOpen(true); setTab("steps"); }}>
         <div className="flex items-start justify-between gap-2">
-          <h3 className="text-sm font-medium text-text-base">{experiment.name}</h3>
+          <h3 className="text-sm font-medium text-[var(--ws-color-text)]">{experiment.name}</h3>
           <div className="flex shrink-0 items-center gap-1">
-            <button type="button" onClick={(e) => { e.stopPropagation(); onToggleFavorite(); }}
-              className={cn("rounded-sm p-1 transition-colors", favorite ? "text-[var(--ws-color-warning)]" : "text-text-tertiary hover:text-[var(--ws-color-warning)]")}>
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onToggleFavorite(); }}
+              aria-label={favorite ? `取消收藏 ${experiment.name}` : `收藏 ${experiment.name}`}
+              className={cn("rounded-sm p-1 transition-colors", favorite ? "text-[var(--ws-color-warning)]" : "text-[var(--ws-color-text-tertiary)] hover:text-[var(--ws-color-warning)]")}
+            >
               <Star className={cn("h-3.5 w-3.5", favorite && "fill-[var(--ws-color-warning)]")} />
             </button>
             <Badge variant={diff.variant as any} className="text-xs">{diff.label}</Badge>
           </div>
         </div>
-        <div className="mt-2 space-y-1 text-xs text-text-tertiary">
-          <p>📊 {experiment.data}</p>
-          <p>⏱ {experiment.estimated_time} · 🎯 {experiment.goal}</p>
+        <div className="mt-2.5 flex flex-col gap-1.5 text-xs text-[var(--ws-color-text-secondary)]">
+          <div className="flex items-center gap-1.5">
+            <Database className="h-3.5 w-3.5 shrink-0 text-[var(--ws-color-text-tertiary)]" />
+            <span className="truncate">{experiment.data}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="inline-flex items-center gap-1.5 tabular-nums text-[var(--ws-color-text-tertiary)]">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--ws-color-text-tertiary)]" />
+              {experiment.estimated_time}
+            </span>
+            <span className="inline-flex min-w-0 flex-1 items-center gap-1.5">
+              <Target className="h-3.5 w-3.5 shrink-0 text-[var(--ws-color-text-tertiary)]" />
+              <span className="truncate">{experiment.goal}</span>
+            </span>
+          </div>
           <div className="flex flex-wrap gap-1">
             {experiment.tools.slice(0, 4).map(t => <span key={t} className="rounded bg-[var(--ws-color-surface)] px-1.5 py-0.5">{t}</span>)}
-            {experiment.tools.length > 4 && <span className="text-text-tertiary">+{experiment.tools.length - 4}</span>}
+            {experiment.tools.length > 4 && <span className="text-[var(--ws-color-text-tertiary)]">+{experiment.tools.length - 4}</span>}
           </div>
         </div>
         <div className="mt-2 flex items-center gap-2">
           <button type="button" onClick={(e) => { e.stopPropagation(); onToggleCompleted(); }}
-            className={cn("inline-flex items-center gap-1 rounded-sm px-2 py-1 text-xs font-medium", completed ? "bg-[var(--ws-color-success)] text-white" : "bg-[var(--ws-color-surface)] text-text-secondary")}>
+            className={cn("inline-flex items-center gap-1 rounded-sm px-2 py-1 text-xs font-medium", completed ? "bg-[var(--ws-color-success)] text-white" : "bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]")}>
             <CheckCircle2 className="h-3.5 w-3.5" />{completed ? "已完成" : "标记"}
           </button>
           <span className="text-xs text-[var(--ws-color-primary)]">点击查看详情 →</span>
         </div>
       </div>
 
-      {/* ── Single Modal with Tabs ── */}
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--ws-color-overlay)] p-4"
-          role="dialog" aria-modal="true" aria-label={`${experiment.name} - 实验详情`}
-          onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
-          onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-          <div className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-surface shadow-2xl"
-            ref={(el) => { if (el) { const first = el.querySelector<HTMLElement>('button, [tabindex]'); first?.focus(); } }}>
-            {/* Header */}
-            <div className="shrink-0 border-b border-border px-6 pt-5 pb-3">
-              <div className="flex items-center justify-between mb-2">
-                <h2 className="text-lg font-bold">{experiment.name}</h2>
-                <button onClick={() => setOpen(false)} className="rounded-sm p-1 hover:bg-accent text-lg leading-none" aria-label="关闭">✕</button>
-              </div>
-              <div className="flex items-center gap-2 text-xs text-text-tertiary">
-                <Badge variant={diff.variant as any} className="text-[10px]">{diff.label}</Badge>
-                <span>⏱ {experiment.estimated_time}</span>
-                <span>📊 {experiment.data}</span>
-              </div>
-              <p className="mt-2 text-xs text-text-secondary">🎯 {experiment.goal}</p>
+      {/* ── 实验详情弹窗 ── */}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          className="flex max-h-[88vh] w-[calc(100vw-2rem)] max-w-3xl flex-col gap-0 overflow-hidden bg-[var(--ws-color-surface)] p-0"
+          aria-label={`${experiment.name} - 实验详情`}
+        >
+          {/* Header */}
+          <div className="shrink-0 border-b border-[var(--ws-color-border-secondary)] px-6 pt-5 pb-3.5 pr-12">
+            <DialogTitle className="mb-2 text-base font-semibold text-[var(--ws-color-text)]">
+              {experiment.name}
+            </DialogTitle>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--ws-color-text-tertiary)]">
+              <Badge variant={diff.variant as any} className="text-xs">{diff.label}</Badge>
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <Clock className="h-3.5 w-3.5 text-[var(--ws-color-text-tertiary)]" />
+                {experiment.estimated_time}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Database className="h-3.5 w-3.5 text-[var(--ws-color-text-tertiary)]" />
+                {experiment.data}
+              </span>
             </div>
+            <p className="mt-2 flex items-center gap-1.5 text-xs text-[var(--ws-color-text-secondary)]">
+              <Target className="h-3.5 w-3.5 shrink-0 text-[var(--ws-color-text-tertiary)]" />
+              <span>{experiment.goal}</span>
+            </p>
+          </div>
 
-            {/* Tab bar */}
-            <div className="shrink-0 flex border-b border-border bg-[var(--ws-color-surface-2)] px-3">
+          {/* Tab bar */}
+          <div className="flex shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-4">
               {TAB_CONFIG.map((t) => (
                 <button key={t.key} type="button" onClick={() => setTab(t.key)}
                   className={cn(
-                    "relative flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-[1px]",
+                    "relative flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px",
                     tab === t.key
                       ? "border-[var(--ws-color-primary)] text-[var(--ws-color-primary)]"
-                      : "border-transparent text-text-tertiary hover:text-text-secondary",
+                      : "border-transparent text-[var(--ws-color-text-tertiary)] hover:text-[var(--ws-color-text-secondary)]",
                   )}>
                   <span className="text-base">{t.icon}</span>
                   {t.label}
@@ -179,7 +206,7 @@ const ExperimentCard: React.FC<{
               {/* Steps */}
               {tab === "steps" && experiment.steps && (
                 <div className="space-y-3">
-                  <ol className="space-y-3 ml-5 list-decimal text-sm text-text-secondary leading-relaxed">
+                  <ol className="space-y-3 ml-5 list-decimal text-sm text-[var(--ws-color-text-secondary)] leading-relaxed">
                     {experiment.steps.map((s, i) => (
                       <li key={i} className="pl-1">{s}</li>
                     ))}
@@ -191,8 +218,8 @@ const ExperimentCard: React.FC<{
               {tab === "code" && experiment.code && (
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-xs text-text-tertiary">可复制到 Jupyter Notebook / Google Colab 运行</p>
-                    <button type="button" className="inline-flex items-center gap-1 rounded-sm px-2.5 py-1 text-xs text-text-secondary hover:bg-accent transition-colors"
+                    <p className="text-xs text-[var(--ws-color-text-tertiary)]">可复制到 Jupyter Notebook / Google Colab 运行</p>
+                    <button type="button" className="inline-flex items-center gap-1 rounded-sm px-2.5 py-1 text-xs text-[var(--ws-color-text-secondary)] hover:bg-accent transition-colors"
                       onClick={async () => {
                         try {
                           await navigator.clipboard.writeText(experiment.code || "");
@@ -204,7 +231,7 @@ const ExperimentCard: React.FC<{
                       <Copy className="h-3.5 w-3.5" />复制代码
                     </button>
                   </div>
-                  <pre className="overflow-auto rounded-lg bg-[var(--ws-color-code-bg)] p-5 text-[13px] leading-relaxed text-[var(--ws-color-code-text)]">
+                  <pre className="overflow-auto rounded-md bg-[var(--ws-color-code-bg)] p-5 text-sm leading-relaxed text-[var(--ws-color-code-text)]">
                     {experiment.code}
                   </pre>
                 </div>
@@ -213,8 +240,8 @@ const ExperimentCard: React.FC<{
               {/* Data */}
               {tab === "data" && (
                 <div>
-                  <div className="rounded-lg border border-border bg-[var(--ws-color-surface-2)] p-5 mb-4">
-                    <p className="text-sm text-text-secondary leading-relaxed">{experiment.data_source || experiment.data}</p>
+                  <div className="rounded-md border border-border bg-[var(--ws-color-surface-2)] p-5 mb-4">
+                    <p className="text-sm text-[var(--ws-color-text-secondary)] leading-relaxed">{experiment.data_source || experiment.data}</p>
                   </div>
                   {experiment.download_url ? (
                     <a href={experiment.download_url} target="_blank" rel="noopener noreferrer"
@@ -223,15 +250,15 @@ const ExperimentCard: React.FC<{
                       <span className="text-xs opacity-80">{experiment.download_url.endsWith('.csv') ? '(CSV)' : experiment.download_url.endsWith('.data') ? '(DATA)' : ''}</span>
                     </a>
                   ) : (
-                    <div className="mb-5 rounded-md bg-[var(--ws-color-surface-2)] px-4 py-2.5 text-sm text-text-secondary">
-                      💡 此数据集为 sklearn/seaborn 内置数据，通过实验代码中的 Python 语句即可加载，无需手动下载。
+                    <div className="mb-5 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-4 py-2.5 text-xs text-[var(--ws-color-text-secondary)]">
+                      此数据集为 sklearn / seaborn 内置数据，通过实验代码中的 Python 语句即可加载，无需手动下载。
                     </div>
                   )}
                   {experiment.expected_output && (
                     <>
                       <h3 className="text-sm font-semibold mb-2.5">预期输出</h3>
-                      <div className="rounded-lg border border-border bg-[var(--ws-color-surface-2)] p-4">
-                        <p className="text-sm text-text-secondary leading-relaxed">{experiment.expected_output}</p>
+                      <div className="rounded-md border border-border bg-[var(--ws-color-surface-2)] p-4">
+                        <p className="text-sm text-[var(--ws-color-text-secondary)] leading-relaxed">{experiment.expected_output}</p>
                       </div>
                     </>
                   )}
@@ -241,12 +268,12 @@ const ExperimentCard: React.FC<{
               {/* Reflection */}
               {tab === "reflection" && experiment.reflection && (
                 <div>
-                  <p className="text-xs text-text-tertiary mb-4">动手完成后思考以下问题，加深理解</p>
+                  <p className="text-xs text-[var(--ws-color-text-tertiary)] mb-4">动手完成后思考以下问题，加深理解</p>
                   <ul className="space-y-4">
                     {experiment.reflection.map((r, i) => (
                       <li key={i} className="flex gap-3">
-                        <span className="shrink-0 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--ws-color-surface-2)] text-xs font-bold text-text-tertiary">{i + 1}</span>
-                        <span className="text-sm text-text-secondary leading-relaxed pt-0.5">{r}</span>
+                        <span className="shrink-0 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--ws-color-surface-2)] text-xs font-bold text-[var(--ws-color-text-tertiary)]">{i + 1}</span>
+                        <span className="text-sm text-[var(--ws-color-text-secondary)] leading-relaxed pt-0.5">{r}</span>
                       </li>
                     ))}
                   </ul>
@@ -254,16 +281,15 @@ const ExperimentCard: React.FC<{
               )}
             </div>
 
-            {/* Footer */}
-            <div className="shrink-0 flex items-center justify-between border-t border-border px-6 py-3 bg-[var(--ws-color-surface-2)]">
-              <Button size="sm" variant={completed ? "secondary" : "outline"} onClick={onToggleCompleted}>
-                <CheckCircle2 className="h-4 w-4 mr-1" />{completed ? "已完成" : "标记完成"}
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>关闭</Button>
-            </div>
+          {/* Footer */}
+          <div className="flex shrink-0 items-center justify-between border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-6 py-3">
+            <Button size="sm" variant={completed ? "secondary" : "outline"} onClick={onToggleCompleted}>
+              <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />{completed ? "已完成" : "标记完成"}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>关闭</Button>
           </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 };
@@ -282,15 +308,15 @@ const ResourceCard: React.FC<{ item: ResourceItem; favorite: boolean; onToggleFa
       <div className="flex items-start justify-between">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className="truncate text-sm font-medium text-text-base">{item.title}</span>
+            <span className="truncate text-sm font-medium text-[var(--ws-color-text)]">{item.title}</span>
             <span
-              className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium text-white"
+              className="shrink-0 rounded px-1.5 py-0.5 text-xs font-medium text-white"
               style={{ backgroundColor: config?.color || "var(--ws-color-primary)" }}
             >
               {config?.label || item.type}
             </span>
           </div>
-          <p className="mt-1 text-xs text-text-tertiary">{item.description}</p>
+          <p className="mt-1 text-xs text-[var(--ws-color-text-tertiary)]">{item.description}</p>
         </div>
         <button
           type="button"
@@ -298,12 +324,12 @@ const ResourceCard: React.FC<{ item: ResourceItem; favorite: boolean; onToggleFa
             event.preventDefault();
             onToggleFavorite();
           }}
-          className={cn("ml-2 rounded-sm p-1", favorite ? "text-[var(--ws-color-warning)]" : "text-text-tertiary hover:text-[var(--ws-color-warning)]")}
+          className={cn("ml-2 rounded-sm p-1", favorite ? "text-[var(--ws-color-warning)]" : "text-[var(--ws-color-text-tertiary)] hover:text-[var(--ws-color-warning)]")}
           aria-label={favorite ? `取消收藏 ${item.title}` : `收藏 ${item.title}`}
         >
           <Star className={cn("h-3 w-3", favorite && "fill-[var(--ws-color-warning)]")} />
         </button>
-        <ExternalLink className="ml-1 h-3 w-3 shrink-0 text-text-tertiary" />
+        <ExternalLink className="ml-1 h-3 w-3 shrink-0 text-[var(--ws-color-text-tertiary)]" />
       </div>
       {item.rating && (
         <div className="mt-1.5 flex items-center gap-0.5">
@@ -375,6 +401,7 @@ const isBooleanRecord = (value: unknown): value is Record<string, boolean> => {
 };
 
 const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => {
+  const navigate = useNavigate();
   const [urlSearchParams, setUrlSearchParams] = useSearchParams();
   const [activeTabKey, setActiveTabKey] = useState<TabKey>(normalizeTab(urlSearchParams.get("tab")));
 
@@ -506,6 +533,16 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
     setUrlSearchParams(params, { replace: true });
   };
 
+  const handleBack = useCallback(() => {
+    if (window.opener && !window.opener.closed) {
+      window.close();
+      return;
+    }
+    navigate("/it-technology");
+  }, [navigate]);
+
+  const completedChapterCount = Object.values(progress.completedChapters).filter(Boolean).length;
+
   const experimentList = useMemo(() => Object.values(experimentsData).flat(), [experimentsData]);
   const filteredExperiments = useMemo(() => {
     const byDifficulty = experimentDifficulty === "all" ? experimentList : experimentList.filter((item) => item.difficulty === experimentDifficulty);
@@ -529,65 +566,112 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
   }, [resourceKeyword, resourceType, resourcesData]);
 
   const content = (
-      <div className="flex min-h-0 flex-1 flex-col gap-4">
-        {/* 页面标题 */}
-        <div className="flex flex-wrap items-center gap-3">
-          <Sparkles className="h-6 w-6 text-[var(--ws-color-info)]" />
-          <div className="min-w-0 flex-1">
-            <h1 className="text-base font-bold text-text-base sm:text-lg">人工智能学习中心</h1>
-            <p className="text-xs text-text-tertiary">系统化学习路径 / 知识体系 / 实战项目</p>
+    <Tabs
+      value={activeTabKey}
+      onValueChange={handleTabChange}
+      className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--ws-color-bg)]"
+    >
+      {/* 统一 56px 顶部工具栏 */}
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 gap-1.5 px-2.5 text-xs font-medium text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]"
+            onClick={handleBack}
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            返回
+          </Button>
+          <span className="h-4 w-px bg-[var(--ws-color-border-secondary)]" aria-hidden="true" />
+          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]">
+            <Sparkles className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="m-0 truncate text-sm font-semibold text-[var(--ws-color-text)]">人工智能学习中心</h1>
+              <span className="hidden text-xs text-[var(--ws-color-text-tertiary)] xl:inline">
+                系统化学习路径 · 知识体系 · 实战项目
+              </span>
+            </div>
           </div>
-          {(activeTabKey === "book") && (
-            <button
-              type="button"
-              onClick={saveProgress}
-              disabled={progressLoading}
-              className="ml-auto rounded-sm bg-[var(--ws-color-primary)] px-4 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
-            >
-              {progressLoading ? "保存中..." : "保存进度"}
-            </button>
-          )}
         </div>
 
-        {/* Tab 导航 */}
-        <Tabs value={activeTabKey} onValueChange={handleTabChange} className="flex min-h-0 flex-1 flex-col">
-          <TabsList className="inline-flex h-auto min-h-10 w-full flex-wrap justify-start gap-1 shrink-0">
-            <TabsTrigger value="book" className="gap-1.5">
-              <BookMarked className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">学习书</span>
-            </TabsTrigger>
-            <TabsTrigger value="knowledge" className="gap-1.5">
-              <Map className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">学习地图</span>
-            </TabsTrigger>
-            <TabsTrigger value="experiments" className="gap-1.5">
-              <FlaskConical className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">动手实验</span>
-            </TabsTrigger>
-            <TabsTrigger value="tools" className="gap-1.5">
-              <Wrench className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">工具箱</span>
-            </TabsTrigger>
-          </TabsList>
+        <TabsList className="ml-2 h-14 shrink-0 gap-1 !border-b-0 bg-transparent p-0">
+          <TabsTrigger
+            value="book"
+            className="h-14 gap-1.5 rounded-none border-b-2 border-transparent px-3 text-xs font-medium data-[state=active]:border-[var(--ws-color-primary)] data-[state=active]:text-[var(--ws-color-primary)]"
+          >
+            <BookMarked className="h-3.5 w-3.5" />
+            <span>学习书</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="knowledge"
+            className="h-14 gap-1.5 rounded-none border-b-2 border-transparent px-3 text-xs font-medium data-[state=active]:border-[var(--ws-color-primary)] data-[state=active]:text-[var(--ws-color-primary)]"
+          >
+            <Map className="h-3.5 w-3.5" />
+            <span>学习地图</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="experiments"
+            className="h-14 gap-1.5 rounded-none border-b-2 border-transparent px-3 text-xs font-medium data-[state=active]:border-[var(--ws-color-primary)] data-[state=active]:text-[var(--ws-color-primary)]"
+          >
+            <FlaskConical className="h-3.5 w-3.5" />
+            <span>动手实验</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="tools"
+            className="h-14 gap-1.5 rounded-none border-b-2 border-transparent px-3 text-xs font-medium data-[state=active]:border-[var(--ws-color-primary)] data-[state=active]:text-[var(--ws-color-primary)]"
+          >
+            <Wrench className="h-3.5 w-3.5" />
+            <span>工具箱</span>
+          </TabsTrigger>
+        </TabsList>
 
-          <TabsContent value="book" className="flex-1 overflow-auto pt-3 outline-none">
-            <BookReader
-              book={bookData}
-              activeSlug={activeBookSlug}
-              completedChapters={progress.completedChapters}
-              favoriteChapters={progress.favoriteChapters}
-              onSelectChapter={setActiveBookSlug}
-              onToggleComplete={toggleCompletedChapter}
-              onToggleFavorite={toggleFavoriteChapter}
-            />
-          </TabsContent>
+        <div className="ml-auto flex items-center gap-2.5">
+          <span className="hidden items-center gap-1.5 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 py-1 text-xs font-medium tabular-nums text-[var(--ws-color-text-secondary)] md:inline-flex">
+            已学 {completedChapterCount}/{bookData.chapters.length} 章
+          </span>
+          <Button
+            size="sm"
+            className="h-8 px-3 text-xs font-medium"
+            onClick={saveProgress}
+            disabled={progressLoading}
+          >
+            {progressLoading ? "保存中..." : "保存进度"}
+          </Button>
+        </div>
+      </header>
 
-          {/* Tab 2: 学习地图 */}
-          <TabsContent value="knowledge" className="flex-1 overflow-hidden pt-3 outline-none">
+      {/* Tab 1: 学习书 */}
+      <TabsContent value="book" className="mt-0 flex min-h-0 flex-1 flex-col overflow-hidden outline-none data-[state=inactive]:hidden">
+        <BookReader
+          book={bookData}
+          activeSlug={activeBookSlug}
+          completedChapters={progress.completedChapters}
+          favoriteChapters={progress.favoriteChapters}
+          onSelectChapter={setActiveBookSlug}
+          onToggleComplete={toggleCompletedChapter}
+          onToggleFavorite={toggleFavoriteChapter}
+        />
+      </TabsContent>
+
+      {/* Tab 2: 学习地图 */}
+      <TabsContent value="knowledge" className="mt-0 flex min-h-0 flex-1 flex-col overflow-hidden p-4 sm:p-6 outline-none data-[state=inactive]:hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
+          <div className="flex shrink-0 items-center justify-between border-b border-[var(--ws-color-border-secondary)] px-4 py-2.5">
+            <div className="flex items-center gap-2">
+              <Map className="h-4 w-4 text-[var(--ws-color-primary)]" />
+              <span className="text-xs font-semibold text-[var(--ws-color-text)]">人工智能知识体系导图</span>
+            </div>
+            <span className="text-xs text-[var(--ws-color-text-tertiary)]">
+              点击导图节点可直接跳转至对应教材章节，滚轮缩放 / 拖拽平移画布
+            </span>
+          </div>
+          <div className="min-h-0 flex-1 overflow-hidden">
             <MindMapViewer
               markdown={mindmapMarkdown}
               onNodeClick={(text: string) => {
-                // Map node text to chapter slug
                 const mapping: Record<string, string> = {
                   "GPT 系列": "foundations",
                   "BERT 系列": "core-ml",
@@ -604,21 +688,23 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
                 }
               }}
             />
-          </TabsContent>
+          </div>
+        </div>
+      </TabsContent>
 
           {/* Tab 3: 实验体系 */}
-          <TabsContent value="experiments" className="flex-1 overflow-auto pt-3 outline-none">
-            <div className="space-y-6">
-              <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3">
-                <div className="grid gap-2 sm:grid-cols-[1fr_160px]">
+          <TabsContent value="experiments" className="mt-0 min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 outline-none data-[state=inactive]:hidden">
+            <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+              <div className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3">
+                <div className="grid gap-2.5 sm:grid-cols-[1fr_180px]">
                   <Input
                     value={experimentKeyword}
                     onChange={(event) => setExperimentKeyword(event.target.value)}
                     placeholder="搜索实验、数据集、工具或技能"
-                    className="h-9 rounded-sm border border-[var(--ws-color-border)] bg-surface px-3 text-sm text-text-base placeholder:text-text-tertiary focus:border-[var(--ws-color-primary)] focus:outline-none"
+                    className="h-9 rounded-sm border border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] px-3 text-sm text-[var(--ws-color-text)] placeholder:text-[var(--ws-color-text-tertiary)] focus:border-[var(--ws-color-primary)] focus:outline-none"
                   />
                   <Select value={experimentDifficulty} onValueChange={(value) => setExperimentDifficulty(value as typeof experimentDifficulty)}>
-                    <SelectTrigger className="h-9 w-[180px]"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="h-9 w-full"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">全部难度</SelectItem>
                       <SelectItem value="beginner">入门</SelectItem>
@@ -628,17 +714,17 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
                     </SelectContent>
                   </Select>
                 </div>
-                <p className="mt-2 text-xs text-text-tertiary">匹配 {filteredExperiments.length} 个实验，可直接标记完成或收藏。</p>
+                <p className="mt-2 text-xs text-[var(--ws-color-text-tertiary)]">匹配 {filteredExperiments.length} 个实验，可直接标记完成或收藏。</p>
               </div>
 
               {filteredExperiments.length === 0 && (
-                <div className="rounded-md border border-dashed border-[var(--ws-color-border-secondary)] p-6 text-center text-sm text-text-tertiary">
+                <div className="rounded-md border border-dashed border-[var(--ws-color-border-secondary)] p-6 text-center text-sm text-[var(--ws-color-text-tertiary)]">
                   未找到匹配的实验，请调整关键词或难度筛选。
                 </div>
               )}
 
               <div>
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-base">
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--ws-color-text)]">
                   <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[var(--ws-color-success)] text-xs text-white">1</span>
                   入门级实验
                   <Badge variant="success" className="text-xs">适合新手</Badge>
@@ -659,7 +745,7 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
 
               {/* 中级 */}
               <div>
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-base">
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--ws-color-text)]">
                   <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[var(--ws-color-warning)] text-xs text-white">2</span>
                   中级实验
                   <Badge variant="warning" className="text-xs">需要基础</Badge>
@@ -680,7 +766,7 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
 
               {/* 高级 */}
               <div>
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-base">
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--ws-color-text)]">
                   <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[var(--ws-color-error)] text-xs text-white">3</span>
                   高级实验
                   <Badge variant="danger" className="text-xs">需深度学习基础</Badge>
@@ -702,7 +788,7 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
               {/* 专家 */}
               {filteredExperiments.some((exp) => exp.difficulty === "expert") && (
                 <div>
-                  <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-base">
+                  <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--ws-color-text)]">
                     <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-purple text-xs text-white">4</span>
                     专家实验
                     <Badge variant="info" className="text-xs">需工程实践基础</Badge>
@@ -722,18 +808,18 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
           </TabsContent>
 
           {/* Tab 4: 工具箱 */}
-          <TabsContent value="tools" className="flex-1 overflow-auto pt-3 outline-none">
-            <div className="space-y-4">
-              <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3">
+          <TabsContent value="tools" className="mt-0 min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 outline-none data-[state=inactive]:hidden">
+            <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+              <div className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3">
                 <div className="grid gap-2 sm:grid-cols-[1fr_180px]">
                   <Input
                     value={toolKeyword}
                     onChange={(event) => setToolKeyword(event.target.value)}
                     placeholder="搜索工具名称、用途或类别"
-                    className="h-9 rounded-sm border border-[var(--ws-color-border)] bg-surface px-3 text-sm text-text-base placeholder:text-text-tertiary focus:border-[var(--ws-color-primary)] focus:outline-none"
+                    className="h-9 rounded-sm border border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] px-3 text-sm text-[var(--ws-color-text)] placeholder:text-[var(--ws-color-text-tertiary)] focus:border-[var(--ws-color-primary)] focus:outline-none"
                   />
                   <Select value={toolCategory} onValueChange={(value) => setToolCategory(value)}>
-                    <SelectTrigger className="h-9 w-[180px]"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="h-9 w-full"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">全部类别</SelectItem>
                       {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
@@ -742,11 +828,11 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
                     </SelectContent>
                   </Select>
                 </div>
-                <p className="mt-2 text-xs text-text-tertiary">匹配 {filteredTools.length} 个工具，支持按工具链类别快速聚焦。</p>
+                <p className="mt-2 text-xs text-[var(--ws-color-text-tertiary)]">匹配 {filteredTools.length} 个工具，支持按工具链类别快速聚焦。</p>
               </div>
 
               {filteredTools.length === 0 && (
-                <div className="rounded-md border border-dashed border-[var(--ws-color-border-secondary)] p-6 text-center text-sm text-text-tertiary">
+                <div className="rounded-md border border-dashed border-[var(--ws-color-border-secondary)] p-6 text-center text-sm text-[var(--ws-color-text-tertiary)]">
                   未找到匹配的工具，请调整关键词或类别筛选。
                 </div>
               )}
@@ -757,7 +843,7 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
                     <CardTitle className="flex items-center gap-2 text-sm font-semibold">
                       {CATEGORY_ICON_BY_KEY[category]}
                       {CATEGORY_LABELS[category] || category}
-                      <span className="ml-1 text-xs font-normal text-text-tertiary">({tools.length} 个工具)</span>
+                      <span className="ml-1 text-xs font-normal text-[var(--ws-color-text-tertiary)]">({tools.length} 个工具)</span>
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -768,32 +854,32 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
                           className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3 transition-colors hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)]"
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-sm font-semibold text-text-base">{tool.name}</span>
+                            <span className="text-sm font-semibold text-[var(--ws-color-text)]">{tool.name}</span>
                             <div className="flex items-center gap-1.5">
                               {tool.difficulty && (
-                                <Badge variant={DIFFICULTY_LABELS[tool.difficulty]?.variant as any} className="text-[10px] px-1.5 py-0">
+                                <Badge variant={DIFFICULTY_LABELS[tool.difficulty]?.variant as any} className="text-xs px-1.5 py-0">
                                   {DIFFICULTY_LABELS[tool.difficulty]?.label}
                                 </Badge>
                               )}
                               {tool.url && (
                                 <a href={tool.url} target="_blank" rel="noopener noreferrer"
-                                  className="text-text-tertiary hover:text-[var(--ws-color-primary)]" onClick={(e) => e.stopPropagation()}>
+                                  className="text-[var(--ws-color-text-tertiary)] hover:text-[var(--ws-color-primary)]" onClick={(e) => e.stopPropagation()}>
                                   <ExternalLink className="h-3 w-3" />
                                 </a>
                               )}
                             </div>
                           </div>
-                          <p className="mt-1.5 text-xs text-text-secondary leading-relaxed">{tool.description}</p>
+                          <p className="mt-1.5 text-xs text-[var(--ws-color-text-secondary)] leading-relaxed">{tool.description}</p>
                           {tool.pip_install && (
-                            <p className="mt-2 font-mono text-[10px] text-text-tertiary bg-[var(--ws-color-surface)] rounded px-1.5 py-0.5 select-all">{tool.pip_install}</p>
+                            <p className="mt-2 font-mono text-xs text-[var(--ws-color-text-tertiary)] bg-[var(--ws-color-surface)] rounded px-1.5 py-0.5 select-all">{tool.pip_install}</p>
                           )}
                           {tool.related_experiments && tool.related_experiments.length > 0 && (
                             <div className="mt-2 flex flex-wrap gap-1">
                               {tool.related_experiments.slice(0, 3).map(exp => (
-                                <span key={exp} className="text-[10px] text-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] rounded px-1.5 py-0.5">{exp}</span>
+                                <span key={exp} className="text-xs text-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] rounded px-1.5 py-0.5">{exp}</span>
                               ))}
                               {tool.related_experiments.length > 3 && (
-                                <span className="text-[10px] text-text-tertiary">+{tool.related_experiments.length - 3}</span>
+                                <span className="text-xs text-[var(--ws-color-text-tertiary)]">+{tool.related_experiments.length - 3}</span>
                               )}
                             </div>
                           )}
@@ -806,22 +892,22 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
 
               {/* ── 学习资源 ── */}
               <div className="mt-6 border-t border-[var(--ws-color-border-secondary)] pt-6">
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-base">
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--ws-color-text)]">
                   <BookOpen className="h-4 w-4 text-[var(--ws-color-primary)]" />
-                  📚 学习资源
-                  <span className="text-xs font-normal text-text-tertiary">({filteredResources.length} 个资源)</span>
+                  学习资源
+                  <span className="text-xs font-normal text-[var(--ws-color-text-tertiary)]">({filteredResources.length} 个资源)</span>
                 </h3>
 
-                <div className="mb-4 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3">
-                  <div className="grid gap-2 sm:grid-cols-[1fr_160px]">
+                <div className="mb-4 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3">
+                  <div className="grid gap-2.5 sm:grid-cols-[1fr_180px]">
                     <Input
                       value={resourceKeyword}
                       onChange={(event) => setResourceKeyword(event.target.value)}
                       placeholder="搜索资源名称、描述或类型"
-                      className="h-9 rounded-sm border border-[var(--ws-color-border)] bg-surface px-3 text-sm text-text-base placeholder:text-text-tertiary focus:border-[var(--ws-color-primary)] focus:outline-none"
+                      className="h-9 rounded-sm border border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] px-3 text-sm text-[var(--ws-color-text)] placeholder:text-[var(--ws-color-text-tertiary)] focus:border-[var(--ws-color-primary)] focus:outline-none"
                     />
                     <Select value={resourceType} onValueChange={(value) => setResourceType(value as typeof resourceType)}>
-                      <SelectTrigger className="h-9 w-[180px]"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-9 w-full"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">全部类型</SelectItem>
                         {Object.entries(RESOURCE_TYPE_CONFIG).map(([value, config]) => (
@@ -833,7 +919,7 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
                 </div>
 
                 {filteredResources.length === 0 ? (
-                  <div className="rounded-md border border-dashed border-[var(--ws-color-border-secondary)] p-6 text-center text-sm text-text-tertiary">
+                  <div className="rounded-md border border-dashed border-[var(--ws-color-border-secondary)] p-6 text-center text-sm text-[var(--ws-color-text-tertiary)]">
                     未找到匹配的资源，请调整关键词或类型筛选。
                   </div>
                 ) : (
@@ -851,8 +937,7 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
               </div>
             </div>
           </TabsContent>
-        </Tabs>
-      </div>
+    </Tabs>
   );
 
   if (embedded) return content;
