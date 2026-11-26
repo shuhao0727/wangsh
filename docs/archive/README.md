@@ -24,6 +24,7 @@
 
 | 文件 | 内容 |
 |---|---|
+| [testing/2026-11-27-release-230.md](testing/2026-11-27-release-230.md) | 2.3.0 生产离线切换、Alembic 会考题库迁移、配对备份隔离恢复与增量验收 |
 | [testing/2026-11-21-release-2213.md](testing/2026-11-21-release-2213.md) | 2.2.13 生产切换、配对备份恢复、服务验收和旧传输缓存整理 |
 | [testing/2026-11-20-mac-2212-validation.md](testing/2026-11-20-mac-2212-validation.md) | 2.2.12 Mac Docker 六镜像、空卷权限修复、隔离功能验收和资源回收 |
 | [testing/2026-11-02-maintenance-batches.md](testing/2026-11-02-maintenance-batches.md) | 2026-11-02 仓库整理各批次的检查结果与未采纳判断 |
