@@ -20,6 +20,22 @@ from app.core.config._pythonlab import PythonLabSettingsMixin
 from app.core.config._services import ServicesSettingsMixin
 
 
+def _resolve_typst_pdf_storage_dir(
+    configured_dir: str,
+    deployment_env: str,
+    debug: bool,
+) -> str:
+    """推导 Typst PDF 存储目录，保持容器/开发/生产隔离。"""
+    current = (configured_dir or "").strip()
+    if current and not current.startswith("/app/"):
+        return configured_dir
+    if deployment_env == "docker" or os.path.exists("/.dockerenv"):
+        return "/app/data/typst_pdfs"
+    if (deployment_env or "").strip().lower() == "development" or debug:
+        return str(PROJECT_ROOT / "data" / "dev" / "typst_pdfs")
+    return str(PROJECT_ROOT / "data" / "typst_pdfs")
+
+
 class Settings(
     BaseSettingsMixin,
     SecuritySettingsMixin,
@@ -62,12 +78,12 @@ class Settings(
             if len(self.SECRET_KEY) < 32:
                 raise ValueError("SECRET_KEY 长度过短，建议至少 32 字符")
 
-        # 路径推导：DEBUG 与生产共用同一套规则，只在容器内外取值不同。
-        if not (self.TYPST_PDF_STORAGE_DIR or "").strip() or str(self.TYPST_PDF_STORAGE_DIR).startswith("/app/"):
-            if self.DEPLOYMENT_ENV == "docker" or os.path.exists("/.dockerenv"):
-                self.TYPST_PDF_STORAGE_DIR = "/app/data/typst_pdfs"
-            else:
-                self.TYPST_PDF_STORAGE_DIR = str(PROJECT_ROOT / "data" / "typst_pdfs")
+        # 路径推导：容器内固定 /app/data/typst_pdfs；本地开发与 start-dev.sh / docker-compose.dev.yml 对齐使用 data/dev/typst_pdfs，本地生产回退 data/typst_pdfs。
+        self.TYPST_PDF_STORAGE_DIR = _resolve_typst_pdf_storage_dir(
+            self.TYPST_PDF_STORAGE_DIR,
+            self.DEPLOYMENT_ENV,
+            self.DEBUG,
+        )
         if not (self.DAP_HOST_IP or "").strip():
             if self.DEPLOYMENT_ENV == "docker" or os.path.exists("/.dockerenv"):
                 self.DAP_HOST_IP = "host.docker.internal"
