@@ -1,10 +1,9 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { showMessage } from "@/lib/toast";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import {
   FlaskConical,
   GitMerge,
@@ -76,7 +75,7 @@ const appConfigs: AppConfig[] = [
     subtitle: "在线代码沙箱、DAP 调试与 AI 编程助手",
     icon: <Code className="h-4 w-4" />,
     color: "var(--ws-color-success)",
-    bg: "color-mix(in srgb, var(--ws-color-success) 10%, transparent)",
+    bg: "var(--ws-color-success-soft)",
     category: "工具与娱乐",
     hasManager: true,
     managerLabel: "智能体配置",
@@ -88,7 +87,7 @@ const appConfigs: AppConfig[] = [
     subtitle: "按年级与班级维护学生点名名单",
     icon: <Shuffle className="h-4 w-4" />,
     color: "var(--ws-color-primary)",
-    bg: "color-mix(in srgb, var(--ws-color-primary) 10%, transparent)",
+    bg: "var(--ws-color-primary-soft)",
     category: "工具与娱乐",
     hasManager: true,
     managerLabel: "名单管理",
@@ -99,8 +98,8 @@ const appConfigs: AppConfig[] = [
     title: "游戏资源",
     subtitle: "课堂教学游戏安装包上传与分类管理",
     icon: <Gamepad2 className="h-4 w-4" />,
-    color: "var(--ws-color-purple)",
-    bg: "color-mix(in srgb, var(--ws-color-purple) 10%, transparent)",
+    color: "var(--ws-color-violet)",
+    bg: "var(--ws-color-violet-soft)",
     category: "工具与娱乐",
     hasManager: true,
     managerLabel: "资源管理",
@@ -112,7 +111,7 @@ const appConfigs: AppConfig[] = [
     subtitle: "课程思维导图模板与学生作品管理",
     icon: <GitMerge className="h-4 w-4" />,
     color: "var(--ws-color-warning)",
-    bg: "color-mix(in srgb, var(--ws-color-warning) 10%, transparent)",
+    bg: "var(--ws-color-warning-soft)",
     category: "工具与娱乐",
     hasManager: true,
     managerLabel: "导图管理",
@@ -123,8 +122,8 @@ const appConfigs: AppConfig[] = [
     title: "机器学习",
     subtitle: "17 章学习书、知识地图、实验与工具箱",
     icon: <Cpu className="h-4 w-4" />,
-    color: "var(--ws-color-purple)",
-    bg: "color-mix(in srgb, var(--ws-color-purple) 10%, transparent)",
+    color: "var(--ws-color-indigo)",
+    bg: "var(--ws-color-indigo-soft)",
     category: "AI课程",
     hasManager: false,
     frontHref: "/it-technology/ml",
@@ -139,7 +138,7 @@ const appConfigs: AppConfig[] = [
     subtitle: "14 章生成式 AI 与提示工程课程内容",
     icon: <Sparkles className="h-4 w-4" />,
     color: "var(--ws-color-primary)",
-    bg: "color-mix(in srgb, var(--ws-color-primary) 10%, transparent)",
+    bg: "var(--ws-color-primary-soft)",
     category: "AI课程",
     hasManager: false,
     frontHref: "/it-technology/ai",
@@ -150,33 +149,20 @@ const appConfigs: AppConfig[] = [
     title: "智能体初步",
     subtitle: "13 章智能体架构、RAG 与多智能体实验",
     icon: <Bot className="h-4 w-4" />,
-    color: "var(--ws-color-accent)",
-    bg: "color-mix(in srgb, var(--ws-color-accent) 10%, transparent)",
+    color: "var(--ws-color-violet)",
+    bg: "var(--ws-color-violet-soft)",
     category: "AI课程",
     hasManager: false,
     frontHref: "/it-technology/agents",
     subLinks: buildLearningSubLinks("agents"),
   },
   {
-    key: "it_knn",
-    title: "KNN 运动习惯采集",
-    subtitle: "公开课班级批次、名单导入与采集数据导出",
-    icon: <ClipboardList className="h-4 w-4" />,
-    color: "var(--ws-color-primary)",
-    bg: "color-mix(in srgb, var(--ws-color-primary) 10%, transparent)",
-    category: "公开课",
-    hasManager: true,
-    managerLabel: "批次管理",
-    hasFeatureFlag: false,
-    frontHref: "/games/knn",
-  },
-  {
     key: "it_ai_partner",
     title: "召唤一名AI同学",
     subtitle: "公开课三维选型互动课堂页面",
     icon: <Sparkles className="h-4 w-4" />,
-    color: "var(--ws-color-accent)",
-    bg: "color-mix(in srgb, var(--ws-color-accent) 10%, transparent)",
+    color: "var(--ws-color-indigo)",
+    bg: "var(--ws-color-indigo-soft)",
     category: "公开课",
     hasManager: false,
     hasFeatureFlag: false,
@@ -190,7 +176,7 @@ const appConfigs: AppConfig[] = [
     subtitle: "枚举法公开课，支持自定义三层难度密码池",
     icon: <LockKeyhole className="h-4 w-4" />,
     color: "var(--ws-color-warning)",
-    bg: "color-mix(in srgb, var(--ws-color-warning) 10%, transparent)",
+    bg: "var(--ws-color-warning-soft)",
     category: "公开课",
     hasManager: true,
     managerLabel: "密码配置",
@@ -198,28 +184,41 @@ const appConfigs: AppConfig[] = [
     frontHref: "/games/lock-cracker",
   },
   {
+    key: "it_knn",
+    title: "KNN 运动习惯采集",
+    subtitle: "公开课班级批次、名单导入与采集数据导出",
+    icon: <ClipboardList className="h-4 w-4" />,
+    color: "var(--ws-color-info)",
+    bg: "var(--ws-color-info-soft)",
+    category: "公开课",
+    hasManager: true,
+    managerLabel: "批次管理",
+    hasFeatureFlag: false,
+    frontHref: "/games/knn",
+  },
+  {
     key: "it_exam_bank",
     title: "会考题库与AI阅卷",
-    subtitle: "三大去重题库（选择/操作/综合分析）、常考知识点与 AI 阅卷智能体绑定",
+    subtitle: "三大去重母题库、常考知识点与 AI 阅卷配置",
     icon: <BookOpen className="h-4 w-4" />,
     color: "var(--ws-color-primary)",
-    bg: "color-mix(in srgb, var(--ws-color-primary) 10%, transparent)",
+    bg: "var(--ws-color-primary-soft)",
     category: "信息技术会考",
     hasManager: true,
-    managerLabel: "题库与阅卷配置",
+    managerLabel: "题库配置",
     hasFeatureFlag: false,
     frontHref: "/it-technology/exam",
   },
   {
     key: "it_exam_analytics",
     title: "会考成绩与学情中心",
-    subtitle: "按学年与班级查看学生模拟考成绩单、知识模块掌握度与高频错题排行",
+    subtitle: "按学年班级查看模拟考成绩、掌握度与错题排行",
     icon: <ClipboardList className="h-4 w-4" />,
     color: "var(--ws-color-success)",
-    bg: "color-mix(in srgb, var(--ws-color-success) 10%, transparent)",
+    bg: "var(--ws-color-success-soft)",
     category: "信息技术会考",
     hasManager: true,
-    managerLabel: "成绩与学情",
+    managerLabel: "成绩学情",
     hasFeatureFlag: false,
     frontHref: "/it-technology/exam?tab=records",
   },
@@ -228,6 +227,13 @@ const appConfigs: AppConfig[] = [
 const appGroups = ["工具与娱乐", "AI课程", "公开课", "信息技术会考"];
 const OPEN_COURSE_FLAG_KEY = "it_game_lock_cracker";
 const EXAM_FLAG_KEY = "it_exam";
+type ExamTab = "bank" | "knowledge" | "analytics" | "ai";
+const EXAM_TAB_TITLES: Record<ExamTab, string> = {
+  bank: "题库与白名单管理",
+  knowledge: "常考知识点维护",
+  analytics: "学生成绩与学情中心",
+  ai: "AI 阅卷配置",
+};
 const flaggedApps = [
   ...appConfigs.filter((app) => app.hasFeatureFlag !== false),
   { key: OPEN_COURSE_FLAG_KEY, title: "公开课" },
@@ -238,14 +244,20 @@ const AdminITTechnology: React.FC = () => {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const auth = useAuth();
+  const canToggleFlags = canManageFeatureFlags(auth.user?.role_code);
+  const canManageApps = canAccessRoles(auth.user?.role_code, IT_TECHNOLOGY_MANAGEMENT_ROLES);
   const [agentConfigVisible, setAgentConfigVisible] = useState(false);
   const [flags, setFlags] = useState<Record<string, boolean>>({});
+  const [flagsLoading, setFlagsLoading] = useState<boolean>(canManageApps);
+  const [flagsRefreshing, setFlagsRefreshing] = useState(false);
+  const hasLoadedFlagsRef = useRef(false);
   const [flagLoadError, setFlagLoadError] = useState("");
   const [loading, setLoading] = useState<Record<string, boolean>>({});
   const [bulkEnabling, setBulkEnabling] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
-  const canToggleFlags = canManageFeatureFlags(auth.user?.role_code);
-  const canManageApps = canAccessRoles(auth.user?.role_code, IT_TECHNOLOGY_MANAGEMENT_ROLES);
+  const [examTab, setExamTab] = useState<ExamTab>(() =>
+    params.get("view") === "exam-analytics" ? "analytics" : "bank",
+  );
 
   const toggleGroup = useCallback((group: string) => {
     setCollapsedGroups((prev) => ({ ...prev, [group]: !prev[group] }));
@@ -265,6 +277,35 @@ const AdminITTechnology: React.FC = () => {
   }, []);
 
   const activeView = params.get("view") || "dashboard";
+
+  useEffect(() => {
+    if (activeView === "exam-analytics") {
+      setExamTab("analytics");
+    } else if (activeView === "exam-bank") {
+      setExamTab("bank");
+    }
+  }, [activeView]);
+
+  const handleExamTabChange = useCallback(
+    (nextTab: ExamTab) => {
+      setExamTab(nextTab);
+      if (nextTab === "bank" || nextTab === "analytics") {
+        const targetView = nextTab === "analytics" ? "exam-analytics" : "exam-bank";
+        if (activeView !== targetView) {
+          setParams(
+            (previous) => {
+              const next = new URLSearchParams(previous);
+              next.set("view", targetView);
+              next.delete("batch");
+              return next;
+            },
+            { replace: true },
+          );
+        }
+      }
+    },
+    [activeView, setParams],
+  );
 
   const clearSubView = useCallback(() => {
     setParams((previous) => {
@@ -287,51 +328,67 @@ const AdminITTechnology: React.FC = () => {
     [setParams],
   );
 
-  const loadFlags = useCallback(async () => {
-    if (!canManageApps) return;
-    setFlagLoadError("");
-    try {
-      const newFlags: Record<string, boolean> = {};
-      if (canToggleFlags) {
-        const results = await featureFlagsApi.list();
-        const byKey = new Map(results.map((flag) => [flag.key, flag]));
-        flaggedApps.forEach((app) => {
-          const flagKey = `${app.key}_enabled`;
-          newFlags[flagKey] = byKey.get(flagKey)?.value?.enabled === true;
-        });
+  const loadFlags = useCallback(
+    async (isRefresh = false) => {
+      if (!canManageApps) {
+        setFlagsLoading(false);
+        setFlagsRefreshing(false);
+        return;
+      }
+      if (isRefresh || hasLoadedFlagsRef.current) {
+        setFlagsRefreshing(true);
       } else {
-        const results = await Promise.allSettled(
-          flaggedApps.map((app) => featureFlagsApi.getPublic(`${app.key}_enabled`)),
-        );
-        let failedCount = 0;
-        results.forEach((result, index) => {
-          if (result.status === "fulfilled") {
-            newFlags[result.value.key] = result.value.value?.enabled === true;
-          } else {
-            failedCount += 1;
-            logger.error(
-              `Failed to fetch feature flag ${flaggedApps[index].key}_enabled`,
-              result.reason,
+        setFlagsLoading(true);
+      }
+      setFlagLoadError("");
+      try {
+        const newFlags: Record<string, boolean> = {};
+        if (canToggleFlags) {
+          const results = await featureFlagsApi.list();
+          const byKey = new Map(results.map((flag) => [flag.key, flag]));
+          flaggedApps.forEach((app) => {
+            const flagKey = `${app.key}_enabled`;
+            newFlags[flagKey] = byKey.get(flagKey)?.value?.enabled === true;
+          });
+        } else {
+          const results = await Promise.allSettled(
+            flaggedApps.map((app) => featureFlagsApi.getPublic(`${app.key}_enabled`)),
+          );
+          let failedCount = 0;
+          results.forEach((result, index) => {
+            if (result.status === "fulfilled") {
+              newFlags[result.value.key] = result.value.value?.enabled === true;
+            } else {
+              failedCount += 1;
+              logger.error(
+                `Failed to fetch feature flag ${flaggedApps[index].key}_enabled`,
+                result.reason,
+              );
+            }
+          });
+          if (failedCount > 0) {
+            setFlagLoadError(
+              failedCount === results.length
+                ? "功能开关加载失败，请刷新页面后重试。"
+                : "部分功能开关加载失败，未加载的应用状态暂不可用。",
             );
           }
-        });
-        if (failedCount > 0) {
-          setFlagLoadError(
-            failedCount === results.length
-              ? "功能开关加载失败，请刷新页面后重试。"
-              : "部分功能开关加载失败，未加载的应用状态暂不可用。",
-          );
         }
+        setFlags((previous) => ({ ...previous, ...newFlags }));
+      } catch (error) {
+        logger.error("Failed to fetch feature flags", error);
+        setFlagLoadError("功能开关加载失败，请刷新页面后重试。");
+      } finally {
+        hasLoadedFlagsRef.current = true;
+        setFlagsLoading(false);
+        setFlagsRefreshing(false);
       }
-      setFlags((previous) => ({ ...previous, ...newFlags }));
-    } catch (error) {
-      logger.error("Failed to fetch feature flags", error);
-      setFlagLoadError("功能开关加载失败，请刷新页面后重试。");
-    }
-  }, [canManageApps, canToggleFlags]);
+    },
+    [canManageApps, canToggleFlags],
+  );
 
   useEffect(() => {
-    void loadFlags();
+    void loadFlags(false);
   }, [loadFlags]);
 
   const handleToggle = async (key: string, checked: boolean) => {
@@ -378,41 +435,61 @@ const AdminITTechnology: React.FC = () => {
       showMessage.success(`已开启全部 ${flaggedApps.length} 个前台应用入口`);
     } catch (_error) {
       showMessage.error("批量开启失败，请重试");
-      void loadFlags();
+      void loadFlags(true);
     } finally {
       setBulkEnabling(false);
     }
   };
 
+  const renderSubViewHeader = (title: string, actions?: React.ReactNode) => (
+    <header className="mb-3.5 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-3">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-[var(--ws-control-height-sm)] px-2 text-text-secondary hover:text-text-base"
+          onClick={clearSubView}
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          返回 IT 应用管理
+        </Button>
+        <span className="h-4 w-px shrink-0 bg-[var(--ws-color-border-secondary)]" aria-hidden="true" />
+        <h2 className="truncate text-base font-semibold text-text-base">{title}</h2>
+      </div>
+      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+    </header>
+  );
+
   if (activeView === "exam-bank" || activeView === "exam-analytics") {
     return (
-      <AdminPage padding="var(--ws-panel-padding)" maxWidth={1320}>
-        <div className="mb-3 flex items-center justify-between gap-3 border-b border-border-secondary pb-3 shrink-0">
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={clearSubView}>
-              <ArrowLeft className="h-4 w-4" />
-              返回 IT 应用管理
-            </Button>
-            <span className="h-4 border-l border-border-secondary" aria-hidden="true" />
-            <h1 className="text-base font-semibold text-text-base">
-              信息技术会考 · {activeView === "exam-analytics" ? "学生成绩与学情中心" : "题库与 AI 阅卷配置"}
-            </h1>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => navigate("/it-technology/exam")}>
-            <ExternalLink className="h-3.5 w-3.5" />
+      <AdminPage scrollable={false}>
+        {renderSubViewHeader(
+          `信息技术会考 · ${EXAM_TAB_TITLES[examTab]}`,
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-[var(--ws-control-height-sm)]"
+            onClick={() => navigate("/it-technology/exam")}
+          >
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             打开前台会考系统
-          </Button>
+          </Button>,
+        )}
+        <div className="flex min-h-0 flex-1 flex-col">
+          <ITExamManager
+            initialTab={activeView === "exam-analytics" ? "analytics" : "bank"}
+            onTabChange={handleExamTabChange}
+          />
         </div>
-        <ITExamManager initialTab={activeView === "exam-analytics" ? "analytics" : "bank"} />
       </AdminPage>
     );
   }
 
   if (activeView === "knn") {
     return (
-      <AdminPage padding="var(--ws-panel-padding)" maxWidth={1320}>
+      <AdminPage scrollable={false}>
         <KnnManager
-          backLabel={canManageApps ? "IT 应用" : "管理首页"}
+          backLabel={canManageApps ? "返回 IT 应用管理" : "管理首页"}
           onBack={() => {
             if (!canManageApps) {
               void navigate("/admin/dashboard");
@@ -427,22 +504,20 @@ const AdminITTechnology: React.FC = () => {
 
   if (activeView === "dianming") {
     return (
-      <AdminPage padding="var(--ws-panel-padding)" scrollable={false}>
-        <div className="mb-3 flex items-center justify-between gap-3 border-b border-border-secondary pb-3 shrink-0">
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={clearSubView}>
-              <ArrowLeft className="h-4 w-4" />
-              返回 IT 应用管理
-            </Button>
-            <span className="h-4 border-l border-border-secondary" aria-hidden="true" />
-            <h1 className="text-base font-semibold text-text-base">随机点名 · 班级名单管理</h1>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => navigate("/it-technology?view=rollcall")}>
-            <ExternalLink className="h-3.5 w-3.5" />
+      <AdminPage scrollable={false}>
+        {renderSubViewHeader(
+          "随机点名 · 班级名单管理",
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-[var(--ws-control-height-sm)]"
+            onClick={() => navigate("/it-technology?view=rollcall")}
+          >
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             打开前台点名
-          </Button>
-        </div>
-        <div className="flex-1 min-h-0">
+          </Button>,
+        )}
+        <div className="flex flex-1 min-h-0 flex-col">
           <DianmingManager />
         </div>
       </AdminPage>
@@ -451,23 +526,21 @@ const AdminITTechnology: React.FC = () => {
 
   if (activeView === "mindmap") {
     return (
-      <AdminPage padding="var(--ws-panel-padding)" scrollable={false}>
-        <div className="mb-3 flex items-center justify-between gap-3 border-b border-border-secondary pb-3 shrink-0">
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={clearSubView}>
-              <ArrowLeft className="h-4 w-4" />
-              返回 IT 应用管理
-            </Button>
-            <span className="h-4 border-l border-border-secondary" aria-hidden="true" />
-            <h1 className="text-base font-semibold text-text-base">思维导图 · 导图管理</h1>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => navigate("/mindmaps")}>
-            <ExternalLink className="h-3.5 w-3.5" />
+      <AdminPage scrollable={false}>
+        {renderSubViewHeader(
+          "思维导图 · 导图管理",
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-[var(--ws-control-height-sm)]"
+            onClick={() => navigate("/mindmaps")}
+          >
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             打开导图广场
-          </Button>
-        </div>
-        <div className="flex-1 min-h-0">
-          <MindMapManager />
+          </Button>,
+        )}
+        <div className="flex flex-1 min-h-0 flex-col">
+          <MindMapManager embedded />
         </div>
       </AdminPage>
     );
@@ -479,47 +552,52 @@ const AdminITTechnology: React.FC = () => {
       mod === "ml" ? "机器学习" : mod === "ai" ? "人工智能初步" : "智能体初步";
     const links = buildLearningSubLinks(mod);
     return (
-      <AdminPage padding="var(--ws-panel-padding)" scrollable={true} maxWidth={1320}>
-        <div className="mb-4 flex items-center justify-between gap-3 border-b border-border-secondary pb-3">
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={clearSubView}>
-              <ArrowLeft className="h-4 w-4" />
-              返回 IT 应用管理
-            </Button>
-            <span className="h-4 border-l border-border-secondary" aria-hidden="true" />
-            <h1 className="text-base font-semibold text-text-base">{label} · 内容管理</h1>
-          </div>
-          <div className="flex items-center gap-2">
+      <AdminPage scrollable={true}>
+        {renderSubViewHeader(
+          `${label} · 内容管理`,
+          <>
             {mod === "ml" && (
-              <Button size="sm" onClick={() => navigate("/admin/it-technology/ml-book-editor")}>
-                <BookOpen className="h-3.5 w-3.5" />
+              <Button
+                size="sm"
+                className="h-[var(--ws-control-height-sm)]"
+                onClick={() => navigate("/admin/it-technology/ml-book-editor")}
+              >
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                 打开百科学习书编辑器
               </Button>
             )}
-            <Button variant="outline" size="sm" onClick={() => navigate(`/it-technology/${mod}`)}>
-              <ExternalLink className="h-3.5 w-3.5" />
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-[var(--ws-control-height-sm)]"
+              onClick={() => navigate(`/it-technology/${mod}`)}
+            >
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               打开前台课程
             </Button>
-          </div>
-        </div>
-        <div className="ws-it-admin-manager-links">
-          {links.map((l) => (
-            <button
-              key={l.href}
-              type="button"
-              onClick={() => navigate(l.href)}
-              className="ws-it-admin-manager-link flex items-center justify-between gap-3 rounded-lg border-0 bg-[var(--ws-color-workspace-muted)] p-4 text-left transition-colors hover:bg-primary-soft"
-            >
-              <span className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary-soft text-primary">
-                  {l.icon}
-                </span>
-                <span className="text-sm font-medium text-text-base">{l.label}</span>
-              </span>
-              <ChevronRight className="h-4 w-4 text-text-tertiary" />
-            </button>
-          ))}
-        </div>
+          </>,
+        )}
+        <section aria-label={`${label}内容入口`}>
+          <ul className="divide-y divide-[var(--ws-color-border-secondary)] border-b border-[var(--ws-color-border-secondary)]">
+            {links.map((l) => (
+              <li key={l.href}>
+                <button
+                  type="button"
+                  onClick={() => navigate(l.href)}
+                  className="flex w-full items-center justify-between gap-3 px-2 py-3.5 text-left transition-colors hover:bg-[var(--ws-color-hover-bg)]"
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="grid h-8 w-8 shrink-0 place-content-center rounded-sm bg-primary-soft text-primary ring-1 ring-inset ring-[var(--ws-color-border-secondary)]">
+                      {l.icon}
+                    </span>
+                    <span className="truncate text-sm font-medium text-text-base">{l.label}</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-text-tertiary" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       </AdminPage>
     );
   }
@@ -542,8 +620,14 @@ const AdminITTechnology: React.FC = () => {
     if (key === "it_mindmap") openSubView("mindmap");
     if (key === "it_game_lock_cracker") void navigate("/admin/games/config");
     if (key === "it_game_repo") void navigate("/admin/it-technology/games");
-    if (key === "it_exam_bank") openSubView("exam-bank");
-    if (key === "it_exam_analytics") openSubView("exam-analytics");
+    if (key === "it_exam_bank") {
+      setExamTab("bank");
+      openSubView("exam-bank");
+    }
+    if (key === "it_exam_analytics") {
+      setExamTab("analytics");
+      openSubView("exam-analytics");
+    }
   };
 
   const knownFlagCount = flaggedApps.filter((app) =>
@@ -552,19 +636,44 @@ const AdminITTechnology: React.FC = () => {
   const enabledFlagCount = flaggedApps.filter((app) => flags[`${app.key}_enabled`] === true).length;
 
   return (
-    <AdminPage padding="var(--ws-panel-padding)">
+    <AdminPage>
       <div className="ws-it-app-catalog">
-        <header className="ws-it-catalog-heading flex-wrap">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1>应用管理</h1>
-            <Badge variant="secondary" className="font-normal text-xs">
-              前台已启用 {enabledFlagCount}/{flaggedApps.length}
-            </Badge>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+        <header className="ws-c1-stat-inline !mb-1">
+          <h2 className="sr-only">应用管理</h2>
+          <span className="ws-c1-stat-chip !items-center">
+            <span
+              className="grid h-6 w-6 place-content-center rounded-sm bg-primary-soft text-primary"
+              aria-hidden="true"
+            >
+              <Cpu className="h-3.5 w-3.5" />
+            </span>
+            <span>应用总数</span>
+            <strong className="!text-primary">{appConfigs.length}</strong>
+          </span>
+          <span className="ws-c1-stat-chip !items-center">
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                !flagsLoading && enabledFlagCount === flaggedApps.length && flaggedApps.length > 0
+                  ? "bg-success"
+                  : "bg-[var(--ws-color-info)]"
+              }`}
+              aria-hidden="true"
+            />
+            <span>前台已启用</span>
+            <strong>
+              {flagsLoading ? "读取中" : `${enabledFlagCount}/${flaggedApps.length}`}
+            </strong>
+          </span>
+          <span className="ws-c1-stat-chip !items-center">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-violet)]" aria-hidden="true" />
+            <span>分组</span>
+            <strong>{appGroups.length}</strong>
+          </span>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               size="sm"
+              className="h-[var(--ws-control-height-sm)]"
               onClick={toggleAllGroups}
               aria-label={allGroupsCollapsed ? "全部展开" : "全部折叠"}
             >
@@ -580,10 +689,11 @@ const AdminITTechnology: React.FC = () => {
                 </>
               )}
             </Button>
-            {canToggleFlags && knownFlagCount > 0 && enabledFlagCount < flaggedApps.length && (
+            {canToggleFlags && !flagsLoading && knownFlagCount > 0 && enabledFlagCount < flaggedApps.length && (
               <Button
                 variant="outline"
                 size="sm"
+                className="h-[var(--ws-control-height-sm)]"
                 disabled={bulkEnabling}
                 onClick={() => void handleEnableAll()}
               >
@@ -591,18 +701,28 @@ const AdminITTechnology: React.FC = () => {
                 {bulkEnabling ? "开启中..." : "一键全开"}
               </Button>
             )}
-            <Button variant="outline" size="sm" onClick={() => navigate("/it-technology")}>
-              <ExternalLink className="h-3.5 w-3.5" />
-              前台页
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => void loadFlags()} aria-label="刷新应用状态">
-              <RefreshCw className="h-3.5 w-3.5" />
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-[var(--ws-control-height-sm)] w-[var(--ws-control-height-sm)] text-text-secondary hover:text-primary"
+              disabled={flagsLoading || flagsRefreshing}
+              onClick={() => void loadFlags(true)}
+              aria-label="刷新应用状态"
+              title="刷新应用状态"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${flagsLoading || flagsRefreshing ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
             </Button>
           </div>
         </header>
 
         {flagLoadError && (
-          <div role="alert" className="rounded-md border border-destructive/20 bg-destructive/5 px-4 py-2.5 text-sm text-destructive">
+          <div
+            role="alert"
+            className="rounded-sm border border-[var(--ws-color-error-light)] bg-error-soft px-4 py-2.5 text-sm text-destructive"
+          >
             {flagLoadError}
           </div>
         )}
@@ -627,52 +747,66 @@ const AdminITTechnology: React.FC = () => {
                   onClick={() => toggleGroup(group)}
                   aria-expanded={!isCollapsed}
                   aria-controls={`it-group-panel-${index}`}
-                  className="ws-it-group-toggle"
+                  className="ws-it-group-toggle group"
                 >
                   <span className="flex items-center gap-2">
                     {isCollapsed ? (
-                      <ChevronRight className="h-4 w-4 text-text-tertiary" aria-hidden="true" />
+                      <ChevronRight className="h-3.5 w-3.5 text-text-tertiary" aria-hidden="true" />
                     ) : (
-                      <ChevronDown className="h-4 w-4 text-text-tertiary" aria-hidden="true" />
+                      <ChevronDown className="h-3.5 w-3.5 text-text-tertiary" aria-hidden="true" />
                     )}
-                    <span id={`it-group-${index}`} className="text-sm font-semibold text-text-base">
+                    <span id={`it-group-${index}`} className="text-sm font-semibold text-text-secondary">
                       {group}
                     </span>
-                    <span className="rounded bg-[var(--ws-color-workspace-muted)] px-1.5 py-0.5 text-xs font-normal text-text-tertiary">
+                    <span className="rounded-sm bg-[var(--ws-color-surface-2)] px-1.5 py-0.5 font-mono text-xs font-normal text-text-tertiary tabular-nums">
                       {groupApps.length} 项
                     </span>
-                  </span>
-                  <span className="text-xs text-text-tertiary">
-                    {!groupMasterKey && groupFlaggedApps.length > 0 && `已启用 ${groupEnabledCount}/${groupFlaggedApps.length} · `}
-                    {isCollapsed ? "展开" : "收起"}
+                    <span
+                      className="text-xs font-normal text-text-tertiary transition-colors group-hover:text-text-secondary"
+                      aria-hidden="true"
+                    >
+                      {isCollapsed ? "展开" : "收起"}
+                    </span>
                   </span>
                 </button>
 
-                {groupMasterKey && (
-                  <div className="ws-it-group-master-switch">
-                    <span className="text-xs text-text-secondary">{isExamGroup ? "会考前台总开关" : "公开课前台总开关"}</span>
-                    {canToggleFlags && (
-                      <Switch
-                        className="ws-it-entry-switch"
-                        aria-label={isExamGroup ? "信息技术会考前台入口" : "公开课前台入口"}
-                        checked={masterEnabled}
-                        disabled={!masterKnown || !!loading[groupMasterKey]}
-                        onCheckedChange={(checked) => void handleToggle(groupMasterKey, checked)}
-                      />
-                    )}
-                    <span
-                      className={
-                        masterKnown
+                <div className="flex shrink-0 items-center gap-3 pr-1.5">
+                  {groupMasterKey ? (
+                    <div className="ws-it-group-master-switch !border-r-0 !pr-0">
+                      <span className="text-xs text-text-secondary">{isExamGroup ? "会考前台总开关" : "公开课前台总开关"}</span>
+                      {canToggleFlags && (
+                        <Switch
+                          className="ws-it-entry-switch"
+                          aria-label={isExamGroup ? "信息技术会考前台入口" : "公开课前台入口"}
+                          checked={masterEnabled}
+                          disabled={!masterKnown || flagsLoading || !!loading[groupMasterKey]}
+                          onCheckedChange={(checked) => void handleToggle(groupMasterKey, checked)}
+                        />
+                      )}
+                      <span
+                        className={
+                          masterKnown
+                            ? masterEnabled
+                              ? "text-xs font-medium text-primary"
+                              : "text-xs text-text-tertiary"
+                            : "text-xs text-text-secondary"
+                        }
+                      >
+                        {masterKnown
                           ? masterEnabled
-                            ? "text-xs font-medium text-primary"
-                            : "text-xs text-text-tertiary"
-                          : "text-xs text-text-secondary"
-                      }
-                    >
-                      {masterKnown ? (masterEnabled ? "已启用" : "已禁用") : "未获取"}
+                            ? "已启用"
+                            : "已禁用"
+                          : flagsLoading || flagsRefreshing
+                            ? "读取中"
+                            : "未获取"}
+                      </span>
+                    </div>
+                  ) : groupFlaggedApps.length > 0 ? (
+                    <span className="font-mono text-xs text-text-tertiary tabular-nums">
+                      {flagsLoading ? "读取中" : `已启用 ${groupEnabledCount}/${groupFlaggedApps.length}`}
                     </span>
-                  </div>
-                )}
+                  ) : null}
+                </div>
               </div>
 
               {!isCollapsed && (
@@ -705,7 +839,10 @@ const AdminITTechnology: React.FC = () => {
                             </span>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5">
-                                <h3 id={`${app.key}-title`} className="truncate text-sm font-semibold text-text-base">
+                                <h3
+                                  id={`${app.key}-title`}
+                                  className="truncate text-base font-semibold leading-snug text-text-base"
+                                >
                                   {app.title}
                                 </h3>
                                 {app.frontHref && (
@@ -719,11 +856,11 @@ const AdminITTechnology: React.FC = () => {
                                         void navigate(app.frontHref!);
                                       }
                                     }}
-                                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-text-tertiary transition-colors hover:bg-primary-soft hover:text-primary no-underline"
+                                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-text-tertiary transition-colors hover:bg-primary-soft hover:text-primary no-underline"
                                     title={`前往前台：${app.title}`}
                                     aria-label={`前往前台：${app.title}`}
                                   >
-                                    <ExternalLink className="h-3.5 w-3.5" />
+                                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                                   </a>
                                 )}
                               </div>
@@ -741,7 +878,7 @@ const AdminITTechnology: React.FC = () => {
                                     className="ws-it-entry-switch"
                                     aria-label={`${app.title}前台入口`}
                                     checked={enabled}
-                                    disabled={!stateKnown || !!loading[app.key]}
+                                    disabled={!stateKnown || flagsLoading || !!loading[app.key]}
                                     onCheckedChange={(checked) => void handleToggle(app.key, checked)}
                                   />
                                 )}
@@ -754,7 +891,13 @@ const AdminITTechnology: React.FC = () => {
                                       : "text-xs text-text-secondary"
                                   }
                                 >
-                                  {stateKnown ? (enabled ? "已启用" : "已禁用") : "未获取"}
+                                  {stateKnown
+                                    ? enabled
+                                      ? "已启用"
+                                      : "已禁用"
+                                    : flagsLoading || flagsRefreshing
+                                      ? "读取中"
+                                      : "未获取"}
                                 </span>
                               </div>
                             )}
@@ -768,7 +911,11 @@ const AdminITTechnology: React.FC = () => {
                                 onClick={() => openManager(app.key)}
                               >
                                 <span>{app.managerLabel || "管理"}</span>
-                                <ChevronRight aria-hidden="true" />
+                                {app.actionHref ? (
+                                  <ExternalLink aria-hidden="true" />
+                                ) : (
+                                  <ChevronRight aria-hidden="true" />
+                                )}
                               </Button>
                             )}
                           </div>

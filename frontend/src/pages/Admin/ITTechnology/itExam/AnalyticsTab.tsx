@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, Eye, Loader2 } from "lucide-react";
+import { Download, Eye, Loader2, RefreshCw, RotateCcw } from "lucide-react";
+import EmptyState from "@/components/Common/EmptyState";
 import { Button } from "@/components/ui/button";
+import { DataTablePagination } from "@/components/ui/data-table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { echarts, readChartPalette, type ECharts } from "@/lib/echarts";
 import { showMessage } from "@/lib/toast";
 import {
@@ -15,6 +18,7 @@ import { extractErrorMessage, formatDurationLabel } from "@/pages/ITTechnology/i
 export const RECORD_PAGE_SIZE = 20;
 export const UNSET_STUDY_YEAR_TOKEN = "__UNSET__";
 const CLASS_SCOPE_SEP = "::";
+const ALL_FILTER_VALUE = "__all__";
 
 export function encodeClassScopeKey(studyYear: string, className: string): string {
   const normalizedYear = studyYear.trim() || UNSET_STUDY_YEAR_TOKEN;
@@ -40,15 +44,37 @@ export function resolveAnalyticsScope(
   return { study_year: selectedYear || undefined, class_name: selectedClassKey };
 }
 
+function extractModuleOrder(name: string): number {
+  const m = /^\s*(\d+)\s*[.、]/.exec(name);
+  return m ? Number(m[1]) : Number.MAX_SAFE_INTEGER;
+}
+
+function formatModuleAxisLabel(label: string, maxUnits = 20): string {
+  let units = 0;
+  let cut = 0;
+  for (let i = 0; i < label.length; i += 1) {
+    const code = label.charCodeAt(i);
+    const w = code > 127 ? 2 : 1;
+    if (units + w > maxUnits) {
+      return `${label.slice(0, cut).trimEnd()}…`;
+    }
+    units += w;
+    cut = i + 1;
+  }
+  return label;
+}
+
 const AnalyticsTab: React.FC = () => {
   const [studyYear, setStudyYear] = useState("");
   const [selectedClassKey, setSelectedClassKey] = useState("");
   const [modeFilter, setModeFilter] = useState("");
   const [data, setData] = useState<AdminAnalyticsResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
   const [recordPage, setRecordPage] = useState(1);
+  const [recordPageSize, setRecordPageSize] = useState(RECORD_PAGE_SIZE);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewDetail, setReviewDetail] = useState<AttemptDetailResponse | null>(null);
@@ -64,21 +90,24 @@ const AnalyticsTab: React.FC = () => {
 
   const loadAnalytics = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await itExamApi.getAdminAnalytics({
         study_year: activeScope.study_year,
         class_name: activeScope.class_name,
         mode: modeFilter || undefined,
         page: recordPage,
-        page_size: RECORD_PAGE_SIZE,
+        page_size: recordPageSize,
       });
       setData(res);
     } catch (err) {
-      showMessage.error(extractErrorMessage(err, "加载成绩与学情数据失败"));
+      const msg = extractErrorMessage(err, "加载成绩与学情数据失败");
+      setError(msg);
+      showMessage.error(msg);
     } finally {
       setLoading(false);
     }
-  }, [activeScope.study_year, activeScope.class_name, modeFilter, recordPage]);
+  }, [activeScope.study_year, activeScope.class_name, modeFilter, recordPage, recordPageSize]);
 
   useEffect(() => {
     void loadAnalytics();
@@ -91,29 +120,55 @@ const AnalyticsTab: React.FC = () => {
   }, [data?.available_classes, studyYear]);
 
   useEffect(() => {
-    if (!masteryRef.current || !data?.module_mastery.length) return;
-    const chart: ECharts = echarts.init(masteryRef.current, undefined, { renderer: "svg" });
+    const container = masteryRef.current;
+    if (!container || !data?.module_mastery.length) return;
+    const sortedMastery = [...data.module_mastery].sort((a, b) => {
+      const diff = extractModuleOrder(a.module) - extractModuleOrder(b.module);
+      return diff !== 0 ? diff : a.module.localeCompare(b.module, "zh-CN");
+    });
+    const chart: ECharts = echarts.init(container, undefined, { renderer: "svg" });
     const palette = readChartPalette();
     chart.setOption({
-      tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
-      grid: { top: "6%", right: "6%", bottom: "12%", left: "4%", containLabel: true },
+      tooltip: {
+        trigger: "axis",
+        axisPointer: { type: "shadow" },
+        valueFormatter: (value: unknown) => `${value}%`,
+      },
+      grid: { top: "4%", right: "12%", bottom: "10%", left: "2%", containLabel: true },
       xAxis: {
         type: "value",
         min: 0,
         max: 100,
-        axisLabel: { color: palette.textSecondary, fontSize: 11, formatter: "{value}%" },
+        axisLabel: { color: palette.textSecondary, fontSize: 12, formatter: "{value}%" },
         splitLine: { lineStyle: { color: palette.border, type: "dashed" } },
       },
       yAxis: {
         type: "category",
-        data: data.module_mastery.map((m) => m.module),
-        axisLabel: { color: palette.text, fontSize: 11 },
+        inverse: true,
+        data: sortedMastery.map((m) => m.module),
+        axisLine: { lineStyle: { color: palette.border } },
+        axisTick: { show: false },
+        axisLabel: {
+          color: palette.text,
+          fontSize: 12,
+          interval: 0,
+          formatter: (val: string) => formatModuleAxisLabel(val, 20),
+        },
       },
       series: [
         {
+          name: "平均掌握率",
           type: "bar",
-          barMaxWidth: 16,
-          data: data.module_mastery.map((m) => ({
+          barMaxWidth: 12,
+          label: {
+            show: true,
+            position: "right",
+            distance: 6,
+            formatter: "{c}%",
+            color: palette.textSecondary,
+            fontSize: 12,
+          },
+          data: sortedMastery.map((m) => ({
             value: m.rate,
             itemStyle: {
               color: m.rate >= 80 ? palette.success : m.rate >= 60 ? palette.primary : palette.warning,
@@ -125,29 +180,43 @@ const AnalyticsTab: React.FC = () => {
     });
     const onResize = () => chart.resize();
     window.addEventListener("resize", onResize);
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(() => {
+        chart.resize();
+      });
+      observer.observe(container);
+    }
     return () => {
+      observer?.disconnect();
       window.removeEventListener("resize", onResize);
       chart.dispose();
     };
   }, [data?.module_mastery]);
 
   useEffect(() => {
-    if (!trendRef.current || !data?.daily_trend.length) return;
-    const chart: ECharts = echarts.init(trendRef.current, undefined, { renderer: "svg" });
+    const container = trendRef.current;
+    if (!container || !data?.daily_trend.length) return;
+    const chart: ECharts = echarts.init(container, undefined, { renderer: "svg" });
     const palette = readChartPalette();
     chart.setOption({
-      tooltip: { trigger: "axis" },
-      grid: { top: "10%", right: "4%", bottom: "14%", left: "10%" },
+      tooltip: {
+        trigger: "axis",
+        valueFormatter: (value: unknown) => `${value}%`,
+      },
+      grid: { top: "6%", right: "4%", bottom: "10%", left: "2%", containLabel: true },
       xAxis: {
         type: "category",
         data: data.daily_trend.map((d) => d.date),
-        axisLabel: { color: palette.textSecondary, fontSize: 11 },
+        axisLine: { lineStyle: { color: palette.border } },
+        axisTick: { show: false },
+        axisLabel: { color: palette.textSecondary, fontSize: 12 },
       },
       yAxis: {
         type: "value",
         min: 0,
         max: 100,
-        axisLabel: { color: palette.textSecondary, fontSize: 11, formatter: "{value}%" },
+        axisLabel: { color: palette.textSecondary, fontSize: 12, formatter: "{value}%" },
         splitLine: { lineStyle: { color: palette.border, type: "dashed" } },
       },
       series: [
@@ -155,6 +224,7 @@ const AnalyticsTab: React.FC = () => {
           name: "日均得分率",
           type: "line",
           smooth: true,
+          symbolSize: 6,
           data: data.daily_trend.map((d) => d.avg_percent),
           lineStyle: { color: palette.primary },
           itemStyle: { color: palette.primary },
@@ -164,7 +234,15 @@ const AnalyticsTab: React.FC = () => {
     });
     const onResize = () => chart.resize();
     window.addEventListener("resize", onResize);
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(() => {
+        chart.resize();
+      });
+      observer.observe(container);
+    }
     return () => {
+      observer?.disconnect();
       window.removeEventListener("resize", onResize);
       chart.dispose();
     };
@@ -201,218 +279,315 @@ const AnalyticsTab: React.FC = () => {
     }
   };
 
+  const hasFilters = Boolean(studyYear || selectedClassKey || modeFilter);
+  const passRate = data?.summary.pass_rate ?? 0;
+  const passRateColor =
+    passRate >= 80 ? "text-success" : passRate >= 60 ? "text-primary" : "text-warning";
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-secondary pb-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <select
-            aria-label="按学年筛选"
-            value={studyYear}
-            onChange={(e) => {
-              setStudyYear(e.target.value);
+    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--ws-color-border-secondary)] pb-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={studyYear || ALL_FILTER_VALUE}
+            onValueChange={(value) => {
+              setStudyYear(value === ALL_FILTER_VALUE ? "" : value);
               setSelectedClassKey("");
               setRecordPage(1);
             }}
-            className="h-8 rounded-md border border-border-secondary bg-surface px-2.5"
           >
-            <option value="">全部学年</option>
-            {(data?.study_years || []).map((yr) => (
-              <option key={yr} value={yr}>{yr} 学年</option>
-            ))}
-          </select>
+            <SelectTrigger aria-label="按学年筛选" className="h-[var(--ws-control-height)] w-36 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_FILTER_VALUE}>全部学年</SelectItem>
+              {(data?.study_years || []).map((yr) => (
+                <SelectItem key={yr} value={yr}>{yr} 学年</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-          <select
-            aria-label="按班级筛选"
-            value={selectedClassKey}
-            onChange={(e) => {
-              setSelectedClassKey(e.target.value);
+          <Select
+            value={selectedClassKey || ALL_FILTER_VALUE}
+            onValueChange={(value) => {
+              setSelectedClassKey(value === ALL_FILTER_VALUE ? "" : value);
               setRecordPage(1);
             }}
-            className="h-8 rounded-md border border-border-secondary bg-surface px-2.5"
           >
-            <option value="">全部班级</option>
-            {filteredClasses.map((c) => {
-              const scopeVal = encodeClassScopeKey(c.study_year, c.class_name);
-              return (
-                <option key={scopeVal} value={scopeVal}>
-                  {c.study_year ? c.study_year + " · " : "未设学年 · "}
-                  {c.class_name}
-                </option>
-              );
-            })}
-          </select>
+            <SelectTrigger aria-label="按班级筛选" className="h-[var(--ws-control-height)] w-48 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_FILTER_VALUE}>全部班级</SelectItem>
+              {filteredClasses.map((c) => {
+                const scopeVal = encodeClassScopeKey(c.study_year, c.class_name);
+                return (
+                  <SelectItem key={scopeVal} value={scopeVal}>
+                    {c.study_year ? c.study_year + " · " : "未设学年 · "}
+                    {c.class_name}
+                  </SelectItem>
+                );
+              })}
+            </SelectContent>
+          </Select>
 
-          <select
-            aria-label="按练习模式筛选"
-            value={modeFilter}
-            onChange={(e) => {
-              setModeFilter(e.target.value);
+          <Select
+            value={modeFilter || ALL_FILTER_VALUE}
+            onValueChange={(value) => {
+              setModeFilter(value === ALL_FILTER_VALUE ? "" : value);
               setRecordPage(1);
             }}
-            className="h-8 rounded-md border border-border-secondary bg-surface px-2.5"
           >
-            <option value="">全部模式</option>
-            <option value="mock">仅模拟考试</option>
-            <option value="choice">选择专项</option>
-            <option value="operation">操作实训</option>
-            <option value="comprehensive">综合分析</option>
-          </select>
+            <SelectTrigger aria-label="按练习模式筛选" className="h-[var(--ws-control-height)] w-36 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_FILTER_VALUE}>全部模式</SelectItem>
+              <SelectItem value="mock">仅模拟考试</SelectItem>
+              <SelectItem value="choice">选择专项</SelectItem>
+              <SelectItem value="operation">操作实训</SelectItem>
+              <SelectItem value="comprehensive">综合分析</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {hasFilters ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-[var(--ws-control-height)] px-2.5 text-text-secondary hover:text-text-base"
+              onClick={() => {
+                setStudyYear("");
+                setSelectedClassKey("");
+                setModeFilter("");
+                setRecordPage(1);
+              }}
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              重置
+            </Button>
+          ) : null}
         </div>
 
-        <Button size="sm" variant="outline" disabled={exporting} onClick={() => void handleExport()}>
-          {exporting ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Download className="mr-1.5 h-3.5 w-3.5" />}
+        <Button
+          variant="outline"
+          className="h-[var(--ws-control-height)]"
+          disabled={exporting}
+          onClick={() => void handleExport()}
+        >
+          {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Download className="h-3.5 w-3.5" aria-hidden="true" />}
           导出 Excel 成绩单
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 divide-y divide-border-secondary border-b border-border-secondary sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-        <div className="p-4">
-          <div className="text-xs text-text-tertiary">总交卷人次</div>
-          <div className="mt-1 text-xl font-bold text-text-base">{data?.summary.total_submissions ?? 0}</div>
+      {error && !data ? (
+        <div className="flex items-center justify-center py-12">
+          <EmptyState
+            variant="error"
+            description={error}
+            action={
+              <Button variant="outline" size="sm" onClick={() => void loadAnalytics()}>
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                重试
+              </Button>
+            }
+          />
         </div>
-        <div className="p-4">
-          <div className="text-xs text-text-tertiary">平均得分率</div>
-          <div className="mt-1 text-xl font-bold text-primary">{data?.summary.avg_score_percent ?? 0}%</div>
+      ) : loading && !data ? (
+        <div
+          role="status"
+          className="flex items-center justify-center gap-2 py-16 text-xs text-text-tertiary"
+        >
+          <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+          正在加载成绩与学情数据...
         </div>
-        <div className="p-4">
-          <div className="text-xs text-text-tertiary">最高得分率</div>
-          <div className="mt-1 text-xl font-bold text-[var(--ws-color-success)]">{data?.summary.max_score_percent ?? 0}%</div>
-        </div>
-        <div className="p-4">
-          <div className="text-xs text-text-tertiary">及格率 (≥60%)</div>
-          <div className="mt-1 text-xl font-bold text-[var(--ws-color-warning)]">{data?.summary.pass_rate ?? 0}%</div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-lg bg-[var(--ws-color-workspace-muted)] p-4 space-y-2">
-          <h3 className="text-sm font-semibold text-text-base">班级知识模块掌握度</h3>
-          {data?.module_mastery.length ? (
-            <div ref={masteryRef} className="h-60 w-full" />
-          ) : (
-            <div className="flex h-52 items-center justify-center text-xs text-text-tertiary">暂无模块作答统计</div>
-          )}
-        </div>
-        <div className="rounded-lg bg-[var(--ws-color-workspace-muted)] p-4 space-y-2">
-          <h3 className="text-sm font-semibold text-text-base">近 14 天日均得分率趋势</h3>
-          {data?.daily_trend.length ? (
-            <div ref={trendRef} className="h-60 w-full" />
-          ) : (
-            <div className="flex h-52 items-center justify-center text-xs text-text-tertiary">暂无历史交卷趋势</div>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-8 lg:border-r lg:border-border-secondary lg:pr-4 space-y-3">
-          <h3 className="text-sm font-semibold text-text-base">学生答卷成绩单（点击「查卷」复盘明细）</h3>
-          {loading ? (
-            <div className="py-10 text-center text-xs text-text-tertiary">加载成绩中...</div>
-          ) : !data?.student_records.length ? (
-            <div className="py-10 text-center text-xs text-text-tertiary">当前筛选条件下暂无学生交卷记录</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border-secondary bg-[var(--ws-color-workspace-muted)] text-text-secondary">
-                    <th className="px-2.5 py-2 font-medium">学生</th>
-                    <th className="px-2.5 py-2 font-medium">班级</th>
-                    <th className="px-2.5 py-2 font-medium">试卷</th>
-                    <th className="px-2.5 py-2 font-medium">得分</th>
-                    <th className="px-2.5 py-2 font-medium">用时</th>
-                    <th className="px-2.5 py-2 font-medium text-right">复盘</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-secondary">
-                  {data.student_records.map((r) => (
-                    <tr key={r.attempt_id} className="hover:bg-[var(--ws-color-workspace-muted)]">
-                      <td className="px-2.5 py-2">
-                        <div className="font-medium text-text-base">{r.full_name}</div>
-                        <div className="text-text-tertiary">{r.student_id}</div>
-                      </td>
-                      <td className="px-2.5 py-2 text-text-secondary">{r.class_name}</td>
-                      <td className="max-w-xs truncate px-2.5 py-2 text-text-secondary">{r.title}</td>
-                      <td className="px-2.5 py-2 font-bold">
-                        <span className={r.score_percent >= 60 ? "text-[var(--ws-color-success)]" : "text-destructive"}>
-                          {r.earned_score}/{r.total_score} ({r.score_percent}%)
-                        </span>
-                      </td>
-                      <td className="px-2.5 py-2 text-text-tertiary">{formatDurationLabel(r.duration_seconds)}</td>
-                      <td className="px-2.5 py-2 text-right">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 px-2 text-xs text-primary"
-                          onClick={() => void handleInspectAttempt(r.attempt_id)}
-                        >
-                          <Eye className="mr-1 h-3.5 w-3.5" />
-                          查卷
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {((data.total_records ?? data.summary.total_submissions ?? data.student_records.length) > RECORD_PAGE_SIZE) && (() => {
-                const totalRecords = data.total_records ?? data.summary.total_submissions ?? data.student_records.length;
-                const totalPages = Math.max(1, Math.ceil(totalRecords / RECORD_PAGE_SIZE));
-                return (
-                  <div className="mt-3 flex items-center justify-between border-t border-border-secondary pt-2.5 text-xs text-text-tertiary">
-                    <span>
-                      第 {recordPage} / {totalPages} 页 · 共 {totalRecords} 条
-                    </span>
-                    <div className="flex items-center gap-1">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 px-2 text-xs"
-                        disabled={recordPage <= 1}
-                        onClick={() => setRecordPage((p) => Math.max(1, p - 1))}
-                      >
-                        <ChevronLeft className="h-3.5 w-3.5" />
-                        上一页
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 px-2 text-xs"
-                        disabled={recordPage >= totalPages}
-                        onClick={() => setRecordPage((p) => Math.min(totalPages, p + 1))}
-                      >
-                        下一页
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })()}
+      ) : (
+        <>
+          {error ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[var(--ws-color-error-light)] bg-error-soft px-3.5 py-2.5 text-xs text-error"
+            >
+              <span>{error}</span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-[var(--ws-control-height-sm)]"
+                onClick={() => void loadAnalytics()}
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                重试
+              </Button>
             </div>
-          )}
-        </div>
+          ) : null}
 
-        <div className="lg:col-span-4 space-y-3">
-          <h3 className="text-sm font-semibold text-text-base">高频错题排行 TOP 20</h3>
-          {!data?.top_wrong_questions.length ? (
-            <div className="py-10 text-center text-xs text-text-tertiary">暂无错题统计</div>
-          ) : (
-            <div className="max-h-96 divide-y divide-border-secondary overflow-y-auto pr-1 text-xs">
-              {data.top_wrong_questions.map((w, idx) => (
-                <div key={w.question_id} className="py-2 space-y-0.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium text-text-base">
-                      {idx + 1}. {w.title}
-                    </span>
-                    <span className="shrink-0 font-semibold text-destructive">错 {w.wrong_count} 次</span>
-                  </div>
-                  <div className="text-text-tertiary">
-                    {w.knowledge_tag || "综合"} · 共作答 {w.attempt_count} 人次
-                  </div>
+          <div className="grid grid-cols-2 border-b border-[var(--ws-color-border-secondary)] sm:grid-cols-4">
+            <div className="border-b border-r border-[var(--ws-color-border-secondary)] py-3 pr-4 sm:border-b-0 sm:pl-0 sm:pr-4">
+              <div className="text-xs text-text-tertiary">总交卷人次</div>
+              <div className="mt-1 font-mono text-2xl font-semibold text-text-base tabular-nums">
+                {data?.summary.total_submissions ?? 0}
+              </div>
+            </div>
+            <div className="border-b border-[var(--ws-color-border-secondary)] py-3 pl-4 sm:border-b-0 sm:border-r sm:px-4">
+              <div className="text-xs text-text-tertiary">平均得分率</div>
+              <div className="mt-1 font-mono text-2xl font-semibold text-primary tabular-nums">
+                {data?.summary.avg_score_percent ?? 0}%
+              </div>
+            </div>
+            <div className="border-r border-[var(--ws-color-border-secondary)] py-3 pr-4 sm:px-4">
+              <div className="text-xs text-text-tertiary">最高得分率</div>
+              <div className="mt-1 font-mono text-2xl font-semibold text-success tabular-nums">
+                {data?.summary.max_score_percent ?? 0}%
+              </div>
+            </div>
+            <div className="py-3 pl-4 sm:pl-4 sm:pr-0">
+              <div className="text-xs text-text-tertiary">及格率 (≥60%)</div>
+              <div className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${passRateColor}`}>
+                {passRate}%
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 border-b border-[var(--ws-color-border-secondary)] pb-4 lg:grid-cols-2">
+            <div className="space-y-2 lg:border-r lg:border-[var(--ws-color-border-secondary)] lg:pr-6">
+              <h3 className="text-sm font-semibold text-text-base">班级知识模块掌握度</h3>
+              {data?.module_mastery.length ? (
+                <div ref={masteryRef} className="h-72 w-full" />
+              ) : (
+                <div className="flex h-52 items-center justify-center text-sm text-text-tertiary">暂无模块作答统计</div>
+              )}
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-text-base">近 14 天日均得分率趋势</h3>
+              {data?.daily_trend.length ? (
+                <div ref={trendRef} className="h-72 w-full" />
+              ) : (
+                <div className="flex h-52 items-center justify-center text-sm text-text-tertiary">暂无历史交卷趋势</div>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 pb-2 lg:grid-cols-12">
+            <div className="space-y-3 lg:col-span-8 lg:border-r lg:border-[var(--ws-color-border-secondary)] lg:pr-6">
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="text-sm font-semibold text-text-base">学生答卷成绩单</h3>
+                <span className="text-xs text-text-tertiary">点击「查卷」复盘明细</span>
+              </div>
+              {loading ? (
+                <div role="status" className="flex items-center justify-center gap-2 py-10 text-sm text-text-tertiary">
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                  加载成绩中...
                 </div>
-              ))}
+              ) : !data?.student_records.length ? (
+                <div className="py-10 text-center text-sm text-text-tertiary">当前筛选条件下暂无学生交卷记录</div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="border-y border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-xs font-semibold text-text-secondary">
+                        <th className="px-2.5 py-2.5 font-semibold">学生</th>
+                        <th className="px-2.5 py-2.5 font-semibold">班级</th>
+                        <th className="px-2.5 py-2.5 font-semibold">试卷</th>
+                        <th className="px-2.5 py-2.5 font-semibold">得分</th>
+                        <th className="px-2.5 py-2.5 font-semibold">用时</th>
+                        <th className="px-2.5 py-2.5 text-right font-semibold">复盘</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--ws-color-border-secondary)]">
+                      {data.student_records.map((r) => (
+                        <tr key={r.attempt_id} className="transition-colors hover:bg-[var(--ws-table-row-hover)]">
+                          <td className="px-2.5 py-2.5">
+                            <div className="font-medium text-text-base">{r.full_name}</div>
+                            <div className="font-mono text-xs text-text-tertiary tabular-nums">{r.student_id}</div>
+                          </td>
+                          <td className="px-2.5 py-2.5 text-xs text-text-secondary">{r.class_name}</td>
+                          <td className="max-w-xs truncate px-2.5 py-2.5 text-xs text-text-secondary" title={r.title}>
+                            {r.title}
+                          </td>
+                          <td className="px-2.5 py-2.5 font-mono text-xs font-semibold tabular-nums">
+                            <span className={r.score_percent >= 60 ? "text-success" : "text-destructive"}>
+                              {r.earned_score}/{r.total_score} ({r.score_percent}%)
+                            </span>
+                          </td>
+                          <td className="px-2.5 py-2.5 font-mono text-xs text-text-tertiary tabular-nums">
+                            {formatDurationLabel(r.duration_seconds)}
+                          </td>
+                          <td className="px-2.5 py-2.5 text-right">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-[var(--ws-control-height-sm)] px-2 text-xs text-primary hover:bg-primary-soft hover:text-primary"
+                              onClick={() => void handleInspectAttempt(r.attempt_id)}
+                            >
+                              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                              查卷
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {(() => {
+                    const totalRecords =
+                      data.total_records ?? data.summary.total_submissions ?? data.student_records.length;
+                    if (totalRecords <= recordPageSize && recordPage <= 1 && recordPageSize === RECORD_PAGE_SIZE) {
+                      return null;
+                    }
+                    const totalPages = Math.max(1, Math.ceil(totalRecords / recordPageSize));
+                    return (
+                      <div className="mt-3 border-t border-[var(--ws-color-border-secondary)] pt-2.5">
+                        <DataTablePagination
+                          currentPage={recordPage}
+                          totalPages={totalPages}
+                          total={totalRecords}
+                          pageSize={recordPageSize}
+                          pageSizeOptions={[10, 20, 50]}
+                          onPageChange={(nextPage, nextPageSize) => {
+                            if (nextPageSize && nextPageSize !== recordPageSize) {
+                              setRecordPageSize(nextPageSize);
+                              setRecordPage(1);
+                              return;
+                            }
+                            setRecordPage(Math.max(1, Math.min(totalPages, nextPage)));
+                          }}
+                        />
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      </div>
+
+            <div className="space-y-3 lg:col-span-4">
+              <h3 className="text-sm font-semibold text-text-base">高频错题排行 TOP 20</h3>
+              {!data?.top_wrong_questions.length ? (
+                <div className="py-10 text-center text-sm text-text-tertiary">暂无错题统计</div>
+              ) : (
+                <div className="max-h-96 divide-y divide-[var(--ws-color-border-secondary)] overflow-y-auto pr-1 text-xs">
+                  {data.top_wrong_questions.map((w, idx) => (
+                    <div key={w.question_id} className="space-y-0.5 py-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-sm font-medium text-text-base" title={w.title}>
+                          <span className="mr-1.5 font-mono text-xs text-text-tertiary tabular-nums">
+                            {String(idx + 1).padStart(2, "0")}
+                          </span>
+                          {w.title}
+                        </span>
+                        <span className="shrink-0 font-mono text-xs font-semibold text-destructive tabular-nums">
+                          错 {w.wrong_count} 次
+                        </span>
+                      </div>
+                      <div className="font-mono text-xs text-text-tertiary tabular-nums">
+                        {w.knowledge_tag || "综合"} · 共作答 {w.attempt_count} 人次
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
       <AttemptReviewDialog
         open={reviewOpen}

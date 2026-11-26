@@ -68,13 +68,13 @@ export function BatchEditor({ batch, onClose, onSave }: {
           <label className="space-y-1.5 text-sm"><span>开始时间</span><Input type="datetime-local" value={startsAt} required disabled={busy} onChange={e => setStartsAt(e.target.value)} /></label>
           <label className="space-y-1.5 text-sm"><span>结束时间</span><Input type="datetime-local" value={endsAt} required disabled={busy} onChange={e => setEndsAt(e.target.value)} /></label>
         </div>
-        <fieldset className="space-y-3 border-t border-border-secondary pt-4" disabled={busy}>
-          <legend className="pr-2 text-sm font-medium">学号名单 · {roster.length} 人</legend>
+        <fieldset className="space-y-3 border-t border-[var(--ws-color-border-secondary)] pt-4" disabled={busy}>
+          <legend className="pr-2 text-sm font-medium">学号名单 · <span className="font-mono tabular-nums">{roster.length}</span> 人</legend>
           <div className="flex flex-wrap items-center gap-2">
             <Input aria-label="起始学号" type="number" min={0} value={first} className="w-24" onChange={e => setFirst(e.target.value)} />
             <span className="text-sm text-text-secondary">至</span>
             <Input aria-label="结束学号" type="number" min={0} value={last} className="w-24" onChange={e => setLast(e.target.value)} />
-            <Button type="button" variant="outline" size="sm" onClick={generate}>生成名单</Button>
+            <Button type="button" variant="outline" className="h-[var(--ws-control-height)]" onClick={generate}>生成名单</Button>
           </div>
           <label className="block space-y-1.5 text-sm text-text-secondary">
             <span>也可直接粘贴，每行一个学号或以逗号分隔</span>
@@ -83,7 +83,7 @@ export function BatchEditor({ batch, onClose, onSave }: {
           {batch && batch.submitted > 0 && <p className="text-xs text-text-secondary">已提交的学号需保留在名单中，修改名单不会清除答案。</p>}
         </fieldset>
         {error && <p role="alert" className="text-sm text-error">{error}</p>}
-        <DialogFooter className="gap-2"><Button type="button" variant="outline" onClick={onClose} disabled={busy}>取消</Button><Button type="submit" disabled={busy}>{busy ? "保存中…" : batch ? "保存修改" : "创建草稿"}</Button></DialogFooter>
+        <DialogFooter><Button type="button" variant="outline" onClick={onClose} disabled={busy}>取消</Button><Button type="submit" disabled={busy}>{busy ? "保存中…" : batch ? "保存修改" : "创建草稿"}</Button></DialogFooter>
       </form>
     </DialogContent>
   </Dialog>;

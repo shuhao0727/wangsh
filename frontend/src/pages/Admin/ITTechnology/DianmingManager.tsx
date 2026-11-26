@@ -1,9 +1,9 @@
 import { showMessage } from '@/lib/toast';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Loader2, Pencil, Plus, RefreshCw, Search, Trash2, Users, X } from 'lucide-react';
 import { ConfirmDialog } from "@components/Common/ConfirmDialog";
 
-import { AdminTablePanel } from '@/components/Admin';
+import { AdminFilterBar, AdminTablePanel } from '@/components/Admin';
 import { Button } from '@/components/ui/button';
 import { DataTablePagination } from '@/components/ui/data-table';
 import {
@@ -44,19 +44,20 @@ const EMPTY_FORM_VALUES: FormValues = {
   names_text: '',
 };
 
-const gridClass = 'grid grid-cols-[minmax(100px,120px)_minmax(140px,1fr)_minmax(80px,100px)_minmax(160px,220px)] gap-3';
-
 const DianmingManager: React.FC = () => {
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [data, setData] = useState<DianmingClass[]>([]);
   const [editingRecord, setEditingRecord] = useState<DianmingClass | null>(null);
   const [formLoading, setFormLoading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const deletingRef = useRef(false);
   const [keyword, setKeyword] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
   const [editorVisible, setEditorVisible] = useState(false);
   const requestSeq = useRef(0);
-  const [confirmState, setConfirmState] = useState<{ message: string; onOk: () => void } | null>(null);
+  const [confirmState, setConfirmState] = useState<{ message: string; onOk: () => Promise<void> } | null>(null);
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: EMPTY_FORM_VALUES,
@@ -64,10 +65,12 @@ const DianmingManager: React.FC = () => {
 
   const fetchData = async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const res = await dianmingApi.listClasses();
       setData(res);
     } catch (_error) {
+      setLoadError(true);
       showMessage.error('获取班级列表失败');
     } finally {
       setLoading(false);
@@ -179,105 +182,199 @@ const DianmingManager: React.FC = () => {
   };
 
   const handleDelete = (record: DianmingClass) => {
-    setConfirmState({ message: '确定要删除该班级及其所有学生吗？', onOk: async () => {
-      try {
-        await dianmingApi.deleteClass(record.year, record.class_name);
-        showMessage.success('删除成功');
-        await fetchData();
-      } catch (_error) {
-        showMessage.error('删除失败');
-      }
-    }});
+    setConfirmState({
+      message: `确定要删除「${record.year} · ${record.class_name}」及其所有学生吗？此操作不可撤销。`,
+      onOk: async () => {
+        if (deletingRef.current) return;
+        deletingRef.current = true;
+        setDeleting(true);
+        try {
+          await dianmingApi.deleteClass(record.year, record.class_name);
+          showMessage.success('删除成功');
+          await fetchData();
+        } catch (_error) {
+          showMessage.error('删除失败');
+        } finally {
+          deletingRef.current = false;
+          setDeleting(false);
+        }
+      },
+    });
   };
+
+  const totalStudents = useMemo(() => data.reduce((sum, item) => sum + (Number(item.count) || 0), 0), [data]);
+  const distinctYears = useMemo(() => new Set(data.map((item) => item.year).filter(Boolean)).size, [data]);
 
   return (
     <>
     <div className="flex h-full min-h-0 flex-col">
-      <div className="mb-4 flex flex-wrap justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          <Input
-            value={keyword}
-            placeholder="搜索年份或班级名称..."
-            className="w-64"
-            onChange={(event) => {
-              setKeyword(event.target.value);
-              setPage(1);
-            }}
-          />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={() => void fetchData()} disabled={loading}>
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-            刷新
-          </Button>
-          <Button type="button" onClick={openCreateEditor}>
-            <Plus className="h-4 w-4" />
-            新建/导入班级
-          </Button>
-        </div>
+      <div className="ws-c1-stat-inline">
+        <span className="ws-c1-stat-chip !items-center">
+          <span
+            className="grid h-6 w-6 place-content-center rounded-sm bg-primary-soft text-primary"
+            aria-hidden="true"
+          >
+            <Users className="h-3.5 w-3.5" />
+          </span>
+          <span>班级总数</span>
+          <strong className="!text-primary">{data.length}</strong>
+        </span>
+        <span className="ws-c1-stat-chip !items-center">
+          <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+          <span>学生总数</span>
+          <strong>{totalStudents.toLocaleString('zh-CN')}</strong>
+        </span>
+        <span className="ws-c1-stat-chip !items-center">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-indigo)]" aria-hidden="true" />
+          <span>年份届别</span>
+          <strong>{distinctYears}</strong>
+        </span>
+        {keyword.trim() ? (
+          <span className="ml-auto font-mono text-xs text-text-tertiary tabular-nums">
+            已匹配 {displayedData.length} / {data.length} 个班级
+          </span>
+        ) : null}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 flex flex-col">
-          <AdminTablePanel
-            loading={loading}
-            isEmpty={displayedData.length === 0}
-            emptyDescription="暂无班级数据"
-            pagination={
-              total > 0 ? (
-                <DataTablePagination
-                  currentPage={pageSafe}
-                  totalPages={totalPages}
-                  total={total}
-                  pageSize={pageSize}
-                  pageSizeOptions={[...PAGE_SIZE_OPTIONS]}
-                  onPageChange={(nextPage, nextPageSize) => {
-                    if (nextPageSize && nextPageSize !== pageSize) {
-                      setPageSize(nextPageSize);
-                    }
-                    setPage(nextPage);
+      <AdminTablePanel
+        ariaLabel="随机点名班级列表"
+        loading={loading}
+        error={loadError}
+        errorDescription="获取班级列表失败，请重试"
+        onRetry={() => void fetchData()}
+        isEmpty={data.length === 0}
+        emptyDescription="暂无班级数据"
+        noResults={data.length > 0 && displayedData.length === 0}
+        noResultsDescription="没有匹配的年份或班级"
+        filters={
+          <AdminFilterBar className="w-full justify-between">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+              <div className="relative w-full sm:w-64">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-tertiary"
+                  aria-hidden="true"
+                />
+                <Input
+                  aria-label="搜索年份或班级名称"
+                  value={keyword}
+                  placeholder="搜索年份或班级名称..."
+                  className={
+                    keyword
+                      ? 'h-[var(--ws-control-height)] pl-[var(--ws-search-input-padding-start)] pr-8 text-sm'
+                      : 'h-[var(--ws-control-height)] pl-[var(--ws-search-input-padding-start)] text-sm'
+                  }
+                  onChange={(event) => {
+                    setKeyword(event.target.value);
+                    setPage(1);
                   }}
                 />
-              ) : undefined
-            }
-          >
-            <div className="overflow-hidden rounded-md border border-border bg-background">
-              <div className={`${gridClass} border-b border-border-secondary px-4 py-3 text-sm font-medium text-text-secondary`}>
-                <div>年份/届别</div>
-                <div>班级名称</div>
-                <div>学生人数</div>
-                <div>操作</div>
+                {keyword ? (
+                  <button
+                    type="button"
+                    aria-label="清空搜索关键词"
+                    onClick={() => {
+                      setKeyword('');
+                      setPage(1);
+                    }}
+                    className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-text-tertiary transition-colors hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
               </div>
-              {pageRows.map((row) => (
-                <div
-                  key={`${row.year}-${row.class_name}`}
-                  className={`${gridClass} items-center border-b border-border-secondary px-4 py-3 text-sm last:border-b-0`}
-                >
-                  <div className="truncate">{row.year}</div>
-                  <div className="truncate">{row.class_name}</div>
-                  <div>{row.count}</div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button type="button" size="sm" variant="outline" onClick={() => openEditEditor(row)}>
-                      <Pencil className="h-3.5 w-3.5" />
+            </div>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-[var(--ws-control-height)]"
+                onClick={() => void fetchData()}
+                disabled={loading}
+              >
+                {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
+                刷新
+              </Button>
+              <Button type="button" className="h-[var(--ws-control-height)]" onClick={openCreateEditor}>
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                新建/导入班级
+              </Button>
+            </div>
+          </AdminFilterBar>
+        }
+        pagination={
+          total > 0 ? (
+            <DataTablePagination
+              currentPage={pageSafe}
+              totalPages={totalPages}
+              total={total}
+              pageSize={pageSize}
+              pageSizeOptions={[...PAGE_SIZE_OPTIONS]}
+              onPageChange={(nextPage, nextPageSize) => {
+                if (nextPageSize && nextPageSize !== pageSize) {
+                  setPageSize(nextPageSize);
+                }
+                setPage(nextPage);
+              }}
+            />
+          ) : undefined
+        }
+      >
+        <table className="w-full min-w-[42rem] table-fixed border-collapse text-left text-sm">
+          <thead className="sticky top-0 z-10 border-y border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-xs font-semibold text-text-secondary">
+            <tr>
+              <th scope="col" className="w-36 px-3.5 py-2.5">年份/届别</th>
+              <th scope="col" className="w-56 px-3.5 py-2.5">班级名称</th>
+              <th scope="col" className="px-3.5 py-2.5">学生人数</th>
+              <th scope="col" className="w-44 px-3.5 py-2.5 text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--ws-color-border-secondary)] border-b border-[var(--ws-color-border-secondary)]">
+            {pageRows.map((row) => (
+              <tr
+                key={`${row.year}-${row.class_name}`}
+                className="transition-colors hover:bg-[var(--ws-table-row-hover)]"
+              >
+                <td className="px-3.5 py-2.5 align-middle">
+                  <span className="inline-flex max-w-full items-center truncate rounded-sm bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono text-xs font-medium text-text-secondary tabular-nums">
+                    {row.year}
+                  </span>
+                </td>
+                <td className="truncate px-3.5 py-2.5 align-middle font-medium text-text-base" title={row.class_name}>
+                  {row.class_name}
+                </td>
+                <td className="px-3.5 py-2.5 align-middle font-mono text-sm tabular-nums text-text-base">
+                  <span className="font-semibold text-primary">{row.count}</span>
+                  <span className="ml-1 text-xs text-text-tertiary">人</span>
+                </td>
+                <td className="px-3.5 py-2.5 align-middle text-right">
+                  <div className="inline-flex items-center justify-end gap-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="h-[var(--ws-control-height-sm)] text-text-secondary hover:bg-[var(--ws-color-indigo-soft)] hover:text-[var(--ws-color-indigo)]"
+                      onClick={() => openEditEditor(row)}
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       编辑
                     </Button>
                     <Button
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => void handleDelete(row)}
+                      className="h-[var(--ws-control-height-sm)] text-text-secondary hover:bg-error-soft hover:text-destructive"
+                      onClick={() => handleDelete(row)}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       删除
                     </Button>
                   </div>
-                </div>
-              ))}
-            </div>
-          </AdminTablePanel>
-        </div>
-      </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </AdminTablePanel>
 
       <Dialog
         open={editorVisible}
@@ -287,7 +384,7 @@ const DianmingManager: React.FC = () => {
           }
         }}
       >
-        <DialogContent className="sm:max-w-3xl">
+        <DialogContent className="sm:max-w-3xl max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editorTitle}</DialogTitle>
             <DialogDescription>{editorDescription}</DialogDescription>
@@ -303,7 +400,17 @@ const DianmingManager: React.FC = () => {
                     <FormItem>
                       <FormLabel>年份/届别</FormLabel>
                       <FormControl>
-                        <Input placeholder="例如：2024级" readOnly={editingRecord !== null} disabled={formLoading || form.formState.isSubmitting} {...field} />
+                        <Input
+                          placeholder="例如：2024级"
+                          readOnly={editingRecord !== null}
+                          disabled={formLoading || form.formState.isSubmitting}
+                          className={
+                            editingRecord !== null
+                              ? 'bg-[var(--ws-color-surface-2)] text-text-secondary cursor-default'
+                              : undefined
+                          }
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -316,7 +423,17 @@ const DianmingManager: React.FC = () => {
                     <FormItem>
                       <FormLabel>班级名称</FormLabel>
                       <FormControl>
-                        <Input placeholder="例如：软件工程1班" readOnly={editingRecord !== null} disabled={formLoading || form.formState.isSubmitting} {...field} />
+                        <Input
+                          placeholder="例如：软件工程1班"
+                          readOnly={editingRecord !== null}
+                          disabled={formLoading || form.formState.isSubmitting}
+                          className={
+                            editingRecord !== null
+                              ? 'bg-[var(--ws-color-surface-2)] text-text-secondary cursor-default'
+                              : undefined
+                          }
+                          {...field}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -349,7 +466,7 @@ const DianmingManager: React.FC = () => {
                 )}
               />
 
-              <DialogFooter className="gap-2 sm:gap-2">
+              <DialogFooter>
                 <Button type="button" variant="outline" onClick={closeEditor}>
                   取消
                 </Button>
@@ -366,12 +483,19 @@ const DianmingManager: React.FC = () => {
 
     <ConfirmDialog
       open={confirmState !== null}
-      onOpenChange={(open) => { if (!open) setConfirmState(null); }}
-      title="确认操作"
-      description={confirmState?.message ?? ""}
-      confirmText="确认"
+      onOpenChange={(open) => {
+        if (!open && !deletingRef.current) setConfirmState(null);
+      }}
+      title="删除班级"
+      description={confirmState?.message ?? ''}
+      confirmText="删除"
       variant="destructive"
-      onConfirm={() => { confirmState?.onOk(); setConfirmState(null); }}
+      loading={deleting}
+      onConfirm={async () => {
+        if (confirmState) {
+          await confirmState.onOk();
+        }
+      }}
     />
     </>
   );

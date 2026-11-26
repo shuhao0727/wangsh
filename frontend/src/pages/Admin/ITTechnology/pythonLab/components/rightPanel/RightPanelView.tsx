@@ -161,10 +161,10 @@ export const RightPanel = React.memo(function RightPanel() {
     return getTerminalModeHint({ sessionId: runner.sessionId, status: runner.status, lastLaunchMode });
   }, [lastLaunchMode, runner.sessionId, runner.status]);
   const softNoticeClass = {
-    success: "mt-2 rounded-lg border border-border-secondary bg-[var(--ws-color-success-soft)] px-3 py-2",
-    warning: "mt-2 rounded-lg border border-border-secondary bg-[var(--ws-color-warning-soft)] px-3 py-2",
-    info: "mt-2 rounded-lg border border-border-secondary bg-[var(--ws-color-info-soft)] px-3 py-2",
-    error: "mt-2 rounded-lg border border-border-secondary bg-[var(--ws-color-error-soft)] px-3 py-2",
+    success: "mt-2 rounded-md border border-[var(--ws-color-border-secondary)] bg-success-soft px-3 py-2",
+    warning: "mt-2 rounded-md border border-[var(--ws-color-border-secondary)] bg-warning-soft px-3 py-2",
+    info: "mt-2 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-info-soft)] px-3 py-2",
+    error: "mt-2 rounded-md border border-[var(--ws-color-border-secondary)] bg-error-soft px-3 py-2",
   } as const;
   const handleDebugClick = async () => {
     setRebuildError(null);
@@ -330,74 +330,87 @@ export const RightPanel = React.memo(function RightPanel() {
   };
 
   return (
-      <div ref={panelRef} className="h-full flex flex-col border-l border-l-border bg-surface">
+      <div ref={panelRef} className="flex h-full flex-col border-l border-[var(--ws-color-border-secondary)] bg-surface">
         <div
-          className="flex min-h-[160px] flex-shrink flex-col overflow-hidden border-b border-b-border-secondary border-l border-l-border"
+          className="flex min-h-40 flex-shrink flex-col overflow-hidden border-b border-[var(--ws-color-border-secondary)]"
           style={{
             height: editorHeight,
           }}
         >
           <div
-            className="flex min-h-12 items-center justify-between border-b border-b-border-secondary px-3"
+            className="flex min-h-12 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-surface px-3"
           >
             <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-              <Code className="h-4 w-4 text-primary flex-shrink-0" />
-              <span className="font-semibold flex-shrink-0">Python</span>
+              <Code className="h-4 w-4 shrink-0 text-primary" />
+              <span className="shrink-0 text-sm font-semibold text-text-base">Python</span>
               <Badge
                 variant={isSyntaxOk ? "success" : "danger"}
-                className="m-0 h-[20px] flex-shrink-0 px-2 text-[11px] font-semibold leading-4"
+                className="m-0 h-5 shrink-0 px-2 text-xs font-medium leading-none"
               >
                 {isSyntaxOk ? "语法正确" : "语法错误"}
               </Badge>
               {runner.sourceMismatch && (
                 <PanelTooltip title={runner.sourceMismatchMessage || "流程图与运行代码版本不一致"}>
-                  <Badge variant="warning" className="m-0 h-[20px] flex-shrink-0 px-2 text-[11px] font-semibold leading-4">
+                  <Badge variant="warning" className="m-0 h-5 shrink-0 px-2 text-xs font-medium leading-none">
                     映射失配
                   </Badge>
                 </PanelTooltip>
               )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
-              <div className="mr-2 flex items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1">
+              <div className="flex items-center gap-0.5">
                 <Button
                   variant="ghost"
                   size="sm"
+                  aria-label="减小字号"
+                  className="h-7 w-7 p-0 text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
                   disabled={editorFontSize <= 10}
                   onClick={() => setEditorFontSize((s) => Math.max(10, s - 1))}
                 >
-                  <Minus className="h-4 w-4" />
+                  <Minus className="h-3.5 w-3.5" />
                 </Button>
                 <PanelTooltip title={`字体大小: ${editorFontSize}px`}>
-                  <span
-                    className="select-none text-xs text-text-secondary"
-                    style={{ minWidth: 24, textAlign: "center", display: "inline-block" }}
-                  >
+                  <span className="inline-block min-w-6 select-none text-center text-xs tabular-nums text-text-secondary">
                     {editorFontSize}
                   </span>
                 </PanelTooltip>
                 <Button
                   variant="ghost"
                   size="sm"
+                  aria-label="增大字号"
+                  className="h-7 w-7 p-0 text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
                   disabled={editorFontSize >= 32}
                   onClick={() => setEditorFontSize((s) => Math.min(32, s + 1))}
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-3.5 w-3.5" />
                 </Button>
               </div>
+              <div className="mx-1 h-4 w-px bg-[var(--ws-color-border-secondary)]" />
               <PanelTooltip title="立即优化代码">
-                <Button variant="ghost" size="sm" onClick={onOptimizeCode}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 w-7 p-0 text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-primary"
+                  onClick={onOptimizeCode}
+                >
                   <Zap className="h-4 w-4" />
                 </Button>
               </PanelTooltip>
               <PanelTooltip title="放大编辑器">
-                <Button variant="ghost" size="sm" onClick={() => setEditorOpen(true)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 w-7 p-0 text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
+                  onClick={() => setEditorOpen(true)}
+                >
                   <Maximize2 className="h-4 w-4" />
                 </Button>
               </PanelTooltip>
               <Button
                 variant="ghost"
                 size="sm"
+                className="h-7 w-7 p-0 text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
                 aria-label="从流程图同步"
                 title={canSyncCodeFromFlow ? "从流程图同步" : "流程图内容不完整，已保留编辑器源码"}
                 disabled={!canSyncCodeFromFlow}
@@ -425,14 +438,18 @@ export const RightPanel = React.memo(function RightPanel() {
           </div>
         </div>
 
-        <div className="flex-shrink-0 border-b border-b-border-secondary border-l border-l-border px-3 py-2">
-          <div className="flex items-center justify-between">
+        <div className="flex-shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-surface px-3 py-1.5 shadow-none">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
               <PanelTooltip title="运行 (Run)">
                 <Button
                   variant="ghost"
                   type="button"
-                  className="h-8 w-8 rounded-sm p-0"
+                  className={
+                    controlMatrix.run && (runner.status as string) !== "starting"
+                      ? "h-8 w-8 rounded-sm bg-primary-soft p-0 text-primary hover:bg-[var(--ws-color-primary-light)] hover:text-primary"
+                      : "h-8 w-8 rounded-sm p-0 text-text-secondary hover:bg-[var(--ws-color-hover-bg)]"
+                  }
                   disabled={(runner.status as string) === "starting" || (!controlMatrix.run && (runner.status as string) !== "starting" && runner.status !== "running" && runner.status !== "paused")}
                   onClick={(e) => {
                     e.preventDefault();
@@ -442,8 +459,8 @@ export const RightPanel = React.memo(function RightPanel() {
                   }}
                 >
                   {(runner.status as string) === "starting"
-                    ? <Loader2 className="h-4 w-4 animate-spin" />
-                    : <PlayCircle className="text-lg" style={{ color: !controlMatrix.run ? undefined : "var(--ws-color-success)" }} />}
+                    ? <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                    : <PlayCircle className="h-4 w-4" />}
                 </Button>
               </PanelTooltip>
               <PanelTooltip
@@ -457,18 +474,18 @@ export const RightPanel = React.memo(function RightPanel() {
               >
                 <Button
                   variant="ghost"
-                  className="h-8 w-8 rounded-sm p-0"
+                  className="h-8 w-8 rounded-sm p-0 text-text-secondary hover:bg-[var(--ws-color-hover-bg)]"
                   onClick={handleDebugClick}
                   disabled={!controlMatrix.debug}
                 >
-                  <Bug className="text-lg" style={{ color: !controlMatrix.debug ? undefined : runner.sourceMismatch ? "var(--ws-color-warning)" : runner.breakpoints.filter((b) => b.enabled).length === 0 ? "var(--ws-color-text-tertiary)" : "var(--ws-color-primary)" }} />
+                  <Bug className="h-4 w-4" style={{ color: !controlMatrix.debug ? undefined : runner.sourceMismatch ? "var(--ws-color-warning)" : runner.breakpoints.filter((b) => b.enabled).length === 0 ? "var(--ws-color-text-tertiary)" : "var(--ws-color-primary)" }} />
                 </Button>
               </PanelTooltip>
               {runner.sourceMismatch && (
                 <PanelTooltip title={runner.sourceMismatchMessage || "流程图与运行代码版本不一致，请重建流程图映射"}>
                   <Button
                     variant="ghost"
-                    className="h-8 w-8 rounded-sm p-0"
+                    className="h-8 w-8 rounded-sm p-0 text-warning hover:bg-warning-soft"
                     onClick={async () => {
                       setRebuildError(null);
                       try {
@@ -478,44 +495,68 @@ export const RightPanel = React.memo(function RightPanel() {
                       }
                     }}
                   >
-                    <RefreshCw className="text-lg" style={{ color: "var(--ws-color-warning)" }} />
+                    <RefreshCw className="h-4 w-4" />
                   </Button>
                 </PanelTooltip>
               )}
               <PanelTooltip title="暂停 (Pause)">
                 <Button
                   variant="ghost"
-                  className="h-8 w-8 rounded-sm p-0"
+                  className="h-8 w-8 rounded-sm p-0 text-text-secondary hover:bg-[var(--ws-color-hover-bg)]"
                   onClick={onPause}
                   disabled={!controlMatrix.pause}
                 >
-                  <PauseCircle className="text-lg" style={{ color: runner.status === "running" ? "var(--ws-color-warning)" : undefined }} />
+                  <PauseCircle className="h-4 w-4" style={{ color: runner.status === "running" ? "var(--ws-color-warning)" : undefined }} />
                 </Button>
               </PanelTooltip>
               <PanelTooltip title="继续 (Continue)">
-                <Button variant="ghost" className="h-8 w-8 rounded-sm p-0" onClick={onContinue} disabled={!controlMatrix.continue}>
-                  <FastForward className="text-lg" />
+                <Button
+                  variant="ghost"
+                  className="h-8 w-8 rounded-sm p-0 text-text-secondary hover:bg-[var(--ws-color-hover-bg)]"
+                  onClick={onContinue}
+                  disabled={!controlMatrix.continue}
+                >
+                  <FastForward className="h-4 w-4" />
                 </Button>
               </PanelTooltip>
-              <div className="mx-2 h-4 w-px bg-border" />
+              <div className="mx-1.5 h-4 w-px bg-[var(--ws-color-border-secondary)]" />
               <PanelTooltip title="单步跳过 (Step Over)">
-                <Button variant="ghost" className="h-8 w-8 rounded-sm p-0" onClick={onStepOver} disabled={!controlMatrix.stepOver}>
+                <Button
+                  variant="ghost"
+                  className="h-8 w-8 rounded-sm p-0 text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
+                  onClick={onStepOver}
+                  disabled={!controlMatrix.stepOver}
+                >
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </PanelTooltip>
               <PanelTooltip title="单步进入 (Step Into)">
-                <Button variant="ghost" className="h-8 w-8 rounded-sm p-0" onClick={onStepInto} disabled={!controlMatrix.stepInto}>
+                <Button
+                  variant="ghost"
+                  className="h-8 w-8 rounded-sm p-0 text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
+                  onClick={onStepInto}
+                  disabled={!controlMatrix.stepInto}
+                >
                   <LogIn className="h-4 w-4" />
                 </Button>
               </PanelTooltip>
               <PanelTooltip title="单步跳出 (Step Out)">
-                <Button variant="ghost" className="h-8 w-8 rounded-sm p-0" onClick={onStepOut} disabled={!controlMatrix.stepOut}>
+                <Button
+                  variant="ghost"
+                  className="h-8 w-8 rounded-sm p-0 text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
+                  onClick={onStepOut}
+                  disabled={!controlMatrix.stepOut}
+                >
                   <LogOut className="h-4 w-4" />
                 </Button>
               </PanelTooltip>
-              <div className="mx-2 h-4 w-px bg-border" />
+              <div className="mx-1.5 h-4 w-px bg-[var(--ws-color-border-secondary)]" />
               <PanelTooltip title="重置/停止 (Reset)">
-                <Button variant="destructive" className="h-8 w-8 rounded-sm p-0" onClick={onReset}>
+                <Button
+                  variant="ghost"
+                  className="h-8 w-8 rounded-sm border border-[color-mix(in_srgb,var(--ws-color-error)_22%,transparent)] bg-error-soft p-0 text-destructive shadow-none hover:bg-destructive hover:text-destructive-foreground"
+                  onClick={onReset}
+                >
                   <RefreshCw className="h-4 w-4" />
                 </Button>
               </PanelTooltip>
@@ -549,39 +590,34 @@ export const RightPanel = React.memo(function RightPanel() {
       />
       <div
         onPointerDown={handleVerticalResize}
-        style={{
-          height: 1,
-          background: "var(--ws-color-border-secondary)",
-          cursor: "row-resize",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
-          position: "relative",
-          zIndex: 3,
-          touchAction: "none",
-        }}
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label="调整编辑器与下方区域高度"
+        className="group relative z-[3] flex h-px shrink-0 cursor-row-resize items-center justify-center bg-[var(--ws-color-border-secondary)] transition-colors hover:bg-[color-mix(in_srgb,var(--ws-color-primary)_60%,transparent)] active:bg-primary touch-none"
       >
-        <div style={{ position: "absolute", top: -3, bottom: -3, width: "100%", cursor: "row-resize", zIndex: 10 }} />
+        <div className="absolute -inset-y-1 inset-x-0 z-10 cursor-row-resize" />
       </div>
 
-      <div className="flex-1 min-h-0 flex flex-col border-l border-l-border bg-surface" style={{ minHeight: 120 }}>
+      <div
+        className="flex min-h-0 flex-1 flex-col bg-surface"
+        style={{ minHeight: "calc(var(--ws-space-unit) * 30)" }}
+      >
         <Tabs
           value={activeTab}
           onValueChange={(k) => setActiveTab(k as RightPanelTabKey)}
-          className="h-full flex flex-col"
+          className="flex h-full flex-col"
         >
-          <TabsList className="h-9 w-full justify-start rounded-none border-b border-[color:var(--ws-color-border-secondary)] bg-transparent p-1">
-            <TabsTrigger value="terminal" className="h-7 gap-1.5 rounded-none px-2 py-1 text-xs data-[state=active]:shadow-none">
-              <Terminal className="h-4 w-4" />
+          <TabsList className="h-9 w-full justify-start gap-1 rounded-none border-b border-[var(--ws-color-border-secondary)] bg-surface px-2 py-0">
+            <TabsTrigger value="terminal" className="h-full gap-1.5 rounded-none px-2.5 py-1 text-xs data-[state=active]:shadow-none">
+              <Terminal className="h-3.5 w-3.5" />
               终端交互
             </TabsTrigger>
-            <TabsTrigger value="debug" className="h-7 gap-1.5 rounded-none px-2 py-1 text-xs data-[state=active]:shadow-none">
-              <Bug className="h-4 w-4" />
+            <TabsTrigger value="debug" className="h-full gap-1.5 rounded-none px-2.5 py-1 text-xs data-[state=active]:shadow-none">
+              <Bug className="h-3.5 w-3.5" />
               调试器
             </TabsTrigger>
-            <TabsTrigger value="pipeline" className="h-7 gap-1.5 rounded-none px-2 py-1 text-xs data-[state=active]:shadow-none">
-              <Eye className="h-4 w-4" />
+            <TabsTrigger value="pipeline" className="h-full gap-1.5 rounded-none px-2.5 py-1 text-xs data-[state=active]:shadow-none">
+              <Eye className="h-3.5 w-3.5" />
               参考
             </TabsTrigger>
           </TabsList>
