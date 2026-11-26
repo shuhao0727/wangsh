@@ -29,8 +29,9 @@ describe("学情分析图表主题", () => {
 
   it("半透明投影在原 alpha 上相乘，网格线不会被画成实线", () => {
     const theme = getAgentChartTheme();
-    // index.css: --ws-color-border 是 rgba(0,0,0,0.08)，再乘 0.55 ≈ 0.044
-    expect(parseColor(theme.grid)!.alpha).toBeCloseTo(0.044, 3);
+    // --ws-color-border（C1 玉露清岚）alpha 为 0.11；网格线保留其 55% 不透明度（0.0605）。
+    const borderAlpha = parseColor(theme.border)!.alpha;
+    expect(parseColor(theme.grid)!.alpha).toBeCloseTo(borderAlpha * 0.55, 4);
   });
 
   it("白色描边取自 surface token 而不是硬编码 #fff", () => {

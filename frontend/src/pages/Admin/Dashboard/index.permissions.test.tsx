@@ -1,15 +1,21 @@
 import React from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render as renderView, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import type * as UseAuthModule from "@hooks/useAuth";
 import type { AuthState } from "@hooks/useAuth";
 import AdminDashboard from "./index";
 
 const mock = vi.hoisted(() => ({ get: vi.fn(), auth: {} as AuthState }));
 vi.mock("@services", () => ({ api: { get: mock.get, client: { get: mock.get } }, config: { apiUrl: "/api/v1" } }));
 vi.mock("@hooks/useAuth", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@hooks/useAuth")>(),
+  ...await importOriginal<typeof UseAuthModule>(),
   default: () => mock.auth,
 }));
+
+function render(view: React.ReactElement) {
+  return renderView(view, { wrapper: MemoryRouter });
+}
 
 type Pending = {
   path: string;
@@ -77,6 +83,46 @@ describe("Dashboard permissions and request ownership", () => {
     expect(screen.getByText("用户总数")).toBeInTheDocument();
     expect(screen.getByText("101")).toBeInTheDocument();
     expect(screen.getByText("healthy-current")).toBeInTheDocument();
+  });
+
+  it("keeps missing fields unknown and preserves a real zero independently of health", async () => {
+    render(<AdminDashboard />);
+    expect(screen.getByText("正在检查服务状态…")).toBeInTheDocument();
+    await resolve(await request("/system/overview"), { counts: { users: 0 } });
+    expect(screen.getByRole("link", { name: /用户总数\s*0/ })).toHaveAttribute("href", "/admin/users");
+    expect(screen.getByRole("link", { name: /文章总数\s*未报告/ })).toHaveAttribute("href", "/admin/articles");
+    await resolve(await request("/health"), {});
+    expect(screen.getByText("服务状态未报告")).toBeInTheDocument();
+    expect(screen.queryByText(/Development|离线|已连接|系统运行正常/)).not.toBeInTheDocument();
+  });
+
+  it("distinguishes degraded checks from request failure without losing statistics", async () => {
+    render(<AdminDashboard />);
+    await resolve(await request("/health"), { status: "degraded", checks: { database: "healthy", redis: "unhealthy" } });
+    expect(screen.getByText("部分服务降级")).toBeInTheDocument();
+    expect(screen.getByText("已连接")).toBeInTheDocument();
+    expect(screen.getByText("离线")).toBeInTheDocument();
+    refresh();
+    await reject(await request("/health", 1), "network failure");
+    await resolve(await request("/system/overview", 1), overview(51));
+    expect(screen.getByText("健康检查请求失败")).toBeInTheDocument();
+    expect(screen.queryByText(/离线|系统存在异常|Development/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /用户总数\s*51/ })).toBeInTheDocument();
+  });
+
+  it.each(["admin", "teacher"])("only links to permitted quick actions for %s", async role => {
+    identity(role);
+    render(<AdminDashboard />);
+    await resolve(await request("/health"), health());
+    expect(pending.map(item => item.path)).toEqual(["/health"]);
+    expect(screen.queryByRole("link", { name: "文章草稿（按页筛选）" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "导航可见性" })).not.toBeInTheDocument();
+    if (role === "teacher") {
+      expect(screen.queryByRole("link", { name: "停用账号" })).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "KNN 演示" })).toHaveAttribute("href", "/admin/it-technology?view=knn");
+    } else {
+      expect(screen.getByRole("link", { name: "停用账号" })).toHaveAttribute("href", "/admin/users?is_active=false");
+    }
   });
 
   it("hides already loaded statistics immediately on a same-user role downgrade", async () => {
@@ -276,7 +322,7 @@ describe("Dashboard permissions and request ownership", () => {
   });
 
   it("survives StrictMode effect cleanup without accepting its canceled requests", async () => {
-    render(<React.StrictMode><AdminDashboard /></React.StrictMode>);
+    renderView(<React.StrictMode><MemoryRouter><AdminDashboard /></MemoryRouter></React.StrictMode>);
     await resolve(await request("/health", 1), health("strict-current"));
     const newestOverview = pending.filter((item) => item.path === "/system/overview").at(-1)!;
     await resolve(newestOverview, overview(949));
@@ -285,6 +331,47 @@ describe("Dashboard permissions and request ownership", () => {
     expect(screen.queryByText("strict-canceled")).not.toBeInTheDocument();
     expect(screen.getByText("949")).toBeInTheDocument();
     expect(pending[0].signal?.aborted).toBe(true);
+  });
+
+  it("removes redundant workspace-jump grid and renders real observability and discussion KPIs for super_admin", async () => {
+    render(<AdminDashboard />);
+    await resolve(await request("/health"), {
+      ...health("2.2.13"),
+      system: { service: "WangSh", version: "2.2.13", environment: "Production", debug_mode: false },
+    });
+    await resolve(await request("/system/overview"), {
+      timestamp: "2026-11-23T09:30:00Z",
+      counts: { users: 120, articles: 34, agents: 6, group_sessions: 10, group_messages: 250 },
+      observability: {
+        http: { total: 4200, "4xx": 12, "5xx": 0, inflight: 2, dur_ms: { n: 80, p50: 14, p90: 42, p95: 68, max: 135 } },
+        db: { pool_size: 10, checked_in: 8, checked_out: 2, overflow: 0, capacity_total: 20 },
+      },
+    });
+    expect(screen.queryByText("工作区直达")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /讨论场次\s*10/ })).toHaveAttribute("href", "/admin/group-discussion");
+    expect(screen.getByText("场均 25 条讨论消息")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /讨论消息\s*250/ })).toHaveAttribute("href", "/admin/group-discussion");
+    expect(screen.getByText("API 请求与耗时")).toBeInTheDocument();
+    expect(screen.getByText("数据库连接池")).toBeInTheDocument();
+    expect(screen.getByText("10% 占用")).toBeInTheDocument();
+    expect(screen.getByText("4,200")).toBeInTheDocument();
+    expect(screen.getByText("68 ms")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "智能体数据" })).toHaveAttribute("href", "/admin/agent-data");
+  });
+
+  it("reports unhealthy database and unknown redis without fabricating normal status", async () => {
+    identity("admin");
+    render(<AdminDashboard />);
+    await resolve(await request("/health"), {
+      status: "unhealthy",
+      checks: { database: "unhealthy" },
+    });
+    expect(screen.getByText("系统存在异常")).toBeInTheDocument();
+    expect(screen.getByText("连接异常")).toBeInTheDocument();
+    expect(screen.queryByText("在线")).not.toBeInTheDocument();
+    expect(screen.queryByText("系统运行正常")).not.toBeInTheDocument();
+    expect(screen.queryByText("运行观测")).not.toBeInTheDocument();
+    expect(screen.queryByText("工作区直达")).not.toBeInTheDocument();
   });
 
 });

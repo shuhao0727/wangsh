@@ -145,4 +145,22 @@ describe("analysis result routes", () => {
     expect(content).not.toContain(previousTitle);
     expect(get.mock.calls.map(([path]) => path)).toEqual([`${previousEndpoint}/13`, `${targetEndpoint}/13`]);
   });
+
+  it.each([
+    "/task-analysis/invalid",
+    "/task-analysis/0",
+  ])("renders invalid id state shell without requesting API for %s", async (url) => {
+    const get = vi.spyOn(api.client, "get").mockResolvedValue(record(1, "不应加载"));
+    openReport(url);
+    expect(await screen.findByText("记录不存在")).toBeVisible();
+    expect(screen.getByRole("button", { name: "返回" })).toBeVisible();
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("prioritizes explicit type=hot over view=beam when dispatching from wrapper route", async () => {
+    const get = vi.spyOn(api.client, "get").mockResolvedValue(record(13, "显式热点报告"));
+    openReport("/task-analysis/13?view=beam&type=hot");
+    expect(await screen.findByRole("heading", { name: "显式热点报告" })).toBeVisible();
+    expect(get.mock.calls.map(([path]) => path)).toEqual([`${hot}/13`]);
+  });
 });

@@ -12,21 +12,22 @@ import { z } from "zod";
 import dayjs from "dayjs";
 import {
   FileText,
-  Filter,
   FolderOpen,
   Loader2,
   Pencil,
   Plus,
   RefreshCw,
   Search,
+  Sparkles,
   Trash2,
+  X,
 } from "lucide-react";
 import { categoryApi } from "@services";
 import { logger } from "@services/logger";
-import type { CategoryWithUsage, CategoryFilterParams } from "@services";
+import type { CategoryWithUsage } from "@services";
+import EmptyState from "@components/Common/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DataTable, DataTablePagination } from "@/components/ui/data-table";
 import {
@@ -54,7 +55,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/constants/tableDefaults";
+import { getCategoryVisual } from "@pages/Articles/components/ArticleItem";
 
 type CategoryManageModalProps = {
   visible: boolean;
@@ -62,7 +70,7 @@ type CategoryManageModalProps = {
   onCategoryChange?: () => void;
 };
 
-const FILTER_ALL = "__all__";
+const SORT_DEFAULT = "__default__";
 
 const categoryFormSchema = z.object({
   name: z
@@ -114,6 +122,7 @@ const CategoryEditDialog: React.FC<{
 
   const name = form.watch("name");
   const description = form.watch("description") || "";
+  const visual = !isCreateMode && category ? getCategoryVisual(category) : null;
 
   const generateSlug = () => {
     if (!name.trim()) return;
@@ -152,24 +161,42 @@ const CategoryEditDialog: React.FC<{
         if (!next) onCancel();
       }}
     >
-      <DialogContent className="sm:max-w-[640px]">
-        <DialogHeader>
-          <DialogTitle>{isCreateMode ? "添加新分类" : "编辑分类"}</DialogTitle>
-          <DialogDescription>
-            分类会用于文章归档和筛选。
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader className="pb-1">
+          <DialogTitle className="flex items-center gap-2.5 text-lg font-semibold text-text-base">
+            <span
+              className={`grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] ${
+                visual
+                  ? visual.iconBoxClassName
+                  : "bg-primary-soft text-primary ring-1 ring-inset ring-[var(--ws-color-border-secondary)]"
+              }`}
+              aria-hidden="true"
+            >
+              <FolderOpen className="h-4 w-4" />
+            </span>
+            <span>{isCreateMode ? "新增分类" : "编辑分类"}</span>
+          </DialogTitle>
+          <DialogDescription className="text-sm text-text-secondary">
+            分类用于文章归档、前台展示与列表筛选。
           </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
-          <form className="space-y-3" onSubmit={form.handleSubmit(handleSubmit)}>
+          <form className="space-y-4" onSubmit={form.handleSubmit(handleSubmit)}>
             <FormField
               control={form.control}
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>分类名称</FormLabel>
+                  <FormLabel className="text-sm font-medium text-text-secondary">
+                    分类名称
+                  </FormLabel>
                   <FormControl>
-                    <Input placeholder="请输入分类名称" {...field} />
+                    <Input
+                      className="h-[var(--ws-control-height)] text-sm"
+                      placeholder="请输入分类名称"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -182,19 +209,26 @@ const CategoryEditDialog: React.FC<{
               render={({ field }) => (
                 <FormItem>
                   <div className="flex items-center justify-between gap-2">
-                    <FormLabel>URL 标识 (slug)</FormLabel>
+                    <FormLabel className="text-sm font-medium text-text-secondary">
+                      URL 标识 (slug)
+                    </FormLabel>
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-7 px-2"
+                      className="h-7 px-2 text-xs text-primary hover:bg-primary-soft hover:text-primary"
                       onClick={generateSlug}
                     >
+                      <Sparkles className="h-3.5 w-3.5" />
                       从名称生成
                     </Button>
                   </div>
                   <FormControl>
-                    <Input placeholder="例如：algorithm-basics" {...field} />
+                    <Input
+                      className="h-[var(--ws-control-height)] font-mono text-sm"
+                      placeholder="例如：algorithm-basics"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -206,33 +240,43 @@ const CategoryEditDialog: React.FC<{
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>分类描述</FormLabel>
+                  <FormLabel className="text-sm font-medium text-text-secondary">
+                    分类描述
+                  </FormLabel>
                   <FormControl>
                     <Textarea
                       rows={3}
                       maxLength={200}
-                      placeholder="请输入分类描述"
+                      placeholder="请输入分类描述（选填）"
+                      className="resize-none border-[var(--ws-control-border)] bg-[var(--ws-control-bg)] text-sm text-text-base hover:border-[var(--ws-color-border-strong)] focus-visible:border-primary focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-[var(--ws-color-primary-light)]"
                       {...field}
                     />
                   </FormControl>
-                  <div className="mt-1 flex items-center justify-between text-xs text-text-tertiary">
+                  <div className="flex items-center justify-between gap-2 pt-0.5 text-xs">
                     <FormMessage />
-                    <span>{description.length}/200</span>
+                    <span className="ml-auto font-mono tabular-nums text-[var(--ws-color-text-tertiary)]">
+                      {description.length}/200
+                    </span>
                   </div>
                 </FormItem>
               )}
             />
 
-            <DialogFooter className="gap-2">
+            <DialogFooter className="gap-2 pt-2 sm:space-x-0">
               <Button
                 type="button"
                 variant="outline"
+                className="h-[var(--ws-control-height)] text-sm"
                 onClick={onCancel}
                 disabled={form.formState.isSubmitting}
               >
                 取消
               </Button>
-              <Button type="submit" disabled={form.formState.isSubmitting}>
+              <Button
+                type="submit"
+                className="h-[var(--ws-control-height)] text-sm"
+                disabled={form.formState.isSubmitting}
+              >
                 {form.formState.isSubmitting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : null}
@@ -252,187 +296,100 @@ const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
   onCategoryChange,
 }) => {
   const [loading, setLoading] = useState(false);
-  const [categories, setCategories] = useState<CategoryWithUsage[]>([]);
-  const [total, setTotal] = useState(0);
+  const [rawCategories, setRawCategories] = useState<CategoryWithUsage[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
-  const [searchParams, setSearchParams] = useState<CategoryFilterParams>({
-    page: 1,
-    size: DEFAULT_PAGE_SIZE,
-    include_usage_count: true,
-  });
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
   const [searchText, setSearchText] = useState("");
+  const [sortBy, setSortBy] = useState<string | undefined>(undefined);
 
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [editingCategory, setEditingCategory] =
     useState<CategoryWithUsage | null>(null);
   const [isCreateMode, setIsCreateMode] = useState(false);
+  const [confirmState, setConfirmState] = useState<{
+    message: string;
+    onOk: () => void;
+  } | null>(null);
 
-  const [filterVisible, setFilterVisible] = useState(false);
-  const [sortBy, setSortBy] = useState<string | undefined>(undefined);
-  const [minArticles, setMinArticles] = useState<number | undefined>(undefined);
+  const loadCategories = useCallback(async () => {
+    try {
+      setLoading(true);
+      const response = await categoryApi.listCategories({
+        page: 1,
+        size: 100,
+        include_usage_count: true,
+      });
+      const listData = response.data;
 
-  const loadCategories = useCallback(
-    async () => {
-      try {
-        setLoading(true);
-        const response = await categoryApi.listCategories(searchParams);
-        const listData = response.data;
+      const normalized = (listData?.categories || []).map((category) => {
+        if ("article_count" in category) return category as CategoryWithUsage;
+        return { ...category, article_count: 0 } as CategoryWithUsage;
+      });
 
-        const normalized = (listData?.categories || []).map((category) => {
-          if ("article_count" in category) return category as CategoryWithUsage;
-          return { ...category, article_count: 0 } as CategoryWithUsage;
-        });
-
-        let next = normalized;
-        if (searchText.trim()) {
-          const keyword = searchText.trim().toLowerCase();
-          next = next.filter(
-            (item) =>
-              String(item.name || "").toLowerCase().includes(keyword) ||
-              String(item.slug || "").toLowerCase().includes(keyword),
-          );
-        }
-        if (typeof minArticles === "number") {
-          next = next.filter((item) => (item.article_count || 0) >= minArticles);
-        }
-        if (sortBy) {
-          const byName = (a: CategoryWithUsage, b: CategoryWithUsage) =>
-            String(a.name || "").localeCompare(String(b.name || ""));
-          const byArticles = (a: CategoryWithUsage, b: CategoryWithUsage) =>
-            (a.article_count || 0) - (b.article_count || 0);
-          const byCreated = (a: CategoryWithUsage, b: CategoryWithUsage) =>
-            dayjs(a.created_at).valueOf() - dayjs(b.created_at).valueOf();
-          next = [...next].sort((a, b) => {
-            switch (sortBy) {
-              case "name_asc":
-                return byName(a, b);
-              case "name_desc":
-                return byName(b, a);
-              case "articles_asc":
-                return byArticles(a, b);
-              case "articles_desc":
-                return byArticles(b, a);
-              case "created_asc":
-                return byCreated(a, b);
-              case "created_desc":
-                return byCreated(b, a);
-              default:
-                return 0;
-            }
-          });
-        }
-
-        setCategories(next);
-        setTotal(next.length);
-        setRowSelection({});
-      } catch (error) {
-        logger.error("加载分类列表失败:", error);
-        showMessage.error("加载分类列表失败");
-      } finally {
-        setLoading(false);
-      }
-    },
-    [minArticles, searchParams, searchText, sortBy],
-  );
+      setRawCategories(normalized);
+      setRowSelection({});
+    } catch (error) {
+      logger.error("加载分类列表失败:", error);
+      showMessage.error("加载分类列表失败");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!visible) return;
     void loadCategories();
   }, [loadCategories, visible]);
 
-  const handleSearch = useCallback(() => {
-    const nextParams = { ...searchParams, page: 1 };
-    setCurrentPage(1);
-    setSearchParams(nextParams);
-  }, [searchParams]);
-
-  const handleFilterApply = useCallback(() => {
-    const nextParams = { ...searchParams, page: 1 };
-    setCurrentPage(1);
-    setSearchParams(nextParams);
-    setFilterVisible(false);
-  }, [searchParams]);
-
-  const handleFilterReset = useCallback(() => {
-    setSortBy(undefined);
-    setMinArticles(undefined);
-    const defaultParams: CategoryFilterParams = {
-      page: 1,
-      size: pageSize,
-      include_usage_count: true,
-    };
-    setCurrentPage(1);
-    setSearchParams(defaultParams);
-    setFilterVisible(false);
-  }, [pageSize]);
-
-  const handlePageChange = useCallback((page: number, size?: number) => {
-    const nextPage = Math.max(1, page);
-    const nextSize = size || pageSize;
-    const nextParams = {
-      ...searchParams,
-      page: nextPage,
-      size: nextSize,
-    };
-    setCurrentPage(nextPage);
-    if (size) setPageSize(size);
-    setSearchParams(nextParams);
-  }, [pageSize, searchParams]);
-
-  const handleEdit = useCallback((record: CategoryWithUsage) => {
-    setEditingCategory(record);
-    setIsCreateMode(false);
-    setEditModalVisible(true);
-  }, []);
-
-  const handleDelete = useCallback(async (id: number) => {
-    try {
-      await categoryApi.deleteCategory(id);
-      showMessage.success("分类删除成功");
-      await loadCategories();
-      onCategoryChange?.();
-    } catch (error: any) {
-      logger.error("删除分类失败:", error);
-      showMessage.error(error.response?.data?.detail || "删除分类失败");
+  const categories = useMemo(() => {
+    let next = rawCategories;
+    const keyword = searchText.trim().toLowerCase();
+    if (keyword) {
+      next = next.filter(
+        (item) =>
+          String(item.name || "").toLowerCase().includes(keyword) ||
+          String(item.slug || "").toLowerCase().includes(keyword) ||
+          String(item.description || "").toLowerCase().includes(keyword),
+      );
     }
-  }, [loadCategories, onCategoryChange]);
-
-  const handleAddCategory = useCallback(() => {
-    setEditingCategory(null);
-    setIsCreateMode(true);
-    setEditModalVisible(true);
-  }, []);
-
-  const handleEditFormSave = useCallback(async () => {
-    setEditModalVisible(false);
-    await loadCategories();
-    onCategoryChange?.();
-  }, [loadCategories, onCategoryChange]);
-
-  const handleBatchDelete = async () => {
-    if (selectedRowKeys.length === 0) {
-      showMessage.warning("请选择要删除的分类");
-      return;
-    }
-    setConfirmState({ message: `确定删除选中的 ${selectedRowKeys.length} 个分类吗？`, onOk: async () => {
-      try {
-        setLoading(true);
-        for (const id of selectedRowKeys) {
-          await categoryApi.deleteCategory(id);
+    if (sortBy) {
+      const byName = (a: CategoryWithUsage, b: CategoryWithUsage) =>
+        String(a.name || "").localeCompare(String(b.name || ""));
+      const byArticles = (a: CategoryWithUsage, b: CategoryWithUsage) =>
+        (a.article_count || 0) - (b.article_count || 0);
+      const byCreated = (a: CategoryWithUsage, b: CategoryWithUsage) =>
+        dayjs(a.created_at).valueOf() - dayjs(b.created_at).valueOf();
+      next = [...next].sort((a, b) => {
+        switch (sortBy) {
+          case "name_asc":
+            return byName(a, b);
+          case "name_desc":
+            return byName(b, a);
+          case "articles_asc":
+            return byArticles(a, b);
+          case "articles_desc":
+            return byArticles(b, a);
+          case "created_asc":
+            return byCreated(a, b);
+          case "created_desc":
+            return byCreated(b, a);
+          default:
+            return 0;
         }
-        showMessage.success(`成功删除 ${selectedRowKeys.length} 个分类`);
-        await loadCategories();
-        onCategoryChange?.();
-      } catch (error) {
-        logger.error("批量删除失败:", error);
-        showMessage.error("批量删除失败");
-      } finally {
-        setLoading(false);
-      }
-    }});
-  };
+      });
+    }
+    return next;
+  }, [rawCategories, searchText, sortBy]);
+
+  const total = categories.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
   const pagedCategories = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
@@ -457,8 +414,6 @@ const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
     });
   }, [pagedCategories]);
 
-  const [confirmState, setConfirmState] = useState<{ message: string; onOk: () => void } | null>(null);
-
   const selectedRowKeys = useMemo(
     () =>
       Object.keys(rowSelection)
@@ -467,115 +422,252 @@ const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
     [rowSelection],
   );
 
+  const handlePageChange = useCallback(
+    (page: number, size?: number) => {
+      const nextSize = size || pageSize;
+      const maxPage = Math.max(1, Math.ceil(total / nextSize));
+      const nextPage = Math.max(1, Math.min(maxPage, page));
+      setCurrentPage(nextPage);
+      if (size) setPageSize(size);
+    },
+    [pageSize, total],
+  );
+
+  const handleEdit = useCallback((record: CategoryWithUsage) => {
+    setEditingCategory(record);
+    setIsCreateMode(false);
+    setEditModalVisible(true);
+  }, []);
+
+  const handleDelete = useCallback(
+    async (id: number) => {
+      try {
+        await categoryApi.deleteCategory(id);
+        showMessage.success("分类删除成功");
+        await loadCategories();
+        onCategoryChange?.();
+      } catch (error: any) {
+        logger.error("删除分类失败:", error);
+        showMessage.error(error.response?.data?.detail || "删除分类失败");
+      }
+    },
+    [loadCategories, onCategoryChange],
+  );
+
+  const handleAddCategory = useCallback(() => {
+    setEditingCategory(null);
+    setIsCreateMode(true);
+    setEditModalVisible(true);
+  }, []);
+
+  const handleEditFormSave = useCallback(async () => {
+    setEditModalVisible(false);
+    await loadCategories();
+    onCategoryChange?.();
+  }, [loadCategories, onCategoryChange]);
+
+  const handleBatchDelete = async () => {
+    if (selectedRowKeys.length === 0) {
+      showMessage.warning("请选择要删除的分类");
+      return;
+    }
+    setConfirmState({
+      message: `确定删除选中的 ${selectedRowKeys.length} 个分类吗？`,
+      onOk: async () => {
+        try {
+          setLoading(true);
+          for (const id of selectedRowKeys) {
+            await categoryApi.deleteCategory(id);
+          }
+          showMessage.success(`成功删除 ${selectedRowKeys.length} 个分类`);
+          await loadCategories();
+          onCategoryChange?.();
+        } catch (error) {
+          logger.error("批量删除失败:", error);
+          showMessage.error("批量删除失败");
+        } finally {
+          setLoading(false);
+        }
+      },
+    });
+  };
+
+  const handleClearAllFilters = useCallback(() => {
+    setSearchText("");
+    setSortBy(undefined);
+    setCurrentPage(1);
+  }, []);
+
+  const hasCategoryFilters = searchText.trim() !== "" || Boolean(sortBy);
+
   const columns = useMemo<ColumnDef<CategoryWithUsage>[]>(
     () => [
       {
         id: "select",
         header: ({ table }) => (
-          <Checkbox
-            aria-label="选择当前页全部分类"
-            checked={
-              table.getIsAllPageRowsSelected() ||
-              (table.getIsSomePageRowsSelected() ? "indeterminate" : false)
-            }
-            onCheckedChange={(checked) => table.toggleAllPageRowsSelected(checked === true)}
-          />
+          <label className="inline-flex h-[var(--ws-control-height-sm)] w-[var(--ws-control-height-sm)] cursor-pointer items-center justify-center">
+            <Checkbox
+              aria-label="选择当前页全部分类"
+              checked={
+                table.getIsAllPageRowsSelected() ||
+                (table.getIsSomePageRowsSelected() ? "indeterminate" : false)
+              }
+              onCheckedChange={(checked) => table.toggleAllPageRowsSelected(checked === true)}
+            />
+          </label>
         ),
         cell: ({ row }) => (
-          <Checkbox
-            aria-label={`选择分类 ${row.original.name}`}
-            checked={row.getIsSelected()}
-            onCheckedChange={(checked) => row.toggleSelected(checked === true)}
-          />
+          <label className="inline-flex h-[var(--ws-control-height-sm)] w-[var(--ws-control-height-sm)] cursor-pointer items-center justify-center">
+            <Checkbox
+              aria-label={`选择分类 ${row.original.name}`}
+              checked={row.getIsSelected()}
+              onCheckedChange={(checked) => row.toggleSelected(checked === true)}
+            />
+          </label>
         ),
         enableSorting: false,
         enableHiding: false,
-        size: 42,
-        meta: { className: "w-[42px]" },
+        size: 44,
+        meta: { className: "w-11 align-middle" },
       },
       {
         id: "name",
         header: "分类名称",
         accessorKey: "name",
-        size: 240,
-        meta: { className: "w-[240px]" },
-        cell: ({ row }) => (
-          <div>
-            <div className="font-semibold">{row.original.name}</div>
-            <div className="text-xs text-text-secondary">{row.original.slug}</div>
-          </div>
-        ),
+        size: 220,
+        meta: { className: "min-w-[11rem] align-middle" },
+        cell: ({ row }) => {
+          const visual = getCategoryVisual(row.original);
+          return (
+            <div className="flex min-w-0 max-w-[16rem] items-center gap-3">
+              <span
+                className={`grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] ${visual.iconBoxClassName}`}
+                aria-hidden="true"
+              >
+                <FolderOpen className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div
+                  className="truncate text-base font-medium leading-5 text-text-base"
+                  title={row.original.name}
+                >
+                  {row.original.name}
+                </div>
+                {row.original.slug ? (
+                  <div
+                    title={`/${row.original.slug}`}
+                    className="mt-0.5 truncate font-mono text-xs leading-4 text-[var(--ws-color-text-tertiary)]"
+                  >
+                    /{row.original.slug}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          );
+        },
       },
       {
         id: "description",
         header: "描述",
         accessorKey: "description",
-        size: 300,
-        meta: { className: "w-[300px]" },
-        cell: ({ row }) => (
-          <div className="text-text-secondary">
-            {row.original.description || (
-              <span className="text-text-tertiary">暂无描述</span>
-            )}
-          </div>
-        ),
+        size: 220,
+        meta: { className: "min-w-[10rem] align-middle" },
+        cell: ({ row }) =>
+          row.original.description ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div
+                  title={row.original.description}
+                  className="max-w-[15rem] truncate text-sm text-text-secondary"
+                >
+                  {row.original.description}
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-xs break-words text-xs">
+                {row.original.description}
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <span className="text-sm text-[var(--ws-color-text-tertiary)]">—</span>
+          ),
       },
       {
         id: "article_count",
         header: "文章数量",
         accessorFn: (row) => row.article_count || 0,
-        size: 140,
-        meta: { className: "w-[140px]" },
-        cell: ({ row }) => (
-          <Badge variant={(row.original.article_count || 0) > 0 ? "info" : "neutral"}>
-            <FileText className="mr-1 h-3 w-3" />
-            {row.original.article_count || 0} 篇
-          </Badge>
-        ),
+        size: 108,
+        meta: { className: "w-28 align-middle" },
+        cell: ({ row }) => {
+          const count = row.original.article_count || 0;
+          const visual = getCategoryVisual(row.original);
+          return (
+            <Badge
+              variant={count > 0 ? visual.badgeVariant : "neutral"}
+              className="gap-1 font-mono text-xs font-medium tabular-nums"
+            >
+              <FileText className="h-3 w-3 shrink-0" aria-hidden="true" />
+              {count} 篇
+            </Badge>
+          );
+        },
       },
       {
         id: "created_at",
         header: "创建时间",
         accessorKey: "created_at",
-        size: 170,
-        meta: { className: "w-[170px]" },
-        cell: ({ row }) => (
-          <div>
-            <div className="text-xs">
-              {dayjs(row.original.created_at).format("YYYY-MM-DD")}
-            </div>
-            <div className="text-xs text-text-secondary">
-              {dayjs(row.original.created_at).format("HH:mm")}
-            </div>
-          </div>
-        ),
+        size: 136,
+        meta: { className: "w-36 align-middle" },
+        cell: ({ row }) => {
+          const created = row.original.created_at ? dayjs(row.original.created_at) : null;
+          return created?.isValid() ? (
+            <time
+              dateTime={row.original.created_at}
+              title={created.format("YYYY-MM-DD HH:mm:ss")}
+              className="whitespace-nowrap font-mono text-xs tabular-nums text-[var(--ws-color-text-tertiary)]"
+            >
+              {created.format("YYYY-MM-DD HH:mm")}
+            </time>
+          ) : (
+            <span className="font-mono text-xs text-[var(--ws-color-text-tertiary)]">—</span>
+          );
+        },
       },
       {
         id: "action",
         header: "操作",
-        size: 170,
-        meta: { className: "w-[170px]" },
+        size: 92,
+        meta: {
+          headerClassName: "w-24 text-right align-middle",
+          cellClassName: "w-24 text-right align-middle",
+        },
         cell: ({ row }) => (
-          <div className="flex items-center gap-1">
+          <div className="inline-flex items-center justify-end gap-1 opacity-80 transition-opacity duration-150 group-hover:opacity-100 focus-within:opacity-100">
             <Button
-              size="sm"
-              variant="outline"
-              className="h-7 px-2"
+              size="icon"
+              variant="ghost"
+              className="h-[var(--ws-control-height-sm)] w-[var(--ws-control-height-sm)] text-text-secondary hover:bg-[var(--ws-color-indigo-soft)] hover:text-[var(--ws-color-indigo)]"
+              title="编辑分类"
+              aria-label={`编辑分类 ${row.original.name}`}
               onClick={() => handleEdit(row.original)}
             >
               <Pencil className="h-3.5 w-3.5" />
-              编辑
             </Button>
             <Button
-              size="sm"
+              size="icon"
               variant="ghost"
-              className="h-7 px-2 text-destructive hover:text-destructive"
+              className="h-[var(--ws-control-height-sm)] w-[var(--ws-control-height-sm)] text-text-secondary hover:bg-error-soft hover:text-destructive"
+              title="删除分类"
+              aria-label={`删除分类 ${row.original.name}`}
               onClick={() => {
-                setConfirmState({ message: "确定要删除这个分类吗？删除后不可恢复。", onOk: () => { void handleDelete(row.original.id); } });
+                setConfirmState({
+                  message: `确定要删除分类「${row.original.name}」吗？删除后不可恢复。`,
+                  onOk: () => {
+                    void handleDelete(row.original.id);
+                  },
+                });
               }}
             >
               <Trash2 className="h-3.5 w-3.5" />
-              删除
             </Button>
           </div>
         ),
@@ -594,8 +686,6 @@ const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
     getCoreRowModel: getCoreRowModel(),
   });
 
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-
   return (
     <>
       <Dialog
@@ -604,169 +694,217 @@ const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
           if (!next) onClose();
         }}
       >
-        <DialogContent className="w-[95vw] p-0 sm:max-w-[1100px]">
-          <DialogHeader className="border-b border-border px-6 py-4">
-            <DialogTitle className="flex items-center gap-2">
-              <FolderOpen className="h-4 w-4" />
-              分类管理
+        <DialogContent className="w-[95vw] gap-0 overflow-hidden p-0 sm:max-w-5xl">
+          <DialogHeader className="border-b border-[var(--ws-color-border-secondary)] bg-surface px-6 py-4 pr-12">
+            <DialogTitle className="flex items-center gap-2.5 text-lg font-semibold leading-6 text-text-base">
+              <span
+                className="grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] bg-primary-soft text-primary ring-1 ring-inset ring-[var(--ws-color-border-secondary)]"
+                aria-hidden="true"
+              >
+                <FolderOpen className="h-4 w-4" />
+              </span>
+              <span>分类管理</span>
+              <Badge
+                variant="neutral"
+                className="font-mono text-xs font-medium tabular-nums text-text-secondary"
+              >
+                {total}
+              </Badge>
             </DialogTitle>
-            <DialogDescription>
-              管理文章分类、排序和使用情况。
+            <DialogDescription className="text-sm text-text-secondary">
+              管理文章分类、URL 标识与关联文章统计。
             </DialogDescription>
           </DialogHeader>
 
-          <div className="max-h-[calc(90vh-96px)] space-y-4 overflow-y-auto px-6 py-5">
-            <Card className="border border-border bg-surface p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="relative w-full max-w-[320px]">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
+          <div className="max-h-[calc(90vh-6rem)] overflow-y-auto bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 px-6 pb-3 pt-4">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                <div className="relative w-full sm:w-60">
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary"
+                    aria-hidden="true"
+                  />
                   <Input
+                    aria-label="搜索分类名称或 slug"
                     value={searchText}
-                    className="pl-8"
+                    className={
+                      searchText
+                        ? "h-[var(--ws-control-height)] pl-9 pr-8 text-sm"
+                        : "h-[var(--ws-control-height)] pl-9 text-sm"
+                    }
                     placeholder="搜索分类名称或 slug..."
-                    onChange={(e) => setSearchText(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        handleSearch();
-                      }
+                    onChange={(e) => {
+                      setSearchText(e.target.value);
+                      setCurrentPage(1);
                     }}
                   />
+                  {searchText ? (
+                    <button
+                      type="button"
+                      aria-label="清空分类搜索"
+                      onClick={() => {
+                        setSearchText("");
+                        setCurrentPage(1);
+                      }}
+                      className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full text-text-tertiary transition-colors hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant={filterVisible ? "default" : "outline"}
-                    aria-label="筛选"
-                    onClick={() => setFilterVisible((prev) => !prev)}
+                <Select
+                  value={sortBy || SORT_DEFAULT}
+                  onValueChange={(value) => {
+                    setSortBy(value === SORT_DEFAULT ? undefined : value);
+                    setCurrentPage(1);
+                  }}
+                >
+                  <SelectTrigger
+                    aria-label="排序方式"
+                    className="h-[var(--ws-control-height)] w-full text-sm sm:w-40"
                   >
-                    <Filter className="h-4 w-4" />
-                    筛选
-                  </Button>
-                  <Button variant="outline" onClick={() => void loadCategories()} disabled={loading}>
-                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                    刷新
-                  </Button>
-                  <Button onClick={handleAddCategory}>
-                    <Plus className="h-4 w-4" />
-                    新增分类
-                  </Button>
-                </div>
-              </div>
-            </Card>
+                    <SelectValue placeholder="默认排序" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={SORT_DEFAULT} className="text-sm">
+                      默认排序
+                    </SelectItem>
+                    <SelectItem value="name_asc" className="text-sm">
+                      名称升序
+                    </SelectItem>
+                    <SelectItem value="name_desc" className="text-sm">
+                      名称降序
+                    </SelectItem>
+                    <SelectItem value="articles_desc" className="text-sm">
+                      文章数由高到低
+                    </SelectItem>
+                    <SelectItem value="articles_asc" className="text-sm">
+                      文章数由低到高
+                    </SelectItem>
+                    <SelectItem value="created_desc" className="text-sm">
+                      最新创建
+                    </SelectItem>
+                    <SelectItem value="created_asc" className="text-sm">
+                      最早创建
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
 
-            {filterVisible ? (
-              <Card className="border border-border bg-surface p-4">
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <h4 className="text-sm font-semibold">高级筛选</h4>
+                {hasCategoryFilters ? (
                   <Button
                     variant="ghost"
-                    size="sm"
-                    className="h-7 px-2"
-                    onClick={() => setFilterVisible(false)}
+                    className="h-[var(--ws-control-height)] px-2.5 text-sm text-text-secondary hover:text-text-base"
+                    onClick={handleClearAllFilters}
                   >
-                    收起
+                    清空
                   </Button>
-                </div>
-                <div className="grid gap-3 md:grid-cols-[180px_140px_auto]">
-                  <div>
-                    <label className="mb-1.5 block text-sm font-medium">排序方式</label>
-                    <Select
-                      value={sortBy || FILTER_ALL}
-                      onValueChange={(value) =>
-                        setSortBy(value === FILTER_ALL ? undefined : value)
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="选择排序方式" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={FILTER_ALL}>默认</SelectItem>
-                        <SelectItem value="name_asc">名称升序</SelectItem>
-                        <SelectItem value="name_desc">名称降序</SelectItem>
-                        <SelectItem value="articles_asc">文章数量升序</SelectItem>
-                        <SelectItem value="articles_desc">文章数量降序</SelectItem>
-                        <SelectItem value="created_desc">最新创建</SelectItem>
-                        <SelectItem value="created_asc">最早创建</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-sm font-medium">最少文章数</label>
-                    <Input
-                      type="number"
-                      min={0}
-                      value={minArticles ?? ""}
-                      onChange={(e) =>
-                        setMinArticles(
-                          e.target.value === "" ? undefined : Number(e.target.value),
-                        )
-                      }
-                    />
-                  </div>
-                  <div className="flex items-end gap-2">
-                    <Button variant="outline" onClick={handleFilterReset}>
-                      重置
-                    </Button>
-                    <Button onClick={handleFilterApply}>筛选</Button>
-                  </div>
-                </div>
-              </Card>
-            ) : null}
+                ) : null}
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
+                  variant="outline"
+                  className="h-[var(--ws-control-height)] text-sm"
+                  onClick={() => void loadCategories()}
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4" />
+                  )}
+                  刷新
+                </Button>
+                <Button
+                  className="h-[var(--ws-control-height)] text-sm"
+                  onClick={handleAddCategory}
+                >
+                  <Plus className="h-4 w-4" />
+                  新增分类
+                </Button>
+              </div>
+            </div>
 
             {selectedRowKeys.length > 0 ? (
-              <Card className="border border-primary/20 bg-primary-soft p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm">
+              <div className="px-6 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-primary-soft px-4 py-2">
+                  <div className="text-sm text-text-base">
                     已选择{" "}
-                    <span className="font-semibold text-primary">
+                    <span className="font-mono font-semibold tabular-nums text-primary">
                       {selectedRowKeys.length}
                     </span>{" "}
                     个分类
                   </div>
-                  <Button
-                    variant="outline"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => void handleBatchDelete()}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    批量删除
-                  </Button>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setRowSelection({})}
+                    >
+                      取消选择
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:bg-error-soft hover:text-destructive"
+                      onClick={() => void handleBatchDelete()}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      批量删除
+                    </Button>
+                  </div>
                 </div>
-              </Card>
+              </div>
             ) : null}
 
-            <Card className="border border-border bg-surface p-0">
-              {loading ? (
-                <div className="py-14 text-center text-sm text-text-tertiary">
-                  <span className="inline-flex items-center gap-2">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    正在加载分类...
-                  </span>
-                </div>
-              ) : categories.length === 0 ? (
-                <div className="py-14 text-center">
-                  <p className="text-sm text-text-tertiary">暂无分类数据</p>
-                  <Button className="mt-3" onClick={handleAddCategory}>
-                    添加第一个分类
-                  </Button>
-                </div>
+            <div className="px-6 pb-5">
+              {!loading && categories.length === 0 ? (
+                hasCategoryFilters ? (
+                  <EmptyState
+                    variant="no-results"
+                    description="没有找到匹配的分类，试试调整关键词或排序方式"
+                    action={
+                      <Button variant="outline" size="sm" onClick={handleClearAllFilters}>
+                        清空筛选
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <EmptyState
+                    description="暂无分类数据，创建第一个分类用于文章归档"
+                    action={
+                      <Button size="sm" onClick={handleAddCategory}>
+                        <Plus className="h-4 w-4" />
+                        添加第一个分类
+                      </Button>
+                    }
+                  />
+                )
               ) : (
-                <>
-                  <DataTable table={table} tableClassName="min-w-[980px]" />
-                  <div className="mt-2 flex justify-end border-t border-border-secondary pt-3">
-                    <DataTablePagination
-                      currentPage={currentPage}
-                      totalPages={totalPages}
-                      total={total}
-                      pageSize={pageSize}
-                      pageSizeOptions={[...PAGE_SIZE_OPTIONS]}
-                      onPageChange={handlePageChange}
-                    />
-                  </div>
-                </>
+                <TooltipProvider delayDuration={180}>
+                  <DataTable
+                    table={table}
+                    loading={loading}
+                    loadingRows={5}
+                    tableClassName="w-full"
+                    getRowClassName={() => "group"}
+                  />
+                  {!loading && total > 0 ? (
+                    <div className="flex justify-end pt-3.5">
+                      <DataTablePagination
+                        currentPage={currentPage}
+                        totalPages={totalPages}
+                        total={total}
+                        pageSize={pageSize}
+                        pageSizeOptions={[...PAGE_SIZE_OPTIONS]}
+                        onPageChange={handlePageChange}
+                      />
+                    </div>
+                  ) : null}
+                </TooltipProvider>
               )}
-            </Card>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
@@ -781,12 +919,17 @@ const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
 
       <ConfirmDialog
         open={confirmState !== null}
-        onOpenChange={(open) => { if (!open) setConfirmState(null); }}
+        onOpenChange={(open) => {
+          if (!open) setConfirmState(null);
+        }}
         title="确认操作"
         description={confirmState?.message ?? ""}
         confirmText="确认"
         variant="destructive"
-        onConfirm={() => { confirmState?.onOk(); setConfirmState(null); }}
+        onConfirm={() => {
+          confirmState?.onOk();
+          setConfirmState(null);
+        }}
       />
     </>
   );

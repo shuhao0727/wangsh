@@ -4,11 +4,12 @@
  */
 
 import { showMessage } from "@/lib/toast";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { FormProvider, useForm, type FieldErrors } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PanelLeftClose, PanelLeftOpen, Loader2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -25,7 +26,9 @@ import type {
 import { logger } from "@services/logger";
 import { publishArticleUpdated } from "@utils/articleUpdatedEvent";
 import ArticleEditorSidebar from "./components/ArticleEditorSidebar";
-import ArticleMarkdownEditorCard from "./components/ArticleMarkdownEditorCard";
+import ArticleMarkdownEditorCard, {
+  type ArticleEditorViewMode,
+} from "./components/ArticleMarkdownEditorCard";
 import ArticleMarkdownPreviewCard from "./components/ArticleMarkdownPreviewCard";
 import MarkdownStyleManagerModal from "./components/MarkdownStyleManagerModal";
 import "./EditForm.css";
@@ -116,11 +119,12 @@ const ArticleEditForm: React.FC<ArticleEditFormProps> = ({
 
   const watchedContent = watch("content") || "";
   const watchedCustomCss = watch("custom_css") || "";
+  const watchedPublished = watch("published");
   const [styleKey, setStyleKey] = useState<string | null>(article?.style_key || null);
   const [styleCss, setStyleCss] = useState<string>("");
   const [styleOptions, setStyleOptions] = useState<MarkdownStyleListItem[]>([]);
   const [stylesManageOpen, setStylesManageOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<"split" | "edit" | "preview">(
+  const [viewMode, setViewMode] = useState<ArticleEditorViewMode>(
     screens.lg ? "split" : "edit",
   );
   const [sideCollapsed, setSideCollapsed] = useState(false);
@@ -167,11 +171,11 @@ const ArticleEditForm: React.FC<ArticleEditFormProps> = ({
     };
   }, [styleKey]);
 
-  const refreshStyles = async () => {
+  const refreshStyles = useCallback(async () => {
     const items = await markdownStylesApi.list();
     setStyleOptions(items || []);
     return items || [];
-  };
+  }, []);
 
   const handleFormSubmit = async (values: ArticleFormValues) => {
     try {
@@ -282,63 +286,78 @@ const ArticleEditForm: React.FC<ArticleEditFormProps> = ({
 
   const isSplit = viewMode === "split" && screens.lg;
 
-  const renderContentPanel = () => (
-    <Card className="article-edit-content-card">
-      <div className="article-edit-content-card-body">
-        <div className="article-edit-content-row">
-          {viewMode !== "preview" ? (
-            <div className="article-edit-panel-col" style={{ flex: isSplit ? "0 0 42%" : "1 1 auto" }}>
-              <div className="article-edit-panel">
-                <ArticleMarkdownEditorCard
-                  viewMode={viewMode}
-                  canSplit={!!screens.lg}
-                  onViewModeChange={setViewMode}
-                />
-              </div>
-            </div>
-          ) : null}
-
-          {viewMode !== "edit" ? (
-            <div className="article-edit-panel-col" style={{ flex: isSplit ? "0 0 58%" : "1 1 auto" }}>
-              <div className="article-edit-panel">
-                <ArticleMarkdownPreviewCard
-                  content={watchedContent}
-                  scopeId={articleScopeId}
-                  styleCss={styleCss}
-                  customCss={watchedCustomCss}
-                />
-              </div>
-            </div>
-          ) : null}
-        </div>
-      </div>
-    </Card>
-  );
-
-  const renderActions = () => (
-    <Card className="article-edit-actions-card">
-      <div className="article-edit-actions-inner">
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onCancel}
-            className="min-w-[80px]"
+  const renderContentInner = () => (
+    <div className="article-edit-content-card-body">
+      <div className="article-edit-content-row">
+        {viewMode !== "preview" ? (
+          <div
+            className="article-edit-panel-col"
+            style={{ flex: isSplit ? "0 0 48%" : "1 1 auto" }}
           >
-            取消
-          </Button>
-          <Button type="submit" disabled={isSubmitting} className="min-w-[100px]">
-            {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {isCreateMode ? "创建文章" : "保存修改"}
-          </Button>
-        </div>
-        {isCreateMode ? (
-          <div className="mt-3 text-center text-xs text-text-tertiary">
-            保存后文章将出现在文章列表中
+            <div className="article-edit-panel">
+              <ArticleMarkdownEditorCard
+                viewMode={viewMode}
+                canSplit={!!screens.lg}
+                onViewModeChange={setViewMode}
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {viewMode !== "edit" ? (
+          <div
+            className="article-edit-panel-col"
+            style={{ flex: isSplit ? "0 0 52%" : "1 1 auto" }}
+          >
+            <div className="article-edit-panel">
+              <ArticleMarkdownPreviewCard
+                content={watchedContent}
+                scopeId={articleScopeId}
+                styleCss={styleCss}
+                customCss={watchedCustomCss}
+                viewMode={viewMode}
+                canSplit={!!screens.lg}
+                onViewModeChange={setViewMode}
+              />
+            </div>
           </div>
         ) : null}
       </div>
-    </Card>
+    </div>
+  );
+
+  const renderActionsInner = () => (
+    <div className="article-edit-actions-inner">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-text-tertiary">
+          <Badge variant={watchedPublished ? "success" : "neutral"} className="font-normal">
+            {watchedPublished ? "保存后直接发布" : "保存为草稿"}
+          </Badge>
+          <span className="hidden sm:inline">
+            支持{" "}
+            <kbd className="rounded border border-border-secondary bg-[var(--ws-color-workspace-muted)] px-1.5 py-0.5 font-mono text-xs text-text-secondary">
+              Ctrl/Cmd + Enter
+            </kbd>{" "}
+            快捷保存
+          </span>
+        </div>
+        <div className="ml-auto flex items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onCancel}
+            className="min-w-20"
+          >
+            取消
+          </Button>
+          <Button type="submit" size="sm" disabled={isSubmitting} className="min-w-24 gap-1.5">
+            {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+            {isCreateMode ? "创建文章" : "保存修改"}
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 
   return (
@@ -346,53 +365,70 @@ const ArticleEditForm: React.FC<ArticleEditFormProps> = ({
       <FormProvider {...methods}>
         <form className="article-edit-form-root" onSubmit={submitForm} onKeyDown={handleKeyDown}>
           {layout === "editor" ? (
-            <div className={`article-edit-editor-grid ${sideCollapsed ? "article-edit-editor-grid-collapsed" : ""}`}>
-              <div className={`article-edit-editor-side ${sideCollapsed ? "article-edit-editor-side-collapsed" : ""}`}>
+            <div
+              className={`article-edit-editor-grid ${sideCollapsed ? "article-edit-editor-grid-collapsed" : ""}`}
+            >
+              <aside
+                className={`article-edit-editor-side ${sideCollapsed ? "article-edit-editor-side-collapsed" : ""}`}
+              >
                 <div className={`article-edit-side-toggle ${sideCollapsed ? "collapsed" : ""}`}>
+                  {!sideCollapsed ? (
+                    <span className="text-xs font-semibold text-text-base">文章设置</span>
+                  ) : null}
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon"
+                        size="sm"
                         onClick={() => setSideCollapsed((v) => !v)}
                         aria-label={sideCollapsed ? "展开左侧栏" : "折叠左侧栏"}
+                        className="h-7 w-7 p-0 text-text-secondary hover:bg-surface hover:text-text-base"
                       >
-                        {sideCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+                        {sideCollapsed ? (
+                          <PanelLeftOpen className="h-4 w-4" />
+                        ) : (
+                          <PanelLeftClose className="h-4 w-4" />
+                        )}
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>{sideCollapsed ? "展开左侧栏" : "折叠左侧栏"}</TooltipContent>
                   </Tooltip>
                 </div>
+
                 {sideCollapsed ? null : (
-                  <ArticleEditorSidebar
-                    categories={categories}
-                    loading={false}
-                    styleOptions={styleOptions}
-                    styleKey={styleKey}
-                    onStyleKeyChange={setStyleKey}
-                    onOpenStyleManager={() => setStylesManageOpen(true)}
-                  />
+                  <div className="article-edit-side-scroll">
+                    <ArticleEditorSidebar
+                      categories={categories}
+                      loading={false}
+                      styleOptions={styleOptions}
+                      styleKey={styleKey}
+                      onStyleKeyChange={setStyleKey}
+                      onOpenStyleManager={() => setStylesManageOpen(true)}
+                    />
+                  </div>
                 )}
-              </div>
+              </aside>
 
               <div className="article-edit-editor-main">
-                {renderContentPanel()}
-                {renderActions()}
+                <div className="article-edit-content-surface">{renderContentInner()}</div>
+                <div className="article-edit-actions-bar">{renderActionsInner()}</div>
               </div>
             </div>
           ) : (
             <div className="article-edit-default-layout">
-              <ArticleEditorSidebar
-                categories={categories}
-                loading={false}
-                styleOptions={styleOptions}
-                styleKey={styleKey}
-                onStyleKeyChange={setStyleKey}
-                onOpenStyleManager={() => setStylesManageOpen(true)}
-              />
-              {renderContentPanel()}
-              {renderActions()}
+              <Card className="article-edit-card">
+                <ArticleEditorSidebar
+                  categories={categories}
+                  loading={false}
+                  styleOptions={styleOptions}
+                  styleKey={styleKey}
+                  onStyleKeyChange={setStyleKey}
+                  onOpenStyleManager={() => setStylesManageOpen(true)}
+                />
+              </Card>
+              <Card className="article-edit-content-card">{renderContentInner()}</Card>
+              <Card className="article-edit-actions-card">{renderActionsInner()}</Card>
             </div>
           )}
         </form>

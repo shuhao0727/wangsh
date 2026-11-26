@@ -1,4 +1,5 @@
 import React from "react";
+import { AdminFilterBar } from "@components/Admin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -8,17 +9,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { RotateCcw, Trash2, Plus, Search, X } from "lucide-react";
+import { Plus, RefreshCw, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { AgentTypeValues } from "@services/znt/types";
 import { cn } from "@/lib/utils";
+
+export type AgentStatusFilter = "all" | "active" | "inactive";
 
 interface SearchBarProps {
   searchKeyword: string;
   selectedType: string;
+  selectedStatus: AgentStatusFilter;
   selectedRowKeys: React.Key[];
+  isRefreshing?: boolean;
   onSearchChange: (value: string) => void;
   onSearch: (value: string) => void;
   onTypeChange: (value: string) => void;
+  onStatusChange: (value: AgentStatusFilter) => void;
+  onRefresh: () => void;
   onReset: () => void;
   onBatchDelete: () => void;
   onAddAgent: () => void;
@@ -28,102 +35,146 @@ interface SearchBarProps {
 const SearchBar: React.FC<SearchBarProps> = ({
   searchKeyword,
   selectedType,
+  selectedStatus,
   selectedRowKeys,
+  isRefreshing = false,
   onSearchChange,
   onSearch,
   onTypeChange,
+  onStatusChange,
+  onRefresh,
   onReset,
   onBatchDelete,
   onAddAgent,
   className,
-}) => (
-  <div
-    className={cn(
-      "flex flex-wrap items-center gap-2 border-b border-border-secondary px-4 py-2.5 ws-responsive-toolbar",
-      className,
-    )}
-    role="toolbar"
-    aria-label="智能体筛选与操作"
-  >
-    <div className="flex min-w-0 flex-[1_1_460px] flex-wrap items-center gap-2">
-      <div className="relative w-full sm:w-[220px]">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
-        <Input
-          aria-label="搜索智能体名称"
-          placeholder="搜索智能体..."
-          value={searchKeyword}
-          onChange={(e) => onSearchChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter")
-              onSearch((e.currentTarget as HTMLInputElement).value);
-          }}
-          className="pl-9 pr-9"
-        />
-        {searchKeyword ? (
+}) => {
+  const hasFilters =
+    Boolean(searchKeyword.trim()) ||
+    selectedType !== "all" ||
+    selectedStatus !== "all";
+
+  return (
+    <AdminFilterBar
+      className={cn("px-0", className)}
+      searchSlot={
+        <div className="relative w-full sm:w-64">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary"
+            aria-hidden="true"
+          />
+          <Input
+            aria-label="搜索智能体名称"
+            placeholder="搜索智能体名称或描述..."
+            value={searchKeyword}
+            onChange={(e) => onSearchChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                onSearch((e.currentTarget as HTMLInputElement).value);
+              }
+            }}
+            className={
+              searchKeyword
+                ? "pl-[var(--ws-search-input-padding-start)] pr-9"
+                : "pl-[var(--ws-search-input-padding-start)]"
+            }
+          />
+          {searchKeyword ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="absolute right-1 top-1/2 h-[var(--ws-control-height-sm)] w-[var(--ws-control-height-sm)] -translate-y-1/2 p-0 text-text-tertiary hover:text-text-base"
+              aria-label="清空搜索"
+              title="清空搜索"
+              onClick={() => {
+                onSearchChange("");
+                onSearch("");
+              }}
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          ) : null}
+        </div>
+      }
+      filterSlot={
+        <>
+          <Select value={selectedType} onValueChange={onTypeChange}>
+            <SelectTrigger aria-label="智能体类型" className="w-36">
+              <SelectValue placeholder="全部类型" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all" className="text-sm">全部类型</SelectItem>
+              <SelectItem value={AgentTypeValues.GENERAL} className="text-sm">通用智能体</SelectItem>
+              <SelectItem value={AgentTypeValues.DIFY} className="text-sm">Dify智能体</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={selectedStatus}
+            onValueChange={(value) => onStatusChange(value as AgentStatusFilter)}
+          >
+            <SelectTrigger aria-label="启用状态" className="w-32">
+              <SelectValue placeholder="全部状态" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all" className="text-sm">全部状态</SelectItem>
+              <SelectItem value="active" className="text-sm">已启用</SelectItem>
+              <SelectItem value="inactive" className="text-sm">已停用</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {hasFilters ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={onReset}
+              aria-label="重置筛选"
+              title="重置筛选"
+              className="text-text-secondary hover:text-primary"
+            >
+              <RotateCcw className="h-4 w-4" />
+            </Button>
+          ) : null}
+        </>
+      }
+      bulkSlot={
+        selectedRowKeys.length > 0 ? (
           <Button
             type="button"
-            variant="ghost"
-            size="sm"
-            className="absolute right-1 top-1/2 h-7 w-7 -translate-y-1/2 p-0"
-            aria-label="清空搜索"
-            title="清空搜索"
-            onClick={() => {
-              onSearchChange("");
-              onSearch("");
-            }}
+            variant="outline"
+            className="border-transparent bg-error-soft text-destructive hover:bg-destructive hover:text-destructive-foreground"
+            onClick={onBatchDelete}
           >
-            <X className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4" />
+            批量删除 ({selectedRowKeys.length})
           </Button>
-        ) : null}
-      </div>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={() => onSearch(searchKeyword)}
-      >
-        <Search className="h-3.5 w-3.5" />
-        搜索
-      </Button>
-      <Select value={selectedType} onValueChange={onTypeChange}>
-        <SelectTrigger aria-label="智能体类型" className="w-[140px]">
-          <SelectValue placeholder="全部类型" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">全部类型</SelectItem>
-          <SelectItem value={AgentTypeValues.GENERAL}>通用智能体</SelectItem>
-          <SelectItem value={AgentTypeValues.DIFY}>Dify智能体</SelectItem>
-        </SelectContent>
-      </Select>
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        onClick={onReset}
-        aria-label="重置筛选"
-        title="重置筛选"
-      >
-        <RotateCcw className="h-4 w-4" />
-      </Button>
-    </div>
-    <div className="ml-auto flex flex-wrap items-center gap-2">
-      {selectedRowKeys.length > 0 && (
-        <Button
-          type="button"
-          variant="destructive"
-          size="sm"
-          onClick={onBatchDelete}
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-          批量删除 ({selectedRowKeys.length})
-        </Button>
-      )}
-      <Button type="button" size="sm" onClick={onAddAgent}>
-        <Plus className="h-3.5 w-3.5" />
-        新建智能体
-      </Button>
-    </div>
-  </div>
-);
+        ) : undefined
+      }
+      actionSlot={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            aria-label="刷新列表"
+            title="刷新列表"
+            className="text-text-secondary hover:text-primary"
+          >
+            <RefreshCw
+              className={cn("h-4 w-4", isRefreshing && "animate-spin")}
+            />
+          </Button>
+          <Button type="button" onClick={onAddAgent}>
+            <Plus className="h-4 w-4" />
+            新建智能体
+          </Button>
+        </>
+      }
+    />
+  );
+};
 
 export default SearchBar;

@@ -3,6 +3,7 @@
  * 使用 TanStack Query 进行数据获取和缓存管理
  */
 
+import { useOutletContext, type useSearchParams } from "react-router-dom";
 import { showMessage } from "@/lib/toast";
 import { useState, useCallback, useMemo } from "react";
 import {
@@ -47,9 +48,22 @@ export const useUsers = (initialParams: SearchParams = {}) => {
   const [roleFilter, setRoleFilter] = useState<string | undefined>(
     initialParams.role_code,
   );
-  const [statusFilter, setStatusFilter] = useState<boolean | undefined>(
-    initialParams.is_active,
-  );
+  const listRoute = useOutletContext<ReturnType<typeof useSearchParams> | null>();
+  const [localStatus, setLocalStatus] = useState(initialParams.is_active);
+  const statusParam = listRoute?.[0].get("is_active");
+  const statusFilter = listRoute
+    ? (statusParam === "true" ? true : statusParam === "false" ? false : undefined)
+    : localStatus;
+  const setRouteParams = listRoute?.[1];
+  const setStatusFilter = useCallback((value: boolean | undefined) => {
+    if (!setRouteParams) { setLocalStatus(value); return; }
+    setRouteParams(previous => {
+      const next = new URLSearchParams(previous);
+      if (value === undefined) next.delete("is_active");
+      else next.set("is_active", String(value));
+      return next;
+    }, { replace: true });
+  }, [setRouteParams]);
 
   // ── Derived query params ────────────────────────────────
   const queryParams = useMemo(
@@ -64,7 +78,7 @@ export const useUsers = (initialParams: SearchParams = {}) => {
   );
 
   // ── TanStack Query hooks ────────────────────────────────
-  const { data, isLoading, isFetching } = useUsersList(queryParams);
+  const { data, isLoading, isFetching, isError, refetch } = useUsersList(queryParams);
   const createMutation = useCreateUser();
   const updateMutation = useUpdateUser();
   const deleteMutation = useDeleteUser();
@@ -98,7 +112,7 @@ export const useUsers = (initialParams: SearchParams = {}) => {
     setSelectedRowKeysState([]);
     setRoleFilter(undefined);
     setStatusFilter(undefined);
-  }, []);
+  }, [setStatusFilter]);
 
   const handlePageChange = useCallback((page: number, size?: number) => {
     setCurrentPage(page);
@@ -261,7 +275,7 @@ export const useUsers = (initialParams: SearchParams = {}) => {
     setStatusFilter(isActive);
     setCurrentPage(1);
     setSelectedRowKeysState([]);
-  }, []);
+  }, [setStatusFilter]);
 
   const setSelectedRowKeys = useCallback((keys: number[]) => {
     setSelectedRowKeysState(keys);
@@ -326,5 +340,7 @@ export const useUsers = (initialParams: SearchParams = {}) => {
     actions,
     closeForm,
     closeDetail,
+    listError: isError,
+    refetch,
   };
 };
