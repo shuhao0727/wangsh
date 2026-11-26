@@ -37,9 +37,12 @@
 
 ## 3. 前端与交互
 
-- **永久浅色主题**，沿用 Tech Cyan + Bento 风格。颜色使用已有语义 token，不硬编码色值或引用不存在的变量；规范见 `frontend/src/styles/COLORS.md`、`frontend/src/styles/ROLES.md`。
+- **永久浅色主题（C1 · 玉露清岚 Dew Mist）**：采用清透中性白面（`--ws-color-surface: #FFFFFF`、`--ws-color-bg: #F6F8F8`）+ 玉露深青主色（`--ws-color-primary: #086F60`）+ 靛蓝/紫罗兰/琥珀/天蓝克制多色语义，不用单一淡绿糊满内层控件。所有颜色使用语义 token，不硬编码色值或引用不存在的变量；详见 `frontend/src/styles/COLORS.md`、`frontend/src/styles/ROLES.md`、`docs/ui/EMBEDDED_UI_STYLE_GUIDE.md`。
+- **全站 6 级固定字阶（防漂移、禁极小字）**：字号严格使用 `frontend/src/styles/index.css` 固定标尺 `--ws-text-xs(12px) / sm(13px) / md(14px，正文基准) / lg(16px) / xl(18px) / 2xl(24px)`（`--ws-text-nav: 14px`、`--ws-text-nav-brand: 18px`），**禁止**再用 `clamp()` 浮动字号导致跨页字号漂移，**禁止**出现 `10px / 11px` 极小字（含 `text-[10px]`、`text-[11px]`）。正文字号默认 `14px`，表格正文与筛选控件 `13–14px`，辅助元信息与徽章不低于 `12px`；所有计数、日期、版本号与耗时统一 `font-mono tabular-nums`。
+- **去卡片一体化与工作区对齐**：优先用发丝分隔线（`--ws-color-border-secondary`）划分层次，取消摘要条外框、取消表格冗余外框、避免卡片套卡片与厚阴影；单列表条目不设默认常驻高亮，仅 hover/focus 轻反馈。表格工作区固定全高、行高紧凑（约 `44–46px`）、表头极浅中性灰（`#F7F9FA` + `12px semibold`）、分页吸底锚定并与表尾连续呈现；前台全高页面（`/ai-agents`、`/articles` 等）左右边界必须与顶栏 `.top-header-inner` 内容区严格 `0px` 对齐、底部贴边。
+- **富文本预览清洗与静默刷新边界**：会话历史侧栏、数据表回答预览等列表场景必须经 `frontend/src/utils/stripMarkdownPreview.ts` 剥离 `#` / `**` / 代码围栏等 Markdown 标记，禁止原始语法直出。由 `window.focus` / `visibilitychange` 触发的自动刷新必须走后台静默刷新（保留已渲染列表可点击与滚动位置），严禁切回全量骨架屏吞掉用户点击。样例中的假账号、假统计、假开关绝不写入业务源码。
 - CSS 变量源为 `frontend/src/styles/index.css`。Canvas 等不解析 CSS 变量的场景复用 `frontend/src/lib/cssTokens.ts`；改配色时同步其受测试约束的 fallback。
-- 优先复用 `components/ui`、`components/Admin`，Admin 页面沿用 `AdminPage`、`AdminTablePanel`、`AdminFilterBar` 和 DataTable 系列；分页、列宽、空状态沿用现有默认值。
+- 优先复用 `components/ui`、`components/Admin`，Admin 页面沿用 `AdminPage`、`AdminTablePanel`、`AdminFilterBar`、`ws-c1-stat-inline` 和 DataTable 系列；按钮与筛选控件统一 `--ws-control-height`（`32px`，紧凑档 `28px`、大尺寸 `38px`，圆角 `--ws-radius-sm: 0.5rem`），分页、列宽、空状态沿用现有默认值。
 - 数据请求沿用 `services`、`hooks/queries`；TanStack Query 使用统一 `queryKeys`，提示使用 `showMessage`。
 - 保留 Monaco、Graphviz、Typst、PDF、Xterm、PythonLab、markdown-vendor 的懒加载边界。大列表分页或虚拟化；有实际重计算时再考虑缓存。
 - 优先使用现有 token、布局和样式，不随意新增 CSS 文件；页面滚动遵循现有 Admin/Layout 模式。

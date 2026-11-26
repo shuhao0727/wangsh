@@ -2,7 +2,7 @@
 
 > 状态：reference
 > Owner：frontend
-> 最近复核：2026-10-31（入口、文件路径与导出名核对）
+> 最近复核：2026-11-26（补齐 XBK 第 6 弹窗、全局入口搜索与三门课程实验弹窗登记）
 > 范围：已登记的重点弹窗、抽屉、浮动面板；不是组件目录的穷举清单。
 
 页面路由以 [App.tsx](../../frontend/src/App.tsx) 为准；页面族、整理顺序和用户确认状态
@@ -37,6 +37,9 @@
 | XbkDeleteModal | `frontend/src/pages/Xbk/components/XbkDeleteModal.tsx` | 选课 → 删除确认 |
 | XbkExportModal | `frontend/src/pages/Xbk/components/XbkExportModal.tsx` | 选课 → 导出 Excel |
 | XbkImportModal | `frontend/src/pages/Xbk/components/XbkImportModal.tsx` | 选课 → 导入 Excel |
+| XbkCourseSelectionWorkbookModal | `frontend/src/pages/Xbk/components/XbkCourseSelectionWorkbookModal.tsx` | 选课 → 导出/整册回导工作簿 |
+| EntrySearch | `frontend/src/layouts/EntrySearch.tsx` | 前台顶栏 → 入口搜索（`⌘/Ctrl+K`） |
+| 课程实验详情弹窗（ML/AI/Agents） | `frontend/src/features/it-technology/courses/{ml,ai,agents}/LearningPage.tsx` | 全屏课程 → 动手实验详情（统一 Radix Dialog） |
 
 ## 抽屉 / Sheet
 

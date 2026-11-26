@@ -19,6 +19,11 @@
 历史命令中的 `build_images.sh` 已删除，仅供追溯；当前构建入口为
 `scripts/deploy.sh build` 或 `scripts/deploy.sh build-amd64`。
 
+## 2026-11-27 桌面 UI 改版（独立工作树，待合入 main / 未发布）
+
+- 完成全站 11 批 52 个页面族 + 2 个独立 HTML 入口的 C1 · 玉露清岚（Dew Mist）桌面 UI 改版与回归清零：统一公共壳层与导航基座、Token 防回潮门禁、Radix 弹窗替代原生 `confirm/prompt`、图表与表格排版基线及三门课程教材细节收口。
+- 同步合入公开 Typst 讲义 `pdf_ready` 就绪判断与本地存储目录解析（独立提交，避免未编译讲义触发 `export.pdf` 404），未改数据库结构、生产服务或版本号。
+
 ## 2.2.13 正式镜像发布
 
 - 2026-11-20，`main` 构建源 `52ec610a628e8300017ce513562a413cdcbda5f1`。主线 CI `44751729756` 与 [发布任务](https://github.com/shuhao0727/wangsh/actions/runs/44753374959) 成功，六张 `:2.2.13` 已推送，`latest` 步骤跳过。
