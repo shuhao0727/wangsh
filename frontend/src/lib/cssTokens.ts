@@ -19,31 +19,38 @@
 
 /** 非 CSS 语境下的具体色值镜像；必须与 index.css 的 :root 一致（有契约测试）。 */
 export const COLOR_TOKEN_FALLBACKS = Object.freeze({
-  /* 背景 */
-  "--ws-color-bg": "#F0FDFA",
+  /* 背景 — C1 玉露清岚 */
+  "--ws-color-bg": "#F6F8F8",
+  "--ws-color-shell": "#EDF3F1",
   "--ws-color-surface": "#FFFFFF",
-  "--ws-color-surface-2": "#E6F5F3",
+  "--ws-color-surface-2": "#F4F7F8",
+  "--ws-color-surface-3": "#EBF0F2",
   // color-mix(in srgb, var(--ws-color-text) 3%, var(--ws-color-surface)) 的等价结果
   "--ws-color-workspace-muted": "#F8F9F9",
-  "--ws-color-overlay": "rgba(0, 0, 0, 0.4)",
+  "--ws-color-overlay": "rgba(17, 36, 31, 0.36)",
 
   /* 边框 */
-  "--ws-color-border": "rgba(0, 0, 0, 0.08)",
-  "--ws-color-border-secondary": "rgba(0, 0, 0, 0.05)",
+  "--ws-color-border": "rgba(15, 23, 42, 0.11)",
+  "--ws-color-border-secondary": "rgba(15, 23, 42, 0.068)",
+  "--ws-color-border-strong": "rgba(15, 23, 42, 0.22)",
 
   /* 文字 */
-  "--ws-color-text": "#1E293B",
-  "--ws-color-text-secondary": "#475569",
-  "--ws-color-text-tertiary": "#64748B",
+  "--ws-color-text": "#142B27",
+  "--ws-color-text-secondary": "#475A57",
+  "--ws-color-text-tertiary": "#6C7F7B",
 
   /* 主色 */
-  "--ws-color-primary": "#0D9488",
-  "--ws-color-primary-hover": "#14B8A6",
-  "--ws-color-primary-active": "#0F766E",
+  "--ws-color-primary": "#086F60",
+  "--ws-color-primary-hover": "#065B4E",
+  "--ws-color-primary-active": "#0F4F44",
 
   /* 辅色 / 强调 */
   "--ws-color-secondary": "#7C3AED",
   "--ws-color-secondary-active": "#6D28D9",
+  "--ws-color-indigo": "#4F46E5",
+  "--ws-color-indigo-soft": "rgba(79, 70, 229, 0.09)",
+  "--ws-color-violet": "#7C3AED",
+  "--ws-color-violet-soft": "rgba(124, 58, 237, 0.095)",
   "--ws-color-accent": "#7C3AED",
 
   /* 语义色 */
@@ -53,32 +60,32 @@ export const COLOR_TOKEN_FALLBACKS = Object.freeze({
   "--ws-color-error-dark": "#B91C1C",
   "--ws-color-error-light": "#FCA5A5",
   "--ws-color-danger": "#DC2626",
-  "--ws-color-info": "#0EA5E9",
+  "--ws-color-info": "#0284C7",
 
   /* 交互 */
-  "--ws-color-hover-bg": "rgba(13, 148, 136, 0.08)",
-  "--ws-color-focus-ring": "#7C3AED",
+  "--ws-color-hover-bg": "rgba(8, 111, 96, 0.052)",
+  "--ws-color-focus-ring": "#086F60",
 
   /* 柔和背景 */
-  "--ws-color-primary-soft": "rgba(13, 148, 136, 0.08)",
-  "--ws-color-primary-light": "rgba(13, 148, 136, 0.12)",
-  "--ws-color-primary-muted": "#CCFBF1",
-  "--ws-color-success-soft": "rgba(5, 150, 105, 0.08)",
-  "--ws-color-warning-soft": "rgba(217, 119, 6, 0.08)",
-  "--ws-color-error-soft": "rgba(220, 38, 38, 0.08)",
-  "--ws-color-info-soft": "rgba(14, 165, 233, 0.08)",
+  "--ws-color-primary-soft": "rgba(8, 111, 96, 0.088)",
+  "--ws-color-primary-light": "rgba(8, 111, 96, 0.145)",
+  "--ws-color-primary-muted": "#DCF0E8",
+  "--ws-color-success-soft": "rgba(5, 150, 105, 0.1)",
+  "--ws-color-warning-soft": "rgba(217, 119, 6, 0.11)",
+  "--ws-color-error-soft": "rgba(220, 38, 38, 0.095)",
+  "--ws-color-info-soft": "rgba(2, 132, 199, 0.1)",
 
   /* 课堂互动 / 评测 */
-  "--ws-color-purple": "#C026D3",
-  "--ws-color-purple-hover": "#A21CAF",
-  "--ws-color-purple-active": "#86198F",
-  "--ws-color-purple-soft": "rgba(192, 38, 211, 0.08)",
+  "--ws-color-purple": "#9333EA",
+  "--ws-color-purple-hover": "#7E22CE",
+  "--ws-color-purple-active": "#6B21A8",
+  "--ws-color-purple-soft": "rgba(147, 51, 234, 0.095)",
 
   /* 代码块 / 浮层 */
-  "--ws-color-code-bg": "#1e1e1e",
-  "--ws-color-code-text": "#d4d4d4",
+  "--ws-color-code-bg": "#162622",
+  "--ws-color-code-text": "#DCEEE8",
   "--ws-color-code-purple": "#722ed1",
-  "--ws-color-tooltip": "rgba(15, 23, 42, 0.92)",
+  "--ws-color-tooltip": "rgba(18, 41, 36, 0.94)",
 
   /* 数据标签 palette */
   "--ws-tag-blue": "#2563EB",
@@ -93,11 +100,11 @@ export const COLOR_TOKEN_FALLBACKS = Object.freeze({
   "--ws-tag-sky": "#0284C7",
   "--ws-tag-gray": "#64748B",
 
-  "--ws-color-scrollbar": "rgba(0, 0, 0, 0.08)",
+  "--ws-color-scrollbar": "rgba(21, 50, 44, 0.12)",
 } as Record<string, string>);
 
 /** 最后兜底色：文本主色，保证任何解析失败都不会画出纯黑。 */
-const SAFE_COLOR_FALLBACK = "#1E293B";
+const SAFE_COLOR_FALLBACK = COLOR_TOKEN_FALLBACKS["--ws-color-text"];
 /** 允许的最长 var() 解引用层数，防止误配置成环。 */
 const MAX_VAR_DEPTH = 8;
 /** 非 CSS 渲染器无法消费的表达式（var()/color-mix()）。 */

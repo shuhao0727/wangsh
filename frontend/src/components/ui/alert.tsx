@@ -4,15 +4,16 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const alertVariants = cva(
-  "relative w-full rounded-lg p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground",
+  "relative w-full rounded-lg border p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground",
   {
     variants: {
       variant: {
-        default: "bg-muted/50 text-foreground",
+        default:
+          "border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] text-foreground",
         destructive:
-          "bg-destructive/5 text-destructive [&>svg]:text-destructive",
+          "border-[var(--ws-color-error-light)] bg-error-soft text-destructive [&>svg]:text-destructive",
         warning:
-          "border border-[var(--ws-color-warning)]/20 bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)] [&>svg]:text-[var(--ws-color-warning)]",
+          "border-[color-mix(in_srgb,var(--ws-color-warning)_22%,transparent)] bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)] [&>svg]:text-[var(--ws-color-warning)]",
       },
     },
     defaultVariants: {

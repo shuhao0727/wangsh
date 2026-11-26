@@ -16,6 +16,52 @@ const SOURCE_EXTENSIONS = new Set([
 ]);
 const TOKEN_DEFINITION_PATTERN = /(--ws-[A-Za-z0-9_-]+)\s*:/g;
 const TOKEN_REFERENCE_PATTERN = /var\(\s*(--ws-[A-Za-z0-9_-]+)/g;
+const TAILWIND_CSS_VAR_COLOR_ALIASES = [
+  "primary",
+  "primary-hover",
+  "primary-active",
+  "primary-soft",
+  "primary-foreground",
+  "success",
+  "success-soft",
+  "warning",
+  "warning-soft",
+  "error",
+  "error-soft",
+  "purple",
+  "purple-hover",
+  "purple-active",
+  "purple-soft",
+  "info",
+  "bg",
+  "skeleton",
+  "scrollbar",
+  "text-base",
+  "text-secondary",
+  "text-tertiary",
+  "surface",
+  "surface-2",
+  "code-bg",
+  "code-text",
+  "border",
+  "border-secondary",
+  "input",
+  "ring",
+  "background",
+  "foreground",
+  "secondary",
+  "destructive",
+  "muted",
+  "accent",
+  "popover",
+  "card",
+]
+  .sort((a, b) => b.length - a.length)
+  .join("|");
+const TAILWIND_PITFALL_PATTERN = new RegExp(
+  `(?:(?:[a-z0-9_-]+:)*)(?:(?:bg|text|border|border-[trblxy]|ring|ring-offset|from|to|via|divide|outline|fill|stroke|placeholder|decoration|caret)-(?:\\[var\\(--ws-[^\\]]+\\)\\]|(?:${TAILWIND_CSS_VAR_COLOR_ALIASES}))\\/\\d+(?:\\.\\d+)?\\b|shadow-\\[var\\(--ws-[^\\]]+\\)\\]|text-\\[var\\(--ws-(?:text|font-size)-[^\\]]+\\)\\])`,
+  "g",
+);
 const ROOT_CONFIG_FILES = [
   "tailwind.config.cjs",
   "tailwind.config.js",
@@ -185,6 +231,32 @@ function collectTokenReferences(filePath, projectRoot) {
   return references;
 }
 
+function collectTailwindPitfalls(filePath, projectRoot) {
+  const extension = path.extname(filePath);
+  if (![".ts", ".tsx", ".js", ".jsx"].includes(extension)) return [];
+  if (/\.test\.(ts|tsx|js|jsx)$/.test(filePath)) return [];
+  const content = fs.readFileSync(filePath, "utf8");
+  const searchableContent = stripScriptComments(content, filePath);
+  const findings = [];
+  let line = 1;
+  let nextNewline = searchableContent.indexOf("\n");
+
+  for (const match of searchableContent.matchAll(TAILWIND_PITFALL_PATTERN)) {
+    const matchIndex = match.index;
+    while (nextNewline !== -1 && nextNewline < matchIndex) {
+      line += 1;
+      nextNewline = searchableContent.indexOf("\n", nextNewline + 1);
+    }
+    findings.push({
+      utility: match[0],
+      file: path.relative(projectRoot, filePath).split(path.sep).join("/"),
+      line,
+    });
+  }
+
+  return findings;
+}
+
 export function checkProject(projectRoot) {
   const tokensFile = path.join(projectRoot, "src", "styles", "index.css");
   const sourceRoot = path.join(projectRoot, "src");
@@ -206,12 +278,16 @@ export function checkProject(projectRoot) {
   const undefinedTokens = new Set(
     undefinedReferences.map(({ token }) => token),
   );
+  const tailwindPitfalls = sourceFiles.flatMap((filePath) =>
+    collectTailwindPitfalls(filePath, projectRoot),
+  );
 
   return {
     definitionCount: definitions.size,
     referenceCount: references.length,
     undefinedReferences,
     undefinedTokenCount: undefinedTokens.size,
+    tailwindPitfalls,
   };
 }
 
@@ -237,18 +313,31 @@ function main() {
     const projectRoot = parseArgs(process.argv.slice(2));
     const result = checkProject(projectRoot);
 
-    if (result.undefinedTokenCount === 0) {
+    if (
+      result.undefinedTokenCount === 0 &&
+      result.tailwindPitfalls.length === 0
+    ) {
       console.log(
         `CSS token check passed: 0 undefined tokens across ${result.referenceCount} references.`,
       );
       return;
     }
 
-    console.log(
-      `CSS token check failed: ${result.undefinedTokenCount} undefined tokens across ${result.undefinedReferences.length} references.`,
-    );
-    for (const reference of result.undefinedReferences) {
-      console.log(`${reference.file}:${reference.line} ${reference.token}`);
+    if (result.undefinedTokenCount > 0) {
+      console.log(
+        `CSS token check failed: ${result.undefinedTokenCount} undefined tokens across ${result.undefinedReferences.length} references.`,
+      );
+      for (const reference of result.undefinedReferences) {
+        console.log(`${reference.file}:${reference.line} ${reference.token}`);
+      }
+    }
+    if (result.tailwindPitfalls.length > 0) {
+      console.log(
+        `Tailwind v3 CSS-variable pitfall check failed: ${result.tailwindPitfalls.length} silent no-op utilities.`,
+      );
+      for (const finding of result.tailwindPitfalls) {
+        console.log(`${finding.file}:${finding.line} ${finding.utility}`);
+      }
     }
     process.exitCode = 1;
   } catch (error) {

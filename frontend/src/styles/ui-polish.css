@@ -7,11 +7,11 @@ html, body {
   background: var(--ws-color-bg);
 }
 
-/* 控件与所在区域连续呈现；不改变页面结构或控件热区。 */
+/* 控件与所在区域形成清晰浅白/发丝线层次，避免单调绿雾；不改变热区与页面结构。 */
 .ws-embedded-controls {
   --ws-control-bg: var(--ws-color-surface);
   --ws-control-border: var(--ws-color-border);
-  --ws-control-action-bg: transparent;
+  --ws-control-action-bg: var(--ws-color-surface);
   --ws-control-action-border: var(--ws-color-border);
 }
 
@@ -25,9 +25,9 @@ html, body {
 
 .ws-embedded-controls .ws-admin-filter-bar,
 .ws-embedded-controls .ws-responsive-toolbar {
-  margin-bottom: 0;
-  padding-block: calc(var(--ws-space-unit) * 3);
-  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  margin-bottom: calc(var(--ws-space-unit) * 3);
+  padding-block: calc(var(--ws-space-unit) * 1);
+  border-bottom: 0;
 }
 
 .ws-embedded-controls .ws-articles-toolbar {
@@ -53,22 +53,114 @@ html, body {
   margin-left: auto;
 }
 
-.ws-embedded-controls .ws-data-table {
+/* 去卡片化一体化数据表：无嵌套外框、固定全高工作区、紧凑行高、发丝分隔线与吸底分页 */
+.ws-table-card {
   border: 0;
   border-radius: 0;
+  background: transparent;
   box-shadow: none;
 }
 
-.ws-embedded-controls .ws-data-table thead {
-  background: var(--ws-color-workspace-muted);
+.ws-table-card__footer {
+  border-top: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  background: transparent;
+}
+
+.ws-embedded-controls .ws-data-table {
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-radius: var(--ws-radius-sm);
+  box-shadow: none;
+  background: var(--ws-color-surface);
+}
+
+.ws-embedded-controls .ws-table-card .ws-data-table {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.ws-embedded-controls .ws-data-table table {
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+.ws-embedded-controls .ws-data-table thead,
+.ws-embedded-controls .ws-data-table thead tr {
+  background: var(--ws-table-header-bg);
+  border-top: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-bottom: var(--ws-border-width) solid var(--ws-color-border);
 }
 
 .ws-embedded-controls .ws-data-table thead th {
-  background: var(--ws-color-workspace-muted);
+  background: var(--ws-table-header-bg);
+  color: var(--ws-color-text-secondary);
+  font-size: var(--ws-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  height: 2.5rem;
+  padding-inline: 0.875rem;
+  border: 0;
+}
+
+.ws-embedded-controls .ws-data-table tbody tr {
+  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  transition: background-color 0.14s ease;
+}
+
+.ws-embedded-controls .ws-data-table tbody td {
+  border: 0;
+  padding: 0.5625rem 0.875rem;
+  transition: background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.ws-embedded-controls .ws-data-table tbody tr:hover td {
+  background: var(--ws-table-row-hover);
+}
+
+.ws-embedded-controls .ws-data-table tbody tr[data-state="selected"] td {
+  background: var(--ws-table-row-selected);
+}
+
+.ws-embedded-controls .ws-data-table tbody tr[data-state="selected"] td:first-child {
+  box-shadow: inset 0.1875rem 0 0 var(--ws-color-primary);
+}
+
+/* 去卡片化一体化摘要条：直落画布 + 底部发丝线，取消外框包裹 */
+.ws-c1-stat-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--ws-space-unit) * 2) calc(var(--ws-space-unit) * 5);
+  padding-block: 0 calc(var(--ws-space-unit) * 3);
+  padding-inline: 0;
+  border: 0;
+  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-radius: 0;
+  background: transparent;
+  margin-bottom: calc(var(--ws-space-unit) * 3);
+  font-size: var(--ws-text-sm);
+}
+
+.ws-c1-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--ws-space-unit) * 1.5);
+  color: var(--ws-color-text-secondary);
+  white-space: nowrap;
+}
+
+.ws-c1-stat-chip strong {
+  font-family: var(--ws-font-mono);
+  font-size: var(--ws-text-md);
+  font-weight: 650;
+  color: var(--ws-color-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .ws-data-table .data-table-empty-row,
-.ws-data-table .data-table-empty-row:hover {
+.ws-data-table .data-table-empty-row:hover,
+.ws-data-table .data-table-empty-row:hover td {
   background: transparent !important;
 }
 
@@ -431,75 +523,33 @@ html, body {
   border-bottom-color: var(--ws-color-border-secondary) !important;
 }
 
-.ws-embedded-controls .module-card,
-.ws-embedded-controls .ext-card,
-.ws-embedded-controls .it-app-card,
-.ws-embedded-controls .informatics-note-card {
-  transition: background-color 0.15s, border-color 0.15s;
-}
-
-.ws-embedded-controls .module-card:hover,
-.ws-embedded-controls .ext-card:hover,
-.ws-embedded-controls .it-app-card:hover,
-.ws-embedded-controls .informatics-note-card:hover {
-  transform: none;
-  box-shadow: none !important;
-}
-
-.ws-embedded-controls .it-app-card.it-app-card-embedded {
-  border-radius: 0;
-  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  background: transparent;
-  box-shadow: none;
-}
-
-.ws-embedded-controls .it-app-card.it-app-card-embedded:hover {
-  background: var(--ws-color-workspace-muted);
-}
-
-.ws-embedded-controls .module-card:hover .module-icon,
-.ws-embedded-controls .module-card:hover .module-arrow,
-.ws-embedded-controls .it-app-card:hover .it-app-icon,
-.ws-embedded-controls .it-app-card:hover .it-app-arrow {
-  transform: none;
-  box-shadow: none;
-}
-
 /* Admin 页面容器 */
 .ws-admin-page {
   padding: var(--ws-panel-padding);
 }
 
 /* 内容管理与编辑器：工具、导航和正文使用连续工作区。 */
-/* 信息技术应用管理：分组可折叠面板 + 组内一行两列（2-column）紧凑卡片布局。 */
+/* 信息技术应用管理：去卡片一体化分组列表 + 组内双列无框嵌入式紧凑条目 */
 .ws-it-app-catalog {
   container: it-apps / inline-size;
   display: flex;
   flex-direction: column;
   flex: 1 0 auto;
   min-width: 0;
-  background: var(--ws-color-surface);
-  border-radius: var(--ws-radius-lg);
-  padding: var(--ws-space-4);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
   gap: calc(var(--ws-space-unit) * 1.5);
 }
-.ws-it-catalog-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--ws-space-unit) * 3);
-  padding: 0 0 calc(var(--ws-space-unit) * 3);
-  border-bottom: 1px solid var(--ws-color-border-secondary);
-}
-.ws-it-catalog-heading h1 { margin: 0; font-size: var(--ws-text-lg); font-weight: 600; line-height: 1.4; }
 .ws-it-group-section {
   border: 0;
-  border-bottom: 1px solid var(--ws-color-border-secondary);
+  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
   border-radius: 0;
   background: transparent;
   overflow: visible;
   box-shadow: none;
-  padding-bottom: calc(var(--ws-space-unit) * 2);
+  padding-bottom: calc(var(--ws-space-unit) * 2.5);
 }
 .ws-it-group-section:last-child {
   border-bottom: 0;
@@ -531,24 +581,24 @@ html, body {
   transition: background-color 120ms ease;
 }
 .ws-it-group-toggle:hover {
-  background: var(--ws-color-workspace-muted);
+  background: var(--ws-color-hover-bg);
 }
 .ws-it-group-master-switch {
   display: flex;
   align-items: center;
-  gap: calc(var(--ws-space-unit) * 2);
-  padding: 0 calc(var(--ws-space-unit) * 2);
-  border-left: 0;
-  height: 24px;
+  gap: calc(var(--ws-space-unit) * 1.75);
+  padding-right: calc(var(--ws-space-unit) * 2.5);
+  border-right: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  height: 20px;
   flex-shrink: 0;
 }
 .ws-it-list-panel {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: calc(var(--ws-space-unit) * 1.5) calc(var(--ws-space-unit) * 3);
+  gap: calc(var(--ws-space-unit) * 1.5) calc(var(--ws-space-unit) * 3.5);
   min-width: 0;
   margin: 0;
-  padding: calc(var(--ws-space-unit) * 1) 0 calc(var(--ws-space-unit) * 1.5);
+  padding: calc(var(--ws-space-unit) * 1) 0 calc(var(--ws-space-unit) * 1);
   list-style: none;
   background: transparent;
 }
@@ -556,16 +606,16 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: calc(var(--ws-space-unit) * 2);
+  gap: calc(var(--ws-space-unit) * 1.75);
   min-width: 0;
   padding: calc(var(--ws-space-unit) * 2.5) calc(var(--ws-space-unit) * 3);
   border: 0;
-  border-radius: var(--ws-radius-md);
+  border-radius: var(--ws-radius-sm);
   background: transparent;
   transition: background-color 140ms ease;
 }
 .ws-it-list-row:hover {
-  background: var(--ws-color-workspace-muted);
+  background: var(--ws-color-hover-bg);
 }
 .ws-it-list-row-disabled {
   opacity: 0.72;
@@ -596,10 +646,11 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: var(--ws-radius-sm);
+  box-shadow: inset 0 0 0 var(--ws-border-width) var(--ws-color-border-secondary);
   color: var(--app-color, var(--ws-color-primary));
   background: var(--app-bg, var(--ws-color-primary-soft));
 }
@@ -609,27 +660,29 @@ html, body {
   flex-wrap: wrap;
   align-items: center;
   gap: calc(var(--ws-space-unit) * 1.5);
-  padding-top: calc(var(--ws-space-unit) * 2.25);
-  border-top: 1px dashed var(--ws-color-border-secondary);
+  padding-top: calc(var(--ws-space-unit) * 0.5);
+  padding-left: calc(34px + var(--ws-space-unit) * 2.75);
+  border-top: 0;
 }
 .ws-it-tile-sublink {
   appearance: none;
   display: inline-flex;
   align-items: center;
   gap: calc(var(--ws-space-unit) * 1.25);
-  height: 26px;
-  padding: 0 10px;
+  height: var(--ws-control-height-sm);
+  padding: 0 9px;
   border-radius: var(--ws-radius-sm);
-  border: 0;
-  background: var(--ws-color-workspace-muted);
+  border: var(--ws-border-width) solid transparent;
+  background: var(--ws-color-surface-2);
   color: var(--ws-color-text-secondary);
   font-size: var(--ws-text-xs);
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 .ws-it-tile-sublink:hover {
   background: var(--app-bg, var(--ws-color-primary-soft));
+  border-color: var(--ws-color-border-secondary);
   color: var(--app-color, var(--ws-color-primary));
 }
 .ws-it-row-actions {
@@ -644,14 +697,14 @@ html, body {
   align-items: center;
   gap: calc(var(--ws-space-unit) * 1.5);
   padding: 2px 4px;
-  border-radius: 999px;
+  border-radius: var(--ws-radius-pill);
   background: transparent;
   border: 0;
   white-space: nowrap;
 }
 .ws-it-tile-action {
-  min-width: 96px;
-  height: 28px;
+  min-width: 108px;
+  height: var(--ws-control-height-sm);
   justify-content: space-between;
   padding-inline: calc(var(--ws-space-unit) * 2.25);
   gap: calc(var(--ws-space-unit) * 1);
@@ -667,65 +720,15 @@ html, body {
   .ws-it-list-panel {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.ws-it-admin-shell {
-  gap: var(--ws-space-4);
-}
-
-.ws-it-admin-section {
-  min-width: 0;
-  padding-bottom: var(--ws-space-4);
-  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
-}
-
-.ws-it-admin-section:last-child { border-bottom: 0; }
-
-.ws-it-admin-section-title {
-  margin-bottom: var(--ws-space-2);
-  color: var(--ws-color-text-secondary);
-  font-size: var(--ws-text-sm);
-  font-weight: 600;
-  line-height: calc(var(--ws-space-unit) * 6);
-}
-
-.ws-it-admin-grid,
-.ws-it-admin-manager-links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ws-space-2) var(--ws-space-4);
+  .ws-it-card-subbar {
+    padding-left: 0;
+  }
 }
 
 .ws-admin-app-row { grid-template-columns: 36px minmax(0, 1fr) auto; }
 
-.ws-it-admin-card {
-  min-width: 0;
-  border: 0;
-  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  border-radius: 0;
-  background: var(--ws-color-surface);
-}
-
-.ws-it-admin-manager-link {
-  min-width: 0;
-  min-height: 48px;
-  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  padding: calc(var(--ws-space-unit) * 2.5) calc(var(--ws-space-unit) * 3);
-}
-
-.ws-game-manager-panel > div:first-child {
-  min-height: 48px;
-  flex-wrap: wrap;
-  gap: var(--ws-space-2);
-  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  padding: calc(var(--ws-space-unit) * 2) calc(var(--ws-space-unit) * 3);
-}
-
 .ws-game-manager-panel .ws-admin-filter-bar {
   flex-shrink: 0;
-  margin-bottom: 0;
-  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  padding: calc(var(--ws-space-unit) * 2.5) calc(var(--ws-space-unit) * 3);
 }
 
 .ws-fullscreen-editor-root {
@@ -746,8 +749,7 @@ html, body {
 
 .ws-editor-toolbar button,
 .ws-admin-app-actions button,
-.ws-system-toolbar > button,
-.ws-game-config-header button {
+.ws-system-toolbar > button {
   height: calc(var(--ws-control-height) - 4px);
   font-size: var(--ws-text-sm);
 }
@@ -787,9 +789,7 @@ html, body {
 .ws-book-metadata input,
 .ws-book-metadata [role="combobox"] { min-width: 0; }
 
-.ws-personal-programs-shell,
 .ws-system-shell { display: flex; min-width: 0; flex-direction: column; gap: var(--ws-space-4); }
-.ws-personal-programs-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
 
 .ws-system-toolbar { min-height: 48px; border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary); }
 .ws-system-group { min-width: 0; border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary); border-radius: 0; box-shadow: none; }
@@ -798,20 +798,11 @@ html, body {
 .ws-system-nav-item { min-width: 0; min-height: 40px; border: 0; border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary); border-radius: 0; background: var(--ws-color-surface); }
 .ws-system-metric { border: 0; border-radius: 0; background: var(--ws-color-surface); }
 
-.ws-game-config-shell { display: flex; min-height: 100dvh; flex-direction: column; background: var(--ws-color-surface); }
-.ws-game-config-header { min-height: 52px; gap: var(--ws-space-2); border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary); padding: calc(var(--ws-space-unit) * 2) calc(var(--ws-space-unit) * 4); }
-.ws-game-config-main { width: min(100%, 1120px); margin: 0 auto; padding: calc(var(--ws-space-unit) * 6) calc(var(--ws-space-unit) * 6) 40px; }
-.ws-game-lock-section { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: calc(var(--ws-space-unit) * 2) calc(var(--ws-space-unit) * 6); border-top: var(--ws-border-width) solid var(--ws-color-border-secondary); padding: calc(var(--ws-space-unit) * 5) 0; }
-.ws-game-lock-label { align-self: start; padding-top: calc(var(--ws-space-unit) * 1.5); }
-.ws-game-lock-hint { grid-column: 2; }
-
 @media (max-width: 1279px) {
   .ws-editor-detail { display: none; }
 }
 
 @media (max-width: 1023px) {
-  .ws-it-admin-grid,
-  .ws-it-admin-manager-links { grid-template-columns: minmax(0, 1fr); }
   .ws-book-editor-grid { display: flex; flex-direction: column; overflow: auto; }
   .ws-book-editor-grid > * + * { border-left: 0; border-top: var(--ws-border-width) solid var(--ws-color-border-secondary); }
   .ws-book-editor-aside { min-height: 240px; max-height: 320px; flex-shrink: 0; }
@@ -832,12 +823,6 @@ html, body {
   .ws-tab-editor-body > .ws-editor-sidebar { width: 100%; height: 160px; border-right: 0; border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary); }
   .ws-tab-editor .ws-editor-toolbar,
   .ws-mindmap-editor .ws-editor-toolbar { column-gap: var(--ws-space-1); }
-  .ws-game-config-header { flex-wrap: wrap; }
-  .ws-game-config-header > div { min-width: 0; flex: 1; gap: var(--ws-space-1); }
-  .ws-game-config-header h1 { font-size: var(--ws-text-xs); }
-  .ws-game-config-main { padding: calc(var(--ws-space-unit) * 5) calc(var(--ws-space-unit) * 4); }
-  .ws-game-lock-section { grid-template-columns: minmax(0, 1fr); gap: var(--ws-space-2); }
-  .ws-game-lock-hint { grid-column: 1; }
 }
 
 @media (max-width: 768px) {
@@ -875,24 +860,28 @@ html, body {
 }
 
 .ws-task-analysis-shell {
-  background: var(--ws-color-bg);
+  background: var(--ws-main-canvas);
 }
 
 .ws-task-analysis-header {
-  min-height: 48px;
+  min-height: 3.5rem;
   border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
   background: var(--ws-color-surface);
-  padding-block: calc(var(--ws-space-unit) * 1.5);
+  padding-block: 0.5rem;
 }
 
 .ws-task-analysis-content {
-  width: min(100%, 1180px);
+  width: min(100%, 77.5rem);
   margin-inline: auto;
   padding: var(--ws-space-4) var(--ws-panel-padding);
 }
 
 .ws-task-analysis-section {
-  padding: var(--ws-panel-padding-sm);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-radius: var(--ws-radius-md);
+  background: var(--ws-color-surface);
+  padding: var(--ws-panel-padding);
+  box-shadow: none;
 }
 
 .ws-task-analysis-section > h2,
@@ -901,57 +890,43 @@ html, body {
 }
 
 .ws-task-result-shell {
-  background: var(--ws-color-bg);
+  background: var(--ws-main-canvas);
 }
 
 .ws-task-result-header {
-  min-height: 48px;
+  min-height: 3.5rem;
   border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
   background: var(--ws-color-surface);
-  padding-block: calc(var(--ws-space-unit) * 1.5);
+  padding-block: 0.5rem;
   box-shadow: none;
 }
 
 .ws-task-result-content {
-  width: min(100%, 1480px);
+  width: min(100%, 90rem);
   padding: var(--ws-space-4) var(--ws-panel-padding);
 }
 
-.ws-task-result-task-sheet,
-.ws-task-result-summary {
+.ws-task-result-task-sheet {
   border-color: var(--ws-color-border-secondary);
-  border-radius: var(--ws-radius-sm);
+  border-radius: var(--ws-radius-md);
   box-shadow: none;
 }
 
 .ws-task-result-summary {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  border-width: 0 0 1px;
-  border-radius: 0;
-  background: transparent;
-  padding: 0 0 var(--ws-space-2);
-}
-
-.ws-task-result-summary > * {
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  padding-inline: 0 !important;
+  width: 100%;
+  box-shadow: none;
 }
 
 .ws-task-result-shell section.rounded-2xl,
 .ws-task-result-shell section.rounded-xl {
   border-color: var(--ws-color-border-secondary);
-  border-radius: var(--ws-radius-sm);
+  border-radius: var(--ws-radius-md);
   box-shadow: none;
 }
 
 .ws-task-result-export-menu {
-  border-radius: var(--ws-radius-sm);
-  box-shadow: 0 8px 24px rgb(15 23 42 / 0.12);
+  border-radius: var(--ws-radius-md);
+  box-shadow: var(--ws-shadow-floating);
 }
 
 .ws-dashboard-shell {
@@ -960,12 +935,6 @@ html, body {
 
 .ws-dashboard-status {
   border: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  border-radius: var(--ws-radius-sm);
-  box-shadow: none;
-}
-
-.articles-page .informatics-card {
-  border-color: var(--ws-color-border-secondary);
   border-radius: var(--ws-radius-sm);
   box-shadow: none;
 }
@@ -979,14 +948,13 @@ html, body {
   background: var(--ws-color-surface);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 48rem) {
   .ws-task-analysis-content,
   .ws-task-result-content {
     padding: var(--ws-panel-padding-sm);
   }
 
   .ws-task-result-summary {
-    align-items: flex-start;
     overflow-x: auto;
   }
 }
@@ -1033,13 +1001,6 @@ html, body {
   font-size: var(--ws-text-sm);
 }
 
-/* 分析弹窗统计卡片 */
-.ws-stat-card {
-  background: var(--ws-color-surface-2);
-  border-radius: var(--ws-radius-md);
-  border: none;
-}
-
 .ws-section-title {
   display: block;
   margin-bottom: var(--ws-space-2);
@@ -1082,9 +1043,9 @@ html, body {
   opacity: 0.85;
 }
 
-/* PanelCard 头部 — accent 色分割线 */
+/* 阅读器和管理面板共用中性分隔线；强调色留给可执行操作。 */
 .panel-card-header {
-  border-bottom-color: var(--ws-color-accent) !important;
+  border-bottom-color: var(--ws-color-border-secondary);
 }
 
 /* 576px 小屏适配 — 管理后台表格 */

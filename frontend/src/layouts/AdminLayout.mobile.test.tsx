@@ -1,15 +1,16 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import AdminLayout from "./AdminLayout";
+import AdminEditorLayout from "./AdminEditorLayout";
 
-const viewport = vi.hoisted(() => ({ md: false }));
+const viewport = vi.hoisted(() => ({ md: false, role: "admin" }));
 vi.mock("@hooks/useBreakpoint", () => ({ useBreakpoint: () => viewport }));
 vi.mock("@hooks/useAuth", () => ({
   default: () => ({
-    user: { username: "synthetic-admin", role_code: "admin" },
+    user: { username: "synthetic-admin", role_code: viewport.role },
     isLoggedIn: () => true,
     isStaff: () => true,
     logout: vi.fn(),
@@ -36,7 +37,7 @@ const overlay = (container: HTMLElement) =>
   Array.from(container.querySelectorAll("div")).find((el) => el.classList.contains(layer("overlay")));
 const routeProbe = () => screen.getByTestId("current-route");
 function RouteProbe() {
-  return <output data-testid="current-route">{useLocation().pathname}</output>;
+  return <output data-testid="current-route">{useLocation().pathname}{useLocation().search}</output>;
 }
 function Harness() {
   return <MemoryRouter initialEntries={["/admin/users"]}><AdminLayout /><RouteProbe /></MemoryRouter>;
@@ -49,7 +50,7 @@ const openMobile = (container: HTMLElement) => {
   expect(overlay(container)).toBeDefined();
 };
 
-beforeEach(() => { viewport.md = false; });
+beforeEach(() => { viewport.md = false; viewport.role = "admin"; });
 afterEach(cleanup);
 
 describe("AdminLayout mobile sidebar", () => {
@@ -94,7 +95,8 @@ describe("AdminLayout mobile sidebar", () => {
     expect(sidebar()).not.toHaveClass(layer("floating-panel"));
     expect(sidebar()).toHaveStyle({ width: "var(--ws-sidebar-width)", transform: "translateX(0)", boxShadow: "none" });
     expect(sidebar().nextElementSibling).toHaveStyle({ marginLeft: "var(--ws-sidebar-width)" });
-    expect(container.querySelector("header")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "用户管理" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "返回前台" })).toHaveAttribute("href", "/home");
     expect(overlay(container)).toBeUndefined();
     fireEvent.click(within(sidebar()).getByRole("button", { name: "信息学竞赛" }));
     expect(sidebar()).toHaveStyle({ width: "var(--ws-sidebar-width)" });
@@ -103,6 +105,30 @@ describe("AdminLayout mobile sidebar", () => {
     expect(sidebar()).toHaveStyle({ width: "var(--ws-sidebar-collapsed-width)", transform: "translateX(0)" });
     expect(sidebar().nextElementSibling).toHaveStyle({ marginLeft: "var(--ws-sidebar-collapsed-width)" });
     expect(overlay(container)).toBeUndefined();
+  });
+
+  it("preserves the full nested super admin menu and the teacher KNN destination", () => {
+    viewport.md = true;
+    viewport.role = "super_admin";
+    const view = render(<Harness />);
+    for (const label of ["状态概览", "AI智能体", "用户管理", "智能体数据", "小组讨论", "自适应测评", "课堂互动", "课堂计划", "信息学竞赛", "信息技术", "个人程序", "文章管理", "系统设置"]) {
+      expect(within(sidebar()).getByRole("button", { name: label })).toBeInTheDocument();
+    }
+    fireEvent.click(within(sidebar()).getByRole("button", { name: "智能体" }));
+    expect(within(sidebar()).queryByRole("button", { name: "用户管理" })).not.toBeInTheDocument();
+    viewport.role = "teacher";
+    view.rerender(<Harness />);
+    fireEvent.click(within(sidebar()).getByRole("button", { name: "信息技术" }));
+    expect(routeProbe()).toHaveTextContent("/admin/it-technology?view=knn");
+    expect(screen.queryByRole("button", { name: "文章管理" })).not.toBeInTheDocument();
+  });
+
+  it("closes the mobile drawer with Escape and restores trigger focus", () => {
+    const { container } = render(<Harness />);
+    openMobile(container);
+    fireEvent.keyDown(sidebar(), { key: "Escape" });
+    expect(overlay(container)).toBeUndefined();
+    expect(within(screen.getByRole("banner")).getByRole("button", { name: "展开侧栏" })).toHaveFocus();
   });
 
   it("restores the desktop layer when an open mobile sidebar crosses the breakpoint", () => {
@@ -114,5 +140,26 @@ describe("AdminLayout mobile sidebar", () => {
     expect(sidebar()).not.toHaveClass(layer("floating-panel"));
     expect(overlay(container)).toBeUndefined();
     expect(sidebar().nextElementSibling).toHaveStyle({ marginLeft: "var(--ws-sidebar-width)" });
+  });
+});
+
+
+describe("independent editor shell", () => {
+  it.each([
+    ["/admin/articles/editor/new", "新建文章", "/admin/articles"],
+    ["/admin/informatics/editor/41", "编辑 Typst 笔记", "/admin/informatics"],
+    ["/admin/assessment/editor/41", "编辑测评", "/admin/assessment"],
+  ])("returns %s to its own list", (entry, title, list) => {
+    render(<MemoryRouter initialEntries={[entry]}><Routes><Route element={<AdminEditorLayout />}><Route path="*" element={<RouteProbe />} /></Route></Routes></MemoryRouter>);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(title);
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "返回列表" }));
+    expect(routeProbe()).toHaveTextContent(list);
+  });
+
+  it("leaves the full viewport to the learning editor", () => {
+    render(<MemoryRouter initialEntries={["/admin/it-technology/learning/knn"]}><AdminEditorLayout /></MemoryRouter>);
+    expect(screen.getByRole("main")).toBeInTheDocument();
+    expect(screen.queryByRole("banner")).not.toBeInTheDocument();
   });
 });

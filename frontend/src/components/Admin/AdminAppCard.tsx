@@ -39,7 +39,7 @@ const AdminAppCard: React.FC<Props> = ({
         </div>
       ) : <span />}
       {onAction && actionLabel && (
-        <Button variant="ghost" size="sm" onClick={onAction} className="h-8 px-2 text-sm text-primary">
+        <Button variant="outline" size="sm" onClick={onAction} className="text-xs text-primary">
           {actionIcon}
           {actionLabel}
         </Button>

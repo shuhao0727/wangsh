@@ -7,7 +7,7 @@ import {
   Laptop,
   LayoutGrid,
   FileText,
-  Menu as MenuIcon,
+  Menu as MenuIcon, PanelsTopLeft,
 } from "lucide-react";
 import {
   Sheet,
@@ -18,6 +18,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import "./BasicLayout.css";
+import { EntrySearch } from './EntrySearch';
+import { canAccessRoles, STAFF_ROLES } from '@components/Auth/roleAccess';
 import useAuth from "@hooks/useAuth";
 import { UserMenu } from "@components/Auth";
 import { PageTransitionShell } from "@/components/Common/PageTransitionShell";
@@ -44,7 +46,7 @@ const NAV_ITEMS = [
   { key: "/ai-agents", icon: Bot, label: "AI智能体" },
   { key: "/informatics", icon: Code, label: "信息学竞赛" },
   { key: "/it-technology", icon: Laptop, label: "信息技术" },
-  { key: "/personal-programs", icon: LayoutGrid, label: "个人程序" },
+  { key: "/personal-programs", icon: LayoutGrid, label: "个人程序", alias: "个人项目" },
   { key: "/articles", icon: FileText, label: "文章" },
 ];
 
@@ -62,7 +64,10 @@ const BasicLayout: React.FC = () => {
     isLoggedIn,
   } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [navVisibleMap, setNavVisibleMap] = useState<Record<string, boolean>>({});
+  const [navVisibleMap, setNavVisibleMap] = useState<Record<string, boolean | undefined>>({});
+  const [navAttempt, setNavAttempt] = useState(0);
+  const navFailed = Object.values(navVisibleMap).some(value => value === undefined);
+  const retryNavigation = () => setNavAttempt(previous => previous + 1);
 
   const authError = String(error || "").trim();
   const authExpiredBannerReason = authError || getAuthExpiredReason();
@@ -91,21 +96,22 @@ const BasicLayout: React.FC = () => {
             const res = await featureFlagsApi.getPublic(it.flagKey);
             return [it.path, res?.value?.enabled !== false] as const;
           } catch {
-            return [it.path, true] as const;
+            return [it.path, undefined] as const;
           }
         }),
       );
       if (!mounted) return;
-      const next: Record<string, boolean> = {};
+      const next: Record<string, boolean | undefined> = {};
       for (const [path, visible] of pairs) next[path] = visible;
       setNavVisibleMap(next);
     })();
     return () => { mounted = false; };
-  }, []);
+  }, [navAttempt]);
 
-  const visibleNavItems = NAV_ITEMS.filter(
-    (it) => navVisibleMap[it.key] !== false
-  );
+  const visibleNavItems = NAV_ITEMS.filter(it => it.key === "/home" || navVisibleMap[it.key] === true);
+  if (isAuthenticated && canAccessRoles(user?.role_code, STAFF_ROLES)) {
+    visibleNavItems.push({ key: '/admin/dashboard', icon: PanelsTopLeft, label: '管理后台' });
+  }
 
   const isNavItemActive = (key: string) =>
     location.pathname === key || location.pathname.startsWith(key + "/");
@@ -113,9 +119,7 @@ const BasicLayout: React.FC = () => {
 
   return (
     <div className={cn("basic-layout", !location.pathname.startsWith("/it-technology/python-lab") && "ws-embedded-controls", isHomePage && "home-page")}>
-      {/* Home page nav hover trigger */}
-      {isHomePage && <div className="nav-trigger" />}
-      {/* 顶部导航栏 */}
+      {/* 顶部导航栏 — C1 玉露清岚居中悬浮胶囊导航岛 */}
       <header className="top-header">
         <div className="top-header-inner">
           <div className="header-left">
@@ -131,32 +135,33 @@ const BasicLayout: React.FC = () => {
                 <span className="logo-text">WangSh</span>
               )}
             </button>
-
-            {/* 桌面端导航 */}
-            {!isMobile && (
-              <nav className="horizontal-menu">
-                {visibleNavItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = isNavItemActive(item.key);
-                  return (
-                    <NavLink
-                      key={item.key}
-                      to={item.key}
-                      className={cn(
-                        "nav-item appearance-none border-0",
-                        isActive && "nav-item-active"
-                      )}
-                    >
-                      <Icon className="nav-icon" />
-                      <span>{item.label}</span>
-                    </NavLink>
-                  );
-                })}
-              </nav>
-            )}
           </div>
 
+          {/* 桌面端居中胶囊导航岛 */}
+          {!isMobile && (
+            <nav className="horizontal-menu" aria-label="主导航">
+              {visibleNavItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = isNavItemActive(item.key);
+                return (
+                  <NavLink
+                    key={item.key}
+                    to={item.key}
+                    className={cn(
+                      "nav-item appearance-none border-0",
+                      isActive && "nav-item-active"
+                    )}
+                  >
+                    <Icon className="nav-icon" />
+                    <span>{item.label}</span>
+                  </NavLink>
+                );
+              })}
+            </nav>
+          )}
+
           <div className="header-right">
+            {!isMobile && <EntrySearch entries={visibleNavItems} onRetry={navFailed ? retryNavigation : undefined} />}
             {isMobile && (
               <Button
                 variant="ghost"
@@ -182,6 +187,7 @@ const BasicLayout: React.FC = () => {
           <SheetHeader className="px-4 py-3 border-b">
             <SheetTitle>导航菜单</SheetTitle>
           </SheetHeader>
+          {navFailed && <Button variant="ghost" onClick={retryNavigation}>重试加载导航</Button>}
           <nav className="flex flex-col py-2">
             {visibleNavItems.map((item) => {
               const Icon = item.icon;
@@ -194,7 +200,7 @@ const BasicLayout: React.FC = () => {
                     "appearance-none border-0 flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors",
                     "hover:bg-accent hover:text-accent-foreground",
                     isActive
-                      ? "text-primary bg-primary/5 border-r-2 border-primary"
+                      ? "text-primary bg-[var(--ws-color-hover-bg)] border-r-2 border-primary"
                       : "text-muted-foreground"
                   )}
                   onClick={() => {
@@ -210,22 +216,9 @@ const BasicLayout: React.FC = () => {
         </SheetContent>
       </Sheet>
 
-      {/* 内容区域 — 统一两种模式 */}
+      {/* 内容区域 — 统一两种模式并与顶栏严格对齐 */}
       <main
         className={cn("main-content", isFullHeight && "main-content--full-height")}
-        style={isFullHeight ? {
-          paddingTop: 0,
-          paddingBottom: 0,
-          paddingLeft: isHomePage ? 0 : "var(--ws-space-3)",
-          paddingRight: isHomePage ? 0 : "var(--ws-space-3)",
-          margin: 0,
-          flex: 1,
-          minHeight: 0,
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column",
-          width: "100%",
-        } : undefined}
       >
         {authExpiredBannerReason ? (
           <div className="mx-4 mt-4 flex flex-col gap-3 rounded-xl border border-[color:var(--ws-color-error)]/20 bg-[var(--ws-color-error-soft)] px-4 py-3 text-sm text-[color:var(--ws-color-error)] sm:flex-row sm:items-center sm:justify-between">

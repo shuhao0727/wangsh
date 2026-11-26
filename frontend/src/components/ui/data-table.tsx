@@ -1,5 +1,6 @@
 import * as React from "react"
 import { flexRender, type Row, type Table as TanStackTable } from "@tanstack/react-table"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -211,43 +212,51 @@ function DataTablePagination({
   )
 
   return (
-    <div className={cn("flex flex-wrap items-center justify-end gap-2 text-sm text-text-secondary", className)}>
-      <span className="mr-1 whitespace-nowrap text-text-tertiary">共 {total} 条</span>
-      <Select value={String(pageSize)} onValueChange={(value) => changePage(1, Number(value))}>
-        <SelectTrigger className="w-[6.5rem] border-border-secondary text-text-base" aria-label="每页条数">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent align="end">
-          {pageSizeOptions.map((size) => (
-            <SelectItem key={size} value={String(size)}>
-              {size} / 页
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-[var(--ws-control-height)] px-3 text-sm text-text-secondary hover:text-text-base"
-        disabled={currentPage <= 1}
-        onClick={createClickPageHandler(currentPage - 1)}
-        aria-label="上一页"
-      >
-        上一页
-      </Button>
-      <span className="min-w-[3.5rem] text-center text-sm font-medium text-text-base">
-        {currentPage}/{displayTotalPages}
+    <div className={cn("flex flex-wrap items-center justify-between gap-3 text-sm text-text-secondary w-full", className)}>
+      <span className="whitespace-nowrap text-xs text-text-tertiary tabular-nums">
+        共 <strong className="font-mono font-semibold text-text-secondary">{total}</strong> 条记录
       </span>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-[var(--ws-control-height)] px-3 text-sm text-text-secondary hover:text-text-base"
-        disabled={currentPage >= displayTotalPages}
-        onClick={createClickPageHandler(currentPage + 1)}
-        aria-label="下一页"
-      >
-        下一页
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={String(pageSize)} onValueChange={(value) => changePage(1, Number(value))}>
+          <SelectTrigger className="h-[var(--ws-control-height-sm)] w-[5.75rem] border border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] px-2.5 text-xs text-text-base" aria-label="每页条数">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent align="end">
+            {pageSizeOptions.map((size) => (
+              <SelectItem key={size} value={String(size)}>
+                {size} / 页
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <div className="inline-flex items-center gap-1">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-[var(--ws-control-height-sm)] gap-1 px-2 text-xs text-text-secondary hover:text-primary"
+            disabled={currentPage <= 1}
+            onClick={createClickPageHandler(currentPage - 1)}
+            aria-label="上一页"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+            上一页
+          </Button>
+          <span className="inline-flex h-[var(--ws-control-height-sm)] min-w-[3.5rem] items-center justify-center rounded-sm bg-[var(--ws-color-surface-2)] px-2 font-mono text-xs font-medium text-text-base tabular-nums">
+            {currentPage} / {displayTotalPages}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-[var(--ws-control-height-sm)] gap-1 px-2 text-xs text-text-secondary hover:text-primary"
+            disabled={currentPage >= displayTotalPages}
+            onClick={createClickPageHandler(currentPage + 1)}
+            aria-label="下一页"
+          >
+            下一页
+            <ChevronRight className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }

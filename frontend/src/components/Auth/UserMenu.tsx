@@ -1,5 +1,5 @@
 import React from "react";
-import { User, LayoutDashboard, Bot, Home, LogOut, ShieldCheck } from "lucide-react";
+import { User, Bot, Home, LogOut, ShieldCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import {
   DropdownMenu,
@@ -72,20 +72,20 @@ const UserMenu: React.FC<UserMenuProps> = ({
     }
   };
 
-  // 获取用户头像颜色
+  // 获取用户头像语义色（与后台角色色板保持一致，避免高饱和红圈破坏整体观感）
   const getAvatarColor = () => {
     const role = auth.getUserRole();
     switch (role) {
       case "super_admin":
-        return "bg-[var(--ws-color-error)]";
+        return "bg-warning-soft text-warning ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-warning)_25%,transparent)]";
       case "admin":
-        return "bg-primary";
+        return "bg-[var(--ws-color-indigo-soft)] text-[var(--ws-color-indigo)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-indigo)_22%,transparent)]";
       case "teacher":
-        return "bg-[var(--ws-color-warning)]";
+        return "bg-[var(--ws-color-info-soft)] text-[var(--ws-color-info)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-info)_22%,transparent)]";
       case "student":
-        return "bg-[var(--ws-color-success)]";
+        return "bg-primary-soft text-primary ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-primary)_20%,transparent)]";
       default:
-        return "bg-[var(--ws-color-purple)]";
+        return "bg-[var(--ws-color-violet-soft)] text-[var(--ws-color-violet)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-violet)_22%,transparent)]";
     }
   };
 
@@ -143,17 +143,23 @@ const UserMenu: React.FC<UserMenuProps> = ({
   }
 
   // 用户已登录，显示用户菜单
+  const displayName = getDisplayName();
+  const roleText = getRoleText();
   const userInfo = (
-    <div className="flex items-center">
-      <Avatar className={`${showName ? "mr-2" : ""} ${mode === "button" ? "h-6 w-6" : "h-8 w-8"}`}>
-        <AvatarFallback className={`${getAvatarColor()} text-white text-xs`}>
+    <div className="flex min-w-0 items-center">
+      <Avatar className={`shrink-0 ${showName ? "mr-2" : ""} ${mode === "button" ? "h-6 w-6" : "h-8 w-8"}`}>
+        <AvatarFallback className={`${getAvatarColor()} text-xs font-semibold`}>
           {getInitials()}
         </AvatarFallback>
       </Avatar>
       {showName && (
-        <div className="flex flex-col leading-tight">
-          <span className="text-[length:var(--ws-text-nav)] font-medium">{getDisplayName()}</span>
-          <span className="text-[length:var(--ws-text-xs)] text-muted-foreground">{getRoleText()}</span>
+        <div className="flex min-w-0 max-w-[7rem] flex-col leading-tight">
+          <span className="truncate text-[length:var(--ws-text-nav)] font-medium" title={displayName}>
+            {displayName}
+          </span>
+          <span className="truncate text-[length:var(--ws-text-xs)] text-muted-foreground">
+            {roleText}
+          </span>
         </div>
       )}
     </div>
@@ -163,26 +169,15 @@ const UserMenu: React.FC<UserMenuProps> = ({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         {mode === "button" ? (
-          <Button variant="ghost" className="px-2 py-1 h-auto" style={style}>
+          <Button variant="ghost" className="px-2 py-1 h-auto rounded-full" style={style}>
             {userInfo}
           </Button>
         ) : (
-          <div className="cursor-pointer" style={style}>{userInfo}</div>
+          <div className="user-info cursor-pointer" style={style}>{userInfo}</div>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
-        {auth.isStaff() ? (
-          <DropdownMenuItem
-            onClick={() => {
-              handleMenuClick("/admin/dashboard");
-              const adminUrl = `${window.location.origin}/admin/dashboard`;
-              window.open(adminUrl, "_blank", "noopener,noreferrer");
-            }}
-          >
-            <LayoutDashboard className="mr-2 h-4 w-4" />
-            后端管理
-          </DropdownMenuItem>
-        ) : auth.isLoggedIn() ? (
+        {!auth.isStaff() && auth.isLoggedIn() ? (
           <DropdownMenuItem
             onClick={() => {
               handleMenuClick("/ai-agents");

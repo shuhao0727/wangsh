@@ -89,4 +89,33 @@ describe("AuthenticatedGuard", () => {
       await screen.findByText("login?redirect=%2Fai-agents"),
     ).toBeInTheDocument();
   });
+
+  it("shows a route-appropriate message when a guest visits /privacy", () => {
+    mockUseAuth.mockReturnValue({
+      isLoading: false,
+      isLoggedIn: () => true,
+      user: { role_code: "guest" },
+      logout: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/privacy"]}>
+        <Routes>
+          <Route
+            path="/privacy"
+            element={
+              <AuthenticatedGuard>
+                <div>privacy content</div>
+              </AuthenticatedGuard>
+            }
+          />
+          <Route path="/home" element={<div>home page</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("访客模式无法访问此页面，请登录正式账号")).toBeInTheDocument();
+    expect(screen.queryByText("访客模式不能使用智能体对话")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "返回首页" })).toBeInTheDocument();
+  });
 });

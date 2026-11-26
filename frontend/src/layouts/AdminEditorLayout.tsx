@@ -3,12 +3,11 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import useAuth from "@hooks/useAuth";
+import "./AdminLayout.css";
 
 const AdminEditorLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  useAuth();
 
   const isArticleEditor = location.pathname.startsWith("/admin/articles/editor");
   const isTypstEditor = location.pathname.startsWith("/admin/informatics/editor");
@@ -30,29 +29,34 @@ const AdminEditorLayout: React.FC = () => {
   })();
 
   return (
-    <div className="ws-embedded-controls h-screen bg-surface">
-      {!isLearningEditor && <header className="sticky top-0 z-[var(--ws-z-floating-panel)] flex h-[var(--ws-header-height)] items-center justify-between border-b border-border bg-surface px-4">
-        <div className="flex items-center gap-2.5">
-          <Button variant="outline" onClick={backToList}>
+    <div className="admin-editor-layout ws-embedded-controls">
+      {!isLearningEditor && <header className="admin-editor-bar">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={backToList}
+            className="shrink-0 gap-1.5 text-text-secondary hover:text-text-base"
+          >
             <ArrowLeft className="h-4 w-4" />
             返回列表
           </Button>
-          <span className="text-base font-semibold">
+          <span aria-hidden="true" className="h-4 w-px shrink-0 bg-[var(--ws-color-border-secondary)]" />
+          <h1>
             {title}
-          </span>
+          </h1>
         </div>
       </header>}
       <main
         className={cn(
-          "flex flex-1 flex-col overflow-hidden",
-          isFullscreenEditor ? "p-0" : "p-4"
+          "flex min-h-0 flex-1 flex-col",
+          isFullscreenEditor ? "overflow-hidden p-0" : "overflow-y-auto p-4 sm:p-6"
         )}
-        style={{ height: isLearningEditor ? "100dvh" : "calc(100dvh - 56px)" }}
       >
         <div
           className={cn(
             "w-full",
-            isFullscreenEditor ? "flex min-h-0 flex-1 flex-col" : "mx-auto max-w-[1600px]"
+            isFullscreenEditor ? "flex min-h-0 flex-1 flex-col" : "mx-auto max-w-[100rem]"
           )}
         >
           <Outlet />

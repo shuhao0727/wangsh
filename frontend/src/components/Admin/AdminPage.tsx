@@ -10,7 +10,7 @@ type Props = {
 const AdminPage: React.FC<Props> = ({
   children,
   maxWidth,
-  padding = "var(--ws-panel-padding)",
+  padding = "1.125rem clamp(1.25rem, 2.5vw, 2.125rem) 1.25rem",
   scrollable = true,
 }) => {
   return (
@@ -19,7 +19,7 @@ const AdminPage: React.FC<Props> = ({
       style={{
         width: "100%",
         flex: 1,
-        maxWidth: maxWidth ? maxWidth : "var(--ws-shell-max-width)",
+        maxWidth: maxWidth ? maxWidth : "100%",
         margin: "0 auto",
         padding,
         minHeight: 0,

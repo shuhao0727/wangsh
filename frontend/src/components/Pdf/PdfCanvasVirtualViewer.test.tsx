@@ -1,4 +1,4 @@
-import { act, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import PdfCanvasVirtualViewer from "./PdfCanvasVirtualViewer";
 
@@ -14,6 +14,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Flush pending React effects and unmount while the test observer is still installed.
+  cleanup();
   vi.unstubAllGlobals();
 });
 
@@ -48,4 +50,25 @@ test("each replacement PDF keeps eval disabled and null input does not parse", a
     [{ data: first, isEvalSupported: false }],
     [{ data: second, isEvalSupported: false }],
   ]);
+});
+
+test("defensively clones Uint8Array on each load so zoom changes never reuse a detached buffer", async () => {
+  const data = new Uint8Array([37, 80, 68, 70]);
+  pdf.getDocument.mockReturnValue({ promise: Promise.resolve({ numPages: 0 }) });
+
+  const view = render(<PdfCanvasVirtualViewer data={data} scale={1} />);
+  await waitFor(() => expect(pdf.getDocument).toHaveBeenCalledTimes(1));
+
+  await act(async () => {
+    view.rerender(<PdfCanvasVirtualViewer data={data} scale={1.25} />);
+  });
+  await waitFor(() => expect(pdf.getDocument).toHaveBeenCalledTimes(2));
+
+  const firstPassed = pdf.getDocument.mock.calls[0][0].data as Uint8Array;
+  const secondPassed = pdf.getDocument.mock.calls[1][0].data as Uint8Array;
+  expect(firstPassed).toEqual(data);
+  expect(secondPassed).toEqual(data);
+  expect(firstPassed.buffer).not.toBe(data.buffer);
+  expect(secondPassed.buffer).not.toBe(data.buffer);
+  expect(secondPassed.buffer).not.toBe(firstPassed.buffer);
 });

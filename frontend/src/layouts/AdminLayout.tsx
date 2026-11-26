@@ -1,7 +1,7 @@
 import { showMessage } from "@/lib/toast";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   AppWindow,
+  ArrowUpRight,
   Bot,
   ChevronDown,
   ChevronRight,
@@ -20,7 +21,6 @@ import {
   Code2,
   Database,
   FileText,
-  Home,
   Laptop,
   LayoutDashboard,
   ListOrdered,
@@ -44,22 +44,14 @@ import {
   getAdminMenuWhitelist,
 } from "@/components/Auth/roleAccess";
 
+import "./AdminLayout.css";
+
 type AdminMenuItem = {
   key: string;
   icon: React.ReactNode;
   label: string;
   children?: AdminMenuItem[];
 };
-
-const agentPaths = [
-  "/admin/ai-agents",
-  "/admin/users",
-  "/admin/agent-data",
-  "/admin/group-discussion",
-  "/admin/assessment",
-  "/admin/classroom-interaction",
-  "/admin/classroom-plan",
-];
 
 const adminMenuItems: AdminMenuItem[] = [
   {
@@ -95,21 +87,38 @@ const AdminLayout: React.FC = () => {
   const screens = useBreakpoint();
   const isMobile = !screens.md;
 
-  const [collapsed, setCollapsed] = useState(false);
-  const { version, envLabel } = useAppMeta();
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const collapsed = isMobile ? !drawerOpen : desktopCollapsed;
+  const { version } = useAppMeta();
 
+  const listSearch = useSearchParams();
+  const navTrigger = useRef<HTMLButtonElement>(null);
+  const brand = useRef<HTMLAnchorElement>(null);
+  const restoreTriggerFocus = useRef(false);
   const path = location.pathname;
   const selectedKey = path === "/admin" || path === "/admin/" ? "/admin/dashboard" : path;
-  const inAgentGroup = agentPaths.some((p) => path.startsWith(p));
-  const [agentsOpen, setAgentsOpen] = useState(inAgentGroup);
+  const matches = (key: string) => selectedKey === key || selectedKey.startsWith(`${key}/`);
+  const inAgentGroup = adminMenuItems.some(item => item.children?.some(child => matches(child.key)));
+  const [agentsOpen, setAgentsOpen] = useState(true);
 
   useEffect(() => {
     if (inAgentGroup) setAgentsOpen(true);
   }, [inAgentGroup]);
 
   useEffect(() => {
-    if (isMobile) setCollapsed(true);
-  }, [isMobile]);
+    if (!isMobile) setDrawerOpen(false);
+    else if (drawerOpen) brand.current?.focus();
+    else if (restoreTriggerFocus.current) {
+      navTrigger.current?.focus();
+      restoreTriggerFocus.current = false;
+    }
+  }, [isMobile, drawerOpen]);
+
+  function closeDrawer() {
+    restoreTriggerFocus.current = true;
+    setDrawerOpen(false);
+  }
 
   const menuWhitelist = useMemo(
     () => getAdminMenuWhitelist(auth.user?.role_code),
@@ -130,6 +139,13 @@ const AdminLayout: React.FC = () => {
       .filter((item): item is AdminMenuItem => item !== null);
   }, [menuWhitelist]);
 
+  const sections = [
+    { label: "平台概况", items: visibleMenuItems.filter(item => item.key === "/admin/dashboard") },
+    { label: "教学与应用", items: visibleMenuItems.filter(item => !["/admin/dashboard", "/admin/articles", "/admin/system"].includes(item.key)) },
+    { label: "内容与配置", items: visibleMenuItems.filter(item => ["/admin/articles", "/admin/system"].includes(item.key)) },
+  ];
+  const currentItem = visibleMenuItems.flatMap(item => item.children ?? [item]).find(item => matches(item.key));
+
   const ROLE_LABELS: Record<string, string> = { super_admin: "超级管理员", admin: "管理员", teacher: "教师", student: "学生用户" };
   const roleLabel = ROLE_LABELS[auth.user?.role_code || ""] || "访客";
   const showAdminProfile = canAccessAdminProfile(auth.user?.role_code);
@@ -145,12 +161,8 @@ const AdminLayout: React.FC = () => {
           <DropdownMenuSeparator />
         </>
       ) : null}
-      <DropdownMenuItem onClick={() => window.location.href = "/login"}>
-        <Home className="mr-2 h-4 w-4" />
-        返回首页
-      </DropdownMenuItem>
       <DropdownMenuItem
-        className="text-destructive"
+        className="text-destructive focus:text-destructive"
         onClick={async () => {
           await auth.logout();
           showMessage.success("已退出登录");
@@ -168,221 +180,94 @@ const AdminLayout: React.FC = () => {
   const sidebarWidth = isMobile ? sidebarExpandedWidth : collapsed ? sidebarCollapsedWidth : sidebarExpandedWidth;
   const contentMarginLeft = isMobile ? 0 : collapsed ? sidebarCollapsedWidth : sidebarExpandedWidth;
 
-  const renderMenuButton = (item: AdminMenuItem) => {
-    const active = selectedKey.startsWith(item.key);
-    return (
-      <button
-        key={item.key}
-        type="button"
-        onClick={() => {
-          void navigate(getAdminMenuTarget(auth.user?.role_code, item.key, path === item.key ? location.search : ""));
-          if (isMobile) setCollapsed(true);
-        }}
-        className={`appearance-none border-0 bg-transparent flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm transition-colors focus-visible:ring-1 focus-visible:ring-primary ${
-          active
-            ? "bg-primary-soft text-primary shadow-[inset_3px_0_0_var(--ws-color-accent)]"
-            : "text-text-secondary hover:bg-[var(--ws-color-primary-muted)]"
-        }`}
-        title={collapsed ? item.label : undefined}
-        aria-current={active ? "page" : undefined}
-      >
-        <span className="shrink-0">{item.icon}</span>
-        <span className={cn("truncate transition-opacity duration-150", collapsed ? "opacity-0 w-0" : "opacity-100")}>{item.label}</span>
-      </button>
-    );
-  };
+  const menuButton = (item: AdminMenuItem) => (
+    <button key={item.key} type="button" className="admin-nav-item"
+      onClick={() => {
+        void navigate(getAdminMenuTarget(auth.user?.role_code, item.key, path === item.key ? location.search : ""));
+        if (isMobile) closeDrawer();
+      }}
+      aria-current={matches(item.key) ? "page" : undefined} title={collapsed ? item.label : undefined}>
+      {item.icon}<span className={collapsed ? "sr-only" : "truncate"}>{item.label}</span>
+    </button>
+  );
 
   return (
-    <div className="ws-embedded-controls h-screen overflow-hidden bg-surface">
-      {isMobile && !collapsed ? (
-        <div
-          className="fixed inset-0 z-[var(--ws-z-overlay)] bg-black/30"
-          onClick={() => setCollapsed(true)}
-        />
-      ) : null}
-
-      <aside
-        role="navigation" aria-label="管理导航"
-        className={cn(
-          "fixed left-0 top-0 bottom-0 border-r border-border-secondary transition-[transform,box-shadow] duration-200",
-          isMobile ? "z-[var(--ws-z-floating-panel)]" : "z-[var(--ws-z-header)]"
-        )}
-        style={{
-          background: "linear-gradient(180deg, var(--ws-color-surface-2), var(--ws-color-surface))",
-          width: sidebarWidth,
-          transform: isMobile && collapsed ? "translateX(-100%)" : "translateX(0)",
-          boxShadow: isMobile ? "var(--ws-shadow-xl)" : "none",
-        }}
-      >
-        <button
-          type="button"
-          className="flex w-full appearance-none items-center gap-2.5 border-0 bg-transparent px-4 py-4 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-offset-0 focus-visible:ring-offset-background"
-          onClick={() => void navigate("/admin/dashboard")}
-          aria-label="返回管理后台首页"
-        >
-          <div
-            className="grid h-8 w-8 shrink-0 place-content-center rounded-lg text-sm font-bold text-white"
-            style={{ background: "linear-gradient(135deg, var(--ws-color-primary) 0%, var(--ws-color-purple) 100%)" }}
-          >
-            W
-          </div>
-          {!collapsed ? (
-            <div className="flex flex-col leading-tight">
-              <span className="text-sm font-semibold text-text-base">管理后台</span>
-              {envLabel ? <span className="text-xs text-text-tertiary">{envLabel}</span> : null}
-            </div>
-          ) : null}
-        </button>
-
-        <div className="mx-4 mb-2 h-px bg-border-secondary" />
-
-        <div className="h-[calc(100%-148px)] overflow-y-auto px-3 pb-3">
-          <div className="space-y-1">
-            {visibleMenuItems.map((item) => {
-              if (!item.children) return renderMenuButton(item);
-              return (
-                <div key={item.key} className="space-y-1">
-                  <button
-                    type="button"
+    <div className="admin-layout ws-embedded-controls">
+      {isMobile && drawerOpen && <div className="fixed inset-0 z-[var(--ws-z-overlay)] bg-[var(--ws-color-overlay)]" onClick={closeDrawer} />}
+      <aside role="navigation" aria-label="管理导航" id="admin-navigation"
+        inert={isMobile && !drawerOpen}
+        onKeyDown={event => { if (isMobile && event.key === "Escape") closeDrawer(); }}
+        className={cn("admin-sidebar fixed inset-y-0 left-0", isMobile ? "z-[var(--ws-z-floating-panel)]" : "z-[var(--ws-z-header)]")}
+        data-compact={!isMobile && collapsed}
+        style={{ width: sidebarWidth, transform: isMobile && collapsed ? "translateX(-100%)" : "translateX(0)", boxShadow: isMobile ? "var(--ws-shadow-xl)" : "none" }}>
+        <Link ref={brand} className="admin-sidebar__brand" to="/admin/dashboard" aria-label="返回管理后台首页" onClick={() => { if (isMobile) closeDrawer(); }}>
+          <span className="admin-sidebar__mark">W</span>
+          {!collapsed && <span><strong>WangSh</strong><small>管理后台</small></span>}
+        </Link>
+        <div className="admin-sidebar__scroll">
+          {sections.filter(section => section.items.length).map(section => (
+            <div key={section.label} className="admin-sidebar__group">
+              {!collapsed && <h2>{section.label}</h2>}
+              {section.items.map(item => !item.children ? menuButton(item) : (
+                <React.Fragment key={item.key}>
+                  <button type="button" className="admin-nav-item" data-active={inAgentGroup}
+                    aria-label={item.label} title={collapsed ? item.label : undefined}
+                    aria-expanded={!collapsed && agentsOpen} aria-controls="agents-submenu"
                     onClick={() => {
-                      if (collapsed) {
-                        void navigate(item.children?.[0]?.key || "/admin/ai-agents");
-                        if (isMobile) setCollapsed(true);
-                        return;
-                      }
-                      setAgentsOpen((v) => !v);
-                    }}
-                    className={`appearance-none border-0 bg-transparent flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm transition-colors focus-visible:ring-1 focus-visible:ring-primary ${
-                      inAgentGroup
-                        ? "bg-primary-soft text-primary"
-                        : "text-text-secondary hover:bg-[var(--ws-color-hover-bg)]"
-                    }`}
-                    aria-expanded={agentsOpen} aria-controls="agents-submenu"
-                    title={collapsed ? item.label : undefined}
-                  >
-                    <span className="shrink-0">{item.icon}</span>
-                    {!collapsed ? (
-                      <>
-                        <span className="flex-1 truncate">{item.label}</span>
-                        {agentsOpen ? (
-                          <ChevronDown className="h-4 w-4 shrink-0" />
-                        ) : (
-                          <ChevronRight className="h-4 w-4 shrink-0" />
-                        )}
-                      </>
-                    ) : null}
+                      if (collapsed) { setDesktopCollapsed(false); setAgentsOpen(true); }
+                      else setAgentsOpen(open => !open);
+                    }}>
+                    {item.icon}{!collapsed && <><span className="flex-1">{item.label}</span>{agentsOpen ? <ChevronDown /> : <ChevronRight />}</>}
                   </button>
-                  <div id="agents-submenu" role="group" aria-label="智能体子菜单"
-                    className={cn(
-                      "grid transition-[grid-template-rows] duration-200 ml-6",
-                      !collapsed && agentsOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-                    )}>
-                    <div className="overflow-hidden">
-                      <div className="space-y-1">
-                        {item.children.map((child) => renderMenuButton(child))}
-                      </div>
-                    </div>
+                  <div id="agents-submenu" role="group" aria-label="智能体子菜单" hidden={collapsed || !agentsOpen}>
+                    {item.children.map(menuButton)}
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="absolute bottom-0 left-0 right-0 border-t border-border-secondary px-3 py-2.5">
-          {!collapsed ? (
-            <>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button type="button" className="mb-2 flex w-full items-center gap-2 rounded-sm px-1 py-1.5 text-left transition-colors hover:bg-[var(--ws-color-hover-bg)] appearance-none border-0 bg-transparent cursor-pointer">
-                    <Avatar className="h-7 w-7 shrink-0 bg-primary/10">
-                      <AvatarFallback className="bg-primary/10 text-primary">
-                        <User className="h-4 w-4" />
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-xs font-medium text-text-base">
-                        {auth.user?.full_name || auth.user?.username || "管理员"}
-                      </div>
-                      <div className="truncate text-xs text-text-tertiary">{roleLabel}</div>
-                    </div>
-                    <ChevronDown className="h-3 w-3 shrink-0 text-text-tertiary" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent side="top" align="start" sideOffset={8}>
-                  {renderUserDropdownItems()}
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <div className="mb-2 flex items-center gap-2">
-                {version ? (
-                  <span className="text-xs text-text-tertiary">v{version}</span>
-                ) : null}
-              </div>
-            </>
-          ) : (
-            <div className="mb-2 flex flex-col items-center gap-2">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button type="button" className="appearance-none border-0 bg-transparent cursor-pointer">
-                    <Avatar className="h-7 w-7 bg-primary/10">
-                      <AvatarFallback className="bg-primary/10 text-primary">
-                        <User className="h-4 w-4" />
-                      </AvatarFallback>
-                    </Avatar>
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent side="top" align="start" sideOffset={8}>
-                  {renderUserDropdownItems()}
-                </DropdownMenuContent>
-              </DropdownMenu>
+                </React.Fragment>
+              ))}
             </div>
-          )}
-          <Button
-            variant="ghost"
-            className="w-full text-xs text-text-secondary"
-            onClick={() => setCollapsed((v) => !v)}
-            aria-label={collapsed ? "展开侧栏" : "折叠侧栏"}
-          >
-            {collapsed ? <Menu className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-            {!collapsed ? "收起" : null}
+          ))}
+        </div>
+        <div className="admin-sidebar__footer">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className="admin-sidebar__account" aria-label={`账号菜单，${auth.user?.full_name || auth.user?.username || roleLabel}`}>
+                <Avatar className="h-8 w-8 shrink-0"><AvatarFallback className="bg-primary-soft text-primary"><User className="h-4 w-4" /></AvatarFallback></Avatar>
+                {!collapsed && <><span className="min-w-0 flex-1"><strong className="block truncate">{auth.user?.full_name || auth.user?.username || roleLabel}</strong><small>{roleLabel}</small></span><ChevronDown className="h-4 w-4" /></>}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="start" sideOffset={8}>{renderUserDropdownItems()}</DropdownMenuContent>
+          </DropdownMenu>
+          <Button variant="ghost" className="w-full text-xs text-text-secondary" aria-label={collapsed ? "展开侧栏" : "折叠侧栏"}
+            onClick={() => isMobile ? closeDrawer() : setDesktopCollapsed(value => !value)}>
+            {collapsed ? <Menu className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}{!collapsed && "收起"}
           </Button>
         </div>
       </aside>
-
-      <div
-        className="flex h-full min-h-0 flex-col transition-[margin-left] duration-200 ease-out motion-reduce:transition-none"
-        style={{ marginLeft: contentMarginLeft }}
-      >
-        {isMobile && (
-          <header
-            className="sticky top-0 z-[var(--ws-z-sticky)] flex items-center border-b border-border-secondary bg-surface px-4"
-            style={{ height: "var(--ws-header-height)" }}
-          >
-            <Button variant="ghost" size="icon" onClick={() => setCollapsed((v) => !v)} aria-label={collapsed ? "展开侧栏" : "折叠侧栏"}>
-              <Menu className="h-4 w-4" />
-            </Button>
+      <div className="admin-stage flex h-full min-h-0 min-w-0 flex-col" style={{ marginLeft: contentMarginLeft }} inert={isMobile && drawerOpen}>
+        <div className="admin-canvas">
+          <header className="admin-topbar">
+            {isMobile && <Button ref={navTrigger} variant="ghost" size="icon" onClick={() => setDrawerOpen(true)} aria-label="展开侧栏" aria-controls="admin-navigation" aria-expanded={drawerOpen}><Menu className="h-4 w-4" /></Button>}
+            <div className="admin-topbar__title">
+              <span className="admin-topbar__eyebrow">管理控制台</span>
+              <h1>{currentItem?.label || "管理后台"}</h1>
+            </div>
+            <div className="admin-topbar__meta">
+              {version && version !== "–" && <small className="admin-topbar__version" aria-label={`前端版本 ${version}`}>v{version}</small>}
+              <Link className="admin-topbar__home" to="/home">返回前台 <ArrowUpRight aria-hidden="true" /></Link>
+            </div>
           </header>
-        )}
-
-        <main
-          className="flex min-h-0 flex-1 flex-col overflow-hidden"
-          style={{ height: isMobile ? "calc(100dvh - var(--ws-header-height))" : "100%" }}
-        >
-          {auth.isLoggedIn() && auth.isStaff() ? (
-            <div className="flex min-h-0 flex-1 flex-col">
-              <PageTransitionShell variant="fade">
-                <Outlet key={location.pathname} />
-              </PageTransitionShell>
-            </div>
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-4">
-              <Lock className="h-12 w-12 text-text-tertiary" />
-              <h3 className="text-xl font-semibold">需要教职工权限</h3>
-              <p className="text-sm text-text-tertiary">只有管理员可以访问此页面</p>
-              <Button onClick={() => navigate("/login")}>管理员登录</Button>
-            </div>
-          )}
-        </main>
+          <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            {auth.isLoggedIn() && auth.isStaff() ? (
+              <PageTransitionShell variant="fade"><Outlet key={location.pathname} context={listSearch} /></PageTransitionShell>
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center gap-4">
+                <Lock className="h-12 w-12 text-text-tertiary" />
+                <h3 className="text-xl font-semibold">需要教职工权限</h3>
+                <Button onClick={() => navigate("/login")}>管理员登录</Button>
+              </div>
+            )}
+          </main>
+        </div>
       </div>
     </div>
   );
