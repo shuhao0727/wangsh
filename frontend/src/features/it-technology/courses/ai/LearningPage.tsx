@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AdminPage } from "@/components/Admin";
 import { api } from "@services";
+import { useOptionalAuth } from "@hooks/useAuth";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import {
@@ -403,6 +404,8 @@ const isBooleanRecord = (value: unknown): value is Record<string, boolean> => {
 const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => {
   const navigate = useNavigate();
   const [urlSearchParams, setUrlSearchParams] = useSearchParams();
+  const auth = useOptionalAuth();
+  const canFetchProtected = auth ? (!auth.isLoading && auth.isAuthenticated) : true;
   const [activeTabKey, setActiveTabKey] = useState<TabKey>(normalizeTab(urlSearchParams.get("tab")));
 
   // 进度状态
@@ -421,6 +424,10 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
 
   // 读取进度
   const loadProgress = useCallback(async () => {
+    if (!canFetchProtected) {
+      setProgressLoading(false);
+      return;
+    }
     setProgressLoading(true);
     try {
       const res = await api.get("/learning/progress/ai");
@@ -441,13 +448,14 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
     } finally {
       setProgressLoading(false);
     }
-  }, []);
+  }, [canFetchProtected]);
 
   useEffect(() => {
     void loadProgress();
   }, [loadProgress]);
 
   useEffect(() => {
+    if (!canFetchProtected) return;
     let mounted = true;
     void fetchLearningBookContent<AILearningContentPayload>(AI_BOOK).then((payload) => {
       if (mounted && payload) setContentPayload(payload);
@@ -455,7 +463,7 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [canFetchProtected]);
 
   const experimentsData = normalizeExperiments(contentPayload?.experiments);
   const toolsData = normalizeArray(contentPayload?.tools, TOOLS_DATA);
@@ -464,20 +472,25 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
 
   // 从数据库加载思维导图
   useEffect(() => {
+    if (!canFetchProtected) return;
+    let mounted = true;
     void (async () => {
       try {
         const res = await fetch('/api/v1/learning/content/ai');
         if (!res.ok) return;
         const items = await res.json();
         const mindmapItem = (items || []).find((d: any) => d.section_key === 'mindmap' && d.item_key === 'overview');
-        if (mindmapItem?.content?.markdown) {
+        if (mounted && mindmapItem?.content?.markdown) {
           setMindmapMarkdown(mindmapItem.content.markdown);
         }
       } catch {
-        showMessage.error("加载失败");
+        if (mounted) showMessage.error("加载失败");
       }
     })();
-  }, []);
+    return () => {
+      mounted = false;
+    };
+  }, [canFetchProtected]);
 
   // 保存进度
   const saveProgress = useCallback(async () => {

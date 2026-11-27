@@ -17,6 +17,7 @@ import {
   isMindmapEditorRuntimeAvailable,
   MINDMAP_EDITOR_UNAVAILABLE_MESSAGE,
 } from "@/lib/mindmapRuntime";
+import { useOptionalAuth } from "@hooks/useAuth";
 import MindMapViewer from "@/features/it-technology/learning/MindMapViewer";
 import { markdownToMindMapData } from "@/features/it-technology/learning/mindMapData";
 
@@ -34,6 +35,8 @@ function authHeaders(): Record<string,string> {
 
 const MindmapGallery: React.FC = () => {
   const navigate = useNavigate();
+  const auth = useOptionalAuth();
+  const canFetchPersonal = auth ? (!auth.isLoading && auth.isAuthenticated) : true;
   const [tab, setTab] = useState("pub");
   const [pubMaps, setPubMaps] = useState<MindmapItem[]>([]);
   const [myMaps, setMyMaps] = useState<MindmapItem[]>([]);
@@ -63,6 +66,7 @@ const MindmapGallery: React.FC = () => {
   }, []);
 
   const fetchMy = useCallback(async () => {
+    if (!canFetchPersonal) return null;
     const res = await fetch(API_BASE + "/my", {
       headers: authHeaders(),
       credentials: "include",
@@ -71,7 +75,7 @@ const MindmapGallery: React.FC = () => {
     if (!res.ok) throw new Error(`Failed to load personal mindmaps: ${res.status}`);
     const data = await res.json();
     return (Array.isArray(data) ? data : []) as MindmapItem[];
-  }, []);
+  }, [canFetchPersonal]);
 
   const refreshMaps = useCallback(async (showLoading = false) => {
     const requestId = ++refreshRequestRef.current;
