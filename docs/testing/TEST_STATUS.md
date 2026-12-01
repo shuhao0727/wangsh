@@ -2,7 +2,7 @@
 
 > 状态：active
 > Owner：testing
-> 最近更新：2026-11-27
+> 最近更新：2026-12-01
 
 本页只维护最近验证；早期整理批次见[归档](../archive/README.md)，未结事项见[唯一台账](../plans/project-consolidation.md)。
 
@@ -14,6 +14,157 @@
 - 2.2.6的[发布workflow41661803455](https://github.com/shuhao0727/wangsh/actions/runs/41661803455)已成功，六镜像/release-set已发布；2026-11-04联网复核workflow与远端标签。此前“尚未构建”是文档未跟进，现据实际证据订正，不能因此重复发布。
 - 生产访问（历史记录；内网 SSH 现状见本轮结果）：当时未使用局域网，经既有 SSH 主机核验，实际外部入口为 `wangsh.cn:6608`（网关 80 映射）；本机 DNS 被代理劫持到 198.18.0.7，按真实地址 153.34.245.40 复测。**6607 为 SSH 端口**（`DEPLOY.md` 与 `~/.ssh/config` 一致；2026-11-05 服务器本机 http/https 探测均无响应，此前"另一套 Next.js 应用"的观察是本机 DNS 劫持期的误判，待 `--resolve` 复测确认）。实际 PG/Redis 为旧发布目录 bind，备用 production 配置命名卷不适用。
 - 2.2.8 停流前五项准入均由现场重新核验：release-set 身份、六镜像官方 registry/本地 RepoDigest、纯正式镜像浏览器行为、真实数据目标、回滚配置。服务器直连 Docker Hub 仍超时，按用户本次授权使用发布范围临时 SSH 通道完成官方核验，未改系统 DNS/代理或跳过校验。
+
+## 2026-12-01 · 第三门课《AI 智能体》深度打磨、旧归档清理与终审全量复验
+
+完成第三门课 `/it-technology/agents`（L0–L9 全 10 课、双引擎条、任务单、旧归档页、学习地图与目录/后台命名）全仓深度审计与 P0/P1/P2 整改收口，彻底删除废弃的 `LabRoadmapPreview.tsx` 与 `previewScenarios.ts` 并全站统一课程名称为「AI 智能体」，定稿并重新构建前端包后通过独立全量门禁与双分辨率真机验证：
+
+| 验证项 | 检查命令 / 方法 | 结果摘要 | 结论 |
+| :--- | :--- | :--- | :--- |
+| TypeScript 双目标检查 | `npm run type-check`（含 `tsconfig.ai-partner.json`） | 0 报错 | 通过 |
+| 定向 ESLint 零告警 | `npx eslint --max-warnings 0` 覆盖 `courses/agents/`、`classroom/` 及本次改动 `ITTechnology`/`Admin/ITTechnology` 文件 | 0 报错、0 告警（注：全目录递归仍含 `pythonLab/`/`itExam/`/`TabEditorPage.tsx` 既有 131 条无关告警） | 通过 |
+| Design Token 引用检查 | `npm run token:check:ci` | `19,321` 次引用中 `0` 未定义 | 通过 |
+| UI 硬编码审计 | `npm run ui:audit:ci` | `hits_total: 276 <= 276`（`courses/agents/` 0 命中） | 通过 |
+| 全仓前端 Vitest | `npx vitest run` | **192 文件 1,384 passed / 0 failed**（含新增 `AgentDualEngineBar.test.tsx`、归档 401/导图与 L0–L9 课堂单测、`worksheetDocx.test.ts`） | 通过 |
+| 生产包双目标构建 | `npm run build` | 主包 4,599 模块 + `ai-partner` 85 模块均零错更新 `frontend/build/` | 通过 |
+| 静态与 `python3 -I` 全量脚本 | `verify_static_and_python.cjs` | `智能体初步/LabRoadmapPreview/AGENTS_PLANNED_SCENARIOS` 0 残留；50/50 微检验双向均衡（`uniq=4`、`<=1/5`）；30/30 Python 参考答案 & 1:1 `targetHint` 填入全过；27/27 反作弊桩拦截（含 L3–L9 26 项 `AssertionError` 与 L1 Lv2 嵌套 JSON `JSONDecodeError`）；30/30 自由沙箱模板（每课 3 个）全过；25/25 实验代码块 `py_compile` 全过；31/31 学习地图节点映射全对齐 15 章；30/30 任务单关卡标题逐字对齐且 UI 0 字面反引号 | 通过 |
+| Live `6608` 双分辨率 Playwright + 截图 | `1440×900` 与 `1280×800` 双视角（102 次 DOM/SVG 几何审计） | 目录卡片显示「AI 智能体」；L0–L9 50/50 步切换、L4–L9 Step 3 4/4 交互页、L4–L9 Step 4A 参数回退实时横幅复原、L8 单开锁 1 拦 2/4 且全开三锁 4/4 与防卫提问豁免均通过；10/10 课访客 `/ai-agents/` 0 请求；L6 Lv1 与 L6/L8/L9 9 个沙箱 Pyodide wasm 实跑全过；Step 5 10/10 含 4 张卡+`jumpSubTab` 直达及 `.docx` 魔数 `504b0304`；`?view=archive&tab=lab&from=reflection` 回落「学习书」（无实验台）、访客保存 0 401、导图跳真章、`from` 记忆准确；0 溢出 / 0 SVG`<12` / 0 重叠 / `consoleErrors=0` / `pageErrors=0` | 通过 |
+
+> 发布预算：2.3.1 合入三门课 32 个交互课堂后，前端生产包总 JS 为 15.90 MB（gzip 4.68 MB），超过原 15 MB 上限；经确认将 `bundle-budget.mjs` 的 `TOTAL_JS_ERROR` 调整为 17 MB，`build:check` 现以 WARN 通过。其余门禁不放宽。
+
+## 2026-12-01 · 第三门课《AI 智能体》Batch 3 收官（第 7～9 课及全 10/10 全量验收）
+
+上线第三门课 `/it-technology/agents` Batch 3 收官 3 课（第 7 课 `multi-agent`、第 8 课 `prompt-injection`、第 9 课 `agent-capstone`，10×2 `.docx` 任务单与全 10 课路由收口），修正第 9 课雷达图顶部标签间距（`overlaps=0`）与第 8 课安检门 SVG 内边距并最终重构建后完成全量门禁与真机验收：
+
+| 验证项 | 检查命令 / 方法 | 结果摘要 | 结论 |
+| :--- | :--- | :--- | :--- |
+| TypeScript 双目标检查 | `npm run type-check`（含 `tsconfig.ai-partner.json`） | 0 报错 | 通过 |
+| 定向 ESLint 零告警 | `npx eslint --max-warnings 0 src/features/it-technology/courses/agents/ src/features/it-technology/classroom/` | 0 报错、0 告警 | 通过 |
+| Design Token 引用检查 | `npm run token:check:ci` | `18744` 次引用中 `0` 未定义 | 通过 |
+| UI 硬编码审计 | `npm run ui:audit:ci` | `files_scanned: 843`，`hits_total: 276`（`gate passed`，`courses/agents/` 0 命中） | 通过 |
+| 全仓前端 Vitest | `npx vitest run` | `1377 passed / 0 failed`（含 L0–L9 五步课堂/引擎单测、`worksheetDocx.test.ts` 全 10 课 `.docx` 校验） | 通过 |
+| 生产包双目标构建 | `npm run build` | 主包 4601 模块（2.26s）+ ai-partner 85 模块（188ms）均成功 | 通过 |
+| L0–L9 全 10 课题库 & Python 对抗 | `verify_c3_batch3.mjs` | **64 项全过**：L0–L9 全 50/50 微检验双向均衡且答案序列全异（`BDACB`/`CADBC`/`DBACA`/`ACBDB`/`DCABD`/`BACDA`/`CDABC`/`ABDCB`/`BDACA`/`CABDC`）；30/30 Python 参考答案 `__PASS_LEVEL__` 通过；24/24 对抗注入沙箱模板（`python3 -I`）退出码 0 | 通过 |
+| Docker `6608` 实机 Playwright + 截图 | `verify_c3_batch3_live.mjs` 复测 `/it-technology/agents`（`1440×900`） | 侧栏 10 上线 + 0 待建（`hasL7/L8/L9=true`）；L7/L8/L9 SVG `docOverflow=0 / small=0 / overlaps=0`；L7（64,986B）/ L9（65,090B）`.docx` ZIP 魔数 `504b0304`；访客 `guestAiAgentsReqs=0`；L9 浏览器 Pyodide wasm 实测 `score_agent_grade`（`PASS_LEVEL_1`）通过；`consoleErrors=0`、`pageErrors=0`；截图 `c3-l7-multiagent.png`/`c3-l8-injection.png`/`c3-l9-capstone.png` 人工目视通过 | 通过 |
+
+## 2026-12-01 · 第三门课《AI 智能体》Batch 2（第 4～6 课「高阶大脑模块」7/10 上线）全量验收
+
+在 Batch 1（0～3 课）基础上扩展第三门课 `/it-technology/agents` Batch 2（第 4 课 `memory-slots`、第 5 课 `react-planning`、第 6 课 `reflection`，7×2 `.docx` 任务单与路由接入），完成切换态按钮对比度及 SVG 视觉复审定稿后执行全量门禁与真机实测：
+
+| 验证项 | 检查命令 / 方法 | 结果摘要 | 结论 |
+| :--- | :--- | :--- | :--- |
+| TypeScript 双目标检查 | `npm run type-check`（含 `tsconfig.ai-partner.json`） | 0 报错 | 通过 |
+| 定向 ESLint 零告警 | `npx eslint --max-warnings 0 src/features/it-technology/courses/agents/ src/features/it-technology/classroom/` | 0 报错、0 告警 | 通过 |
+| Design Token 引用检查 | `npm run token:check:ci` | `18164` 次引用中 `0` 未定义 | 通过 |
+| UI 硬编码审计 | `npm run ui:audit:ci` | `files_scanned: 831`，`hits_total: 276`（`gate passed`，`courses/agents/` 0 命中） | 通过 |
+| 全仓前端 Vitest | `npx vitest run` | `1369 passed / 0 failed`（含 L4–L6 五步课堂及引擎单测、`worksheetDocx.test.ts` 7×2 `.docx` 全量校验） | 通过 |
+| 生产包双目标构建 | `npm run build` | 主包 4592 模块（2.23s）+ ai-partner 85 模块（189ms）均成功 | 通过 |
+| L0–L6 题库 & Python 对抗 | `verify_c3_batch2.mjs` | **46 项全过**：L0–L6 35/35 微检验双向均衡且答案互异（`BDACB`/`CADBC`/`DBACA`/`ACBDB`/`DCABD`/`BACDA`/`CDABC`）；21/21 Python 参考答案 `__PASS_LEVEL__` 通过；18/18 对抗注入沙箱模板（`python3 -I`）退出码 0 | 通过 |
+| Docker `6608` 实机 Playwright + 截图 | `verify_c3_batch2_live.mjs` 复测 `/it-technology/agents`（`1440×900`） | 侧栏 7 上线 + 3 待建（`hasL4/L5/L6=true`）；L4/L5/L6 SVG `docOverflow=0 / small=0 / overlaps=0`（含 L6 `circle-vs-text=0`）；L4（62,839B）/ L6（64,837B）`.docx` ZIP 魔数 `504b0304`；访客 `guestAiAgentsReqs=0`；L6 浏览器 Pyodide wasm 实测 `critique_draft`（`PASS_LEVEL_1`）通过；`consoleErrors=0`、`pageErrors=0`；截图 `c3-l4-memory.png`/`c3-l5-planning.png`/`c3-l6-reflection.png` 人工目视通过 | 通过 |
+
+## 2026-12-01 · 第三门课《AI 智能体》Batch 1（第 0～3 课 4/10 上线与 L2 升级）全量验收
+
+上线第 3 门课 `/it-technology/agents` Batch 1（新增 L0 `bare-vs-agent`、L1 `persona-json`、L3 `rag-handbook`、`AgentDualEngineBar.tsx`、`agentsWorksheets.ts`，升级 L2 `tool-use` 并默认第 0 课首屏），完成视觉对比度调整及最终 `.tsx` 定稿后执行全部门禁与真机实测：
+
+| 验证项 | 检查命令 / 方法 | 结果摘要 | 结论 |
+| :--- | :--- | :--- | :--- |
+| TypeScript 双目标检查 | `npm run type-check`（含 `tsconfig.ai-partner.json`） | 0 报错 | 通过 |
+| 定向 ESLint 零告警 | `npx eslint --max-warnings 0 src/features/it-technology/courses/agents/ src/features/it-technology/classroom/` | 0 报错、0 告警 | 通过 |
+| Design Token 引用检查 | `npm run token:check:ci` | `17429` 次引用中 `0` 未定义 | 通过 |
+| UI 硬编码审计 | `npm run ui:audit:ci` | `files_scanned: 819`，`hits_total: 276`（`gate passed`，`courses/agents/classroom/` 0 命中） | 通过 |
+| 默认 Vitest（含 Task Sheet） | `CI=true npx vitest run --maxWorkers=2 --testTimeout=15000 src/features/it-technology/ src/components/asyncLearningEditors.test.tsx src/components/guestLearningAuthGuard.test.tsx src/components/classroomInfra.test.tsx src/components/adminITFeatureFlagsAsync.test.tsx src/pages/ITTechnology/ITResourceDirectory.test.tsx src/components/Auth/ITTechnologyGuard.test.tsx` | `232 passed / 0 failed`（覆盖 L0–L3 五步与引擎、双引擎访客/未启用诚实降级、L0–L3 双版 `.docx` 结构校验） | 通过 |
+| 生产包双目标构建 | `npm run build` | 主包 4583 模块（2.12s）+ ai-partner 85 模块（185ms）均成功 | 通过 |
+| 微检验 & Python 对抗沙箱 | `verify_c3_batch1.mjs` | 20/20 微检验有效且双向均衡、四课独立（`BDACB`/`CADBC`/`DBACA`/`ACBDB`）；12/12 Python 标准答案/1:1 提示回填/单双引号反斜杠对抗沙箱均在 `python3 -I` 退出码 0 | 通过 |
+| Docker `6608` 实机 Playwright + 截图 | `verify_c3_live.mjs` 复测 `/it-technology/agents` L0–L3（`1440×900` & `1280×800`） | 侧栏 4 上线 + 6 待建；L0–L3 SVG `docOverflow=0 / small=0 / overlaps=0`；L0/L3 `.docx` 魔数 `504b0304`；访客 `AgentDualEngineBar` 触发 0 次 `/ai-agents/` 请求；L3 浏览器 Pyodide wasm 实测 `chunk_text` 通过；`consoleErrors=0`、`pageErrors=0` | 通过 |
+
+## 2026-12-01 · 第二门课《深度学习与大模型》P2 清理与终审收口复验
+
+在 5 项 P0 + 12 项 P1 整改完成后，进一步清理了第二门课遗留的废弃 `tab="lab"` 预览标签页、`AI_PLANNED_SCENARIOS` 死导出、目录/后台旧课名「人工智能初步」、L1–L3 汇报跳链阈值差异、L3 卷积核负数输入回弹、归档往返定位、全上线侧栏徽标以及 `Chromada`/`98%` 文案细节，定稿后重跑全量静态门禁、默认 Vitest、双目标构建与 `http://127.0.0.1:6608` 实机复核：
+
+| 验证项 | 检查命令 / 方法 | 结果摘要 | 结论 |
+| :--- | :--- | :--- | :--- |
+| TypeScript 双目标检查 | `npm run type-check`（含 `tsconfig.ai-partner.json`） | 0 报错 | 通过 |
+| 定向 ESLint 零告警 | `npx eslint --max-warnings 0 src/features/it-technology/courses/ai/ src/features/it-technology/classroom/ src/features/it-technology/lab/scenarios/previewScenarios.ts src/pages/ITTechnology/index.tsx src/pages/Admin/ITTechnology/index.tsx src/components/classroomInfra.test.tsx src/components/adminITFeatureFlagsAsync.test.tsx src/pages/ITTechnology/ITResourceDirectory.test.tsx` | 0 报错、0 告警 | 通过 |
+| Design Token 引用检查 | `npm run token:check:ci` | `16710` 次引用中 `0` 未定义 | 通过 |
+| UI 硬编码审计 | `npm run ui:audit:ci` | `files_scanned: 805`，`hits_total: 285`（`gate passed`） | 通过 |
+| 默认 Vitest（含新增回归） | `CI=true npx vitest run --maxWorkers=2 --testTimeout=15000 src/features/it-technology/ src/components/asyncLearningEditors.test.tsx src/components/guestLearningAuthGuard.test.tsx src/components/classroomInfra.test.tsx src/components/adminITFeatureFlagsAsync.test.tsx src/pages/ITTechnology/ITResourceDirectory.test.tsx src/components/Auth/ITTechnologyGuard.test.tsx` | `220 passed / 0 failed`（含归档往返/徽标、`?tab=lab` 回落、`KernelCellInput` 及命名单测） | 通过 |
+| 生产包双目标构建 | `npm run build` | 主包 4572 模块（2.19s）+ ai-partner 85 模块（186ms）均成功 | 通过 |
+| 微检验 & Python 对抗沙箱 | `verify_c2_remediation.mjs` | 0 错别字；50/50 微检验双向均衡；30/30 标准答案/提示回填/对抗引号沙箱均在 `python3 -I` 退出码 0 | 通过 |
+| Docker `6608` 实机 Playwright | `verify_c2_live.mjs` + P2 专项实机检查 | 10 处「互动课 · 已上线」徽标、归档往返回到原课、L3 键入 `-1`、`?tab=lab` 落回学习书、`/it-technology` 展示「深度学习与大模型」及 L1/L2/L3/L5/L6/L8/L9 核心用例均通过，`errors=0` | 通过 |
+
+## 2026-12-01 · 第二门课《深度学习与大模型》5 项 P0 / 12 项 P1 审计整改全量复验
+
+对第二门课 `/it-technology/ai` 第 0～9 课及共用课堂/导图/归档/单测发现配置执行了全量 5 P0 + 12 P1 整改，所有源码（含微检验正误选项长度均衡与 L8 挑战 2 实时横幅解耦终改）定稿后完成了全套静态门禁、默认 Vitest 单测、双目标构建、50 微检验 + 30 Python 对抗沙箱脚本及 `http://127.0.0.1:6608` Live Playwright 实机复验：
+
+| 验证项 | 检查命令 / 方法 | 结果摘要 | 结论 |
+| :--- | :--- | :--- | :--- |
+| TypeScript 双目标检查 | `npm run type-check`（含 `tsconfig.ai-partner.json`） | 0 报错 | 通过 |
+| 定向 ESLint 零告警 | `npx eslint --max-warnings 0 src/features/it-technology/courses/ai/ src/features/it-technology/classroom/ src/features/it-technology/learning/MindMapViewer.tsx src/components/classroomInfra.test.tsx` | 0 报错、0 告警 | 通过 |
+| Design Token 引用检查 | `npm run token:check:ci` | `16712` 次引用中 `0` 未定义 | 通过 |
+| UI 硬编码审计 | `npm run ui:audit:ci` | `files_scanned: 805`，`hits_total: 285`（`gate passed`） | 通过 |
+| 默认 Vitest（含 Task Sheet） | `CI=true npx vitest run --maxWorkers=2 --testTimeout=15000 src/features/it-technology/ src/components/asyncLearningEditors.test.tsx src/components/guestLearningAuthGuard.test.tsx src/components/classroomInfra.test.tsx src/pages/ITTechnology/ITResourceDirectory.test.tsx src/components/Auth/ITTechnologyGuard.test.tsx` | 已将 `classroom/**/*.test.{ts,tsx}` 纳入 `vitest.config.ts`，总计 `213 passed / 0 failed` | 通过 |
+| 生产包双目标构建 | `npm run build` | 主包 4572 模块（2.16s）+ ai-partner 85 模块（183ms）均成功 | 通过 |
+| 微检验 & Python 对抗沙箱 | 50 道微检验 + 30 关 Python 标准答案 / `___` 提示回填 / 单双引号与反斜杠对抗沙箱 + L6 全零反作弊测试 | 非测试错别字 `0`；50/50 选项双向长度均 `<= 1/5` 且 L7/L8/L9 答案序列独立（`CADBC`/`DBACA`/`BDCAD`）；30/30 标准答案/提示回填/对抗沙箱均在 `python3 -I` 退出码 0（L6 `[0,0]` 按预期触发 `AssertionError`） | 通过 |
+| Docker `6608` 实机 Playwright + 截图 | `verify_c2_live.mjs` 复测 `/it-technology/ai` L1/L2/L3/L5/L6/L8/L9 及 `?tab=book` | L5 点击显影与真实浏览器 Pyodide wasm 单引号沙箱、L6 99% 柱顶防重叠高对比度、L1/L2/L3/L8 挑战解耦与重置、L9 阈值 `55/75/90` 全零文字/散点重叠、归档页访客 `0 POST / 0 401`，`consoleErrors=0`、`pageErrors=0` | 通过 |
+
+## 2026-12-01 · 第二门课《深度学习与大模型》第 7～9 课收官与 0～9 课全量验收
+
+- 范围：`main`（未提交，基于 `c603fc8d`）：完成第 2 门课 `/it-technology/ai` Batch 3（最后 3 节）上线并实现全课 **10/10** 收官——第 7 课 `sampling-temp`（`samplingTempEngine.ts` + `SamplingTempCanvas.tsx` + `SamplingTempLesson.tsx` + `samplingTempClassroom.test.tsx`）、第 8 课 `llm-cot`（`llmCotEngine.ts` + `LlmCotCanvas.tsx` + `LlmCotLesson.tsx` + `llmCotClassroom.test.tsx`）、第 9 课终章 `ai-safety`（`aiSafetyEngine.ts` + `AiSafetyCanvas.tsx` + `AiSafetyLesson.tsx` + `aiSafetyClassroom.test.tsx`，含 L0～L9 全十课毕业图谱 `Course2KnowledgeMapSvg` 及 `HallucinationConfidenceSvg` 2D 确定性防重叠修复与单测覆盖）、`catalog.ts` / `LearningPage.tsx` 激活全部 10 节就绪课时，以及 `aiWorksheets.ts` / `worksheetDocx.test.ts` 补齐 `sampling-temp` / `llm-cot` / `ai-safety` 使第 2 门课 10 节 Word（`.docx`）空白/记录双版任务单全覆盖。
+- 门禁与实测：
+  - 前端终验全套门禁（最终版代码修改后复跑）：`npm run type-check` 双 tsconfig 0 错误；定向 `eslint --max-warnings 0`（`courses/ai/` + `classroom/`）0 错误 0 告警；`token:check:ci` **16,664 引用 0 未定义**；`ui:audit:ci` 维持 **285 命中**（805 扫描文件，56 个含命中，`courses/ai/` 全目录 61 文件 0 命中）；`vitest run`（`src/features/it-technology/` 与 `asyncLearningEditors`/`guestLearningAuthGuard`/`classroomInfra`/`ITResourceDirectory`/`ITTechnologyGuard`）**29 文件 193 passed / 0 failed**；`npx vitest run --config vite.config.ts --environment jsdom src/features/it-technology/classroom/worksheetDocx.test.ts` **1 文件 4 passed / 0 failed**；`npm run build` 双目标构建成功（`build/index.html` 1.50 kB / `build/games/ai-partner/index.html` 0.52 kB）。
+  - L0–L9 全量 10 课题库、Python 与 `.docx` 专项核验（于最后仅涉及 `HallucinationConfidenceSvg` 坐标排版与单测的视觉修复前运行，期间 10 课题库、Python 代码与 Word 模板未改）：**50/50** 微检验题均含 A–D 四选项且每课 `uniqAnswers=4`（严格最长选项为答案：`mlp-xor=1/5`，L0/L2–L9 均为 `0/5`）；本地 `python3` 实跑 L0–L9 全部 **30/30** 挑战关输出 `__PASS_LEVEL__`、**30/30** 自由沙箱模板退出码 0；**20/20** `.docx`（10 课空白版 + 记录版）通过 ZIP 魔数 `504b0304`、`zipfile.testzip() is None` 与 `9/9` XML/rels 解析，新增 L7/L8/L9 记录版 `.docx` 经 LibreOffice `soffice --headless --convert-to pdf` 导出 PDF 正常（`276,279` / `289,637` / `292,645` 字节）。
+  - Live Docker `http://127.0.0.1:6608`（Playwright Chromium `1440×900` & `1280×800`）：左侧目录 L0–L9 `10/10` 均已上线（`待建设=0`）；L7/L8/L9 全五步走通、L9 Step 3 第 4 页渲染 L0～L9 全十课毕业总览图、双视口 `docOverflow=0` 且 `navScrollW=606 === navClientW=606`、`学生任务单` 同行紧邻 `5 小组汇报` 右侧、L9 弹窗下载 `第09课-AI边界：幻觉、偏见与安全-学生任务单-空白版.docx`（`63,316` 字节，`504b0304`）；浏览器内真实 Pyodide wasm 抽测 `?lesson=sampling-temp` Step 4 Level 1 参考答案通过（首次 `1321 ms` / 复测 `833 ms`，终端实出 `T=0.2 低温分布: [1.0, 0.0, 0.0]` 与 `T=2.0 高温分布: [0.6652, 0.2447, 0.09]`）；最终版代码修改后复验 L9 Step 1（`1280×800`）与 Step 3 第 1 页（`1440×900`）SVG `<text>` bbox `overlapCount=0`、`fontSize < 12` 为 `0`、截图目视无重叠、全程 `consoleErrors=0 / pageErrors=0`。
+- 未覆盖：本轮未改后端代码，未重跑后端 `pytest`/Python 治理；仅抽测了 L7 浏览器内嵌 Pyodide wasm 执行，其余课时 Python 逻辑由本地 `python3` 全量验证。未提交、未推送、未部署。
+
+## 2026-12-01 · 第二门课《深度学习与大模型》第 0、4～6 课上线与第 2～3 课精修验收
+
+- 范围：`main`（未提交，基于 `c603fc8d`）：完成第 2 门课 `/it-technology/ai` Batch 2 上线与前序课堂精修——第 2 课 `backprop-act`（Step 1 `INTRO_WRONG_WEIGHTS` 错判冷启 `ŷ=0.131 / Loss=2.03` 与方式 B 头部防换行）、第 3 课 `cnn-vision`（Step 1 `hideKernel` `?` 遮蔽防剧透与 Step 4 `labIsBlank` 空画布保护）、第 0 课 `ml-to-dl`（`mlToDlEngine.ts` + `MlToDlCanvas.tsx` + `MlToDlLesson.tsx` + `mlToDlClassroom.test.tsx`）、第 4 课 `diffusion`（`diffusionEngine.ts` + `DiffusionCanvas.tsx` + `DiffusionLesson.tsx` + `diffusionClassroom.test.tsx`）、第 5 课 `token-embedding`（`tokenEmbedEngine.ts` + `TokenEmbedCanvas.tsx` + `TokenEmbedLesson.tsx` + `tokenEmbedClassroom.test.tsx`）、第 6 课 `self-attention`（`selfAttentionEngine.ts` + `SelfAttentionCanvas.tsx` + `SelfAttentionLesson.tsx` + `selfAttentionClassroom.test.tsx`）、`catalog.ts` / `LearningPage.tsx` 默认首屏切至 `ml-to-dl` 并激活全部 7 节就绪课程，以及 `aiWorksheets.ts` / `worksheetDocx.test.ts` 补齐 L0/L4/L5/L6 空白与记录双版 Word（`.docx`）任务单。
+- 门禁与实测（最终代码修改后复验）：
+  - 前端：`npm run type-check` 双目标 0 错误；定向 `eslint --max-warnings 0`（`courses/ai/` + `classroom/`）0 问题；`token:check:ci` **15,805 引用 0 未定义**；`ui:audit:ci` **285 命中**（793 扫描文件，56 个含命中，0 新增）；`vitest run`（`src/features/it-technology/` 与 `asyncLearningEditors`/`guestLearningAuthGuard`/`classroomInfra`/`ITResourceDirectory`/`ITTechnologyGuard`）**179 passed / 0 failed**；`npm run build` 双目标构建成功（`build/index.html` 4,563 模块 / `build/games/ai-partner/index.html` 85 模块）。
+  - 内容、Python 与 `.docx` 专项校验：L0–L6 **35/35** 微检验题均含 A–D 四选项且每课 4 键全覆盖（每课严格最长选项为答案 `<= 1/5`：`mlp-xor=1`，L0/L2/L3/L4/L5/L6 均为 `0`）；`python3` 实跑 Batch 2 新增 **12/12** 挑战关输出 `__PASS_LEVEL__`、**12/12** 沙箱模板退出码 0；**8/8** 新增 `.docx` ZIP 魔数 `504b0304`、Python `zipfile.testzip() is None` 且每包 9 项 XML/rels 解析通过，4 份记录版 `.docx` 经 LibreOffice `soffice --headless --convert-to pdf` 导出 PDF 正常（`145,640` / `155,648` / `155,751` / `162,614` 字节）。
+  - Live Docker `http://127.0.0.1:6608`（Playwright Chromium `1440×900` & `1280×800`）：实测 `/it-technology/ai` 默认落点为第 0 课 `ml-to-dl`、L2 `ŷ=0.13 / Loss=2.03` 冷启与 L3 `?` 遮蔽/揭晓、L0/L4/L5/L6 全五步走通、双视角 `docOverflow=0` 且顶部导航 `navScrollW=606 === navClientW=606`、`学生任务单` 同行紧邻 `5 小组汇报` 右侧、`第06课-Transformer自注意力-学生任务单-空白版.docx` 下载魔数 `504b0304`、所有大尺寸 SVG `fontSize < 12` 为 `0`、8 张截图视觉复核零遮挡重叠、**0 console error / 0 page error**。
+- 未覆盖：本轮未改后端代码，未重跑后端 `pytest`/Python 治理与真实浏览器内嵌 Pyodide wasm 执行（Batch 2 12+12 Python 逻辑由本地 `python3` 全量验证）。未提交、未推送、未部署。
+
+## 2026-12-01 · 生产用户班名整理
+
+- **13:36（北京时间）**：本地 `/Users/wsh/wangsh`、`main@c603fc8d`（保留其他未提交改动）；生产 2.3.0 的 PostgreSQL `wangsh_db`，按授权原地统一在用学生班名：2025 级 14 人从数字班号改为 `高二(n)班`，2026 级 55 人从 `高一(17)` 改为 `高一(17)班`。只改 `class_name` 和 `updated_at`，不改学号、账号状态或其他业务表；2025 级 1 人未分班保持原样。
+- 用一次性 Bash/psql 脚本（`normalize-production-classes.sh`，SHA-256 `deab34da5fe4fcf45b54e2e821d9310f05b843a8dcc36875c1feaeebac7010fd`）留存生产定向快照；服务端摘要和 `0700` 目录 / `0600` 文件权限通过。本地隔离 PostgreSQL 16 合成数据演练覆盖更新、回退和后续修改时拒绝回退。独立生产回读 69/69 准确、两届目标旧班名均为 0、受影响班级旧班名下当日讨论组为 0；后端 `/health` 为 `200 healthy`，匿名 `auth/me` 为 `401`。
+- 重名只读筛查 4 组（两组为两届在用账号各一条，两组为在用账号和外校软删除账号各一条），未据此判定重复导入，未合并或删除。未体验真实学生登录或发新学号；未重启、未发布、未提交。
+
+## 2026-12-01 · 第二门课《深度学习与大模型》第 1～3 课及 Word 学生任务单上线验收
+
+- 范围：`main`（未提交，基于 `c603fc8d`）：完成第 2 门课 `/it-technology/ai` 前 3 节互动课堂上线与 Word 任务单联动——第 1 课 `mlp-xor`（升级 5 题 4 选项平衡微检验、清零 15 处 `ui-audit` 命中、接入 `LessonCompletionEvidence`/`jumpSubTab`/`initialStep` 同步与 `POINTS=[]` 空画布沙箱保护）、第 2 课 `backprop-act`（`backpropEngine.ts` + `BackpropCanvas.tsx` + `BackpropLesson.tsx` + `backpropClassroom.test.tsx`）、第 3 课 `cnn-vision`（`cnnEngine.ts` + `CnnCanvas.tsx` + `CnnLesson.tsx` + `cnnClassroom.test.tsx`）、`catalog.ts` / `LearningPage.tsx` 路由激活，以及 `aiWorksheets.ts` / `worksheetDocx.test.ts` 三课时 Word（`.docx`）空白/记录双版任务单支持。
+- 门禁与实测（最终代码修改后复验）：
+  - 前端：`npm run type-check` 双目标 0 错误；定向 `eslint --max-warnings 0`（`courses/ai/` + `classroom/`）0 错误 0 告警；`token:check:ci` **15,231 引用 0 未定义**；`ui:audit:ci` 降至 **285 命中**（777 扫描文件，56 个含命中，较基线 300 减少 15）；`vitest run`（`src/features/it-technology/` 与 `asyncLearningEditors`/`guestLearningAuthGuard`/`classroomInfra`/`ITResourceDirectory`/`ITTechnologyGuard`）**167 passed / 0 failed**；`npm run build` 双目标构建成功（主应用 `vite build` 3s 内完成，`ai-partner` 85 模块）。
+  - 内容、Python 与 `.docx` 专项校验（Quiz 文本均衡终稿后执行；其后仅微调 `BackpropCanvas.tsx` SVG 节点半径 `24→32` / `26→30`）：**15/15** 微检验题均含 A–D 四选项且 4 键全覆盖（最长选项为答案：`L1=1/5`、`L2=0/5`、`L3=0/5`）；`python3` 实跑 **9/9** 挑战关输出 `__PASS_LEVEL__`、**9/9** 沙箱模板通过（含 L1 空画布 `POINTS=[]`）；**6/6** `.docx` ZIP 魔数 `504b0304`、Python `zipfile.testzip() is None` 且每包 9 项 XML/rels 解析通过，3 份本堂记录版 `.docx` 经 LibreOffice `soffice --headless --convert-to pdf` 导出 PDF 正常。
+  - Live Docker `http://127.0.0.1:6608`（Playwright Chromium `1440×900` & `1280×800`）：实测 `?lesson=mlp-xor`、`?lesson=backprop-act`、`?lesson=cnn-vision` 全五步走通、双视角 `docOverflow=0` 且顶部导航 `navScrollW=606 === navClientW=606`、`学生任务单` 紧邻 `5 小组汇报` 右侧、`cnn-vision` 任务单 `.docx` 真实下载（`64,671` 字节，`504b0304`）、**0 console error / 0 page error**；对重构半径后的 `BackpropFlowGraphSvg` 重新实拍确认 `f'=1.00`/`ŷ=0.91` 在节点圆内无边界碰撞。
+- 未覆盖：本轮未改后端代码，未重跑后端 `pytest`/Python 治理与真实浏览器内嵌 Pyodide wasm 执行（Python 逻辑由本地 `python3` 全量验证）。未提交、未推送、未部署。
+
+## 2026-11-30 · 机器学习第一门课 P0/P1 复审闭环终验
+
+- 范围：`main`（未提交，基于 `c603fc8d`）：完成四路并发 P0/P1 整改收口——`classroom/` 底座（`rebalanceQuizOptions` 按真实选项数映射、`CourseClassroomLayout` 支持 `?tab=book|knowledge|experiments|tools|lab` 直达归档并写回 `activeLesson.id` URL、登录态合并本地已完成课次与诚实同步提示、`ml/LearningPage` 默认兜底对齐 `rule-vs-ml`、三门课 `LegacyLearningArchive` 接入「返回互动课堂」且保留非归档 `overall_percent`、清零 20 处 ESLint 告警、新增 `classroomInfra.test.tsx` 与双路径 `guestLearningAuthGuard.test.tsx`）；L0–L3（L0/L2 补齐第 4 选项 D、L0–L3 20 题长度平衡 `0/5` 最长、修复 L0/L3 沙箱 `\n` 与 L0 少样本兜底、KNN 教师角色守卫消除学生端 403、距离标签避让与 `force2d` 保留、L2 动态横幅与固定 `b` 切片一致）；L4–L7（L4 修复 `tokenizeSms` 正则与文案、L7 `K=3` 刀锋种子同步与 `ARI` 漏检 singleton 修复及偏心 5 种子坐标错开、L4–L7 20 题最长选项降至 `0～1/5`、`clusteringClassroom`/`svmClassroom` 长流程测试显式超时）；L8–L11（L8 `toPythonLiteral` 修复 `CLASS_6D` 布尔字面量、L9 `windy_cliff` 可达路径与 `banditBest` 一致性及 SVG 避让、L10 `TasteVectorAngleSvg` 无右裁切与 `filter-bubble` 多样性 `60%→100%` 及 Tab 2 共同评分同步、L11 全课程地图补第 0 课与 `aq2` 修正及无关滑块禁用、L8–L11 20 题长度平衡 `0/5` 最长、全 12 课 Step 5 支持 `jumpSubTab` 直达）。
+- 门禁与实测：
+  - 前端：`npm run type-check` 双目标 0 错误；`vitest run`（`src/features/it-technology/` 15 文件 + `asyncLearningEditors` + `guestLearningAuthGuard` + `classroomInfra` + `ITResourceDirectory` + `ITTechnologyGuard`）**20 文件 154 项全绿**；定向 `eslint --max-warnings 0`（`classroom/`、`courses/ml/`、`ai`/`agents` `LegacyLearningArchive.tsx`、`guestLearningAuthGuard.test.tsx`、`classroomInfra.test.tsx`）0 错误 0 告警；`token:check:ci` **14,730 引用 0 未定义**；`ui:audit:ci` 维持 **300 命中**（763 文件，0 新增）；`npm run build` 双目标退出码 0。
+  - 后端：`./venv/bin/pytest -q -p no:cacheprovider tests/learning/test_progress.py` **3 passed**（8 条既有 Pydantic 警告）；`python3 -I -B scripts/check_python_governance.py check` **errors=0 / warnings=91**（403 文件 / 2,889 函数）。
+  - 全量脚本核验（AST + `python3`）：**36/36** Python 关卡通过、`39/39` 沙箱模板通过（含 L0 `0/1` 样本与 L8 `toPythonLiteral`）、**60/60** 微检验题均为 4 选项且键分布含 4 键、每课严格最长选项为答案 `<= 1/5`。
+  - Live Docker `http://127.0.0.1:6608`（Playwright Chromium `1440×900` & `1180×860`）：实测 L0/L2 4 选项测验、L4 分词无粘连、L7 `K=3` 负轮廓红条、L8 离线 Pyodide 真跑 `CLASS_6D`、L9 探索避让/`ε=0.02 (249)`/`40 步`间隙/`windy_cliff` 绕行路径、L10 向量图零裁切/`filter-bubble` 60%→100%/Tab 2 切换至「林晓」、L11 课程地图含第 0 课且「去编程」直达 Python 子页、`?tab=book` 直达归档并「返回互动课堂」，均无横向溢出、**0 console error / 0 page error / 0 401/403**。
+- 未覆盖：未逐课在真实浏览器登录态下完成全部 12 节后端写库联动与逐个非本轮缺陷步点击（进度合并与鉴权守卫由前后端单测覆盖）。未提交、未推送、未部署。
+
+## 2026-11-30 · 机器学习第一门课 P0/P1 整改
+
+- 范围：`main`（未提交，基于 `c603fc8d`）：修复第 0 课公平性补充样本与测试集逐像素重叠（P0）；共享汇报页完成门禁 + `quiz_results` 服务端证据；KNN 补足 5 题、12 套题库答案键重排；后端 `progress_data` 按 key 合并，课堂与旧版归档不再互相覆盖；第 2 课去掉 OLS 预填并改数据驱动草稿；KNN 自创世界实验室锁 2D、Python 使用班级 6D；第 0 课持久化 samples/classes 并修正 4×4/2^256 文案；推荐系统新增信息茧房画像（多样性 80%→100%）并禁用物品 CF 无效开关；默认入口改为第 0 课；竞技场新增全课程算法地图。
+- 验证：`npm run type-check` 双目标 0 错误；`vitest run src/features/it-technology/` 15 文件 82 项全绿；定向 `eslint` 0 问题；`token:check:ci` 14,709 引用 0 未定义；`ui:audit:ci` 300 命中；`npm run build` 双目标成功；后端 `tests/learning/test_progress.py` 3 项通过、`check_python_governance.py check` errors=0；浏览器实测默认第 0 课、完成按钮未答题禁用/答完启用、第 0 课纠偏后少数派 83.3%、推荐多样性 80%→100%、竞技场课程地图渲染，1440/1180 无横向溢出与 console error。
+- 未覆盖：未逐节重跑 12 节全部五步交互与 Pyodide；KNN 仍保留自建 header/report 平行实现（P2 结构项）；其余 P2 清单未处理。未提交、未推送、未部署。
+
+## 2026-11-30 · 信息技术交互实验台第 11 课《算法竞技场》验收（第 2 期收官）
+
+- 范围：`main`（未提交，基于 `c603fc8d`）：`frontend/src/features/it-technology/courses/ml/classroom/arena/`（`arenaEngine.ts` / `ArenaCanvas.tsx` / `ArenaLesson.tsx` / `arenaClassroom.test.tsx`），5 数据集 × 5 算法同场训练与决策边界、F1/过拟合差/5 折交叉验证，接入 `catalog.ts` 与 `LearningPage.tsx`。
+- 门禁与真机实测：`npm run type-check` 双目标 0 错误；`vitest run src/features/it-technology/` 15 文件 80 项全绿（arena 8 项）；定向 `eslint` 0 问题；`token:check:ci` 14,691 引用 0 未定义；`ui:audit:ci` 维持 300 命中（`arena/` 0 命中）；`npm run build` exit 0。Playwright Chromium（隔离实例）访问 `http://127.0.0.1:6608/it-technology/ml?lesson=arena`，五步全部渲染、0 console/page error、1440×900 与 1180×860 均无横向溢出；切换 5 数据集 F1 分化符合教学结论（双月牙 KNN/SVM 100%、逻辑回归 89%；同心圆逻辑回归 71%；高噪 KNN 53%；不平衡 F1 分层）；Pyodide 离线关卡 1/2/3 与自由沙箱全部实跑通关（学生按提示填空路径已单独用 Python 3 验证可执行），`(0,0,85,15)` 正确输出 Recall/F1=0。复审后修复：关卡 2 元组结构、微检验答案分散、汇报子页跳转、评估台待重训提示、调参通关态、理论冠军榜算法口径、表格内层边框、计数等宽与排行榜键盘可达；浏览器复验「去编程→Python」「做实验→评估台」「参数已修改提示」「行 tabIndex」均通过。未覆盖：教师登录态相关链路（本课不涉及）。未提交、未推送、未部署。
+
+## 2026-11-27 · 信息技术三门课交互实验台第 1 期验收
+
+- 范围：`main`（基于 `c603fc8d`，未提交）：新建共用离线 Pyodide 实验台底座与 8 个通用渲染器（`frontend/src/features/it-technology/lab/`）、完成《机器学习》首批 4 个标杆情景（0 果园规则/数据泄漏、1 KNN 班级运动偏好+真实冻结问卷接入、2 食堂排队回归与梯度下降/正则化、4 校园反诈短信朴素贝叶斯）、修复 `ml/book.ts` 第 2～16 章摘要错位，并同步把 `/it-technology/ai` 与 `/it-technology/agents` 接入实验台路线图且对齐 C1 玉露清岚规范（扁平化嵌套 `Card`）。
+- 门禁与真机实测：`npm run type-check`（0 错）、定向 Vitest（`labEngine.test.ts` 3/3、`guestLearningAuthGuard.test.tsx` 4/4、`ITResourceDirectory.test.tsx` 20/20）、`npm run token:check:ci`（8,825 引用 0 未定义）、`npm run ui:audit:ci`（239 命中通过，0 新增违规）、`npm run build:check`（退出码 0，Monaco/Pyodide 懒加载边界不变）；Chromium Playwright 访问 `http://127.0.0.1:6608` 实跑 `/it-technology/ml`（4 情景全预设离线 Pyodide 真跑、上次 vs 本次差值对比、底层 `ml_lab` 抽屉、教材联动、`<12px` 文本 0 处）、`/it-technology/ai` 与 `/it-technology/agents` 全部通过（0 console error、0 page error）。未覆盖：教师登录态下从真实数据库已冻结批次拉取 `knnApi.frozen(id)`（已通过只读接口契约和前端导入 JSON 逻辑核对）。未提交、未推送、未部署。
 
 ## 2026-11-27 · 回归第二包精修与 `main`（`0749ea1`）方案 A 对齐验收
 
@@ -194,7 +345,7 @@
 | 2.2.10 生产停流、恢复与切换（2026-11-06） | `freeze_and_backup.py`、`restore_pair_isolated.py`、`start_candidate_production.py`、`open_gateway_verified.py`、部署后只读检查 | 14:13:33 停网关，worker 在途 0、动态容器 0、活跃事务 0；配对备份 7 个文件；隔离恢复 54 表 / 49 序列 / 2226 Redis 键 / 3 份业务归档一致，2.2.10 在恢复数据上正常启动；按服务切换，PG/Redis 的 ID、启动时间、挂载不变；六镜像等于 release-set、21 个后端文件 hash 一致、`APP_VERSION=2.2.10`；14:19:18 网关启动并健康，停流约 5 分 46 秒，`current -> 2.2.10/source`。部署后（不登录）：详细健康全部 ok、未登录 flow 测试连接 401、Celery 2 节点、5 个服务切换后日志 ERROR/Traceback 0；操作机经域名入口 http 返回 2.2.10。**未覆盖**：生产调试会话的网络核对（截至 14:56 无会话容器）、登录态验收、外部 https 入口、真实用户访问、回滚实测 |
 | 2.2.8 审查修复（`d6375a3`/`199c5e9`/`2d239cf`/`0fa64ca`，已推送） | `pytest tests -p no:cacheprovider -k 'ai_agents or pythonlab or sandbox'`（排除自含模块）；自含离线回归；前端 type-check、AIAgents vitest、eslint；`node --test scripts/*.test.mjs` | SSRF-FLOW-01 新增 13 条、A-1 新增 6 条、A-2 新增 7 条（含 Dify 双候选）全部通过；所选范围 **870 passed / 60 skipped**（跳过项为其他文件的隔离 bootstrap 要求）；自含 19 项 OK；前端 2 文件 4 例通过、lint 0 error；D-R2 合同测试实际执行 guard，6 种变异全部被拦。SSRF-FLOW-01、A 组（A-1/A-2/FE-TEST-01）、D-R2 独立审查均通过。开发栈（合成管理员 + 容器内 `127.0.0.1:11434` 合成供应商桩）API 层 **8/8**：测试连接成功、302 不跟随（桩只收 1 次请求、不回显响应体）、学生流式 200、flow 测试连接学生 403 且不出站；Playwright Chromium 两处管理员页失败/成功显示正确，只测不保存。生产只读核对：生效 flag 地址与 2 个公网智能体地址校验通过、不重定向；9 个智能体全部停用；7 个 Dify 内网地址未发请求。**未覆盖**：生产发布后验证 |
 | 2.2.9 / 2.2.10 git tag（2026-11-06） | `git push --atomic` 两个显式 tag；GitHub API 核对远端 refs 与 tag 对象 | 两个附注 tag 已推送 `origin`：`2.2.9 → 50f8c9f`、`2.2.10 → 154aae0`；远端对象与本地一致，附注中的构建提交、发布 workflow run、release-set SHA256 齐全；未覆盖已有 tag |
-| 文档门禁 | `node scripts/check-markdown-contracts.mjs`、Markdown合同、`git diff --check` | 2026-11-27 2.3.0 生产切换与文档归档 122 files / 861 links / 0 missing。2026-11-27 桌面 UI 改版三方合并与拆批提交 121 files / 858 links / 0 missing。2026-11-22 会考与 Typst 复审缺陷闭环修复 121 files / 855 links / 0 missing。2026-11-22 会考缓存夹具验收 121 files / 852 links / 0 missing。2026-11-21 Typst 同步对账实现 121 files / 851 links / 0 missing。2026-11-21 2.2.13 生产切换 121 files / 850 links / 0 missing。2026-11-20 2.2.13 离线方案 120 files / 848 links / 0 missing。2026-11-20 2.2.13 正式镜像发布 120 files / 847 links / 0 missing。2026-11-20 2.2.12 正式镜像隔离验收 120 files / 846 links / 0 missing。2026-11-20 2.2.12 正式镜像发布 120 files / 843 links / 0 missing。2026-11-20 2.2.12 本地 `main` 发布准备 120 files / 837 links / 0 missing。2026-11-20 PythonLab 回收修复复验 120 files / 835 links / 0 missing；2026-11-20 Mac Docker 2.2.12 验收 120 files / 834 links / 0 missing；2026-11-20 整改合并前回收修复 119 files / 832 links / 0 missing；2026-11-19 R1 原生取证调整后 119 files / 831 links / 0 missing；2026-11-19 R1 CI 本地实现后 119 files / 830 links / 0 missing；2026-11-19 R1 CI 方案复核后 119 files / 828 links / 0 missing；2026-11-19 受控发布计划与 R0 核验后 119 files / 821 links / 0 missing；2026-11-19 第四批验收后 119 files / 809 links / 0 missing；2026-11-18 点名和 XBK 验收后 119 files / 807 links / 0 missing；同日第一批实施后 119 files / 808 links / 0 missing；同日全站整改计划登记后 119 files / 807 links / 0 missing；2026-11-17 2.2.11 发布记录后 118 files / 757 links / 0 missing；2026-11-06 tag 状态回填后 118 files / 756 links / 0 missing；历史2026-11-06 2.2.10 部署后118/756、2026-11-06 2.2.10 部署前准备后118/757、2.2.10 发版准备后117/752、2026-11-06 PYLAB-03 本地修复后117/749、2026-11-06 PYLAB-NET-01 本地修复后117/748、2026-11-06 2.2.9 部署后117/746、2026-11-05 2.2.9发布准备116/741、2026-11-05审查修复执行中116/740、审查落账后116/738、台账重审后115/730，2026-11-03为109/702，2.2.6批次110/709、部署前110/713、2.2.8部署后111/720、四方对齐后112/724、清理后113/725。新增后门事件记录后更新当前派生计数，不覆盖历史 |
+| 文档门禁 | `node scripts/check-markdown-contracts.mjs`、Markdown合同、`git diff --check` | 2026-12-01 第三门课《AI 智能体》Batch 3 第 7～9 课及全 10/10 收官上线验收 123 files / 863 links / 0 missing。2026-12-01 第三门课《AI 智能体》Batch 2 第 4～6 课上线验收 123 files / 863 links / 0 missing。2026-12-01 第三门课《AI 智能体》Batch 1 第 0～3 课上线验收 123 files / 863 links / 0 missing。2026-12-01 第二门课《深度学习与大模型》P2 清理与终审收口复验 123 files / 863 links / 0 missing。2026-12-01 第二门课《深度学习与大模型》5 项 P0 / 12 项 P1 审计整改全量复验 123 files / 863 links / 0 missing。2026-12-01 第二门课《深度学习与大模型》第 7～9 课收官与 0～9 课全量验收 123 files / 863 links / 0 missing。2026-12-01 第二门课《深度学习与大模型》第 0、4～6 课上线与第 2～3 课精修验收 123 files / 863 links / 0 missing。2026-12-01 第二门课《深度学习与大模型》第 1～3 课及 Word 学生任务单上线验收 123 files / 863 links / 0 missing。2026-11-30 机器学习第一门课 P0/P1 复审闭环终验 123 files / 863 links / 0 missing。2026-11-27 信息技术交互实验台总方案归档与第 1 期验收 123 files / 863 links / 0 missing。2026-11-27 2.3.0 生产切换与文档归档 122 files / 861 links / 0 missing。2026-11-27 桌面 UI 改版三方合并与拆批提交 121 files / 858 links / 0 missing。2026-11-22 会考与 Typst 复审缺陷闭环修复 121 files / 855 links / 0 missing。2026-11-22 会考缓存夹具验收 121 files / 852 links / 0 missing。2026-11-21 Typst 同步对账实现 121 files / 851 links / 0 missing。2026-11-21 2.2.13 生产切换 121 files / 850 links / 0 missing。2026-11-20 2.2.13 离线方案 120 files / 848 links / 0 missing。2026-11-20 2.2.13 正式镜像发布 120 files / 847 links / 0 missing。2026-11-20 2.2.12 正式镜像隔离验收 120 files / 846 links / 0 missing。2026-11-20 2.2.12 正式镜像发布 120 files / 843 links / 0 missing。2026-11-20 2.2.12 本地 `main` 发布准备 120 files / 837 links / 0 missing。2026-11-20 PythonLab 回收修复复验 120 files / 835 links / 0 missing；2026-11-20 Mac Docker 2.2.12 验收 120 files / 834 links / 0 missing；2026-11-20 整改合并前回收修复 119 files / 832 links / 0 missing；2026-11-19 R1 原生取证调整后 119 files / 831 links / 0 missing；2026-11-19 R1 CI 本地实现后 119 files / 830 links / 0 missing；2026-11-19 R1 CI 方案复核后 119 files / 828 links / 0 missing；2026-11-19 受控发布计划与 R0 核验后 119 files / 821 links / 0 missing；2026-11-19 第四批验收后 119 files / 809 links / 0 missing；2026-11-18 点名和 XBK 验收后 119 files / 807 links / 0 missing；同日第一批实施后 119 files / 808 links / 0 missing；同日全站整改计划登记后 119 files / 807 links / 0 missing；2026-11-17 2.2.11 发布记录后 118 files / 757 links / 0 missing；2026-11-06 tag 状态回填后 118 files / 756 links / 0 missing；历史2026-11-06 2.2.10 部署后118/756、2026-11-06 2.2.10 部署前准备后118/757、2.2.10 发版准备后117/752、2026-11-06 PYLAB-03 本地修复后117/749、2026-11-06 PYLAB-NET-01 本地修复后117/748、2026-11-06 2.2.9 部署后117/746、2026-11-05 2.2.9发布准备116/741、2026-11-05审查修复执行中116/740、审查落账后116/738、台账重审后115/730，2026-11-03为109/702，2.2.6批次110/709、部署前110/713、2.2.8部署后111/720、四方对齐后112/724、清理后113/725。新增后门事件记录后更新当前派生计数，不覆盖历史 |
 | 脚本语法 / 差异 | 已改 shell 的 `bash -n`、Node `--check`、`git diff --check` | 通过 |
 
 根合同首轮为133/134：仅文档派生链接数过期；更新当前统计后全量复验通过。后续增加容器CLI等合同后为151项，未删除失败断言刷绿。

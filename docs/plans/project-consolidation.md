@@ -78,6 +78,7 @@
 | D-1 | P3 仅记录 【2.2.8 审查】游戏上传在鉴权前放宽到 502MiB；带宽×30s 约束下不改 | gateway + backend | 仅记录，出现实际资源问题再处理 |
 | D-R1 | 条件 P2 【2.2.8 审查】本地进程模式逐键回落读取根目录生产 `.env`，违反规则 7.0（全容器开发栈不受影响） | backend + 开发环境 | 本地进程模式不再读根 `.env` |
 | D-R2 | P3 【2.2.8 审查】发布 workflow promote 不拒绝已存在的正式 tag；须先于任何发布 workflow 合入 | release-ops | **2026-11-05 `0fa64ca`（已推送 origin/main）**：构建前检查，已存在或无法确认即失败；执行式合同测试 + 6 种变异验证；针对性复核通过 |
+| IT-LAB-01 | 信息技术三门课（ML/AI/Agents）交互实验台共 32 个情景分 4 期落地，同步修复 `ml/book.ts` 章节错位并把 AI/Agents 页对齐 C1 玉露清岚规范；详见[信息技术三门课交互实验台总方案](2026-11-27-it-technology-interactive-labs.md) | it-technology | 第 1–4 期全部完成（ML 12/12、AI 10/10、Agents 10/10，共 32/32 情景），全量门禁与真机验收通过；合入主线后关闭 |
 | D-R3 | P3 【2.2.8 审查】`restore-db` 执行前不显示目标容器 | release-ops | 执行前打印目标容器与 `config_files` 标签 |
 | CI-CADDY-01 | P3 【2.2.8 审查】Caddy `adapt --validate` 从未进 CI，发布门禁也不校验 | ci + gateway | 进 CI 且 `workflow_call` 下照常执行 |
 | PYLAB-IDOR-01 | **P1** 【2026-11-16 审核新发现】`POST /api/v2/pythonlab/optimize/apply/{log_id}` 与 `GET /api/v2/pythonlab/optimize/rollback/{log_id}` 仅要求 `require_user`，服务层只按自增 `log_id` 查询，未校验 `OptimizeLog.user_id`；任何已登录账号可枚举 ID 读取他人 `original_content` 或把他人记录置为 applied。早于 2.2.2，生产 2.2.10 受影响 | pythonlab + 安全 | **2026-11-16 已修**：服务层按 `id + user_id` 查询，不匹配统一 404；补双用户 apply/rollback 回归；PythonLab 模块 419 passed / 3 skipped（排除已知自含收集用例）。真实开发栈 HTTP 验证通过（B 不能 apply/rollback A，A 不能访问 B）。已随 2.2.11 提交（`d16b782`）并发布六镜像/tag；生产部署后关闭 |
