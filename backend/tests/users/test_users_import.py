@@ -197,7 +197,7 @@ def test_import_preserves_unspecified_existing_role_and_status(format, fields, v
     )
     db = _ImportDb(user)
     headers = [" 学号 ", " 姓名 ", *fields]
-    row = ["A001", "改名教师", *values]
+    row = ["A001", "原教师", *values]
     output = io.BytesIO()
     if format == "csv":
         import csv
@@ -213,7 +213,7 @@ def test_import_preserves_unspecified_existing_role_and_status(format, fields, v
     upload = UploadFile(filename=f"users.{format}", file=output)
     result = asyncio.run(users_api.import_users(upload, {"id": 10, "role_code": "admin"}, db))
     assert result.updated_count == 1 and result.error_count == 0, result.errors
-    assert user.full_name == "改名教师"
+    assert user.full_name == "原教师"
     assert (user.role_code, user.is_active) == expected
     assert not db.added
 
@@ -470,3 +470,104 @@ def test_parse_xlsx_rows_checks_archive_budget_before_openpyxl(monkeypatch):
 
     assert exc_info.value.status_code == 413
     assert "compressed payload too large" in exc_info.value.detail
+
+
+# ---------------------------------------------------------------------------
+# 学号 + 姓名双判断：学号复用与软删除账号的导入出口
+# ---------------------------------------------------------------------------
+
+
+def test_import_rejects_existing_student_id_with_different_name():
+    existing = SimpleNamespace(
+        id=2, student_id="20261701", username=None, full_name="蔡善钦",
+        study_year="2026", class_name="高一(17)班", role_code="student",
+        is_active=True, is_deleted=True,
+    )
+    db = _ImportDb(existing)
+    csv_content = "学号,姓名\n20261701,宋雨轩\n".encode("utf-8")
+    upload = UploadFile(filename="users.csv", file=io.BytesIO(csv_content))
+
+    result = asyncio.run(
+        users_api.import_users(upload, {"id": 10, "role_code": "admin"}, db)
+    )
+
+    assert result.success is False
+    assert result.updated_count == 0
+    assert result.error_count == 1
+    assert "姓名不一致" in result.errors[0].message
+    assert "蔡善钦" in result.errors[0].message
+    assert "宋雨轩" in result.errors[0].message
+    assert existing.full_name == "蔡善钦"
+    assert existing.is_deleted is True
+    assert not db.added
+    assert db.savepoints[0].rollback_count == 1
+
+
+def test_import_restores_soft_deleted_user_when_name_matches(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    monkeypatch.setattr(import_service, "revoke_if_account_removed", AsyncMock())
+    existing = SimpleNamespace(
+        id=2, student_id="20261701", username=None, full_name="宋雨轩",
+        study_year="2026", class_name="高一(17)班", role_code="student",
+        is_active=True, is_deleted=True,
+    )
+    db = _ImportDb(existing)
+    csv_content = "学号,姓名,班级\n20261701,宋雨轩,高一(17)班\n".encode("utf-8")
+    upload = UploadFile(filename="users.csv", file=io.BytesIO(csv_content))
+
+    result = asyncio.run(
+        users_api.import_users(upload, {"id": 10, "role_code": "admin"}, db)
+    )
+
+    assert result.success is True
+    assert result.updated_count == 1
+    assert result.imported_count == 0
+    assert result.errors == []
+    assert existing.is_deleted is False
+    assert existing.full_name == "宋雨轩"
+    assert not db.added
+
+
+def test_import_rejects_soft_deleted_user_with_different_name():
+    existing = SimpleNamespace(
+        id=2, student_id="20261702", username=None, full_name="陈辰",
+        study_year="2026", class_name="高一(17)班", role_code="student",
+        is_active=True, is_deleted=True,
+    )
+    db = _ImportDb(existing)
+    csv_content = "学号,姓名\n20261702,王灿\n".encode("utf-8")
+    upload = UploadFile(filename="users.csv", file=io.BytesIO(csv_content))
+
+    result = asyncio.run(
+        users_api.import_users(upload, {"id": 10, "role_code": "admin"}, db)
+    )
+
+    assert result.success is False
+    assert result.error_count == 1
+    assert "姓名不一致" in result.errors[0].message
+    assert existing.is_deleted is True
+    assert not db.added
+
+
+def test_import_name_match_normalizes_fullwidth_and_whitespace(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    monkeypatch.setattr(import_service, "revoke_if_account_removed", AsyncMock())
+    existing = SimpleNamespace(
+        id=3, student_id="S-1", username=None, full_name="ABC",
+        study_year="2026", class_name="高一(1)班", role_code="student",
+        is_active=True, is_deleted=False,
+    )
+    db = _ImportDb(existing)
+    csv_content = "学号,姓名\nS-1,ＡＢＣ\n".encode("utf-8")
+    upload = UploadFile(filename="users.csv", file=io.BytesIO(csv_content))
+
+    result = asyncio.run(
+        users_api.import_users(upload, {"id": 10, "role_code": "admin"}, db)
+    )
+
+    assert result.success is True
+    assert result.updated_count == 1
+    # 入库保留导入值，不存规范化结果
+    assert existing.full_name == "ＡＢＣ"

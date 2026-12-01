@@ -2,6 +2,7 @@
 
 import csv
 import io
+import unicodedata
 import zipfile
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 from urllib.parse import quote
@@ -237,6 +238,11 @@ def build_user_import_template(format: str) -> StreamingResponse:
     )
 
 
+def _normalize_person_name(value: Optional[str]) -> str:
+    """姓名比对规范：全角转半角、合并空白；只用于比对，不改写入库值。"""
+    return " ".join(unicodedata.normalize("NFKC", value or "").split())
+
+
 def _parse_import_user(row: Dict[str, str]) -> Dict[str, Any]:
     student_id = row.get("学号", "").strip()
     full_name = row.get("姓名", "").strip()
@@ -295,16 +301,20 @@ async def _update_import_user(
     user: User,
     data: Dict[str, Any],
     row_number: int,
+    *,
+    restore: bool = False,
 ) -> ImportUserResponse:
-    assert_users_mutable(data["current_user"], [user])
     final_role = data["role_code"] or user.role_code
     final_active = user.is_active if data["is_active"] is None else data["is_active"]
+    final_deleted = False if restore else bool(user.is_deleted)
     await assert_last_active_super_admin(
-        db, {user.id: (final_role, final_active, bool(user.is_deleted))}
+        db, {user.id: (final_role, final_active, final_deleted)}
     )
     await revoke_if_account_removed(
-        db, user, final_is_active=final_active, final_is_deleted=bool(user.is_deleted)
+        db, user, final_is_active=final_active, final_is_deleted=final_deleted
     )
+    if restore:
+        user.is_deleted = False  # type: ignore[assignment]
     user.full_name = data["full_name"]  # type: ignore[assignment]
     user.study_year = data["study_year"] or user.study_year  # type: ignore[assignment]
     user.class_name = data["class_name"] or user.class_name  # type: ignore[assignment]
@@ -324,7 +334,7 @@ async def _update_import_user(
         student_id=data["student_id"],
         full_name=data["full_name"],
         status="success",
-        message="用户信息已更新",
+        message="用户已恢复并更新" if restore else "用户信息已更新",
         user_id=user.id,
     )
 
@@ -372,7 +382,28 @@ async def _import_user_row(
     if data["role_code"] is not None:
         assert_role_assignment_allowed(actor, data["role_code"])
     if existing_user:
-        return await _update_import_user(db, existing_user, data, row_number), False
+        # 权限先于匹配细节：普通 admin 不能借导入探测/改写高权限账号。
+        assert_users_mutable(data["current_user"], [existing_user])
+        # 学号 + 姓名双判断：学号可能被复用，姓名不一致时不能静默更新到
+        # 另一名学生的账号上；软删除账号只有姓名一致才允许恢复。
+        if _normalize_person_name(existing_user.full_name) != _normalize_person_name(
+            data["full_name"]
+        ):
+            raise ValueError(
+                f"学号 {data['student_id']} 已存在但姓名不一致"
+                f"（库内：{existing_user.full_name}，文件：{data['full_name']}），"
+                "可能是学号复用或录入错误，请核实后重试"
+            )
+        return (
+            await _update_import_user(
+                db,
+                existing_user,
+                data,
+                row_number,
+                restore=bool(existing_user.is_deleted),
+            ),
+            False,
+        )
     return await _create_import_user(db, data, row_number), True
 
 

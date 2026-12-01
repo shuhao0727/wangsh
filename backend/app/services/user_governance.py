@@ -95,13 +95,12 @@ async def lock_import_account_governance(
     Target discovery happens after the global transaction lock, then actor and
     target rows are locked together in primary-key order.  This avoids an
     import-only actor->target inversion when the target id sorts before actor.
+    Soft-deleted targets are returned too; the import layer decides whether to
+    restore them after comparing the submitted name.
     """
     await lock_auth_mutation(db, require_ready=False)
     target_id = await db.scalar(
-        select(User.id).where(
-            User.student_id == student_id,
-            User.is_deleted.is_(False),
-        )
+        select(User.id).where(User.student_id == student_id)
     )
     actor, users = await _lock_governed_user_rows(
         db,
