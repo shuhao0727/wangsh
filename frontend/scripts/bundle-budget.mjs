@@ -23,7 +23,9 @@ const DEFERRED_CHUNK_ERROR = 6 * 1024 * 1024; // 6 MB
 const ENTRY_JS_WARN = 5 * 1024 * 1024; // 5 MB
 const ENTRY_JS_ERROR = 8 * 1024 * 1024; // 8 MB
 const TOTAL_JS_WARN = 10 * 1024 * 1024; // 10 MB
-const TOTAL_JS_ERROR = 15 * 1024 * 1024; // 15 MB
+// 2026-12-01：三门课 32 个离线交互课堂新增约 2.7 MB 原始体积（gzip 约 +0.7 MB），
+// 总量 15.90 MB，经确认将上限由 15 MB 调整为 17 MB；新增体积须保持可解释。
+const TOTAL_JS_ERROR = 17 * 1024 * 1024; // 17 MB
 
 /**
  * Format bytes to KB string with one decimal.
