@@ -24,6 +24,8 @@
 
 | 文件 | 内容 |
 |---|---|
+| [testing/2026-12-02-release-231.md](testing/2026-12-02-release-231.md) | 2.3.1 本地手工构建与生产切换、六镜像局域网传输、配对备份隔离恢复，以及 32 个交互课堂部署后验收 |
+| [plans/2026-12-02-it-technology-interactive-labs.md](plans/2026-12-02-it-technology-interactive-labs.md) | 信息技术三门课 32 个交互情景实验台总方案（4 期全部完成，随 2.3.1 部署后归档） |
 | [testing/2026-11-27-release-230.md](testing/2026-11-27-release-230.md) | 2.3.0 生产离线切换、Alembic 会考题库迁移、配对备份隔离恢复与增量验收 |
 | [testing/2026-11-21-release-2213.md](testing/2026-11-21-release-2213.md) | 2.2.13 生产切换、配对备份恢复、服务验收和旧传输缓存整理 |
 | [testing/2026-11-20-mac-2212-validation.md](testing/2026-11-20-mac-2212-validation.md) | 2.2.12 Mac Docker 六镜像、空卷权限修复、隔离功能验收和资源回收 |
