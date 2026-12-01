@@ -84,6 +84,42 @@ def test_get_progress_returns_stable_default_payload_when_record_is_missing():
     assert db.commit_count == 0
 
 
+def test_upsert_merges_classroom_and_legacy_progress_keys_instead_of_overwriting():
+    existing = LearningProgress(
+        id=8,
+        user_id=42,
+        module_key="ml",
+        current_stage="old-stage",
+        completed_stages='["old-stage"]',
+        progress_data=json.dumps(
+            {
+                "stages": {"basics": "done"},
+                "notes": "旧版笔记",
+                "completed_items": {"lesson:knn": True},
+            },
+            ensure_ascii=False,
+        ),
+        notes="旧版笔记",
+        created_at=datetime(2026, 7, 22, 8, 0, 0),
+        updated_at=datetime(2026, 7, 22, 8, 0, 0),
+    )
+    db = _ProgressDb([existing])
+    data = LearningProgressUpdate(
+        completedItems={"lesson:pca": True},
+        quiz_results={"pca": {"quizCorrect": 4, "quizTotal": 5}},
+        overall_percent=25,
+    )
+    asyncio.run(upsert_learning_progress("ml", data, db, {"id": "42"}))
+    merged = json.loads(existing.progress_data)
+    assert merged["stages"] == {"basics": "done"}
+    assert merged["notes"] == "旧版笔记"
+    assert merged["completed_items"] == {"lesson:knn": True}
+    assert merged["completedItems"] == {"lesson:pca": True}
+    assert merged["quiz_results"]["pca"]["quizCorrect"] == 4
+    assert merged["overall_percent"] == 25
+    assert db.commit_count == 1
+
+
 def test_upsert_integrity_race_rolls_back_reloads_and_updates_validated_payload():
     existing = LearningProgress(
         id=7,

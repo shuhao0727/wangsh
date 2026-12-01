@@ -35,6 +35,26 @@ def _safe_json_loads(value: str | None) -> Any:
     return loaded
 
 
+def _merge_progress_payload(existing_raw: str | None, new_payload: Dict[str, Any]) -> Dict[str, Any]:
+    """按 key 合并进度 JSON，而不是整体替换。
+
+    课堂只提交 completed_items/quiz_results，旧版归档提交 stages/completedItems；
+    两者共用同一 module_key。整体替换会让一方清空另一方，因此这里按 key 合并，
+    并对 completed_items/quiz_results 这类字典做一层嵌套合并。
+    """
+    existing = _safe_json_loads(existing_raw)
+    if not isinstance(existing, dict):
+        return dict(new_payload)
+    merged: Dict[str, Any] = dict(existing)
+    for key, value in new_payload.items():
+        old_value = merged.get(key)
+        if isinstance(value, dict) and isinstance(old_value, dict):
+            merged[key] = {**old_value, **value}
+        else:
+            merged[key] = value
+    return merged
+
+
 def _progress_payload(progress: LearningProgress) -> Dict[str, Any]:
     data = _safe_json_loads(progress.progress_data)
     if data is None:
@@ -127,7 +147,8 @@ async def upsert_learning_progress(
     progress_dict = data.to_progress_dict()
 
     if progress:
-        # 更新
+        # 更新：按 key 合并，避免课堂进度与旧版归档互相覆盖
+        progress_dict = _merge_progress_payload(progress.progress_data, progress_dict)
         progress.progress_data = json.dumps(progress_dict, ensure_ascii=False)
         if data.current_stage is not None:
             progress.current_stage = data.current_stage
@@ -157,7 +178,8 @@ async def upsert_learning_progress(
             ).with_for_update()
             result = await db.execute(stmt)
             progress = result.scalar_one()
-            # 应用更新
+            # 应用更新（竞态重载后同样按 key 合并）
+            progress_dict = _merge_progress_payload(progress.progress_data, progress_dict)
             progress.progress_data = json.dumps(progress_dict, ensure_ascii=False)
             if data.current_stage is not None:
                 progress.current_stage = data.current_stage
