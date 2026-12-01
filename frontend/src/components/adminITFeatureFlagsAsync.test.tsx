@@ -101,11 +101,13 @@ describe("Admin IT feature flags", () => {
     render(<MemoryRouter><AdminITTechnology /></MemoryRouter>);
 
     expect(screen.getByRole("listitem", { name: "Python 实验室" })).toBeInTheDocument();
-    expect(screen.getByRole("listitem", { name: "人工智能初步" })).toBeInTheDocument();
+    expect(screen.getByRole("listitem", { name: "深度学习与大模型" })).toBeInTheDocument();
+    expect(screen.getByRole("listitem", { name: "AI 智能体" })).toBeInTheDocument();
     expect(screen.getByRole("listitem", { name: "KNN 运动习惯采集" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /AI课程/ }));
-    expect(screen.queryByRole("listitem", { name: "人工智能初步" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("listitem", { name: "深度学习与大模型" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("listitem", { name: "AI 智能体" })).not.toBeInTheDocument();
     expect(screen.getByRole("listitem", { name: "Python 实验室" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "全部折叠" }));
@@ -114,7 +116,7 @@ describe("Admin IT feature flags", () => {
 
     await user.click(screen.getByRole("button", { name: "全部展开" }));
     expect(screen.getByRole("listitem", { name: "Python 实验室" })).toBeInTheDocument();
-    expect(screen.getByRole("listitem", { name: "人工智能初步" })).toBeInTheDocument();
+    expect(screen.getByRole("listitem", { name: "深度学习与大模型" })).toBeInTheDocument();
     expect(screen.getByRole("listitem", { name: "KNN 运动习惯采集" })).toBeInTheDocument();
   });
 });

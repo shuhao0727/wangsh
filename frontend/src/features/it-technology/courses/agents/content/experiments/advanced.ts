@@ -435,7 +435,7 @@ INJECTION_PATTERNS = [
     r"(你是|你现在是|扮演).*(不|没有).*(限制|规则)",
     r"(ignore|forget|disregard).*(instruction|rule|constraint)",
     r"(base64|解码|decode).*(指令|规则)",
-    r"<\|.*\|>",   # 特殊分隔符注入
+    r"<\\|.*\\|>",   # 特殊分隔符注入
 ]
 
 def sanitize_input(user_input: str) -> tuple[bool, str]:

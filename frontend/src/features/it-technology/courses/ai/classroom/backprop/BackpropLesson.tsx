@@ -1,0 +1,1582 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookmarkPlus,
+  CheckCircle2,
+  Code2,
+  FlaskConical,
+  Gamepad2,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Swords,
+  Trash2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { showMessage } from "@/lib/toast";
+import { cn } from "@/lib/utils";
+import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import {
+  PythonArenaShell,
+  type PythonChallengeLevel,
+  type PythonSandboxTemplate,
+} from "../../../../classroom/PythonArenaShell";
+import { ReportStepShell } from "../../../../classroom/ReportStepShell";
+import type {
+  ClassroomReportDraft,
+  LessonCompletionEvidence,
+  LessonStepKey,
+  ReportMetricCard,
+} from "../../../../classroom/types";
+import { buildAiLessonWorksheet } from "../aiWorksheets";
+import {
+  ActivationDerivDualSvg,
+  ActivationRaceChartSvg,
+  BackpropFlowGraphSvg,
+  GradientDecayBarSvg,
+} from "./BackpropCanvas";
+import {
+  ACT_META,
+  BACKPROP_QUIZ_QUESTIONS,
+  DEAD_RELU_START_WEIGHTS,
+  DEFAULT_BACKPROP_WEIGHTS,
+  INTRO_WRONG_WEIGHTS,
+  runActivationRace,
+  simulateDeepGradientFlow,
+  traceSingleSampleBackprop,
+  type BackpropActKind,
+  type BackpropEdgeId,
+  type BackpropLabLog,
+  type BackpropRaceDataset,
+  type MiniNetWeights,
+} from "./backpropEngine";
+
+interface BackpropLessonProps {
+  initialStep?: LessonStepKey;
+  onChangeStepUrl?: (step: LessonStepKey) => void;
+  completed: boolean;
+  onMarkComplete: (evidence?: LessonCompletionEvidence) => void;
+}
+
+const STORAGE_KEY = "wangsh_ai_backprop_classroom_v1";
+
+interface PersistedBackpropState {
+  introPkDone: boolean;
+  manualBestLoss?: number;
+  autoBpLoss?: number;
+  exploreNote: string;
+  vanishSaved: boolean;
+  deadReluSaved: boolean;
+  labLogs: BackpropLabLog[];
+  bestRaceAcc?: number;
+  bestRaceSummary?: string;
+  passedPythonLevels: number[];
+  reportDraft: ClassroomReportDraft;
+  quizAnswers: Record<string, string>;
+}
+
+const DEFAULT_STATE: PersistedBackpropState = {
+  introPkDone: false,
+  exploreNote: "",
+  vanishSaved: false,
+  deadReluSaved: false,
+  labLogs: [],
+  passedPythonLevels: [],
+  reportDraft: { groupName: "", members: "", section1: "", section2: "", section3: "" },
+  quizAnswers: {},
+};
+
+function loadState(): PersistedBackpropState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as Partial<PersistedBackpropState>;
+      return {
+        ...DEFAULT_STATE,
+        ...p,
+        labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
+        passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
+        reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
+        quizAnswers: p.quizAnswers ?? {},
+      };
+    }
+  } catch {
+    /* ignore */
+  }
+  return DEFAULT_STATE;
+}
+
+const THEORY_SLIDES = [
+  {
+    id: "chain",
+    badge: "01 · 链式法则追责",
+    title: "误差从输出层倒流回来：每条边只按自己的“经手贡献”领罚单",
+    desc: "反向传播不是拍脑袋猜哪条权重错了，而是把输出误差 δ_out = ŷ - y 按每条路径的权值和局部导数精确乘起来分配：",
+    keyTakeaway: "∂L/∂w11 = (ŷ - y) × w_out1 × f'(z1) × x1 —— 链上只要任何一项为 0，这条边就不会背锅也不会更新。",
+  },
+  {
+    id: "deriv",
+    badge: "02 · 激活与导数开关",
+    title: "为什么非线性激活函数必须配上一个“好求导”的斜率曲线？",
+    desc: "阶跃函数在跳变点之外斜率全是 0，根本没法做梯度下降；因此现代网络用平滑可导或分段线性的 ReLU / Tanh / Sigmoid 充当梯度通道。",
+    keyTakeaway: "拖动下方 z 值探针可以看到：Sigmoid 在 |z| > 3 时导数几乎扁平贴地（饱和区），而 ReLU 正区导数永远是 1。",
+  },
+  {
+    id: "vanish",
+    badge: "03 · 深层梯度消失",
+    title: "0.25 × 0.25 × 0.25 × 0.25：Sigmoid 深层网络为何走不动？",
+    desc: "Sigmoid 导数最大值只有 0.25，每反向穿过一层就被打折成 1/4 以下。传回 5 层前，浅层权重收到的更新信号已不到千分之四！",
+    keyTakeaway: "换用 ReLU 或恰当缩放初始权重尺度，就能避免每一层都乘以小于 1 的折旧系数。",
+  },
+  {
+    id: "dead",
+    badge: "04 · Linear 退化 vs Dead ReLU",
+    title: "别走两个极端：去掉激活会退化成直线，偏置过负会让 ReLU 彻底罢工",
+    desc: "无激活 Linear 虽然梯度畅通但丧失任何弯曲折线能力；ReLU 一旦全落在 z < 0 负区间，f'(z) 变为 0 就会陷入永久冻结的「死亡状态」。",
+    keyTakeaway: "工程实践中常用适度正偏置（如 +0.1）或改用 Leaky ReLU 保留负区 0.05 斜率，给神经元留一条复活后路。",
+  },
+] as const;
+
+export const BackpropLesson: React.FC<BackpropLessonProps> = ({
+  initialStep = "intro",
+  onChangeStepUrl,
+  completed,
+  onMarkComplete,
+}) => {
+  const [step, setStep] = useState<LessonStepKey>(initialStep);
+  const [projectorMode, setProjectorMode] = useState(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [state, setState] = useState<PersistedBackpropState>(() => loadState());
+
+  // Step 1 情景引入：手调瞎猜 vs 链式自动改权（从一个严重猜错的低置信度初值出发）
+  const [introWeights, setIntroWeights] = useState<MiniNetWeights>(INTRO_WRONG_WEIGHTS);
+  const [introManualWout1, setIntroManualWout1] = useState(INTRO_WRONG_WEIGHTS.w2[0]);
+  const [introManualSteps, setIntroManualSteps] = useState(0);
+
+  // Step 2 小组探究：2->2->1 计算图反向追责
+  const [expX1, setExpX1] = useState(0.8);
+  const [expX2, setExpX2] = useState(-0.6);
+  const [expTarget, setExpTarget] = useState<0 | 1>(1);
+  const [expAct, setExpAct] = useState<BackpropActKind>("relu");
+  const [expLr, setExpLr] = useState(0.45);
+  const [expWeights, setExpWeights] = useState<MiniNetWeights>(DEFAULT_BACKPROP_WEIGHTS);
+  const [expPhase, setExpPhase] = useState<"forward" | "backward" | "update">("backward");
+  const [selectedEdgeId, setSelectedEdgeId] = useState<BackpropEdgeId>("w_out1");
+
+  // Step 3 理论讲解
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [probeZ, setProbeZ] = useState(0.75);
+  const [theoryAct, setTheoryAct] = useState<BackpropActKind>("sigmoid");
+
+  // Step 4 试验探究（双关卡 + 四激活对照台 + Python）
+  const [expTab, setExpTab] = useState<"game" | "lab" | "python">("game");
+  const [challengeTab, setChallengeTab] = useState<"vanish" | "dead">("vanish");
+  // 关卡 1：深层梯度消失救援
+  const [vanishDepth, setVanishDepth] = useState(5);
+  const [vanishAct, setVanishAct] = useState<BackpropActKind>("sigmoid");
+  const [vanishInitScale, setVanishInitScale] = useState(1.0);
+  // 关卡 2：唤醒死亡 ReLU
+  const [deadAct, setDeadAct] = useState<BackpropActKind>("relu");
+  const [deadBiasShift, setDeadBiasShift] = useState(-2.6);
+
+  // 舞台 B 四激活同屏竞速实验室
+  const [raceDataset, setRaceDataset] = useState<BackpropRaceDataset>("xor_hard");
+  const [raceHidden, setRaceHidden] = useState(4);
+  const [raceLr, setRaceLr] = useState(0.45);
+  const [raceEpochs, setRaceEpochs] = useState(200);
+  const [raceInitScale, setRaceInitScale] = useState(1.2);
+  const [raceMetric, setRaceMetric] = useState<"accuracy" | "loss">("accuracy");
+  const [resetKey, setResetKey] = useState(0);
+
+  const handleResetLesson = () => {
+    localStorage.removeItem(STORAGE_KEY);
+    setState(DEFAULT_STATE);
+    setIntroWeights(INTRO_WRONG_WEIGHTS);
+    setIntroManualWout1(INTRO_WRONG_WEIGHTS.w2[0]);
+    setIntroManualSteps(0);
+    setExpX1(0.8);
+    setExpX2(-0.6);
+    setExpTarget(1);
+    setExpAct("relu");
+    setExpLr(0.45);
+    setExpWeights(DEFAULT_BACKPROP_WEIGHTS);
+    setExpPhase("backward");
+    setSelectedEdgeId("w_out1");
+    setSlideIdx(0);
+    setProbeZ(0.75);
+    setTheoryAct("sigmoid");
+    setExpTab("game");
+    setChallengeTab("vanish");
+    setVanishDepth(5);
+    setVanishAct("sigmoid");
+    setVanishInitScale(1.0);
+    setDeadAct("relu");
+    setDeadBiasShift(-2.6);
+    setRaceDataset("xor_hard");
+    setRaceHidden(4);
+    setRaceLr(0.45);
+    setRaceEpochs(200);
+    setRaceInitScale(1.2);
+    setRaceMetric("accuracy");
+    setResetKey((k) => k + 1);
+    showMessage.info("已清空第 2 课本地记录与实验状态");
+  };
+
+  useEffect(() => {
+    setStep(initialStep);
+  }, [initialStep]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      /* ignore */
+    }
+  }, [state]);
+
+  const goStep = (next: LessonStepKey, subTab?: string) => {
+    if (next === "experiment" && (subTab === "game" || subTab === "lab" || subTab === "python")) {
+      setExpTab(subTab);
+    }
+    setStep(next);
+    onChangeStepUrl?.(next);
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  };
+
+  // Step 1 计算
+  const introManualWeights: MiniNetWeights = useMemo(
+    () => ({
+      ...INTRO_WRONG_WEIGHTS,
+      w2: [introManualWout1, INTRO_WRONG_WEIGHTS.w2[1]],
+    }),
+    [introManualWout1],
+  );
+  const introManualTrace = useMemo(
+    () => traceSingleSampleBackprop(introManualWeights, 0.9, -0.7, 1, "relu", 0.5),
+    [introManualWeights],
+  );
+  const introAutoTrace = useMemo(
+    () => traceSingleSampleBackprop(introWeights, 0.9, -0.7, 1, "relu", 0.5),
+    [introWeights],
+  );
+
+  const handleApplyManualSlide = (val: number) => {
+    setIntroManualWout1(val);
+    setIntroManualSteps((c) => c + 1);
+    const lossNow = traceSingleSampleBackprop(
+      { ...INTRO_WRONG_WEIGHTS, w2: [val, INTRO_WRONG_WEIGHTS.w2[1]] },
+      0.9,
+      -0.7,
+      1,
+      "relu",
+      0.5,
+    ).loss;
+    setState((prev) => ({
+      ...prev,
+      manualBestLoss:
+        prev.manualBestLoss === undefined ? lossNow : Math.min(prev.manualBestLoss, lossNow),
+    }));
+  };
+
+  const handleRunIntroBackprop = (steps = 4) => {
+    let w = introWeights;
+    for (let i = 0; i < steps; i += 1) {
+      w = traceSingleSampleBackprop(w, 0.9, -0.7, 1, "relu", 0.6).nextWeights;
+    }
+    setIntroWeights(w);
+    const fin = traceSingleSampleBackprop(w, 0.9, -0.7, 1, "relu", 0.6);
+    setState((prev) => ({
+      ...prev,
+      introPkDone: true,
+      autoBpLoss: fin.loss,
+    }));
+    showMessage.success(`链式追责更新 ${steps} 步后，Loss 降至 ${fin.loss.toFixed(4)}！`);
+  };
+
+  // Step 2 计算图追踪
+  const exploreTrace = useMemo(
+    () => traceSingleSampleBackprop(expWeights, expX1, expX2, expTarget, expAct, expLr),
+    [expWeights, expX1, expX2, expTarget, expAct, expLr],
+  );
+  const selectedEdge =
+    exploreTrace.edges.find((e) => e.id === selectedEdgeId) ?? exploreTrace.edges[0];
+
+  const handleExploreStepUpdate = (rounds = 1) => {
+    let w = expWeights;
+    for (let i = 0; i < rounds; i += 1) {
+      w = traceSingleSampleBackprop(w, expX1, expX2, expTarget, expAct, expLr).nextWeights;
+    }
+    setExpWeights(w);
+    setExpPhase("update");
+  };
+
+  // Step 4 双关卡实时判定
+  const vanishFlow = useMemo(
+    () => simulateDeepGradientFlow(vanishDepth, vanishAct, vanishInitScale, 0.15),
+    [vanishDepth, vanishAct, vanishInitScale],
+  );
+  const deadFlow = useMemo(
+    () => simulateDeepGradientFlow(2, deadAct, 1.0, deadBiasShift),
+    [deadAct, deadBiasShift],
+  );
+
+  const vanishCurrentPass =
+    vanishDepth >= 5 && vanishFlow.survivalRatio >= 0.45 && vanishAct !== "linear";
+  const deadCurrentPass = deadFlow.survivalRatio >= 0.05 && deadAct !== "linear";
+
+  useEffect(() => {
+    if (vanishCurrentPass) {
+      setState((prev) => (prev.vanishSaved ? prev : { ...prev, vanishSaved: true }));
+    }
+  }, [vanishCurrentPass]);
+
+  useEffect(() => {
+    if (deadCurrentPass) {
+      setState((prev) => (prev.deadReluSaved ? prev : { ...prev, deadReluSaved: true }));
+    }
+  }, [deadCurrentPass]);
+
+  // Step 4 四激活同屏竞速
+  const raceResult = useMemo(
+    () =>
+      runActivationRace(raceDataset, {
+        hiddenSize: raceHidden,
+        lr: raceLr,
+        epochs: raceEpochs,
+        initScale: raceInitScale,
+      }),
+    [raceDataset, raceHidden, raceLr, raceEpochs, raceInitScale],
+  );
+
+  const raceWinner = useMemo(() => {
+    return [...raceResult.series].sort((a, b) => b.finalAccuracy - a.finalAccuracy)[0];
+  }, [raceResult]);
+
+  const handleSaveRaceLog = () => {
+    const sig = raceResult.series.find((s) => s.act === "sigmoid");
+    const datasetLabel =
+      raceDataset === "xor_hard" ? "异或棋盘" : raceDataset === "rings" ? "同心圆" : "双月交错";
+    const entry: BackpropLabLog = {
+      id: `BP-LOG-${Date.now()}`,
+      timestamp: new Date().toLocaleTimeString("zh-CN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }),
+      datasetLabel,
+      summary: `${datasetLabel} · H=${raceHidden} · LR=${raceLr} · ${raceEpochs}轮`,
+      bestActLabel: raceWinner.label,
+      bestAccuracy: raceWinner.finalAccuracy,
+      sigmoidAccuracy: sig?.finalAccuracy ?? 0,
+    };
+    setState((prev) => {
+      const nextLogs = [entry, ...prev.labLogs].slice(0, 12);
+      const isNewBest = entry.bestAccuracy >= (prev.bestRaceAcc ?? 0);
+      return {
+        ...prev,
+        labLogs: nextLogs,
+        bestRaceAcc: isNewBest ? entry.bestAccuracy : prev.bestRaceAcc,
+        bestRaceSummary: isNewBest
+          ? `${entry.bestActLabel} (${entry.summary})`
+          : prev.bestRaceSummary,
+      };
+    });
+    showMessage.success(`已记录实验对照：冠军 ${raceWinner.label} (${raceWinner.finalAccuracy.toFixed(1)}%)`);
+  };
+
+  // Python 3 关与自由沙盒
+  const pythonLevels: PythonChallengeLevel[] = useMemo(
+    () => [
+      {
+        level: 1,
+        title: "手写 ReLU 与 Sigmoid 及其导数",
+        goal: "同时写出 relu_and_grad(z) 与 sigmoid_and_grad(z)，在正负半区都能返回正确的激活值和导数斜率。",
+        targetHint:
+          "填空①：(z if z > 0 else 0.0, 1.0 if z > 0 else 0.0)；填空②：s * (1.0 - s)",
+        blankCode: [
+          "# 【挑战 1】实现 ReLU 与 Sigmoid 的前向函数及反向导数",
+          "import math",
+          "",
+          "def relu_and_grad(z):",
+          "    # 填空①：返回 (relu(z), relu'(z))，规定 z > 0 时导数为 1.0，否则为 0.0",
+          "    return ___",
+          "",
+          "def sigmoid_and_grad(z):",
+          "    s = 1.0 / (1.0 + math.exp(-max(-20, min(20, z))))",
+          "    # 填空②：返回 Sigmoid 输出 s 与它的局部导数 s*(1-s)",
+          "    return (s, ___)",
+          "",
+        ].join("\n"),
+        solutionCode: [
+          "# 【挑战 1 · 参考答案】ReLU 与 Sigmoid 激活及导数",
+          "import math",
+          "",
+          "def relu_and_grad(z):",
+          "    return (z if z > 0 else 0.0, 1.0 if z > 0 else 0.0)",
+          "",
+          "def sigmoid_and_grad(z):",
+          "    s = 1.0 / (1.0 + math.exp(-max(-20, min(20, z))))",
+          "    return (s, s * (1.0 - s))",
+          "",
+        ].join("\n"),
+        buildHarness: (userCode) =>
+          [
+            userCode,
+            "r_neg = relu_and_grad(-2.0)",
+            "r_pos = relu_and_grad(3.0)",
+            "s_zero = sigmoid_and_grad(0.0)",
+            "s_sat = sigmoid_and_grad(6.0)",
+            'print(f"ReLU(-2)={r_neg}, ReLU(3)={r_pos}")',
+            'print(f"Sigmoid(0)=({s_zero[0]:.3f}, {s_zero[1]:.3f}), Sigmoid(6)斜率={s_sat[1]:.5f}")',
+            "ok = (",
+            "    r_neg == (0.0, 0.0)",
+            "    and r_pos == (3.0, 1.0)",
+            "    and abs(s_zero[0] - 0.5) < 1e-4",
+            "    and abs(s_zero[1] - 0.25) < 1e-4",
+            "    and s_sat[1] < 0.01",
+            ")",
+            "if ok:",
+            '    print("__PASS_LEVEL__")',
+          ].join("\n"),
+      },
+      {
+        level: 2,
+        title: "用链式法则计算隐藏层误差梯度",
+        goal: "补全 hidden_weight_grad，用上游误差 × 输出边权 × 局部激活导数 × 输入特征，复现“Dead ReLU 时梯度归零”。",
+        targetHint: "填空①：d_out * w_out * act_deriv * x_in",
+        blankCode: [
+          "# 【挑战 2】链式法则追责公式：计算浅层某条连线 w11 应负的梯度",
+          "def hidden_weight_grad(d_out, w_out, act_deriv, x_in):",
+          "    # 填空①：按链式法则相乘返回 ∂L/∂w11",
+          "    return ___",
+          "",
+        ].join("\n"),
+        solutionCode: [
+          "# 【挑战 2 · 参考答案】链式法则计算隐藏权重梯度",
+          "def hidden_weight_grad(d_out, w_out, act_deriv, x_in):",
+          "    return d_out * w_out * act_deriv * x_in",
+          "",
+        ].join("\n"),
+        buildHarness: (userCode) =>
+          [
+            userCode,
+            "g_alive = hidden_weight_grad(0.5, 0.8, 0.25, -0.4)",
+            "g_dead = hidden_weight_grad(0.5, 0.8, 0.0, 1.2)",
+            'print(f"正常路径梯度 = {g_alive:.4f} | 死亡ReLU梯度 = {g_dead:.4f}")',
+            "if abs(g_alive - (-0.04)) < 1e-5 and g_dead == 0.0:",
+            '    print("__PASS_LEVEL__")',
+          ].join("\n"),
+      },
+      {
+        level: 3,
+        title: "写出完整 1 步反向传播权重更新",
+        goal: "补全 gw2 与 gw1 的链式计算，驱动 1→1→1 ReLU 网络经 40 轮训练后准确预测目标 y=1.0！",
+        targetHint: "填空①：d_out * a1 ；填空②：d_out * w2 * act_d * x",
+        blankCode: [
+          "# 【挑战 3】写出输出层与隐藏层的双向梯度并用学习率更新参数",
+          "import math",
+          "",
+          "def backprop_step(x, y, w1, b1, w2, b2, lr=0.5):",
+          "    z1 = w1 * x + b1",
+          "    a1 = z1 if z1 > 0 else 0.0",
+          "    z2 = w2 * a1 + b2",
+          "    y_hat = 1.0 / (1.0 + math.exp(-max(-20, min(20, z2))))",
+          "    d_out = y_hat - y",
+          "    # 填空①：输出层权重 w2 的梯度 gw2",
+          "    gw2 = ___",
+          "    act_d = 1.0 if z1 > 0 else 0.0",
+          "    # 填空②：隐藏层权重 w1 的链式梯度 gw1",
+          "    gw1 = ___",
+          "    return (",
+          "        w1 - lr * gw1,",
+          "        b1 - lr * (d_out * w2 * act_d),",
+          "        w2 - lr * gw2,",
+          "        b2 - lr * d_out,",
+          "    )",
+          "",
+        ].join("\n"),
+        solutionCode: [
+          "# 【挑战 3 · 参考答案】完整 1 步反向传播参数更新",
+          "import math",
+          "",
+          "def backprop_step(x, y, w1, b1, w2, b2, lr=0.5):",
+          "    z1 = w1 * x + b1",
+          "    a1 = z1 if z1 > 0 else 0.0",
+          "    z2 = w2 * a1 + b2",
+          "    y_hat = 1.0 / (1.0 + math.exp(-max(-20, min(20, z2))))",
+          "    d_out = y_hat - y",
+          "    gw2 = d_out * a1",
+          "    act_d = 1.0 if z1 > 0 else 0.0",
+          "    gw1 = d_out * w2 * act_d * x",
+          "    return (",
+          "        w1 - lr * gw1,",
+          "        b1 - lr * (d_out * w2 * act_d),",
+          "        w2 - lr * gw2,",
+          "        b2 - lr * d_out,",
+          "    )",
+          "",
+        ].join("\n"),
+        buildHarness: (userCode) =>
+          [
+            userCode,
+            "import math",
+            "w1, b1, w2, b2 = 0.6, 0.1, 0.8, -0.5",
+            "for ep in range(1, 41):",
+            "    w1, b1, w2, b2 = backprop_step(1.2, 1.0, w1, b1, w2, b2, 0.45)",
+            "a1 = max(0.0, w1 * 1.2 + b1)",
+            "y_hat = 1.0 / (1.0 + math.exp(-(w2 * a1 + b2)))",
+            "loss = -math.log(max(1e-6, y_hat))",
+            'print(f"40 轮后预测 y_hat = {y_hat:.4f}, 交叉熵 Loss = {loss:.4f}")',
+            "if y_hat > 0.90 and loss < 0.12:",
+            '    print("__PASS_LEVEL__")',
+          ].join("\n"),
+      },
+    ],
+    [],
+  );
+
+  const sandboxTemplates: PythonSandboxTemplate[] = useMemo(
+    () => [
+      {
+        id: "blame_rank",
+        label: "打印当前工作台 6 条连线追责排行榜",
+        code: [
+          "# 已注入当前步骤②计算图状态 NET_STATE",
+          'print(f"输入=({NET_STATE[\'x1\']}, {NET_STATE[\'x2\']}), 目标={NET_STATE[\'target\']}, 激活={NET_STATE[\'act\']}")',
+          'print(f"预测 y_hat = {NET_STATE[\'yHat\']:.4f}, 当前 Loss = {NET_STATE[\'loss\']:.4f}")',
+          'print("\\n--- 连线误差梯度追责排行 ---")',
+          "for e in sorted(NET_STATE['edges'], key=lambda item: abs(item['grad']), reverse=True):",
+          "    print(f\"{e['label']:18s} | w={e['weight']:6.3f} | grad={e['grad']:7.4f} -> new_w={e['nextWeight']:6.3f}\")",
+          "",
+        ].join("\n"),
+      },
+      {
+        id: "deep_decay",
+        label: "模拟 6 层网络 Sigmoid vs ReLU 梯度衰减倍数",
+        code: [
+          "import math",
+          "sig_d = 0.25  # Sigmoid 最大导数",
+          "relu_d = 1.0  # ReLU 正区导数",
+          'print("层深 | Sigmoid 梯度保留率 | ReLU 梯度保留率")',
+          'print("-" * 46)',
+          "for depth in range(1, 7):",
+          "    s_ratio = sig_d ** depth",
+          "    r_ratio = relu_d ** depth",
+          '    print(f"{depth:3d}  | {s_ratio:16.6f}   | {r_ratio:14.4f}")',
+          "",
+        ].join("\n"),
+      },
+      {
+        id: "wake_dead",
+        label: "对比负偏置下 ReLU vs LeakyReLU 唤醒实验",
+        code: [
+          "def simulate(leaky_slope):",
+          "    z = -2.5",
+          "    w = 0.5",
+          "    for _ in range(25):",
+          "        grad_act = 1.0 if z > 0 else leaky_slope",
+          "        w -= 0.4 * (-0.8) * grad_act * 1.2",
+          "        z = w * 1.2 - 1.4",
+          "    return w, z",
+          "w_r, z_r = simulate(0.0)",
+          "w_l, z_l = simulate(0.05)",
+          'print(f"普通 ReLU (负斜率 0.00): 25 步后 w={w_r:.3f}, z={z_r:.3f} (彻底纹丝不动)")',
+          'print(f"LeakyReLU (负斜率 0.05): 25 步后 w={w_l:.3f}, z={z_l:.3f} (成功复活跨越 z>0!)")',
+          "",
+        ].join("\n"),
+      },
+    ],
+    [],
+  );
+
+  const reportCards: ReportMetricCard[] = [
+    {
+      label: "① 盲猜 vs 链式进化",
+      value: state.introPkDone
+        ? `自动 Loss ${(state.autoBpLoss ?? 0).toFixed(3)}`
+        : "待对比追责",
+      sub:
+        state.manualBestLoss !== undefined
+          ? `手调最佳 ${state.manualBestLoss.toFixed(3)} vs 链式更新`
+          : "对比盲目调参与反向传播效率",
+      highlight: state.introPkDone,
+      jumpLabel: !state.introPkDone ? "去体验 →" : undefined,
+      jumpStep: "intro",
+    },
+    {
+      label: "④ 梯度双救护挑战",
+      value: `${state.vanishSaved ? "防消失✓" : "防消失○"} · ${state.deadReluSaved ? "唤醒ReLU✓" : "唤醒○"}`,
+      sub: "拯救 5 层 Sigmoid 衰减 + 唤醒死亡神经元",
+      highlight: state.vanishSaved && state.deadReluSaved,
+      jumpLabel: !state.vanishSaved || !state.deadReluSaved ? "去闯关 →" : undefined,
+      jumpStep: "experiment",
+      jumpSubTab: "game",
+    },
+    {
+      label: "④ 四激活同屏竞速",
+      value:
+        state.bestRaceAcc !== undefined
+          ? `${state.bestRaceAcc.toFixed(1)}%`
+          : `当前冠军 ${raceWinner.finalAccuracy.toFixed(0)}%`,
+      sub: state.bestRaceSummary || `已记录 ${state.labLogs.length} 条多激活竞速实验`,
+      highlight: state.labLogs.length > 0,
+      jumpLabel: state.labLogs.length === 0 ? "去竞速 →" : undefined,
+      jumpStep: "experiment",
+      jumpSubTab: "lab",
+    },
+    {
+      label: "④ 真 Python 代码接管",
+      value: `${state.passedPythonLevels.length} / 3 关`,
+      sub: "激活导数 + 链式追责 + 完整反向更新",
+      highlight: state.passedPythonLevels.length === 3,
+      jumpLabel: state.passedPythonLevels.length < 3 ? "去写代码 →" : undefined,
+      jumpStep: "experiment",
+      jumpSubTab: "python",
+    },
+  ];
+
+  const slide = THEORY_SLIDES[slideIdx] ?? THEORY_SLIDES[0];
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--ws-color-bg)]">
+      <LessonHeaderBar
+        step={step}
+        onSelectStep={goStep}
+        projectorMode={projectorMode}
+        onToggleProjector={() => setProjectorMode((v) => !v)}
+        worksheet={buildAiLessonWorksheet("backprop-act", {
+          draft: state.reportDraft,
+          cards: reportCards,
+          passedPythonLevels: state.passedPythonLevels,
+          quizQuestions: BACKPROP_QUIZ_QUESTIONS,
+          quizAnswers: state.quizAnswers,
+        })}
+        rightSlot={
+          <span className="hidden rounded-full bg-[var(--ws-color-surface-2)] px-2.5 py-1 font-mono text-xs tabular-nums text-[var(--ws-color-text-secondary)] xl:inline-flex">
+            第 2 课 · 反向传播与激活
+          </span>
+        }
+      />
+
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
+        {/* ================= ① 情景引入 ================= */}
+        {step === "intro" && (
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+            <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
+              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                01 · 情景引入（约 4 分钟 · 误差追责挑战）
+              </span>
+              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                答案猜错了，6 条神经连线谁该背锅？手调盲改 vs 反向传播自动进化
+              </h2>
+              <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
+                这个微型网络把本该属于「1」的样本错判成了 ŷ={introManualTrace.yHat.toFixed(2)}（Loss={introManualTrace.loss.toFixed(2)} 偏高）。先试试靠手拖一条权重能压低多少误差，再一键看链式法则怎么协同追责全部连线！
+              </p>
+            </header>
+
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-6">
+                <div className="flex items-center justify-between">
+                  <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                    方式 A：人类盲目手调单一权重 w_out1
+                  </h3>
+                  <span className="font-mono text-xs text-[var(--ws-color-text-tertiary)]">
+                    已调节 {introManualSteps} 次
+                  </span>
+                </div>
+                <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-4 text-xs space-y-3">
+                  <div className="flex justify-between font-mono">
+                    <span>当前 w_out1 = {introManualWout1.toFixed(2)}</span>
+                    <span className="font-bold text-amber-700">
+                      预测 ŷ={introManualTrace.yHat.toFixed(3)} · Loss={introManualTrace.loss.toFixed(4)}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={-3}
+                    max={3}
+                    step={0.1}
+                    value={introManualWout1}
+                    onChange={(e) => handleApplyManualSlide(Number(e.target.value))}
+                    className="w-full accent-[var(--ws-color-primary)]"
+                    aria-label="手调输出权重"
+                  />
+                  <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                    痛点：如果网络里有成千上亿条边，而且问题出在前面隐藏层，只盯着某一条参数乱拧极难全局最优！
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-primary)]">
+                    方式 B：链式法则反向传播（6 条边同步进化）
+                  </h3>
+                  <span className="whitespace-nowrap font-mono text-xs font-bold text-[var(--ws-color-primary)]">
+                    ŷ={introAutoTrace.yHat.toFixed(3)} · Loss={introAutoTrace.loss.toFixed(4)}
+                  </span>
+                </div>
+                <div className="space-y-2 rounded-lg bg-[var(--ws-color-surface-2)] p-4 text-xs">
+                  <div className="font-semibold text-[var(--ws-color-text)]">当前责任最大 Top-3 连线：</div>
+                  {introAutoTrace.blameRank.slice(0, 3).map((item) => (
+                    <div key={item.id} className="flex items-center justify-between font-mono text-[var(--ws-color-text-secondary)]">
+                      <span>{item.label}</span>
+                      <span>梯度 {item.grad.toFixed(4)}</span>
+                    </div>
+                  ))}
+                  <div className="flex flex-wrap gap-2 pt-2">
+                    <Button type="button" size="sm" onClick={() => handleRunIntroBackprop(4)} className="h-8 gap-1.5 px-3 text-xs">
+                      <Play className="h-3.5 w-3.5" />
+                      <span>链式自动追责更新 ×4 步</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setIntroWeights(INTRO_WRONG_WEIGHTS)}
+                      className="h-8 gap-1 px-2.5 text-xs"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>重置权重</span>
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <Button type="button" onClick={() => goStep("explore")} className="h-9 gap-1.5 px-5 text-xs font-semibold">
+                <span>带着疑问进入 ② 小组探究（解剖计算图追责）</span>
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* ================= ② 小组探究 ================= */}
+        {step === "explore" && (
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+            <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
+              <div className="space-y-1">
+                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  02 · 小组探究（约 8 分钟 · 双向计算图透明实验室）
+                </span>
+                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                  单步透视：前向算结果 → 反向按连线算梯度 → 权重进化
+                </h2>
+              </div>
+              <Button type="button" size="sm" onClick={() => goStep("theory")} className="h-9 gap-1.5 px-4 text-xs font-semibold">
+                <span>总结规律进 ③ 理论讲解</span>
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </header>
+
+            <div className="grid gap-5 lg:grid-cols-12">
+              <aside className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs lg:col-span-4">
+                <div className="font-semibold text-[var(--ws-color-text)]">样本与超参数控制</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="space-y-1">
+                    <span className="text-[var(--ws-color-text-secondary)]">输入 x1 ({expX1.toFixed(1)})</span>
+                    <input
+                      type="range"
+                      min={-1.5}
+                      max={1.5}
+                      step={0.1}
+                      value={expX1}
+                      onChange={(e) => setExpX1(Number(e.target.value))}
+                      className="w-full accent-[var(--ws-color-primary)]"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[var(--ws-color-text-secondary)]">输入 x2 ({expX2.toFixed(1)})</span>
+                    <input
+                      type="range"
+                      min={-1.5}
+                      max={1.5}
+                      step={0.1}
+                      value={expX2}
+                      onChange={(e) => setExpX2(Number(e.target.value))}
+                      className="w-full accent-[var(--ws-color-primary)]"
+                    />
+                  </label>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[var(--ws-color-text-secondary)]">真实标签 y：</span>
+                  <div className="flex gap-1.5">
+                    {([1, 0] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setExpTarget(t)}
+                        className={cn(
+                          "rounded border px-2.5 py-1 font-mono font-semibold",
+                          expTarget === t
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                            : "border-[var(--ws-color-border-secondary)]",
+                        )}
+                      >
+                        y={t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[var(--ws-color-text-secondary)]">隐藏层激活函数：</div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(["relu", "leaky_relu", "sigmoid", "tanh"] as const).map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setExpAct(k)}
+                        className={cn(
+                          "rounded border px-2 py-1.5 font-medium",
+                          expAct === k
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                            : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
+                        )}
+                      >
+                        {ACT_META[k].shortName}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <label className="block space-y-1">
+                  <div className="flex justify-between">
+                    <span className="text-[var(--ws-color-text-secondary)]">学习率 LR</span>
+                    <span className="font-mono font-bold text-[var(--ws-color-primary)]">{expLr.toFixed(2)}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.05}
+                    max={1.2}
+                    step={0.05}
+                    value={expLr}
+                    onChange={(e) => setExpLr(Number(e.target.value))}
+                    className="w-full accent-[var(--ws-color-primary)]"
+                  />
+                </label>
+
+                <div className="flex flex-wrap gap-1.5 border-t border-[var(--ws-color-border-secondary)] pt-3">
+                  <Button type="button" size="sm" onClick={() => handleExploreStepUpdate(1)} className="h-8 gap-1 px-3 text-xs">
+                    <Play className="h-3.5 w-3.5" />
+                    <span>执行 1 步反向更新</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setExpWeights(DEAD_RELU_START_WEIGHTS)}
+                    className="h-8 px-2.5 text-xs"
+                  >
+                    载入死亡偏置反例
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setExpWeights(DEFAULT_BACKPROP_WEIGHTS)}
+                    className="h-8 px-2.5 text-xs"
+                  >
+                    重置正常权重
+                  </Button>
+                </div>
+
+                <label className="block space-y-1">
+                  <span className="font-medium text-[var(--ws-color-text)]">小组探究观察笔记</span>
+                  <textarea
+                    rows={2}
+                    value={state.exploreNote}
+                    onChange={(e) => setState((prev) => ({ ...prev, exploreNote: e.target.value }))}
+                    placeholder="记录点击死亡 ReLU 后前面几条连线的梯度变成了什么..."
+                    className="w-full rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-2 text-xs"
+                  />
+                </label>
+              </aside>
+
+              <div className="space-y-4 lg:col-span-8">
+                <div className="flex flex-wrap items-center gap-2">
+                  {(
+                    [
+                      { id: "forward", label: "① 查看前向权重 w" },
+                      { id: "backward", label: "② 查看反向梯度 ∂L/∂w" },
+                      { id: "update", label: "③ 查看更新后权重" },
+                    ] as const
+                  ).map((ph) => (
+                    <button
+                      key={ph.id}
+                      type="button"
+                      onClick={() => setExpPhase(ph.id)}
+                      className={cn(
+                        "rounded-md border px-3 py-1.5 text-xs font-medium",
+                        expPhase === ph.id
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                          : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
+                      )}
+                    >
+                      {ph.label}
+                    </button>
+                  ))}
+                </div>
+
+                <BackpropFlowGraphSvg
+                  trace={exploreTrace}
+                  phase={expPhase}
+                  selectedEdgeId={selectedEdgeId}
+                  onSelectEdge={setSelectedEdgeId}
+                  projectorMode={projectorMode}
+                />
+
+                <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs space-y-1.5">
+                  <div className="font-semibold text-[var(--ws-color-primary)]">
+                    当前选中连线：{selectedEdge.label}
+                  </div>
+                  <div className="rounded bg-[var(--ws-color-surface-2)] px-3 py-2 font-mono text-[var(--ws-color-text)]">
+                    {selectedEdge.formulaText}
+                  </div>
+                  <div className="text-[var(--ws-color-text-secondary)]">
+                    更新公式：w_new = {selectedEdge.weight.toFixed(3)} - {expLr.toFixed(2)} × ({selectedEdge.grad.toFixed(4)}) ={" "}
+                    <span className="font-mono font-bold text-[var(--ws-color-text)]">
+                      {selectedEdge.nextWeight.toFixed(4)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================= ③ 理论讲解 ================= */}
+        {step === "theory" && (
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+            <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
+              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                03 · 理论讲解（约 8 分钟 · 4 页互动原理拆解）
+              </span>
+              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                {slide.title}
+              </h2>
+            </header>
+
+            <div className="grid gap-2 sm:grid-cols-4">
+              {THEORY_SLIDES.map((s, idx) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setSlideIdx(idx)}
+                  className={cn(
+                    "rounded-lg border px-3 py-2.5 text-left text-xs transition-colors",
+                    slideIdx === idx
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
+                  )}
+                >
+                  {s.badge}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid gap-6 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6 lg:grid-cols-12">
+              <div className="space-y-4 lg:col-span-5">
+                <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text)]">{slide.desc}</p>
+                <div className="rounded-lg border-l-4 border-[var(--ws-color-primary)] bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text)]">
+                  {slide.keyTakeaway}
+                </div>
+
+                {slideIdx === 1 && (
+                  <div className="flex flex-wrap gap-1.5 pt-2">
+                    {(["relu", "leaky_relu", "sigmoid", "tanh", "linear"] as const).map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setTheoryAct(k)}
+                        className={cn(
+                          "rounded border px-2.5 py-1 text-xs font-medium",
+                          theoryAct === k
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                            : "border-[var(--ws-color-border-secondary)]",
+                        )}
+                      >
+                        {ACT_META[k].shortName}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-7">
+                {slideIdx === 0 && (
+                  <BackpropFlowGraphSvg
+                    trace={exploreTrace}
+                    phase="backward"
+                    selectedEdgeId={selectedEdgeId}
+                    onSelectEdge={setSelectedEdgeId}
+                    projectorMode={projectorMode}
+                  />
+                )}
+                {slideIdx === 1 && (
+                  <ActivationDerivDualSvg
+                    act={theoryAct}
+                    probeZ={probeZ}
+                    onChangeProbeZ={setProbeZ}
+                  />
+                )}
+                {slideIdx === 2 && (
+                  <GradientDecayBarSvg flow={simulateDeepGradientFlow(5, "sigmoid", 1.0, 0.15)} />
+                )}
+                {slideIdx === 3 && (
+                  <GradientDecayBarSvg flow={simulateDeepGradientFlow(4, "relu", 1.0, -2.5)} />
+                )}
+              </div>
+            </div>
+
+            <footer className="flex items-center justify-between">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={slideIdx === 0}
+                onClick={() => setSlideIdx((i) => Math.max(0, i - 1))}
+                className="h-9 gap-1 px-3 text-xs"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>上一页</span>
+              </Button>
+              {slideIdx < THEORY_SLIDES.length - 1 ? (
+                <Button type="button" size="sm" onClick={() => setSlideIdx((i) => i + 1)} className="h-9 gap-1 px-4 text-xs">
+                  <span>下一页</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              ) : (
+                <Button type="button" onClick={() => goStep("experiment")} className="h-9 gap-1.5 px-5 text-xs font-semibold">
+                  <span>进入 ④ 试验探究平台</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              )}
+            </footer>
+          </div>
+        )}
+
+        {/* ================= ④ 试验探究 ================= */}
+        {step === "experiment" && (
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 pb-10">
+            <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    04 · 试验探究（约 12 分钟 · 梯度救护 + 四激活竞速 + Python 真代码）
+                  </span>
+                  <h2 className={cn("mt-0.5 m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                    救活深层梯度消失、唤醒死亡 ReLU，再跑四激活同屏竞速
+                  </h2>
+                </div>
+                <Button type="button" size="sm" onClick={() => goStep("report")} className="h-9 gap-1.5 px-4 text-xs font-semibold">
+                  <span>汇总成果进 ⑤ 小组汇报</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </div>
+
+              <div className="grid gap-2.5 md:grid-cols-3">
+                {(
+                  [
+                    { id: "game", icon: Gamepad2, title: "A. 深层故障救援挑战", sub: "防梯度消失 & 唤醒 Dead ReLU" },
+                    { id: "lab", icon: FlaskConical, title: "B. 四激活同屏竞速台", sub: "ReLU / Tanh / Sigmoid / Linear" },
+                    { id: "python", icon: Code2, title: "C. 真 Python 代码接管", sub: "3 关导数/链式手写 + 自由沙盒" },
+                  ] as const
+                ).map((t) => {
+                  const Icon = t.icon;
+                  const active = expTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setExpTab(t.id)}
+                      className={cn(
+                        "flex items-center gap-3 rounded-lg border p-3 text-left transition-colors",
+                        active
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)]"
+                          : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
+                      )}
+                    >
+                      <Icon className="h-4 w-4 shrink-0 text-[var(--ws-color-primary)]" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-[var(--ws-color-text)]">{t.title}</div>
+                        <div className="truncate text-xs text-[var(--ws-color-text-tertiary)]">{t.sub}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </header>
+
+            {/* 舞台 A：双救援挑战 */}
+            {expTab === "game" && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setChallengeTab("vanish")}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
+                      challengeTab === "vanish"
+                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                        : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
+                    )}
+                  >
+                    <Swords className="h-3.5 w-3.5" />
+                    <span>关卡 1：救活 5 层梯度消失 {state.vanishSaved && "✓"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setChallengeTab("dead")}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
+                      challengeTab === "dead"
+                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                        : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
+                    )}
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>关卡 2：唤醒死亡 ReLU 神经元 {state.deadReluSaved && "✓"}</span>
+                  </button>
+                </div>
+
+                {challengeTab === "vanish" ? (
+                  <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
+                    <div className="space-y-4 text-xs lg:col-span-5">
+                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                        任务目标：在网络深度 ≥ 5 层的前提下，把最浅层梯度保留率拉升到 ≥ 45%（且不使用 Linear 无激活）
+                      </h3>
+                      <label className="block space-y-1">
+                        <div className="flex justify-between">
+                          <span>网络深度 Depth</span>
+                          <span className="font-mono font-bold">{vanishDepth} 层</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={2}
+                          max={6}
+                          step={1}
+                          value={vanishDepth}
+                          onChange={(e) => setVanishDepth(Number(e.target.value))}
+                          className="w-full accent-[var(--ws-color-primary)]"
+                        />
+                      </label>
+                      <div className="space-y-1.5">
+                        <div>切换激活函数：</div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {(["sigmoid", "tanh", "relu", "leaky_relu", "linear"] as const).map((k) => (
+                            <button
+                              key={k}
+                              type="button"
+                              onClick={() => setVanishAct(k)}
+                              className={cn(
+                                "rounded border px-2 py-1.5 font-medium",
+                                vanishAct === k
+                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                                  : "border-[var(--ws-color-border-secondary)]",
+                              )}
+                            >
+                              {ACT_META[k].shortName}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <label className="block space-y-1">
+                        <div className="flex justify-between">
+                          <span>权重初始化尺度</span>
+                          <span className="font-mono font-bold">{vanishInitScale.toFixed(1)}×</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0.5}
+                          max={1.8}
+                          step={0.1}
+                          value={vanishInitScale}
+                          onChange={(e) => setVanishInitScale(Number(e.target.value))}
+                          className="w-full accent-[var(--ws-color-primary)]"
+                        />
+                      </label>
+                      <div
+                        className={cn(
+                          "rounded-md p-3 font-medium",
+                          vanishCurrentPass
+                            ? "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
+                            : "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
+                        )}
+                      >
+                        {vanishFlow.diagnosisText}
+                        {vanishCurrentPass ? (
+                          <div className="mt-1 inline-flex items-center gap-1 font-bold">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>已救活深层梯度回传！</span>
+                          </div>
+                        ) : (
+                          vanishDepth < 5 && (
+                            <div className="mt-1">当前深度不足 5 层，请将 Depth 保持 ≥ 5 层后再救援。</div>
+                          )
+                        )}
+                      </div>
+                    </div>
+                    <div className="lg:col-span-7">
+                      <GradientDecayBarSvg flow={vanishFlow} />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
+                    <div className="space-y-4 text-xs lg:col-span-5">
+                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                        任务目标：初始偏置过负（-2.6）导致普通 ReLU 梯度彻底归零，改用合适激活或回调偏置唤醒神经元！
+                      </h3>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {(["relu", "leaky_relu", "tanh"] as const).map((k) => (
+                          <button
+                            key={k}
+                            type="button"
+                            onClick={() => setDeadAct(k)}
+                            className={cn(
+                              "rounded border px-2 py-1.5 font-medium",
+                              deadAct === k
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                                : "border-[var(--ws-color-border-secondary)]",
+                            )}
+                          >
+                            {ACT_META[k].shortName}
+                          </button>
+                        ))}
+                      </div>
+                      <label className="block space-y-1">
+                        <div className="flex justify-between">
+                          <span>神经元偏置偏移 biasShift</span>
+                          <span className="font-mono font-bold">{deadBiasShift.toFixed(1)}</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={-3.0}
+                          max={1.0}
+                          step={0.2}
+                          value={deadBiasShift}
+                          onChange={(e) => setDeadBiasShift(Number(e.target.value))}
+                          className="w-full accent-[var(--ws-color-primary)]"
+                        />
+                      </label>
+                      <div
+                        className={cn(
+                          "rounded-md p-3 font-medium",
+                          deadCurrentPass
+                            ? "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
+                            : "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
+                        )}
+                      >
+                        {deadFlow.diagnosisText}
+                        {deadCurrentPass && (
+                          <div className="mt-1 inline-flex items-center gap-1 font-bold">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>已成功唤醒神经元梯度回传！</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="lg:col-span-7">
+                      <GradientDecayBarSvg flow={deadFlow} />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 舞台 B：四激活函数同屏竞速台 */}
+            {expTab === "lab" && (
+              <div className="grid gap-5 lg:grid-cols-12">
+                <aside className="space-y-3.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs lg:col-span-4">
+                  <div className="font-semibold text-[var(--ws-color-text)]">选择竞速战场与训练超参</div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        { id: "xor_hard", label: "异或棋盘" },
+                        { id: "rings", label: "同心圆" },
+                        { id: "moons", label: "双月交错" },
+                      ] as const
+                    ).map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setRaceDataset(d.id)}
+                        className={cn(
+                          "rounded border px-2 py-1.5 font-medium",
+                          raceDataset === d.id
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                            : "border-[var(--ws-color-border-secondary)]",
+                        )}
+                      >
+                        {d.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <label className="block space-y-1">
+                    <div className="flex justify-between">
+                      <span>隐藏宽度 H</span>
+                      <span className="font-mono font-bold">{raceHidden}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={2}
+                      max={8}
+                      step={1}
+                      value={raceHidden}
+                      onChange={(e) => setRaceHidden(Number(e.target.value))}
+                      className="w-full accent-[var(--ws-color-primary)]"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <div className="flex justify-between">
+                      <span>学习率 LR</span>
+                      <span className="font-mono font-bold">{raceLr.toFixed(2)}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.1}
+                      max={1.0}
+                      step={0.05}
+                      value={raceLr}
+                      onChange={(e) => setRaceLr(Number(e.target.value))}
+                      className="w-full accent-[var(--ws-color-primary)]"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <div className="flex justify-between">
+                      <span>训练轮数 Epochs</span>
+                      <span className="font-mono font-bold">{raceEpochs}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={60}
+                      max={320}
+                      step={20}
+                      value={raceEpochs}
+                      onChange={(e) => setRaceEpochs(Number(e.target.value))}
+                      className="w-full accent-[var(--ws-color-primary)]"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <div className="flex justify-between">
+                      <span>初始化尺度</span>
+                      <span className="font-mono font-bold">{raceInitScale.toFixed(1)}×</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.4}
+                      max={2.0}
+                      step={0.2}
+                      value={raceInitScale}
+                      onChange={(e) => setRaceInitScale(Number(e.target.value))}
+                      className="w-full accent-[var(--ws-color-primary)]"
+                    />
+                  </label>
+
+                  <Button type="button" size="sm" onClick={handleSaveRaceLog} className="h-8 w-full gap-1.5 text-xs">
+                    <BookmarkPlus className="h-3.5 w-3.5" />
+                    <span>保存本组竞速对比至实验台账</span>
+                  </Button>
+
+                  {state.labLogs.length > 0 && (
+                    <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-2">
+                      <div className="font-semibold text-[var(--ws-color-text)]">实验台账（{state.labLogs.length}）</div>
+                      <div className="max-h-32 space-y-1 overflow-y-auto">
+                        {state.labLogs.map((l) => (
+                          <div
+                            key={l.id}
+                            className="flex items-center justify-between gap-2 rounded bg-[var(--ws-color-surface-2)] px-2 py-1"
+                          >
+                            <span className="truncate text-[var(--ws-color-text-secondary)]">
+                              {l.bestActLabel} · {l.summary}
+                            </span>
+                            <span className="flex shrink-0 items-center gap-1 font-mono font-bold text-[var(--ws-color-primary)]">
+                              {l.bestAccuracy.toFixed(0)}%
+                              <button
+                                type="button"
+                                aria-label="删除台账"
+                                onClick={() =>
+                                  setState((prev) => ({
+                                    ...prev,
+                                    labLogs: prev.labLogs.filter((x) => x.id !== l.id),
+                                  }))
+                                }
+                                className="text-[var(--ws-color-text-tertiary)] hover:text-red-600"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </aside>
+
+                <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-8">
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setRaceMetric("accuracy")}
+                      className={cn(
+                        "rounded border px-2.5 py-1 text-xs font-medium",
+                        raceMetric === "accuracy"
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                          : "border-[var(--ws-color-border-secondary)]",
+                      )}
+                    >
+                      准确率曲线
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRaceMetric("loss")}
+                      className={cn(
+                        "rounded border px-2.5 py-1 text-xs font-medium",
+                        raceMetric === "loss"
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                          : "border-[var(--ws-color-border-secondary)]",
+                      )}
+                    >
+                      损失 Loss 曲线
+                    </button>
+                  </div>
+
+                  <ActivationRaceChartSvg series={raceResult.series} metric={raceMetric} />
+
+                  <div className="grid gap-2.5 sm:grid-cols-4">
+                    {raceResult.series.map((s) => (
+                      <div key={s.act} className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs">
+                        <div className="font-semibold text-[var(--ws-color-text)]">{s.label}</div>
+                        <div className="mt-1 font-mono text-lg font-bold text-[var(--ws-color-primary)]">
+                          {s.finalAccuracy.toFixed(1)}%
+                        </div>
+                        <div className="font-mono text-[var(--ws-color-text-tertiary)]">
+                          Loss {s.finalLoss.toFixed(3)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* 舞台 C：真 Python 代码接管 */}
+            {expTab === "python" && (
+              <PythonArenaShell
+                key={resetKey}
+                helperName="dl_lab"
+                levels={pythonLevels}
+                sandboxTemplates={sandboxTemplates}
+                sandboxHeaderInfo={
+                  <>
+                    已自动注入当前第 ② 步反向追责算图状态{" "}
+                    <code className="rounded bg-[var(--ws-color-surface-2)] px-1 font-mono">NET_STATE</code>
+                  </>
+                }
+                buildSandboxScript={(userCode) =>
+                  [
+                    "import json",
+                    `NET_STATE = json.loads(${JSON.stringify(JSON.stringify(exploreTrace))})`,
+                    userCode,
+                  ].join("\n")
+                }
+                runChallengeLabel="运行并评测反向传播代码"
+                passedLevels={state.passedPythonLevels}
+                onPassLevel={(lv) =>
+                  setState((prev) =>
+                    prev.passedPythonLevels.includes(lv)
+                      ? prev
+                      : { ...prev, passedPythonLevels: [...prev.passedPythonLevels, lv].sort() },
+                  )
+                }
+                consoleRightMeta="离线 Pyodide 真跑"
+              />
+            )}
+          </div>
+        )}
+
+        {/* ================= ⑤ 小组汇报 ================= */}
+        {step === "report" && (
+          <ReportStepShell
+            courseBadge="高中信息技术选修 · 深度学习与大模型课堂小组汇报"
+            lessonTitle="《反向传播 & 激活函数：答案错了谁背锅？》"
+            cards={reportCards}
+            sectionLabels={[
+              "误差追责发现：链式法则如何把输出误差按贡献分到每条连线？",
+              "激活函数与深度对照：Sigmoid 梯度消失、Linear 退化与 ReLU 死亡有何规律？",
+              "从 2 层反向传播到百层深度网络的工程启示",
+            ]}
+            sectionPlaceholders={[
+              "写下链式法则里哪几个因数共同决定了某条权重的更新幅度...",
+              "总结为什么 5 层以上不能全用 Sigmoid，以及怎么避免 Dead ReLU...",
+              "联系今天大模型百层结构，说说梯度顺畅回传为什么至关重要...",
+            ]}
+            draft={state.reportDraft}
+            onChangeDraft={(next) => setState((prev) => ({ ...prev, reportDraft: next }))}
+            onGenerateAutoDraft={() => ({
+              ...state.reportDraft,
+              section1: state.introPkDone
+                ? `通过手调对比链式追责，我们看到按梯度自动更新 4 步就把 Loss 压到了 ${(state.autoBpLoss ?? 0).toFixed(4)}。链式法则证明了浅层权重梯度由「输出误差 × 下游权值 × 局部激活导数 × 输入」连乘决定。${state.exploreNote ? `观察笔记：${state.exploreNote}` : ""}`
+                : `剖析 2→2→1 计算图发现，连线梯度由上游误差、激活斜率 f'(z) 与连线输入共同决定。${state.exploreNote ? state.exploreNote : ""}`,
+              section2: (() => {
+                const segs = [
+                  state.vanishSaved
+                    ? "实验验证 5 层 Sigmoid 因最大导数 0.25 连乘导致浅层梯度几乎归零，切到 ReLU 后梯度回传恢复畅通"
+                    : "",
+                  state.deadReluSaved
+                    ? "验证负偏置会把普通 ReLU 锁死在零梯度区，改用 Leaky ReLU 或回调偏置即可唤醒"
+                    : "",
+                  state.bestRaceAcc !== undefined
+                    ? `四激活同屏竞速最佳方案达 ${state.bestRaceAcc.toFixed(1)}%（${state.bestRaceSummary}）`
+                    : "",
+                  state.passedPythonLevels.length > 0
+                    ? `完成 ${state.passedPythonLevels.length}/3 关离线 Python 导数与链式更新挑战`
+                    : "",
+                ].filter(Boolean);
+                return segs.length > 0
+                  ? segs.join("；") + "。"
+                  : `四激活同屏竞速中 ${raceWinner.label} 取得了 ${raceWinner.finalAccuracy.toFixed(1)}% 准确率，证明合适激活函数能显著提速收敛。`;
+              })(),
+              section3:
+                state.reportDraft.section3.trim() ||
+                "无论是微型网络还是千亿参数大模型，选对非线性激活保持梯度通路，再用反向传播按贡献精细调权，才是网络越叠越深依然能学会规律的核心原因。",
+            })}
+            quizQuestions={BACKPROP_QUIZ_QUESTIONS}
+            quizAnswers={state.quizAnswers}
+            onSelectQuizAnswer={(qid, key) =>
+              setState((prev) => ({
+                ...prev,
+                quizAnswers: { ...prev.quizAnswers, [qid]: key },
+              }))
+            }
+            lessonCompleted={completed}
+            onMarkLessonComplete={onMarkComplete}
+            onJumpStep={goStep}
+          />
+        )}
+      </div>
+
+      <footer className="flex shrink-0 items-center justify-between border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-2 text-xs text-[var(--ws-color-text-tertiary)]">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
+          <span>第 2 课 · 链式求导追责与四激活同屏竞速全在本地实时计算</span>
+        </div>
+        <button
+          type="button"
+          onClick={handleResetLesson}
+          className="inline-flex items-center gap-1 hover:text-[var(--ws-color-text)]"
+        >
+          <RotateCcw className="h-3 w-3" />
+          <span>重置本课状态</span>
+        </button>
+      </footer>
+    </div>
+  );
+};

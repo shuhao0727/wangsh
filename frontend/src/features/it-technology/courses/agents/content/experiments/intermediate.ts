@@ -54,12 +54,12 @@ SYSTEM_PROMPT = """你是一个知识库问答 Agent。规则：
 
 def rag_agent(query: str) -> str:
     docs = retrieve(query, k=3)
-    context = "\n\n---\n\n".join(
+    context = "\\n\\n---\\n\\n".join(
         f"[文档{i+1}] {doc}" for i, doc in enumerate(docs)
     )
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": f"参考文档：\n{context}\n\n用户问题：{query}"},
+        {"role": "user", "content": f"参考文档：\\n{context}\\n\\n用户问题：{query}"},
     ]
     response = client.chat.completions.create(
         model="deepseek-chat", messages=messages, temperature=0.3,
@@ -239,7 +239,7 @@ def memory_agent(user_query: str) -> str:
 
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "system", "content": f"用户的历史记忆：\n{memory_context}"},
+        {"role": "system", "content": f"用户的历史记忆：\\n{memory_context}"},
         {"role": "user", "content": user_query},
     ]
     resp = client.chat.completions.create(
@@ -434,7 +434,7 @@ def data_agent(question: str) -> str:
     """数据分析 Agent：自然语言 → SQL → 结果分析"""
     messages = [
         {"role": "system", "content":
-            f"你是数据分析 Agent。数据库 Schema:\n{SCHEMA}\n"
+            f"你是数据分析 Agent。数据库 Schema:\\n{SCHEMA}\\n"
             "规则：1) 只生成 SELECT 语句 2) 计算总销售额用 '销量*单价'"},
         {"role": "user", "content": question},
     ]
@@ -459,12 +459,12 @@ def data_agent(question: str) -> str:
 if __name__ == "__main__":
     print("=== 总销售额最高的产品 ===")
     print(data_agent("哪种产品的总销售额（销量×单价）最高？"))
-    print("\n=== 按类别汇总 ===")
+    print("\\n=== 按类别汇总 ===")
     print(data_agent("按类别统计总销量，从高到低排序"))`,
 	        expected_output: `Agent 接收到自然语言问题后，根据 Schema 信息自动生成 SQL 查询。
 对于 "哪种产品的总销售额最高？"，生成类似
 "SELECT 产品, 销量*单价 as 总销售额 FROM sales ORDER BY 总销售额 DESC" 的 SQL，
-执行后返回结果：笔记本(419,940元) > 手机(449,850元)。
+执行后返回结果：手机(449,850元) > 笔记本(419,940元) > 平板(319,920元)。
 对于 "按类别汇总"，生成 GROUP BY 查询并返回分类统计。`,
 	        reflection: [
 	          "用户问「哪些产品卖得好」，这个表述很模糊——是指销量高还是销售额高？如何让 Agent 在遇到歧义时主动向用户澄清？",

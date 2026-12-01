@@ -85,12 +85,12 @@ const chapters: ChapterSeed[] = [
 
   // ===== 🚀 第五篇：进阶与实践 =====
   { slug: "production", title: "排练 vs 正式演出：Agent 部署", summary: "从 Demo 到上线就像从排练到正式演出——台下随便错，上台必须稳。", difficulty: "expert", minutes: 50, group: "🚀 进阶与实践", focus: "Agent 生产化", system: "生产 Agent 需要稳定 API、任务队列、状态持久化、错误重试、成本预算、速率限制和灰度发布。Demo 能跑不代表可长期服务。", implementation: "设计一个可部署的学习任务 Agent 后端架构", output: "一张生产架构图和运行清单", terms: [["队列", "缓冲和调度异步任务的机制"], ["降级", "异常时退回更简单但安全的能力"], ["幂等", "重复执行不会造成额外副作用"]] },
-  { slug: "enterprise-project", title: "期末大作业：完整 Agent 项目", summary: "把前面十六章学到的串起来——从需求分析到部署上线，做一个能真正用的 Agent。", difficulty: "expert", minutes: 52, group: "🚀 进阶与实践", focus: "企业级 Agent 项目", system: "企业级 Agent 平台需要需求管理、权限系统、工具市场、审计日志、评估平台、知识治理和变更流程。", implementation: "规划一个校内 AI 学习助手平台的 Agent 能力地图", output: "一份企业级 Agent 项目蓝图和迭代路线", terms: [["治理", "对权限、质量、安全和变更进行制度化管理"], ["能力地图", "描述平台可提供能力及边界的图谱"], ["审计", "记录和检查系统行为是否合规"]] },
+  { slug: "enterprise-project", title: "期末大作业：完整 Agent 项目", summary: "把全书十五章学到的串起来——从需求分析到部署上线，做一个能真正用的 Agent。", difficulty: "expert", minutes: 52, group: "🚀 进阶与实践", focus: "企业级 Agent 项目", system: "企业级 Agent 平台需要需求管理、权限系统、工具市场、审计日志、评估平台、知识治理和变更流程。", implementation: "规划一个校内 AI 学习助手平台的 Agent 能力地图", output: "一份企业级 Agent 项目蓝图和迭代路线", terms: [["治理", "对权限、质量、安全和变更进行制度化管理"], ["能力地图", "描述平台可提供能力及边界的图谱"], ["审计", "记录和检查系统行为是否合规"]] },
 ];
 
 export const AGENTS_BOOK: LearningBook = {
   moduleKey: "agents",
-  title: "智能体探索百科式学习书",
+  title: "AI 智能体百科式学习书",
   subtitle: "从对话模型到自主行动系统的系统化学习路径",
   description: "将 Agent 概念、ReAct 模式、工具调用、多 Agent 协作、安全治理和工程部署组织成可编辑的 Markdown 学习书。",
   audience: "适合希望理解 Agent 全貌、构建自主 AI 系统的学习者。",
@@ -100,4 +100,38 @@ export const AGENTS_BOOK: LearningBook = {
     "能识别 Agent 系统中的安全风险和治理需求",
   ],
   chapters: chapters.map(makeChapter),
+};
+
+export const AGENTS_MINDMAP_NODE_TO_SLUG: Record<string, string> = {
+  "基础概念": "agent-concept",
+  "Agent 定义": "agent-concept",
+  "ReAct 推理-行动模式": "react-pattern",
+  "自主性层级模型": "agent-concept",
+  "LLM Agent 核心架构": "agent-concept",
+  "单 Agent 开发": "tool-use",
+  "Prompt 工程": "tool-use",
+  "Function Calling": "function-calling",
+  "RAG 检索增强生成": "rag-agent",
+  "记忆系统": "memory",
+  "规划算法": "planning",
+  "Agent 开发框架": "frameworks",
+  "多 Agent 系统": "multi-agent",
+  "Supervisor-Worker 模式": "multi-agent",
+  "Sequential Pipeline": "multi-agent",
+  "Debate 辩论共识": "multi-agent",
+  "Hierarchical 层级委派": "multi-agent",
+  "Swarm 群体涌现": "multi-agent",
+  "生产级 Agent": "production",
+  "安全纵深防御": "security",
+  "全链路可观测": "observability",
+  "容器化部署": "production",
+  "成本控制": "production",
+  "评测体系": "evaluation",
+  "企业级完整项目": "enterprise-project",
+  "前沿探索": "mcp",
+  "MCP 协议": "mcp",
+  "A2A 协议": "multi-agent",
+  "GUI Agent": "enterprise-project",
+  "具身 Agent": "enterprise-project",
+  "Agent Swarm": "multi-agent",
 };

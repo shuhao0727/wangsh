@@ -47,8 +47,8 @@ describe('信息技术学习目录', () => {
     expect(courses.getAllByRole('link')).toHaveLength(3);
     await waitFor(() => expect(courses.getByRole('link', { name: '机器学习' })).toHaveAccessibleDescription(/已学 25%/));
     expect(courses.getByRole('link', { name: '机器学习' })).toHaveAttribute('href', '/it-technology/ml');
-    expect(courses.getByRole('link', { name: '人工智能初步' })).toHaveAttribute('href', '/it-technology/ai');
-    expect(courses.getByRole('link', { name: '智能体初步' })).toHaveAttribute('href', '/it-technology/agents');
+    expect(courses.getByRole('link', { name: '深度学习与大模型' })).toHaveAttribute('href', '/it-technology/ai');
+    expect(courses.getByRole('link', { name: 'AI 智能体' })).toHaveAttribute('href', '/it-technology/agents');
     const tools = within(screen.getByRole('region', { name: '课堂工具' }));
     expect(tools.getByRole('button', { name: '随机点名' })).toBeEnabled();
     expect(tools.getByRole('link', { name: 'Python 实验室' })).toHaveAttribute('href', '/it-technology/python-lab');
@@ -72,7 +72,7 @@ describe('信息技术学习目录', () => {
     const ml = await screen.findByRole('link', { name: '机器学习' });
     await waitFor(() => expect(ml).toHaveAccessibleDescription(/已学 13%/));
     expect(within(ml).getByTitle('已完成 1/8 项')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '人工智能初步' })).not.toHaveAccessibleDescription(/已学/);
+    expect(screen.getByRole('link', { name: '深度学习与大模型' })).not.toHaveAccessibleDescription(/已学/);
   });
 
   it('分类计数排除关闭和获取失败的入口，分类内搜索无结果后可以恢复全部', async () => {

@@ -1,6 +1,24 @@
 import React, { useEffect, useRef } from "react";
 import { ensureContentRuntime } from "@/lib/contentRuntimeLoader";
 
+interface MarkmapInstance {
+  state?: { rect?: { x1: number; x2: number; y1: number; y2: number } };
+  setData: (root: unknown) => Promise<void>;
+  fit: () => Promise<void> | void;
+  rescale?: (factor: number) => Promise<void> | void;
+  destroy: () => void;
+}
+
+interface MarkmapGlobal {
+  Transformer?: new () => { transform: (md: string) => { root: unknown } };
+  Markmap?: {
+    create: (
+      svg: SVGSVGElement,
+      options?: { autoFit?: boolean; duration?: number },
+    ) => MarkmapInstance;
+  };
+}
+
 interface Props {
   markdown: string;
   onNodeClick?: (text: string) => void;
@@ -13,15 +31,20 @@ interface Props {
 
 const MindMapViewer: React.FC<Props> = ({
   markdown,
-  onNodeClick: _onNodeClick,
+  onNodeClick,
   compact,
   zoomScale,
   fitTrigger,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const renderedRef = useRef(false);
-  const mmInstanceRef = useRef<any>(null);
+  const mmInstanceRef = useRef<MarkmapInstance | null>(null);
   const prevZoomScaleRef = useRef<number>(1);
+  const onNodeClickRef = useRef(onNodeClick);
+
+  useEffect(() => {
+    onNodeClickRef.current = onNodeClick;
+  }, [onNodeClick]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -32,10 +55,10 @@ const MindMapViewer: React.FC<Props> = ({
     let timer: ReturnType<typeof setTimeout> | null = null;
     let fitFrame: number | null = null;
     let fitObserver: ResizeObserver | null = null;
-    let mmInstance: any = null;
+    let mmInstance: MarkmapInstance | null = null;
 
     const render = () => {
-      const m = (window as any).markmap;
+      const m = (window as unknown as { markmap?: MarkmapGlobal }).markmap;
       if (!m?.Transformer || !m?.Markmap) {
         timer = setTimeout(render, 200);
         return;
@@ -135,10 +158,36 @@ const MindMapViewer: React.FC<Props> = ({
     }
   }, [fitTrigger]);
 
+  const handleContainerClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const callback = onNodeClickRef.current;
+    if (!callback) return;
+    const rawTarget = event.target;
+    const targetEl =
+      rawTarget instanceof Element
+        ? rawTarget
+        : rawTarget instanceof Node
+          ? rawTarget.parentElement
+          : null;
+    // 保留 Markmap 节点圆点自身的折叠/展开交互，仅在点击节点文本区域时触发跳转
+    if (!targetEl || targetEl.closest("circle")) return;
+    const node = targetEl.closest("g.markmap-node");
+    if (!node || !containerRef.current?.contains(node)) return;
+    const textTarget = node.querySelector("foreignObject, text") ?? node;
+    const text = (textTarget.textContent ?? "").trim();
+    if (text) callback(text);
+  };
+
   return (
     <div
       ref={containerRef}
-      className={`mindmap-container w-full overflow-hidden ${compact ? "h-40 min-h-40" : "h-full min-h-96"}`}
+      onClick={handleContainerClick}
+      className={`mindmap-container w-full overflow-hidden ${compact ? "h-40 min-h-40" : "h-full min-h-96"} ${
+        onNodeClick
+          ? "[&_g.markmap-node]:cursor-pointer"
+          : compact
+            ? "pointer-events-none"
+            : ""
+      }`}
     />
   );
 };

@@ -1,0 +1,115 @@
+import React, { useState } from "react";
+import { FileDown, Monitor } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { FIVE_STEP_FLOW, type LessonStepKey } from "./types";
+import { WorksheetPreviewDialog } from "./WorksheetPreviewDialog";
+import type { LessonWorksheetLiveData, LessonWorksheetTemplate } from "./worksheetTypes";
+
+interface LessonHeaderBarProps {
+  step: LessonStepKey;
+  onSelectStep: (step: LessonStepKey) => void;
+  projectorMode: boolean;
+  onToggleProjector: () => void;
+  rightSlot?: React.ReactNode;
+  worksheet?: {
+    template: LessonWorksheetTemplate;
+    liveData?: LessonWorksheetLiveData;
+  };
+}
+
+export const LessonHeaderBar: React.FC<LessonHeaderBarProps> = ({
+  step,
+  onSelectStep,
+  projectorMode,
+  onToggleProjector,
+  rightSlot,
+  worksheet,
+}) => {
+  const [worksheetOpen, setWorksheetOpen] = useState(false);
+
+  return (
+    <>
+      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5">
+        <nav aria-label="五步课堂流程" className="flex min-w-0 items-center gap-1 overflow-x-auto">
+          {FIVE_STEP_FLOW.map((item, idx) => {
+            const active = step === item.key;
+            return (
+              <React.Fragment key={item.key}>
+                <button
+                  type="button"
+                  onClick={() => onSelectStep(item.key)}
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                    active
+                      ? "bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      : "text-[var(--ws-color-text-secondary)] hover:bg-[var(--ws-color-surface-2)] hover:text-[var(--ws-color-text)]",
+                  )}
+                  title={item.goal}
+                >
+                  <span
+                    className={cn(
+                      "flex h-4 w-4 items-center justify-center rounded-full font-mono text-xs font-bold tabular-nums",
+                      active
+                        ? "bg-[var(--ws-color-primary)] text-white"
+                        : "bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
+                    )}
+                  >
+                    {item.index}
+                  </span>
+                  <span>{item.label}</span>
+                </button>
+                {idx < FIVE_STEP_FLOW.length - 1 && (
+                  <span className="h-px w-3 shrink-0 bg-[var(--ws-color-border-secondary)]" />
+                )}
+              </React.Fragment>
+            );
+          })}
+          {worksheet && (
+            <>
+              <span
+                aria-hidden="true"
+                className="mx-1 h-4 w-px shrink-0 bg-[var(--ws-color-border-secondary)]"
+              />
+              <button
+                type="button"
+                onClick={() => setWorksheetOpen(true)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ws-color-text-secondary)] transition-colors hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)] hover:text-[var(--ws-color-primary)]"
+                title="预览并下载 Word 格式学生学习任务单 (.docx)"
+              >
+                <FileDown className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
+                <span>学生任务单</span>
+              </button>
+            </>
+          )}
+        </nav>
+
+        <div className="flex shrink-0 items-center gap-2">
+          {rightSlot}
+          <button
+            type="button"
+            onClick={onToggleProjector}
+            className={cn(
+              "inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs font-medium transition-colors",
+              projectorMode
+                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary)] text-white"
+                : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]",
+            )}
+            title="放大字号方便教室大屏投屏"
+          >
+            <Monitor className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">{projectorMode ? "投屏中" : "投屏"}</span>
+          </button>
+        </div>
+      </header>
+
+      {worksheet && (
+        <WorksheetPreviewDialog
+          open={worksheetOpen}
+          onOpenChange={setWorksheetOpen}
+          template={worksheet.template}
+          liveData={worksheet.liveData}
+        />
+      )}
+    </>
+  );
+};

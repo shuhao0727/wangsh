@@ -24,7 +24,7 @@ SYSTEM_PROMPT = "你是一个友好的助手Agent，用中文回答问题。如�
 def hello_agent():
     """最简 Agent：Prompt → LLM 调用 → 响应 的对话循环"""
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    print("Hello World Agent 启动！输入 'quit' 退出。\n")
+    print("Hello World Agent 启动！输入 'quit' 退出。\\n")
 
     while True:
         user_input = input("你: ")
@@ -42,7 +42,7 @@ def hello_agent():
         )
 
         reply = response.choices[0].message.content
-        print(f"Agent: {reply}\n")
+        print(f"Agent: {reply}\\n")
         messages.append({"role": "assistant", "content": reply})
 
 if __name__ == "__main__":
@@ -166,7 +166,7 @@ def translate(text: str, target_lang: str = "中文") -> str:
     """将任意文本翻译为目标语言"""
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": f"目标语言：{target_lang}\n\n待翻译文本：\n{text}"},
+        {"role": "user", "content": f"目标语言：{target_lang}\\n\\n待翻译文本：\\n{text}"},
     ]
     response = client.chat.completions.create(
         model="deepseek-chat",
@@ -182,12 +182,12 @@ if __name__ == "__main__":
     print(translate("The quick brown fox jumps over the lazy dog.", "中文"))
 
     # 测试俚语翻译
-    print("\n=== 俚语翻译测试 ===")
+    print("\\n=== 俚语翻译测试 ===")
     print(translate("It's raining cats and dogs outside!", "中文"))
 
     # 测试保持 Markdown 格式
-    print("\n=== Markdown 格式保持 ===")
-    md_text = "# Hello World\n\nThis is **important**."
+    print("\\n=== Markdown 格式保持 ===")
+    md_text = "# Hello World\\n\\nThis is **important**."
     print(translate(md_text, "中文"))`,
 	      expected_output: `翻译 Agent 根据 System Prompt 中的 6 条规则，自动检测源语言（英文），
 将其翻译为中文，对 "raining cats and dogs" 给出等效表达 "倾盆大雨"，

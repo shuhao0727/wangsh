@@ -485,7 +485,7 @@ start = time.time()
 results = ray.get(orchestrator.distribute_tasks.remote(samples))
 elapsed = time.time() - start
 
-print(f"\\\\n=== 执行统计 ===")
+print(f"\\n=== 执行统计 ===")
 print(f"总任务: {len(samples)}, 总耗时: {elapsed:.2f}s")
 print(f"吞吐量: {len(samples)/elapsed:.1f} 任务/秒")
 

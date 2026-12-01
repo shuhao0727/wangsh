@@ -134,8 +134,8 @@ const appConfigs: AppConfig[] = [
   },
   {
     key: "it_ai_exploration",
-    title: "人工智能初步",
-    subtitle: "14 章生成式 AI 与提示工程课程内容",
+    title: "深度学习与大模型",
+    subtitle: "10 节五步交互课堂与 18 章原资料归档",
     icon: <Sparkles className="h-4 w-4" />,
     color: "var(--ws-color-primary)",
     bg: "var(--ws-color-primary-soft)",
@@ -146,8 +146,8 @@ const appConfigs: AppConfig[] = [
   },
   {
     key: "it_agent_exploration",
-    title: "智能体初步",
-    subtitle: "13 章智能体架构、RAG 与多智能体实验",
+    title: "AI 智能体",
+    subtitle: "10 节五步交互课堂与 15 章原资料归档",
     icon: <Bot className="h-4 w-4" />,
     color: "var(--ws-color-violet)",
     bg: "var(--ws-color-violet-soft)",
@@ -549,7 +549,7 @@ const AdminITTechnology: React.FC = () => {
   if (activeView === "ml" || activeView === "ai" || activeView === "agents") {
     const mod = activeView;
     const label =
-      mod === "ml" ? "机器学习" : mod === "ai" ? "人工智能初步" : "智能体初步";
+      mod === "ml" ? "机器学习" : mod === "ai" ? "深度学习与大模型" : "AI 智能体";
     const links = buildLearningSubLinks(mod);
     return (
       <AdminPage scrollable={true}>

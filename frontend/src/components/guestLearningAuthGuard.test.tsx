@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MLFullPage from "@/features/it-technology/courses/ml/LearningPage";
@@ -62,7 +62,7 @@ describe("guest and loading auth guards on IT courses and MindmapGallery", () =>
     ["ai", AIFullPage],
     ["agents", AgentsFullPage],
   ] as const)(
-    "skips protected %s learning APIs for guests and loads them after authentication",
+    "skips protected %s classroom progress APIs for loading/guest states and loads them after authentication",
     async (moduleKey, Page) => {
       mockAuthState.value = { isLoading: true, isAuthenticated: false };
       const { rerender } = render(
@@ -91,6 +91,50 @@ describe("guest and loading auth guards on IT courses and MindmapGallery", () =>
       mockAuthState.value = { isLoading: false, isAuthenticated: true };
       rerender(
         <MemoryRouter initialEntries={[`/it-technology/${moduleKey}`]}>
+          <Page />
+        </MemoryRouter>,
+      );
+
+      await waitFor(() => {
+        expect(vi.mocked(api.client.get)).toHaveBeenCalledWith(`/learning/progress/${moduleKey}`, undefined);
+      });
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["ml", MLFullPage],
+    ["ai", AIFullPage],
+    ["agents", AgentsFullPage],
+  ] as const)(
+    "skips protected %s archive APIs (?tab=book) for loading/guest states and loads content + progress after authentication",
+    async (moduleKey, Page) => {
+      mockAuthState.value = { isLoading: true, isAuthenticated: false };
+      const { rerender } = render(
+        <MemoryRouter initialEntries={[`/it-technology/${moduleKey}?tab=book`]}>
+          <Page />
+        </MemoryRouter>,
+      );
+
+      expect(await screen.findByRole("button", { name: "保存进度" })).toBeInTheDocument();
+      expect(fetch).not.toHaveBeenCalled();
+      expect(api.client.get).not.toHaveBeenCalled();
+
+      mockAuthState.value = { isLoading: false, isAuthenticated: false };
+      rerender(
+        <MemoryRouter initialEntries={[`/it-technology/${moduleKey}?tab=book`]}>
+          <Page />
+        </MemoryRouter>,
+      );
+
+      await waitFor(() => {
+        expect(fetch).not.toHaveBeenCalled();
+        expect(api.client.get).not.toHaveBeenCalled();
+      });
+
+      mockAuthState.value = { isLoading: false, isAuthenticated: true };
+      rerender(
+        <MemoryRouter initialEntries={[`/it-technology/${moduleKey}?tab=book`]}>
           <Page />
         </MemoryRouter>,
       );

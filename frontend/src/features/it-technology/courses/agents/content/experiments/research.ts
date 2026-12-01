@@ -16,7 +16,7 @@ export const researchExperiments = {
         tech: "DSPy + MLflow",
         code: `import dspy, random, json
 
-# 配置 DSPy 使用 GPT-4o
+# 配置 DSPy 使用 DeepSeek 模型
 lm = dspy.LM("openai/deepseek-chat", api_base="https://api.deepseek.com/v1", api_key="sk-xxx", temperature=0.7)
 dspy.configure(lm=lm)
 

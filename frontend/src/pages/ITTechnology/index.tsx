@@ -26,12 +26,12 @@ const APPS: DirectoryResource[] = [
   },
   {
     id: 'it_ai_exploration', flagKey: 'it_ai_exploration_enabled', group: 'courses',
-    title: '人工智能初步', meta: '生成式 AI 与提示工程', icon: Sparkles, href: '/it-technology/ai',
-    book: { englishTitle: 'Artificial Intelligence', art: 'rings' },
+    title: '深度学习与大模型', meta: '神经网络、扩散与大模型交互课堂', icon: Sparkles, href: '/it-technology/ai',
+    book: { englishTitle: 'Deep Learning & LLMs', art: 'rings' },
   },
   {
     id: 'it_agent_exploration', flagKey: 'it_agent_exploration_enabled', group: 'courses',
-    title: '智能体初步', meta: '工具调用与多智能体协作', icon: Network, href: '/it-technology/agents',
+    title: 'AI 智能体', meta: '工具调用与多智能体协作', icon: Network, href: '/it-technology/agents',
     book: { englishTitle: 'Intelligent Agents', art: 'network' },
   },
   {

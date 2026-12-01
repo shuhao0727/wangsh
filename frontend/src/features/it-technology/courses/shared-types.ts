@@ -45,5 +45,5 @@ export interface ResourceItem {
 }
 
 /** 学习板块页签：三个课程页面共用同一套主/次页签取值。 */
-export type TabKey = "book" | "knowledge" | "experiments" | "tools";
+export type TabKey = "lab" | "book" | "knowledge" | "experiments" | "tools";
 export type SectionKey = "steps" | "code" | "data" | "reflection";

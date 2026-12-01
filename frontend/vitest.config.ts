@@ -33,6 +33,9 @@ export default defineConfig({
       "src/pages/Admin/ITTechnology/DianmingManager.test.tsx",
       "src/pages/Admin/ITTechnology/itExam/**/*.test.{ts,tsx}",
       "src/pages/ITTechnology/**/*.test.{ts,tsx}",
+      "src/features/it-technology/lab/**/*.test.{ts,tsx}",
+      "src/features/it-technology/courses/**/*.test.{ts,tsx}",
+      "src/features/it-technology/classroom/**/*.test.{ts,tsx}",
       // 学情分析图表配色是 Canvas 渲染，var() 静默失效会导致整图全黑，
       // 因此把它纳入默认门禁（chartTheme 必须与 CSS token 保持同色）。
       "src/pages/Admin/AgentData/**/*.test.{ts,tsx}",

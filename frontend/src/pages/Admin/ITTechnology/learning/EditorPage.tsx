@@ -31,7 +31,7 @@ type EditorView = "edit" | "preview" | "split";
 const MODULE_TITLES: Record<string, string> = {
   ml: "机器学习",
   ai: "人工智能探索",
-  agents: "智能体探索",
+  agents: "AI 智能体",
 };
 
 // 教材章节标题本身已带「第N章：」前缀，若再叠加列表序号就会出现「1 第1章：…」。
@@ -166,7 +166,7 @@ const LearningEditorPage: React.FC = () => {
       setPendingLeaveAction({ type: "back" });
       return;
     }
-    navigate("/admin/it-technology");
+    void navigate("/admin/it-technology");
   }, [isDirty, navigate]);
 
   const handleConfirmLeaveAction = useCallback(() => {
@@ -176,7 +176,7 @@ const LearningEditorPage: React.FC = () => {
     if (action.type === "switch") {
       switchToChapter(action.slug);
     } else {
-      navigate("/admin/it-technology");
+      void navigate("/admin/it-technology");
     }
   }, [navigate, pendingLeaveAction, switchToChapter]);
 
@@ -240,7 +240,7 @@ const LearningEditorPage: React.FC = () => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeChapter, handleSave, saving]);
 
-  const moduleTitle = MODULE_TITLES[mk] ?? "智能体探索";
+  const moduleTitle = MODULE_TITLES[mk] ?? "AI 智能体";
 
   if (loading) {
     return (

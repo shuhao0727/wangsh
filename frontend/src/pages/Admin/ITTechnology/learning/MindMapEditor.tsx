@@ -41,7 +41,7 @@ interface MarkmapInstanceLike {
 const MODULE_LABELS: Record<string, string> = {
   ml: "机器学习",
   ai: "人工智能",
-  agents: "智能体",
+  agents: "AI 智能体",
 };
 
 const MIN_ZOOM = 25;
@@ -81,7 +81,7 @@ const MODULE_SAMPLE_TEMPLATES: Record<string, string> = {
     "- 数据偏见与算法公平",
   ].join("\n"),
   agents: [
-    "# 智能体探索知识地图",
+    "# AI 智能体知识地图",
     "## 智能体构成",
     "- 感知模块",
     "- 规划模块",
@@ -137,9 +137,14 @@ const MindMapEditor: React.FC<Props> = ({ mindmapId, initialTitle, initialMarkdo
         if (!res.ok) {
           throw new Error(`加载失败: ${res.status}`);
         }
-        const items = await res.json();
-        const mm = (Array.isArray(items) ? items : [])
-          .find((d: any) => d.section_key === "mindmap" && d.item_key === "overview");
+        const items: unknown = await res.json();
+        const mm = (Array.isArray(items) ? items : []).find(
+          (d: unknown): d is { section_key?: string; item_key?: string; title?: string; content?: { markdown?: string } } =>
+            typeof d === "object" &&
+            d !== null &&
+            (d as { section_key?: string }).section_key === "mindmap" &&
+            (d as { item_key?: string }).item_key === "overview",
+        );
         if (!cancelled && mm?.content?.markdown) {
           const loadedMarkdown = mm.content.markdown;
           const loadedTitle = mm.title || "";
@@ -221,8 +226,8 @@ const MindMapEditor: React.FC<Props> = ({ mindmapId, initialTitle, initialMarkdo
           showMessage.error(`保存失败: ${res.status}`);
         }
       }
-    } catch (e: any) {
-      showMessage.error(e.message);
+    } catch (e: unknown) {
+      showMessage.error(e instanceof Error ? e.message : "保存失败");
     }
     setSaving(false);
   }, [isPersonal, markdown, mindmapId, moduleKey, onSaved, title]);
@@ -261,7 +266,14 @@ const MindMapEditor: React.FC<Props> = ({ mindmapId, initialTitle, initialMarkdo
     setZoomPercent(100);
     const tryRender = () => {
       if (cancelled) return;
-      const m = (window as any).markmap;
+      const m = (
+        window as unknown as {
+          markmap?: {
+            Transformer?: new () => { transform: (md: string) => { root: unknown } };
+            Markmap?: { create: (svg: SVGSVGElement, opts: Record<string, unknown>, root: unknown) => MarkmapInstanceLike | null };
+          };
+        }
+      ).markmap;
       if (!m?.Transformer || !m?.Markmap) {
         retryTimer = setTimeout(tryRender, 200);
         return;
@@ -332,7 +344,7 @@ const MindMapEditor: React.FC<Props> = ({ mindmapId, initialTitle, initialMarkdo
     if (onBack) {
       onBack();
     } else {
-      navigate(isPersonal ? "/mindmaps" : "/admin/it-technology");
+      void navigate(isPersonal ? "/mindmaps" : "/admin/it-technology");
     }
   };
 
@@ -362,7 +374,7 @@ const MindMapEditor: React.FC<Props> = ({ mindmapId, initialTitle, initialMarkdo
     );
   }
 
-  const moduleLabel = MODULE_LABELS[moduleKey ?? "ml"] ?? "智能体";
+  const moduleLabel = MODULE_LABELS[moduleKey ?? "ml"] ?? "AI 智能体";
 
   return (
     <div className="ws-fullscreen-editor-root ws-mindmap-editor flex h-full min-h-0 flex-col bg-[var(--ws-color-bg)]">
