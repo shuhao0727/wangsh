@@ -83,6 +83,11 @@ describe("第 4 课《扩散模型 Diffusion》引擎与五步课堂", () => {
       </MemoryRouter>,
     );
 
+    expect(
+      screen.getByText(
+        "文生图模型不是一笔一笔画出来的，而是从一团纯雪花噪点逐步去噪「雕」出来的——步数太少和 CFG 引导太强分别会让画面出什么问题？",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/满屏雪花，怎么一步一步/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "学生任务单" })).toBeInTheDocument();
 
@@ -95,11 +100,19 @@ describe("第 4 课《扩散模型 Diffusion》引擎与五步课堂", () => {
     fireEvent.click(screen.getByRole("button", { name: /^4\s*试验探究$/ }));
     fireEvent.click(screen.getByRole("button", { name: /B\. 文生图参数与胶片实验室/ }));
     fireEvent.click(screen.getByRole("button", { name: /保存实验台账/ }));
+    fireEvent.click(screen.getByRole("button", { name: /换 Seed/ }));
+    fireEvent.click(screen.getByRole("button", { name: /保存实验台账/ }));
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: /C\. 真 Python 代码接管/ }));
     expect(screen.getByText(/手写 DDPM 前向加噪混合 add_noise/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
     expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getAllByDisplayValue(/【实测数据】/).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByDisplayValue(/【我们的结论】：/).length).toBeGreaterThanOrEqual(3);
   });
 
   it("不同 Seed 具备可辨识图像差异、3 步胶片自适应列数、沙箱双重序列化与状态实时解绑", () => {

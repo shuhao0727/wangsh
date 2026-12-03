@@ -56,7 +56,6 @@ export function DigitNetwork() {
               <BrainCircuit className="hd-head-badge-icon" strokeWidth={1.85} />
             </span>
             <h2 id={titleId}>神经网络怎样认出数字？</h2>
-            <span className="hd-head-tag">前向传播</span>
           </div>
           <div className="hd-tools">
             <span className="hd-tools-label">样例</span>

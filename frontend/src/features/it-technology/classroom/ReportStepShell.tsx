@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { copyTextSafe } from "./clipboard";
 import type {
   ClassroomQuizQuestion,
   ClassroomReportDraft,
@@ -54,7 +55,7 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
   const handleAutoDraft = () => {
     const next = onGenerateAutoDraft();
     onChangeDraft(next);
-    showMessage.success("已根据最新战绩与实验记录刷新汇报草稿！");
+    showMessage.success("已回填最新实测数据框架，请结合数据独立写出你们小组的结论！");
   };
 
   const handleCopyMarkdown = () => {
@@ -72,25 +73,24 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
       draft.section3 || "（待补充）",
     ].join("\n");
 
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard
-        .writeText(md)
-        .then(() => showMessage.success("已复制 Markdown 格式小组汇报稿"))
-        .catch(() => showMessage.warning("浏览器拦截了剪贴板权限，请手动全选复制"));
-    } else {
-      showMessage.warning("当前环境不支持自动复制，可使用大屏汇报展示");
-    }
+    void copyTextSafe(md).then((ok) => {
+      if (ok) {
+        showMessage.success("已复制 Markdown 格式小组汇报稿");
+      } else {
+        showMessage.warning("当前浏览器限制自动复制，可使用大屏汇报展示或手动全选复制");
+      }
+    });
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-8 pb-10">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 pb-10">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-5">
         <div className="space-y-1">
           <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
             05 · 小组汇报（约 8 分钟）
           </span>
           <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-            自动汇总你们的战绩与实验证据，一键大屏上台展示
+            整理本课实测数据，独立写出小组结论并上台汇报
           </h2>
         </div>
 
@@ -154,7 +154,12 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
       {/* 小组发言提纲 */}
       <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">小组汇报发言提纲</h3>
+          <div className="space-y-0.5">
+            <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">小组实证汇报提纲</h3>
+            <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
+              只回填你们真实跑出的数据框架，核心规律与结论请用自己的话写清。
+            </p>
+          </div>
           <Button
             type="button"
             size="sm"
@@ -163,7 +168,7 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
             className="h-8 gap-1.5 px-3 text-xs"
           >
             <Wand2 className="h-3.5 w-3.5" />
-            <span>根据课堂战绩一键生成草稿</span>
+            <span>回填实测数据框架</span>
           </Button>
         </div>
 

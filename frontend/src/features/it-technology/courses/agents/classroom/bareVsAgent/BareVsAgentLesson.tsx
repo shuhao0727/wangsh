@@ -11,10 +11,16 @@ import {
   Gamepad2,
   Lightbulb,
   RotateCcw,
+  Sparkles,
+  Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -40,7 +46,9 @@ import {
   BARE_OR_AGENT_CASES,
   BARE_PK_ROUNDS,
   CAMPUS_BENCHMARK_TASKS,
+  diagnoseCustomCampusQuestion,
   evaluateAgentArchitecture,
+  FREE_QUIZ_PRESETS,
   type AgentModuleId,
   type BareAgentLabLog,
 } from "./bareVsAgentEngine";
@@ -53,6 +61,9 @@ interface BareVsAgentLessonProps {
 }
 
 const STORAGE_KEY = "agents_classroom_bare_vs_agent_v1";
+
+const CORE_QUESTION =
+  "为什么裸大模型面对实时天气与精确算账常会一本正经地编造？加上感知、工具、记忆与规划四个构件后，智能体的执行链路发生了什么质变？";
 
 interface PersistedBareState {
   pkPlayed: boolean;
@@ -121,6 +132,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
   const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const logSeqRef = useRef(0);
   const [state, setState] = useState<PersistedBareState>(() => loadState());
 
   // Step 1 PK 状态
@@ -148,6 +160,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
     "planning",
   ]);
   const [labTaskId, setLabTaskId] = useState<string>(CAMPUS_BENCHMARK_TASKS[3].id);
+  const [freeQuizInput, setFreeQuizInput] = useState<string>(FREE_QUIZ_PRESETS[0].question);
   const [pythonResetNonce, setPythonResetNonce] = useState(0);
 
   useEffect(() => {
@@ -187,6 +200,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
     setC2Choices({});
     setLabModules(["perception", "tools", "memory", "planning"]);
     setLabTaskId(CAMPUS_BENCHMARK_TASKS[3].id);
+    setFreeQuizInput(FREE_QUIZ_PRESETS[0].question);
     setPythonResetNonce((n) => n + 1);
     showMessage.success("已重置第 0 课全部实验状态与作答记录");
   };
@@ -248,10 +262,15 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
   const labEval = useMemo(() => evaluateAgentArchitecture(labModules), [labModules]);
   const activeLabTaskResult =
     labEval.taskResults.find((r) => r.task.id === labTaskId) ?? labEval.taskResults[0];
+  const freeQuizDiag = useMemo(
+    () => diagnoseCustomCampusQuestion(freeQuizInput, labModules),
+    [freeQuizInput, labModules],
+  );
 
   const handleSaveLabLog = () => {
+    logSeqRef.current += 1;
     const entry: BareAgentLabLog = {
-      id: `l0-log-${Date.now()}`,
+      id: `l0-log-${Date.now()}-${logSeqRef.current}`,
       summary: `开启 ${labModules.length}/4 构件（准确率 ${labEval.accuracyPct}% · 幻觉率 ${labEval.hallucinationPct}%）`,
       accuracyPct: labEval.accuracyPct,
       hallucinationPct: labEval.hallucinationPct,
@@ -265,6 +284,24 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
     showMessage.success(`已记录实验台账：准确率 ${labEval.accuracyPct}%`);
   };
 
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      state.labLogs.map((l) => {
+        const modMatch = /开启\s*(\d+)\/4/.exec(l.summary);
+        const moduleCount = modMatch ? Number(modMatch[1]) : 0;
+        return {
+          id: l.id,
+          label: l.summary.split("（")[0] || l.summary,
+          metrics: [
+            { label: "任务准确率", value: l.accuracyPct, unit: "%", decimals: 0, higherBetter: true },
+            { label: "幻觉风险率", value: l.hallucinationPct, unit: "%", decimals: 0, higherBetter: false },
+            { label: "启用构件数", value: moduleCount, unit: "个", decimals: 0 },
+          ],
+        };
+      }),
+    [state.labLogs],
+  );
+
   // Python 3 关 + 自由场
   const pythonLevels: PythonChallengeLevel[] = useMemo(
     () => [
@@ -272,7 +309,8 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
         level: 1,
         title: "判断何时必须调用外部工具 detect_need_tool",
         goal: "补全条件判断，当提问涉及「课表、天气、计算、过敏」等实时/私有/计算事实时返回 True，纯语言创作返回 False。",
-        targetHint: '填空①：any(k in q for k in ("课表", "天气", "计算", "过敏"))',
+        targetHint:
+          "思路①：把 4 个关键词放入元组或列表，检查是否存在至少一个关键词出现在提问 q 中（可用内置 any() 配合成员运算符 in）。",
         blankCode: [
           "# 【挑战 1】让小智学会先判断：这题靠嘴说行不行，还是必须挂工具？",
           "def detect_need_tool(q):",
@@ -314,7 +352,8 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
         level: 2,
         title: "实现单步工具查询与执行 run_single_tool_agent",
         goal: "从动态字典 db 中安全查阅 key 对应的真实事实；若库中不存在则返回 \"UNKNOWN\" 绝不瞎编。",
-        targetHint: '填空①：db.get(key, "UNKNOWN")',
+        targetHint:
+          '思路①：字典直接按下标取值在键缺失时会报错，改用字典的安全读取方法获取 key，并指定默认返回值 "UNKNOWN"。',
         blankCode: [
           "# 【挑战 2】告别闭眼瞎编：先查真实字典，查不到老实返回 UNKNOWN",
           "def run_single_tool_agent(db, key):",
@@ -352,7 +391,8 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
         level: 3,
         title: "对比裸模型与智能体任务准确率 score_agent_vs_bare",
         goal: "补全百分比计算式，统计一组校园测试中智能体准确度与相对裸模型的准确率增益。",
-        targetHint: "填空①：agent_ok / len(tasks)",
+        targetHint:
+          "思路①：参照上一行 bare_acc 的计算方式，用智能体答对题数除以任务总数，求出 0～1 之间的通过比例。",
         blankCode: [
           "# 【挑战 3】定量计算：装上工具和记忆后准确率到底涨了多少？",
           "def score_agent_vs_bare(tasks):",
@@ -484,6 +524,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildAgentsLessonWorksheet("bare-vs-agent", {
           draft: state.reportDraft,
           cards: reportCards,
@@ -513,7 +554,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                 01 · 情景引入（约 4 分钟 · 刚出生的小智只会瞎聊？）
               </span>
               <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                同样是大模型，为什么有些问题它对答如流，有些问题却一本正经胡说八道？
+                逐题抓包裸大模型：哪类问题它能胜任，哪类却会一本正经编造？
               </h2>
             </header>
 
@@ -630,7 +671,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
             {pkFinished && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] px-5 py-3 text-xs">
                 <span className="font-semibold text-[var(--ws-color-primary)]">
-                  抓幻觉热身完成（{pkScore}/{BARE_PK_ROUNDS.length}）！下一步去把「感知 / 工具 / 记忆 / 规划」一件件装到小智身上！
+                  热身完成（{pkScore}/{BARE_PK_ROUNDS.length}）。下一步逐个开关四大构件，观察执行链路如何变化。
                 </span>
                 <Button type="button" size="sm" onClick={() => goStep("explore")} className="h-8 gap-1 text-xs">
                   进入 ② 小组探究
@@ -649,7 +690,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                 02 · 小组探究（约 7 分钟 · 四大构件拼装实验）
               </span>
               <h2 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
-                开关不同智能体构件，观察 4 项真实校园任务的准确率与轨迹如何跃升
+                开关感知、工具、记忆与规划构件，观察 4 项任务的准确率与执行链路变化
               </h2>
             </header>
 
@@ -1036,7 +1077,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                         </div>
                       ) : (
                         <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-3 text-[var(--ws-color-text)]">
-                          当前准确率 {c1Eval.accuracyPct}%（已解出 {c1Eval.solvedCount}/{c1Eval.totalTasks} 项），请继续补全缺失构件。
+                          当前准确率 {c1Eval.accuracyPct}%（已核验 {c1Eval.solvedCount}/{c1Eval.totalTasks} 项，幻觉率 {c1Eval.hallucinationPct}%）。观察右图仍未激活的链路节点：尚未过关的任务卡在了查事实、记忌口还是多步规划？
                         </div>
                       )}
                     </div>
@@ -1093,8 +1134,9 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                                   isCorrect ? "text-[var(--ws-color-success)]" : "text-[var(--ws-color-error)]"
                                 }
                               >
-                                {isCorrect ? "判断正确：" : "再想想："}
-                                {item.reason}
+                                {isCorrect
+                                  ? `判断正确：${item.reason}`
+                                  : "再想想：该需求是否依赖实时/私有数据、精确算术或跨轮状态记忆，还是仅靠语言组织即可完成？"}
                               </div>
                             )}
                           </div>
@@ -1113,109 +1155,267 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
             )}
 
             {expMode === "lab" && (
-              <div className="grid gap-6 lg:grid-cols-12 text-xs">
-                <aside className="space-y-4 lg:col-span-4">
-                  <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">1. 选择验证任务</div>
-                    <div className="space-y-1.5">
-                      {CAMPUS_BENCHMARK_TASKS.map((t) => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => setLabTaskId(t.id)}
-                          className={cn(
-                            "w-full rounded-md border px-2.5 py-2 text-left transition-colors",
-                            labTaskId === t.id
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
-                              : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
-                          )}
-                        >
-                          {t.title}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="border-t border-[var(--ws-color-border-secondary)] pt-3 space-y-2">
-                      <div className="font-semibold text-[var(--ws-color-text)]">2. 自由启停四大构件</div>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {AGENT_MODULES.map((m) => {
-                          const on = labModules.includes(m.id);
-                          return (
-                            <button
-                              key={m.id}
-                              type="button"
-                              onClick={() => toggleModuleInList(setLabModules, m.id)}
-                              className={cn(
-                                "rounded-md border px-2 py-1.5 font-medium",
-                                on
-                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                                  : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
-                              )}
-                            >
-                              {m.name.split(" ")[0]}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-8 w-full gap-1.5 text-xs font-semibold">
-                      <BookmarkPlus className="h-3.5 w-3.5" />
-                      记台账（当前准确率 {labEval.accuracyPct}%）
-                    </Button>
-                  </div>
-
-                  {state.labLogs.length > 0 && (
-                    <div className="space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                      <div className="font-semibold">实验台账（{state.labLogs.length}）</div>
-                      <div className="space-y-1">
-                        {state.labLogs.map((l) => (
-                          <div key={l.id} className="flex items-center justify-between rounded bg-[var(--ws-color-surface-2)] px-2 py-1">
-                            <span className="truncate">{l.summary}</span>
-                            <span className="font-mono font-bold text-[var(--ws-color-primary)]">{l.accuracyPct}%</span>
-                          </div>
+              <div className="space-y-4 text-xs">
+                <div className="grid gap-6 lg:grid-cols-12">
+                  <aside className="space-y-4 lg:col-span-4">
+                    <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
+                      <div className="font-semibold text-[var(--ws-color-text)]">1. 选择验证任务</div>
+                      <div className="space-y-1.5">
+                        {CAMPUS_BENCHMARK_TASKS.map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setLabTaskId(t.id)}
+                            className={cn(
+                              "w-full rounded-md border px-2.5 py-2 text-left transition-colors",
+                              labTaskId === t.id
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
+                            )}
+                          >
+                            {t.title}
+                          </button>
                         ))}
                       </div>
+
+                      <div className="border-t border-[var(--ws-color-border-secondary)] pt-3 space-y-2">
+                        <div className="font-semibold text-[var(--ws-color-text)]">2. 自由启停四大构件</div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {AGENT_MODULES.map((m) => {
+                            const on = labModules.includes(m.id);
+                            return (
+                              <button
+                                key={m.id}
+                                type="button"
+                                onClick={() => toggleModuleInList(setLabModules, m.id)}
+                                className={cn(
+                                  "rounded-md border px-2 py-1.5 font-medium",
+                                  on
+                                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                                    : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
+                                )}
+                              >
+                                {m.name.split(" ")[0]}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-8 w-full gap-1.5 text-xs font-semibold">
+                        <BookmarkPlus className="h-3.5 w-3.5" />
+                        记台账（当前准确率 {labEval.accuracyPct}%）
+                      </Button>
                     </div>
-                  )}
-                </aside>
 
-                <div className="space-y-4 lg:col-span-8">
-                  <HallucinationAccuracyBarSvg
-                    accuracyPct={labEval.accuracyPct}
-                    hallucinationPct={labEval.hallucinationPct}
-                  />
+                    {state.labLogs.length > 0 && (
+                      <div className="space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
+                        <div className="font-semibold">实验台账（{state.labLogs.length}）</div>
+                        <div className="space-y-1">
+                          {state.labLogs.map((l) => (
+                            <div key={l.id} className="flex items-center justify-between rounded bg-[var(--ws-color-surface-2)] px-2 py-1">
+                              <span className="truncate">{l.summary}</span>
+                              <span className="font-mono font-bold text-[var(--ws-color-primary)]">{l.accuracyPct}%</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </aside>
 
-                  <div className="grid gap-3 md:grid-cols-2">
-                    <div className="space-y-1.5 rounded-xl border border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)] p-4">
-                      <div className="font-semibold text-[var(--ws-color-error-dark)]">裸大模型基线回复</div>
-                      <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
-                        {activeLabTaskResult.task.bareReply}
+                  <div className="space-y-4 lg:col-span-8">
+                    <HallucinationAccuracyBarSvg
+                      accuracyPct={labEval.accuracyPct}
+                      hallucinationPct={labEval.hallucinationPct}
+                    />
+
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <div className="space-y-1.5 rounded-xl border border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)] p-4">
+                        <div className="font-semibold text-[var(--ws-color-error-dark)]">裸大模型基线回复</div>
+                        <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
+                          {activeLabTaskResult.task.bareReply}
+                        </p>
+                      </div>
+                      <div
+                        className={cn(
+                          "space-y-1.5 rounded-xl border p-4",
+                          activeLabTaskResult.solved
+                            ? "border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)]"
+                            : "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)]",
+                        )}
+                      >
+                        <div className="font-semibold text-[var(--ws-color-primary)]">
+                          当前配置结果（{activeLabTaskResult.solved ? "已核验" : "缺少构件退化"}）
+                        </div>
+                        <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
+                          {activeLabTaskResult.output}
+                        </p>
+                      </div>
+                    </div>
+
+                    <AgentDualEngineBar
+                      lessonLabel="第 0 课 · 裸模型 vs 智能体"
+                      defaultPrompt={activeLabTaskResult.task.prompt}
+                      offlineAnswer={activeLabTaskResult.output}
+                    />
+                  </div>
+                </div>
+
+                {/* 自由出题考小智（缺构件翻车现场） */}
+                <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-1.5 text-sm font-semibold text-[var(--ws-color-text)]">
+                        <Sparkles className="h-4 w-4 text-[var(--ws-color-primary)]" />
+                        <span>自由出题考小智（缺构件翻车现场）</span>
+                      </div>
+                      <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
+                        自由输入任意校园提问或点选下方 5 个刁钻考题，实时联动上方 4 大构件开关——少开一个构件立刻暴露对应翻车原因！
                       </p>
                     </div>
+                    <span className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                      识别题型：{freeQuizDiag.categoryLabel}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {FREE_QUIZ_PRESETS.map((preset) => {
+                      const active = freeQuizInput.trim() === preset.question;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => setFreeQuizInput(preset.question)}
+                          className={cn(
+                            "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+                            active
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                              : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)] hover:border-[var(--ws-color-primary)]",
+                          )}
+                        >
+                          考题：{preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      type="text"
+                      value={freeQuizInput}
+                      onChange={(e) => setFreeQuizInput(e.target.value)}
+                      placeholder="自由输入一个校园问题，例如：查明天天气并算出 42 * 25 + 180 总春游费用..."
+                      aria-label="自由出题考小智输入框"
+                      className="h-9 flex-1 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 text-xs text-[var(--ws-color-text)]"
+                    />
+                    {!freeQuizDiag.solved && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          setLabModules((prev) =>
+                            Array.from(new Set([...prev, ...freeQuizDiag.missingModules])),
+                          )
+                        }
+                        className="h-9 gap-1.5 text-xs font-semibold"
+                      >
+                        <Wrench className="h-3.5 w-3.5" />
+                        一键补齐本题缺失构件
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="grid gap-4 md:grid-cols-2">
                     <div
                       className={cn(
-                        "space-y-1.5 rounded-xl border p-4",
-                        activeLabTaskResult.solved
+                        "space-y-2 rounded-xl border p-4",
+                        freeQuizDiag.bareOnlyOk
+                          ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)]"
+                          : "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)]",
+                      )}
+                    >
+                      <div className="flex items-center justify-between font-semibold">
+                        <span
+                          className={
+                            freeQuizDiag.bareOnlyOk
+                              ? "text-[var(--ws-color-success)]"
+                              : "text-[var(--ws-color-error-dark)]"
+                          }
+                        >
+                          裸模型输出（0 构件对照）
+                        </span>
+                        <span className="rounded bg-[var(--ws-color-surface)] px-2 py-0.5 font-mono text-xs text-[var(--ws-color-text)]">
+                          {freeQuizDiag.bareOnlyOk ? "裸聊可胜任 ✓" : "高危幻觉/算偏"}
+                        </span>
+                      </div>
+                      <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
+                        {freeQuizDiag.bareReply}
+                      </p>
+                      <div className="text-[var(--ws-color-text-secondary)]">
+                        本题所需构件：
+                        {freeQuizDiag.requiredModules.length === 0
+                          ? "无需外部构件（纯语言生成）"
+                          : freeQuizDiag.requiredModules.map((id) => MODULE_SHORT_NAME[id]).join(" + ")}
+                      </div>
+                    </div>
+
+                    <div
+                      className={cn(
+                        "space-y-2.5 rounded-xl border p-4",
+                        freeQuizDiag.solved
                           ? "border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)]"
                           : "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)]",
                       )}
                     >
-                      <div className="font-semibold text-[var(--ws-color-primary)]">
-                        当前配置结果（{activeLabTaskResult.solved ? "已核验" : "缺少构件退化"}）
+                      <div className="flex items-center justify-between font-semibold">
+                        <span className="text-[var(--ws-color-text)]">
+                          当前自装智能体执行轨迹（已开 {labModules.length}/4 构件）
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded px-2 py-0.5 font-mono text-xs",
+                            freeQuizDiag.solved
+                              ? "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
+                              : "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error-dark)]",
+                          )}
+                        >
+                          {freeQuizDiag.solved ? "核验通过 ✓" : `翻车：缺 ${freeQuizDiag.missingModules.length} 构件`}
+                        </span>
                       </div>
-                      <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
-                        {activeLabTaskResult.output}
-                      </p>
+
+                      <ul className="m-0 space-y-1 pl-4 font-mono text-xs text-[var(--ws-color-text)]">
+                        {freeQuizDiag.traceSteps.map((line, idx) => (
+                          <li key={idx}>{line}</li>
+                        ))}
+                      </ul>
+
+                      <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-2.5 leading-relaxed text-[var(--ws-color-text)]">
+                        {freeQuizDiag.agentReply}
+                      </div>
+
+                      {freeQuizDiag.crashReasons.length > 0 && (
+                        <div className="space-y-1 rounded-lg border border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)] p-2.5 text-[var(--ws-color-error-dark)]">
+                          <div className="flex items-center gap-1 font-semibold">
+                            <AlertTriangle className="h-3.5 w-3.5" />
+                            <span>缺构件翻车现场诊断：</span>
+                          </div>
+                          {freeQuizDiag.crashReasons.map((item) => (
+                            <div key={item.moduleId} className="leading-relaxed">
+                              • {item.reason}
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
+                </section>
 
-                  <AgentDualEngineBar
-                    lessonLabel="第 0 课 · 裸模型 vs 智能体"
-                    defaultPrompt={activeLabTaskResult.task.prompt}
-                    offlineAnswer={activeLabTaskResult.output}
-                  />
-                </div>
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  title="构件启停控制变量对照（任选两组实验看 Δ 变化）"
+                  emptyHint="增减 1 个智能体构件并再点击「记台账」记录 1 组实验，即可自动计算准确率与幻觉率的 Δ 差值。"
+                />
               </div>
             )}
 
@@ -1275,27 +1475,34 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
             draft={state.reportDraft}
             onChangeDraft={(next) => setState((prev) => ({ ...prev, reportDraft: next }))}
             onGenerateAutoDraft={() => {
-              const logSummary =
+              const recentLogs =
                 state.labLogs.length > 0
-                  ? `实验台账记录了 ${state.labLogs.length} 组构件组合，最高准确率达到 ${state.bestLabAccuracy ?? labEval.accuracyPct}%`
-                  : `关闭工具与记忆时基准准确率仅 20%，开启四构件后 4 项任务达到 100%`;
+                  ? `实验台账已记录 ${state.labLogs.length} 组：${state.labLogs
+                      .slice(0, 2)
+                      .map((l) => l.summary)
+                      .join("；")}`
+                  : `当前实验室配置：开启 ${labModules.length}/4 构件，基准准确率 ${labEval.accuracyPct}%、幻觉率 ${labEval.hallucinationPct}%`;
+              const sec1Data = [
+                state.pkPlayed
+                  ? `步骤①抓幻觉盲测得分 ${state.pkScore}/${BARE_PK_ROUNDS.length}`
+                  : "步骤①抓幻觉盲测尚未全部完成",
+                `步骤②当前开启 ${exploreModules.length}/4 构件，4 项任务核验通过 ${exploreEval.solvedCount}/${exploreEval.totalTasks} 项（准确率 ${exploreEval.accuracyPct}%）`,
+              ].join("；");
+              const sec2Data = [
+                `关卡 1（构件达标）${state.challenge1Won ? "已通过" : "未通过"}`,
+                `关卡 2（5 场景判别）${state.challenge2Won ? "已通过" : "未通过"}`,
+                recentLogs,
+                state.exploreNote.trim() ? `探究笔记：「${state.exploreNote.trim()}」` : "",
+                `Python 关卡已通过 ${state.passedPythonLevels.length}/3 关`,
+              ]
+                .filter(Boolean)
+                .join("；");
+              const sec3Data = `场景判别已答对 ${c2CorrectCount}/${BARE_OR_AGENT_CASES.length} 题，实验台账累计 ${state.labLogs.length} 组（最高准确率 ${state.bestLabAccuracy ?? labEval.accuracyPct}%）。`;
               return {
                 ...state.reportDraft,
-                section1: state.pkPlayed
-                  ? `抓幻觉盲测拿下 ${state.pkScore}/${BARE_PK_ROUNDS.length} 分：裸大模型在实时课表、精确计算和跨轮忌口上容易产生幻觉，但运动会标语创作无需外部工具也很出色。`
-                  : "裸大模型在私有课表与实时算账上容易顺着概率强行编造，但纯语言创意表达可以直接胜任。",
-                section2: [
-                  logSummary,
-                  state.exploreNote.trim() ? `探究记录：${state.exploreNote.trim()}` : "",
-                  state.passedPythonLevels.length > 0
-                    ? `通过了 ${state.passedPythonLevels.length}/3 关智能体判别、查库与评分 Python 挑战`
-                    : "",
-                ]
-                  .filter(Boolean)
-                  .join("；") + "。",
-                section3:
-                  state.reportDraft.section3.trim() ||
-                  "作文润色、翻译和灵感启发直接用对话大模型最轻量；涉及实时天气/课表、精确计算、长期忌口记忆或多步重规划时必须构建 AI 智能体。",
+                section1: `【实测数据】${sec1Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section2: `【实测数据】${sec2Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section3: `【实测数据】${sec3Data}\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
               };
             }}
             quizQuestions={BARE_AGENT_QUIZ_QUESTIONS}

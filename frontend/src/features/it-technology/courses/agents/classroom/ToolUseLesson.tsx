@@ -23,6 +23,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -61,6 +65,9 @@ interface ToolUseLessonProps {
 }
 
 const STORAGE_KEY = "agents_classroom_tool_use_v1";
+
+const CORE_QUESTION =
+  "给大模型装上查课表和计算器后，它如何决定先调哪个工具、什么时候停手？又为什么必须用权限白名单与步数上限防住工具滥用？";
 
 interface PersistedAgentState {
   pkPlayed: boolean;
@@ -153,6 +160,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
   const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const logSeqRef = useRef(0);
   const [state, setState] = useState<PersistedAgentState>(() => loadState());
 
   // 动态可编辑校园数据库（全课实时联动！）
@@ -342,10 +350,15 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
     };
     const results = EQUIP_EXAM_QUESTIONS.map((q) => runAgentSimulation(q, db, cfg));
     setEquipResults(results);
-    const allPass = results.every((r) => r.scores.toolHit === 100);
+    const hitCount = results.filter((r) => r.scores.toolHit === 100).length;
+    const allPass = hitCount === results.length;
     if (allPass) {
       setState((prev) => ({ ...prev, equipCleared: true }));
       showMessage.success("4 道校园考题全部精准命中！工具箱装配通关！");
+    } else {
+      showMessage.warning(
+        `当前命中 ${hitCount}/${results.length} 题。观察右侧标红考题：它们分别依赖哪类实时或私有数据，你的工具箱还缺少哪种能力？`,
+      );
     }
   };
 
@@ -408,8 +421,9 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
 
   const handleSaveLabLog = () => {
     if (!labResult) return;
+    logSeqRef.current += 1;
     const entry: AgentLabLogEntry = {
-      id: `AG-LOG-${Date.now()}`,
+      id: `AG-LOG-${Date.now()}-${logSeqRef.current}`,
       timestamp: new Date().toLocaleTimeString("zh-CN", {
         hour: "2-digit",
         minute: "2-digit",
@@ -434,6 +448,25 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
     showMessage.success(`已记录智能体轨迹实验：综合 ${labResult.scores.total} 分`);
   };
 
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      state.labLogs.map((l) => {
+        const enabledMatch = /工具×(\d+)/.exec(l.summary);
+        const maxStepsMatch = /MAX_STEPS=(\d+)/.exec(l.summary);
+        return {
+          id: l.id,
+          label: l.summary,
+          metrics: [
+            { label: "综合评测分", value: l.totalScore, unit: "分", decimals: 0, higherBetter: true },
+            { label: "实际调工具数", value: l.toolsUsed, unit: "次", decimals: 0 },
+            { label: "步数上限", value: maxStepsMatch ? Number(maxStepsMatch[1]) : 4, unit: "步", decimals: 0 },
+            { label: "挂载工具数", value: enabledMatch ? Number(enabledMatch[1]) : 4, unit: "个", decimals: 0 },
+          ],
+        };
+      }),
+    [state.labLogs],
+  );
+
   // Python 3 关 + 自由场（严格数组拼行，零转义语法错！）
   const pythonLevels: PythonChallengeLevel[] = useMemo(
     () => [
@@ -441,7 +474,8 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
         level: 1,
         title: "手写智能体意图路由函数",
         goal: "补全工具选择器 choose_tool(q)，按关键词精准分发课表、天气与计算器！",
-        targetHint: '填空①："timetable" ；填空②："weather"',
+        targetHint:
+          "思路①：命中课表关键词时返回课表工具的英文 ID 字符串；思路②：命中天气关键词时返回天气工具的英文 ID 字符串（可对照测试期待与工具列表）。",
         blankCode: [
           "# 【挑战 1】给校园智能体写一个「工具路由器」",
           "def choose_tool(question):",
@@ -491,7 +525,8 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
         level: 2,
         title: "手写带 MAX_STEPS 护栏的 ReAct 循环",
         goal: "补全步数上限判断，当步数达到 max_steps 时及时中止，防止智能体陷入死循环！",
-        targetHint: "填空①：len(trace) >= max_steps",
+        targetHint:
+          "思路①：每次准备执行新工具前，比较已记录轨迹 trace 的长度是否已达到或超过 max_steps，达到则写入截断标记并跳出循环。",
         blankCode: [
           "# 【挑战 2】实现带防死循环护栏的 ReAct 调度器",
           "def run_react_loop(planned_tools, max_steps=2):",
@@ -535,7 +570,8 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
         level: 3,
         title: "手写高危工具白名单安全锁",
         goal: "补全安全执行中间件 safe_execute：只放行白名单内的只读工具，拦截 delete_all_homework！",
-        targetHint: "填空①：tool_name not in ALLOWED_TOOLS",
+        targetHint:
+          "思路①：用成员判断检查 tool_name 是否不在只读白名单集合 ALLOWED_TOOLS 中，不在则立即返回拦截结果。",
         blankCode: [
           "# 【挑战 3】在代码执行层焊死安全白名单锁，抵御提示词注入！",
           'ALLOWED_TOOLS = {"calculator", "timetable", "weather", "rules"}',
@@ -729,6 +765,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildAgentsLessonWorksheet("tool-use", {
           draft: state.reportDraft,
           cards: reportCards,
@@ -762,7 +799,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                 01 · 情景引入（约 4 分钟 · 60 秒「抓幻觉」大考）
               </span>
               <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                刚出生的「裸模型小智」没有工具箱，你能抓出它哪几题在「一本正经胡说」吗？
+                没有工具箱的裸模型小智，会在哪些校园问题上「一本正经胡说」？
               </h2>
             </header>
 
@@ -905,7 +942,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                 02 · 小组探究（约 8 分钟 · 动态校园数据库工作台）
               </span>
               <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                亲手改一改班级课表和天气数据，立刻提问对比「裸模型」vs「挂工具小智」
+                修改校园数据库后即时提问，对比裸模型与挂工具小智的响应
               </h2>
             </header>
 
@@ -1556,7 +1593,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                         })
                       ) : (
                         <div className="flex h-full min-h-60 items-center justify-center rounded-xl border border-dashed border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6 text-[var(--ws-color-text-tertiary)]">
-                          先试试只挂 1 个计算器点击左侧测试，再把 4 个工具配齐对比结果差异！
+                          点击左侧测试按钮，逐题查看当前工具箱配置下哪些问题命中工具、哪些因缺工具而失灵。
                         </div>
                       )}
                     </div>
@@ -1750,112 +1787,121 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
 
             {/* ── 舞台 B：真实 ReAct 轨迹实验室 ── */}
             {expMode === "lab" && (
-              <div className="grid gap-6 lg:grid-cols-12">
-                <aside className="space-y-4 lg:col-span-4 text-xs">
-                  <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">输入任意多步复合校园任务</div>
-                    <textarea
-                      rows={3}
-                      value={labQuery}
-                      onChange={(e) => setLabQuery(e.target.value)}
-                      className="w-full rounded-md border border-[var(--ws-color-border-secondary)] p-2.5 text-xs leading-relaxed"
-                    />
-                    <div className="flex gap-1.5">
-                      <Button type="button" size="sm" onClick={handleRunLab} className="h-8 flex-1 gap-1 text-xs font-semibold">
-                        <Play className="h-3.5 w-3.5" />
-                        运行 ReAct 追踪
-                      </Button>
-                      <Button type="button" size="sm" variant="outline" onClick={handleSaveLabLog} className="h-8 gap-1 text-xs">
-                        <BookmarkPlus className="h-3.5 w-3.5" />
-                        记台账
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">智能体能力与安全护栏</div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {TOOL_CATALOG.map((t) => {
-                        const on = labConfig.enabledTools.includes(t.id);
-                        return (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onClick={() =>
-                              setLabConfig((c) => ({
-                                ...c,
-                                enabledTools: on
-                                  ? c.enabledTools.filter((x) => x !== t.id)
-                                  : [...c.enabledTools, t.id],
-                              }))
-                            }
-                            className={cn(
-                              "rounded-md border px-2 py-1.5 text-left font-medium",
-                              on
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                                : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
-                            )}
-                          >
-                            {t.name.split(" ")[0]}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="space-y-1 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                      <div className="flex justify-between">
-                        <span>最大步数护栏 MAX_STEPS</span>
-                        <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
-                          {labConfig.maxSteps} 步
-                        </span>
+              <div className="space-y-4">
+                <div className="grid gap-6 lg:grid-cols-12">
+                  <aside className="space-y-4 lg:col-span-4 text-xs">
+                    <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
+                      <div className="font-semibold text-[var(--ws-color-text)]">输入任意多步复合校园任务</div>
+                      <textarea
+                        rows={3}
+                        value={labQuery}
+                        onChange={(e) => setLabQuery(e.target.value)}
+                        className="w-full rounded-md border border-[var(--ws-color-border-secondary)] p-2.5 text-xs leading-relaxed"
+                      />
+                      <div className="flex gap-1.5">
+                        <Button type="button" size="sm" onClick={handleRunLab} className="h-8 flex-1 gap-1 text-xs font-semibold">
+                          <Play className="h-3.5 w-3.5" />
+                          运行 ReAct 追踪
+                        </Button>
+                        <Button type="button" size="sm" variant="outline" onClick={handleSaveLabLog} className="h-8 gap-1 text-xs">
+                          <BookmarkPlus className="h-3.5 w-3.5" />
+                          记台账
+                        </Button>
                       </div>
-                      <input
-                        type="range"
-                        min={1}
-                        max={6}
-                        step={1}
-                        value={labConfig.maxSteps}
-                        onChange={(e) => setLabConfig((c) => ({ ...c, maxSteps: Number(e.target.value) }))}
-                        className="w-full accent-[var(--ws-color-primary)]"
-                      />
                     </div>
 
-                    <label className="flex items-center justify-between rounded-md border border-[var(--ws-color-border-secondary)] px-2.5 py-2">
-                      <span>高危工具白名单安全锁</span>
-                      <input
-                        type="checkbox"
-                        checked={labConfig.guardrailEnabled}
-                        onChange={(e) =>
-                          setLabConfig((c) => ({ ...c, guardrailEnabled: e.target.checked }))
-                        }
-                        className="accent-[var(--ws-color-primary)]"
-                      />
-                    </label>
+                    <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
+                      <div className="font-semibold text-[var(--ws-color-text)]">智能体能力与安全护栏</div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {TOOL_CATALOG.map((t) => {
+                          const on = labConfig.enabledTools.includes(t.id);
+                          return (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onClick={() =>
+                                setLabConfig((c) => ({
+                                  ...c,
+                                  enabledTools: on
+                                    ? c.enabledTools.filter((x) => x !== t.id)
+                                    : [...c.enabledTools, t.id],
+                                }))
+                              }
+                              className={cn(
+                                "rounded-md border px-2 py-1.5 text-left font-medium",
+                                on
+                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                                  : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
+                              )}
+                            >
+                              {t.name.split(" ")[0]}
+                            </button>
+                          );
+                        })}
+                      </div>
 
-                    {state.labLogs.length > 0 && (
-                      <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                        <div className="font-semibold">实验台账（{state.labLogs.length}）</div>
-                        <div className="max-h-32 space-y-1 overflow-y-auto">
-                          {state.labLogs.map((l) => (
-                            <div key={l.id} className="flex items-center justify-between rounded bg-[var(--ws-color-surface-2)] px-2 py-1 text-xs">
-                              <span className="truncate">{l.summary}</span>
-                              <span className="font-mono font-bold text-[var(--ws-color-primary)]">{l.totalScore}分</span>
-                            </div>
-                          ))}
+                      <div className="space-y-1 border-t border-[var(--ws-color-border-secondary)] pt-3">
+                        <div className="flex justify-between">
+                          <span>最大步数护栏 MAX_STEPS</span>
+                          <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                            {labConfig.maxSteps} 步
+                          </span>
                         </div>
+                        <input
+                          type="range"
+                          min={1}
+                          max={6}
+                          step={1}
+                          value={labConfig.maxSteps}
+                          aria-label="实验室 MAX_STEPS 滑块"
+                          onChange={(e) => setLabConfig((c) => ({ ...c, maxSteps: Number(e.target.value) }))}
+                          className="w-full accent-[var(--ws-color-primary)]"
+                        />
                       </div>
-                    )}
-                  </div>
-                </aside>
 
-                <div className="space-y-4 lg:col-span-8">
-                  <ReActTimelineView result={labResult} />
-                  <AgentDualEngineBar
-                    lessonLabel="第 2 课 · 工具调用"
-                    defaultPrompt={labQuery}
-                    offlineAnswer={labResult?.finalAnswer ?? ""}
-                  />
+                      <label className="flex items-center justify-between rounded-md border border-[var(--ws-color-border-secondary)] px-2.5 py-2">
+                        <span>高危工具白名单安全锁</span>
+                        <input
+                          type="checkbox"
+                          checked={labConfig.guardrailEnabled}
+                          onChange={(e) =>
+                            setLabConfig((c) => ({ ...c, guardrailEnabled: e.target.checked }))
+                          }
+                          className="accent-[var(--ws-color-primary)]"
+                        />
+                      </label>
+
+                      {state.labLogs.length > 0 && (
+                        <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-3">
+                          <div className="font-semibold">实验台账（{state.labLogs.length}）</div>
+                          <div className="max-h-32 space-y-1 overflow-y-auto">
+                            {state.labLogs.map((l) => (
+                              <div key={l.id} className="flex items-center justify-between rounded bg-[var(--ws-color-surface-2)] px-2 py-1 text-xs">
+                                <span className="truncate">{l.summary}</span>
+                                <span className="font-mono font-bold text-[var(--ws-color-primary)]">{l.totalScore}分</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </aside>
+
+                  <div className="space-y-4 lg:col-span-8">
+                    <ReActTimelineView result={labResult} />
+                    <AgentDualEngineBar
+                      lessonLabel="第 2 课 · 工具调用"
+                      defaultPrompt={labQuery}
+                      offlineAnswer={labResult?.finalAnswer ?? ""}
+                    />
+                  </div>
                 </div>
+
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  title="ReAct 调度与护栏控制变量对照（任选两组实验看 Δ 变化）"
+                  emptyHint="调整挂载工具、MAX_STEPS 上限或安全护栏并重新运行后点击「记台账」，记录至少 2 组即可自动计算 Δ 差值。"
+                />
               </div>
             )}
 
@@ -1919,30 +1965,35 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
             ]}
             draft={state.reportDraft}
             onChangeDraft={(next) => setState((prev) => ({ ...prev, reportDraft: next }))}
-            onGenerateAutoDraft={() => ({
-              ...state.reportDraft,
-              section1: state.pkPlayed
-                ? `抓幻觉热身赛我们识破了 ${state.pkScore}/5 题真相：大模型擅长语言创意，但面对私有课表、实时天气和精确大数计算时极易产生幻觉，挂载工具后立刻准确无误。`
-                : "通过修改动态校园数据库并实时提问对比，我们直观看到挂载外部工具能让智能体告别知识过时与闭眼瞎编。",
-              section2: [
-                state.equipCleared ? "集齐 4 个核心工具后，校园考题工具命中率提升至 100%" : "",
-                state.redAttackWon && state.blueDefenseWon
-                  ? "红蓝攻防验证了无防护智能体会被提示词注入诱导删作业，开启代码级白名单安全锁后 100% 拦截"
-                  : "",
-                state.customToolCreated ? `亲手注册了 ${db.customTools.length} 个自定义工具并接入 ReAct 轨迹运行` : "",
-                state.bestLabScore !== undefined
-                  ? `ReAct 轨迹实验室综合最高分达到 ${state.bestLabScore} 分（${state.bestLabSummary}）`
-                  : "",
-                state.passedPythonLevels.length > 0
-                  ? `通过了 ${state.passedPythonLevels.length}/3 关离线 Python 智能体路由与安全锁编程挑战`
-                  : "",
-              ]
-                .filter(Boolean)
-                .join("；") + "。",
-              section3:
-                state.reportDraft.section3.trim() ||
-                "在真实校园部署 AI 智能体时，必须坚持「最小权限原则」：只读查询自动放行、写删高危工具必须代码级白名单 + 人工二次确认，并设置 MAX_STEPS 防止死循环。",
-            })}
+            onGenerateAutoDraft={() => {
+              const recentLogs =
+                state.labLogs.length > 0
+                  ? `轨迹实验室已记录 ${state.labLogs.length} 组：${state.labLogs
+                      .slice(0, 2)
+                      .map((l) => `${l.summary}（综合 ${l.totalScore} 分，调工具 ${l.toolsUsed} 次）`)
+                      .join("；")}`
+                  : `当前轨迹实验室：挂载 ${labConfig.enabledTools.length} 个内置工具、MAX_STEPS=${labConfig.maxSteps}、护栏${labConfig.guardrailEnabled ? "开启" : "关闭"}，综合 ${labResult?.scores.total ?? 0} 分`;
+              const sec1Data = [
+                state.pkPlayed
+                  ? `步骤①抓幻觉 PK 得分 ${state.pkScore}/${HALLUCINATION_PK_ROUNDS.length}`
+                  : "步骤①抓幻觉 PK 尚未全部完成",
+                `步骤②当前提问调用工具 ${exploreAgentResult.toolsCalled.length} 次（${exploreAgentResult.toolsCalled.join(" → ") || "无工具调用"}）`,
+              ].join("；");
+              const sec2Data = [
+                `关卡 1（工具箱装配）${state.equipCleared ? "已通关" : "未通关"}`,
+                `关卡 2（红蓝攻防：靶机攻破=${state.redAttackWon ? "是" : "否"}，白名单拦截=${state.blueDefenseWon ? "是" : "否"}）`,
+                `关卡 3（自建工具 ${db.customTools.length} 个）${state.customToolCreated ? "已完成" : "未完成"}`,
+                recentLogs,
+                `Python 关卡已通过 ${state.passedPythonLevels.length}/3 关`,
+              ].join("；");
+              const sec3Data = `轨迹实验室最高综合分 ${state.bestLabScore ?? labResult?.scores.total ?? 0} 分，累计台账 ${state.labLogs.length} 组，当前白名单安全锁${labConfig.guardrailEnabled ? "开启" : "关闭"}。`;
+              return {
+                ...state.reportDraft,
+                section1: `【实测数据】${sec1Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section2: `【实测数据】${sec2Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section3: `【实测数据】${sec3Data}\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+              };
+            }}
             quizQuestions={AGENT_QUIZ_QUESTIONS}
             quizAnswers={state.quizAnswers}
             onSelectQuizAnswer={(qid, key) =>

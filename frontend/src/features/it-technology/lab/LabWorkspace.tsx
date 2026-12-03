@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { LazyMonacoPythonEditor } from "@/pages/Admin/ITTechnology/pythonLab/components/LazyMonacoPythonEditor";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { copyTextSafe } from "../classroom/clipboard";
 import {
   LAB_HELPER_SOURCES,
   PyodideLabEngine,
@@ -506,8 +507,10 @@ export const LabWorkspace: React.FC<LabWorkspaceProps> = ({
                     variant="ghost"
                     className="h-7 gap-1 px-2 text-xs"
                     onClick={() => {
-                      void navigator.clipboard.writeText(helperSource);
-                      showMessage.success("底层源码已复制");
+                      void copyTextSafe(helperSource).then((ok) => {
+                        if (ok) showMessage.success("底层源码已复制");
+                        else showMessage.warning("当前浏览器限制自动复制，请手动选中源码复制");
+                      });
                     }}
                   >
                     <Copy className="h-3.5 w-3.5" />

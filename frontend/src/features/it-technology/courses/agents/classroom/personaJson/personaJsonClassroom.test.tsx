@@ -79,6 +79,12 @@ describe("第 1 课《人设指令 & 规范输出：给小智定规矩》引擎�
       </MemoryRouter>,
     );
 
+    expect(
+      screen.getByText(
+        "只靠口头叮嘱大模型，输出仍是散漫闲聊导致程序解析崩溃——怎样用 System Prompt 与 JSON Schema 契约，配合缺字段重试把回答变成可靠数据？",
+      ),
+    ).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: /把这段输出喂给 UI 日程卡片解析器/ }));
     expect(screen.getByText(/JSON\.parse 解析崩溃/)).toBeInTheDocument();
 
@@ -100,12 +106,20 @@ describe("第 1 课《人设指令 & 规范输出：给小智定规矩》引擎�
     fireEvent.click(screen.getByRole("button", { name: /温度 × 约束 × 重试实验室/ }));
     fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
     expect(screen.getByText(/实验台账（1）/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("实验室采样温度"), { target: { value: "0.9" } });
+    fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
+    expect(screen.getByText(/实验台账（2）/)).toBeInTheDocument();
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /真 Python 代码接管/ }));
     expect(screen.getByText(/校对日程卡必填字段 validate_schedule_card/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /5\s*小组汇报/ }));
     expect(screen.getByText(/当堂微检验/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getByDisplayValue(/实验台账已记录 2 组/)).toBeInTheDocument();
+    expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(2);
 
     fireEvent.click(screen.getByRole("button", { name: "重置本课状态" }));
     fireEvent.click(screen.getByRole("button", { name: /4\s*试验探究/ }));

@@ -15,6 +15,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -29,6 +33,7 @@ import type {
   ReportMetricCard,
 } from "../../../../classroom/types";
 import { buildAiLessonWorksheet } from "../aiWorksheets";
+import { SamplingDiceRollerCard } from "./SamplingDiceRollerCard";
 import {
   GreedyVsSampleTreeSvg,
   LogitProbBarSvg,
@@ -71,6 +76,9 @@ interface PersistedSamplingState {
 }
 
 const STORAGE_KEY = "wangsh_ai_sampling_temp_classroom_v1";
+
+const CORE_QUESTION =
+  "大模型明明只是在预测下一个词的概率分布，为什么调温度 T 和 Top-K/Top-P 会让它在「死板复读」与「胡言乱语」之间剧烈切换？";
 
 const DEFAULT_STATE: PersistedSamplingState = {
   introTriedTemps: [0.8],
@@ -376,6 +384,34 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
     [labPromptId, labTemp, labTopK, labTopP, labSeed],
   );
 
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      state.labLogs.map((l) => ({
+        id: l.id,
+        label: l.summary,
+        metrics: [
+          {
+            label: "Top-1 概率",
+            value: Number((l.top1Prob * 100).toFixed(1)),
+            unit: "%",
+            decimals: 1,
+          },
+          {
+            label: "归一化熵 H",
+            value: Number(l.entropy.toFixed(2)),
+            decimals: 2,
+          },
+          {
+            label: "有效词表",
+            value: l.effectiveVocabSize,
+            unit: " 词",
+            decimals: 0,
+          },
+        ],
+      })),
+    [state.labLogs],
+  );
+
   const handleSaveLabLog = () => {
     const entry: SamplingLabLog = {
       id: `SAMP-LOG-${Date.now()}`,
@@ -402,7 +438,8 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
         level: 1,
         title: "实现带温度缩放的 softmax_with_temp",
         goal: "先将每个 logit 除以温度 temp 并减去最大值防溢出，再指数归一化为总和 1.0 的概率列表。",
-        targetHint: "填空①：[z / temp for z in logits]；填空②：[math.exp(v - m) for v in scaled]",
+        targetHint:
+          "思路：① 用列表推导式把 logits 中每个原始分除以温度系数；② 为防指数溢出，先减去缩放后的最大值 m，再逐项调用 math.exp 求自然指数。",
         blankCode: [
           "# 【挑战 1】实现带温度系数 temp 缩放的 Softmax 概率分布",
           "import math",
@@ -444,7 +481,8 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
         level: 2,
         title: "实现 Top-K 截断与重归一化 apply_top_k",
         goal: "只保留概率最高的前 k 个候选词，其余位置清零后重新归一化使总和仍等于 1.0。",
-        targetHint: "填空①：set(order[:k])；填空②：sum(filtered)",
+        targetHint:
+          "思路：① order 已按概率降序排列下标，截取前 k 个下标并转为集合便于判断；② 将过滤后保留的概率求和作为重归一化分母。",
         blankCode: [
           "# 【挑战 2】保留概率最高的前 k 个词元并重归一化",
           "def apply_top_k(probs, k):",
@@ -481,7 +519,8 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
         level: 3,
         title: "实现核采样截断 apply_top_p",
         goal: "按概率从高到低累加，首次达到或超过阈值 top_p 时停止纳新（至少保留第 1 名），其余清零并重归一化。",
-        targetHint: "填空①：rank == 0 or cum < top_p - 1e-9；填空②：cum += probs[idx]",
+        targetHint:
+          "思路：① 核采样至少保留概率第 1 名，或当已累计概率仍低于阈值 top_p（可留极小浮点容差）时继续纳入；② 每纳入一个词元，把它的概率累加到累计变量。",
         blankCode: [
           "# 【挑战 3】实现核采样（Nucleus Sampling）截断与重归一化",
           "def apply_top_p(probs, top_p):",
@@ -639,32 +678,59 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
   ];
 
   const handleGenerateAutoDraft = (): ClassroomReportDraft => {
-    const achievements: string[] = [];
-    if (state.challenge1Won) {
-      achievements.push("将数学题从 T=2.2 失控状态拉回 Top-1 ≥ 85% 且有效词表 ≤ 3 的稳健输出");
-    }
-    if (state.challenge2Won) {
-      achievements.push("在太空校园科幻接龙中保持 35%–72% 的主词弹性并彻底截断荒诞长尾词");
-    }
+    const triedTempsText =
+      state.introTriedTemps.length > 0
+        ? state.introTriedTemps
+            .slice()
+            .sort((a, b) => a - b)
+            .map((t) => `T=${t.toFixed(1)}`)
+            .join("、")
+        : "尚未切换对比";
+
+    const section1 = [
+      `【实测数据】情景体验已测试温度：${triedTempsText}（${introComparedCount}/3 档）；当前「${introDist.prompt.shortLabel}」在 T=${introTemp.toFixed(1)} 下 Top-1 占比 ${(introDist.top1Prob * 100).toFixed(1)}%、归一化熵=${introDist.normalizedEntropy.toFixed(2)}。`,
+      "【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）",
+    ].join("\n");
+
+    const expRecords: string[] = [
+      `双关挑战：数学保稳 ${state.challenge1Won ? "已通关" : "未通关"}（当前 T=${c1Temp.toFixed(1)}、Top-1=${(c1Dist.top1Prob * 100).toFixed(1)}%、有效词表=${c1Dist.effectiveVocabSize}），科幻创作 ${state.challenge2Won ? "已通关" : "未通关"}（当前 Top-1=${(c2Dist.top1Prob * 100).toFixed(1)}%、尾部残留=${c2Dist.tailKeptCount}）`,
+    ];
     if (state.labLogs.length > 0) {
       const latest = state.labLogs[0];
-      achievements.push(`实验台账记录了 ${state.labLogs.length} 组方案（最新：${latest.summary}，熵=${latest.entropy.toFixed(2)}）`);
+      const oldest = state.labLogs[state.labLogs.length - 1];
+      expRecords.push(
+        state.labLogs.length >= 2
+          ? `实验台账共 ${state.labLogs.length} 组（首组「${oldest.summary}」Top-1=${(oldest.top1Prob * 100).toFixed(1)}%/熵=${oldest.entropy.toFixed(2)}；最新「${latest.summary}」Top-1=${(latest.top1Prob * 100).toFixed(1)}%/熵=${latest.entropy.toFixed(2)}）`
+          : `实验台账已记录 1 组（${latest.summary}，Top-1=${(latest.top1Prob * 100).toFixed(1)}%、熵=${latest.entropy.toFixed(2)}、有效词表=${latest.effectiveVocabSize}）`,
+      );
+    } else {
+      expRecords.push(
+        `实验室当前配置「${labDist.prompt.shortLabel}」T=${labTemp.toFixed(1)}/K=${labTopK}/P=${labTopP.toFixed(2)}，Top-1=${(labDist.top1Prob * 100).toFixed(1)}%、熵=${labDist.normalizedEntropy.toFixed(2)}、有效词表=${labDist.effectiveVocabSize}`,
+      );
     }
     if (state.passedPythonLevels.length > 0) {
-      achievements.push(`完成 Python 第 ${state.passedPythonLevels.join("、")} 关采样算法编码`);
+      expRecords.push(`Python 已通关第 ${state.passedPythonLevels.join("、")} 关`);
     }
+    if (state.exploreNote.trim()) {
+      expRecords.push(`小组探究笔记：「${state.exploreNote.trim()}」`);
+    }
+
+    const section2 = [
+      `【实测数据】${expRecords.join("；")}。`,
+      "【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）",
+    ].join("\n");
+
+    const section3 = [
+      `【实测数据】数学题实测参数 T=${c1Temp.toFixed(1)}/K=${c1TopK}/P=${c1TopP.toFixed(2)}，科幻题实测参数 T=${c2Temp.toFixed(1)}/K=${c2TopK}/P=${c2TopP.toFixed(2)}，实验室已保存 ${state.labLogs.length} 组对照方案。`,
+      "【我们的结论】：（请结合上述数据，用 1～2 句话写出代码/问答/创作场景的参数建议与依据）",
+    ].join("\n");
 
     return {
       groupName: state.reportDraft.groupName || "温度采样探究组",
       members: state.reportDraft.members,
-      section1:
-        "大模型输出并非查找固定答案，而是每步预测词表 logits 并转成概率分布后按权重抽签；温度 T=0.1 时放大高分差趋近死板复读，T=2.2 时压平分布把冷门胡言拉进候选池。",
-      section2:
-        achievements.length > 0
-          ? achievements.join("；")
-          : `实测「${labDist.prompt.shortLabel}」在 T=${labTemp.toFixed(1)}、K=${labTopK}、P=${labTopP.toFixed(2)} 下，Top-1 占比 ${(labDist.top1Prob * 100).toFixed(1)}%，归一化熵=${labDist.normalizedEntropy.toFixed(2)}`,
-      section3:
-        "代码与数学客观题推荐低温（T=0.1–0.2）配合小 Top-P 锁死唯一正解；客服问答用 T=0.5–0.7；头脑风暴与科幻故事用 T=0.8–1.1 搭配 Top-P=0.90 兼顾灵动与底线。",
+      section1,
+      section2,
+      section3,
     };
   };
 
@@ -712,6 +778,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildAiLessonWorksheet("sampling-temp", {
           draft: state.reportDraft,
           cards: reportCards,
@@ -751,10 +818,10 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                   projectorMode ? "text-3xl" : "text-2xl",
                 )}
               >
-                揭秘大模型说话：为什么有时像死板复读机，有时却一本正经胡说？
+                为什么有时像死板复读机，有时却一本正经胡说？
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                点击下方三档温度预设，再多次点击「再抽签接龙一次」，直观感受 Temperature 如何重塑下一词抽签池与 4 步接龙走向。
+                切换三档温度并多次「再抽签接龙一次」，观察候选词概率柱与 4 步续写的波动幅度。
               </p>
             </header>
 
@@ -857,10 +924,10 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                   </p>
                   <div className="text-[var(--ws-color-text-tertiary)]">
                     {introTemp <= 0.2
-                      ? "提示：在 T=0.1 下多点几次「再抽签接龙一次」，你会发现输出几乎永远一字不差。"
+                      ? `当前 Top-1 占比 ${(introDist.top1Prob * 100).toFixed(1)}%、熵 ${introDist.normalizedEntropy.toFixed(2)}：连点几次「再抽签」，观察结果会不会变化？`
                       : introTemp >= 1.8
-                        ? "警告：在 T=2.2 下低分荒诞词概率大幅抬头，连续接龙很容易滑向胡言乱语！"
-                        : "提示：在 T=0.8 下每次再抽签都会自然换词，既流利又不会彻底跑题。"}
+                        ? `当前 Top-1 降至 ${(introDist.top1Prob * 100).toFixed(1)}%、熵升至 ${introDist.normalizedEntropy.toFixed(2)}：留意红色长尾词为何开始中签。`
+                        : `当前 Top-1 占比 ${(introDist.top1Prob * 100).toFixed(1)}%、熵 ${introDist.normalizedEntropy.toFixed(2)}：连点几次「再抽签」，对比换词幅度。`}
                   </div>
                 </div>
 
@@ -896,7 +963,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                     projectorMode ? "text-3xl" : "text-2xl",
                   )}
                 >
-                  同时拖动温度与双截断阀门，观察概率柱状图与分布熵曲线如何变形
+                  同时拖动温度与双截断阀门，观察概率分布与熵值变化
                 </h2>
               </div>
               <Button
@@ -1259,7 +1326,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                     projectorMode ? "text-3xl" : "text-2xl",
                   )}
                 >
-                  拯救暴走的数学题、调出灵动防胡说科幻分布，再用 Python 手写采样阀门
+                  数学保稳与科幻防胡说调参、控制变量实验，并用 Python 实现采样阀门
                 </h2>
               </div>
               <Button
@@ -1356,10 +1423,10 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                     <div className="space-y-4 text-xs lg:col-span-5">
                       <div className="space-y-1">
                         <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-                          任务目标：拯救正在胡答的「勾股定理斜边」题目！
+                          任务目标：修复高温失控的「勾股定理斜边」采样分布
                         </h3>
                         <p className="m-0 text-[var(--ws-color-text-secondary)]">
-                          当前题目初始处于 T=2.2 故障现场，「7」「西瓜」等错误词都有机会中签。请压低温度（T ≤ 0.8）并收紧截断，同时满足以下三项指标：
+                          当前处于 T=2.2 故障态，「7」「西瓜」等错误词都有机会中签。调节 T / Top-K / Top-P，使右侧分布同时满足三项稳健指标：
                         </p>
                       </div>
 
@@ -1488,7 +1555,15 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 font-medium text-[var(--ws-color-text-tertiary)]">
-                            <span>未通关：请将温度压低至 T ≤ 0.8 并收紧截断</span>
+                            <span>
+                              {c1Temp > 0.8 && c1Dist.effectiveVocabSize <= 3
+                                ? `候选池已缩到 ${c1Dist.effectiveVocabSize} 词，但 T=${c1Temp.toFixed(1)} 仍偏高：为什么不能只靠截断而不先降温？`
+                                : c1Dist.top1Prob < 0.85
+                                  ? `当前最高词「5」仅占 ${(c1Dist.top1Prob * 100).toFixed(1)}%（熵 ${c1Dist.normalizedEntropy.toFixed(2)}）：温度往哪边调才能拉大分差？`
+                                  : c1Dist.effectiveVocabSize > 3
+                                    ? `最高词已达 ${(c1Dist.top1Prob * 100).toFixed(1)}%，有效词表仍有 ${c1Dist.effectiveVocabSize} 词：哪两道截断阀门能清掉尾部干扰词？`
+                                    : `当前 T=${c1Temp.toFixed(1)} 仍在偏高区：继续降温会对分数差距产生什么变化？`}
+                            </span>
                           </span>
                         )}
                       </div>
@@ -1508,10 +1583,10 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                     <div className="space-y-4 text-xs lg:col-span-5">
                       <div className="space-y-1">
                         <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-                          任务目标：让「2099 太空校园」既保留文采又不胡言乱语！
+                          任务目标：为「2099 太空校园」调出灵动且零噪音的采样分布
                         </h3>
                         <p className="m-0 text-[var(--ws-color-text-secondary)]">
-                          如果压成 T=0.1 会死板无趣，而放任 T=1.8 会把「跳舞/炖汤/黑洞」混进剧情。请调节参数同时达成：
+                          温度过低会死板复读，过高会把「跳舞/炖汤/黑洞」混进剧情。调节三道阀门同时达成：
                         </p>
                       </div>
 
@@ -1639,7 +1714,13 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 font-medium text-[var(--ws-color-text-tertiary)]">
-                            <span>未通关：需兼顾主词弹性（35%–72%）与 0 噪音残留</span>
+                            <span>
+                              {c2Dist.tailKeptCount > 0
+                                ? `候选池仍有 ${c2Dist.tailKeptCount} 个荒诞长尾词（Top-1=${(c2Dist.top1Prob * 100).toFixed(1)}%）：单靠调温度能彻底清零尾部吗？试试收紧截断阀。`
+                                : c2Dist.top1Prob > 0.72
+                                  ? `长尾已清零，但 Top-1 高达 ${(c2Dist.top1Prob * 100).toFixed(1)}%：现在是否偏死板？往哪边调温度能让次优创意词有抽中机会？`
+                                  : `当前 Top-1 仅 ${(c2Dist.top1Prob * 100).toFixed(1)}%，主干偏散：如何微调温度与核阈值兼顾主线与文采？`}
+                            </span>
                           </span>
                         )}
                       </div>
@@ -1660,7 +1741,8 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
             )}
 
             {expTab === "lab" && (
-              <div className="grid gap-5 lg:grid-cols-12">
+              <div className="space-y-4">
+                <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                   <div className="space-y-1.5">
                     <div className="font-semibold text-[var(--ws-color-text)]">实验开头场景</div>
@@ -1839,6 +1921,25 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                   <GreedyVsSampleTreeSvg continuation={labCont} />
                 </div>
               </div>
+
+              <SamplingDiceRollerCard
+                promptPrefix={labDist.prompt.promptText}
+                temperature={labTemp}
+                topK={labTopK}
+                topP={labTopP}
+                tokens={labDist.items.map((it) => ({
+                  token: it.token,
+                  prob: it.finalProb,
+                  kept: it.kept,
+                }))}
+              />
+
+              <LabLogCompareStrip
+                items={labCompareItems}
+                title="采样参数控制变量对照（选任意两组台账对比 Δ 变化）"
+                emptyHint="只改 1 个参数（如固定 K/P 只改温度 T，或固定 T 只改 Top-P）再保存 1 组实验，即可自动对比 Δ 差值。"
+              />
+            </div>
             )}
 
             {expTab === "python" && (

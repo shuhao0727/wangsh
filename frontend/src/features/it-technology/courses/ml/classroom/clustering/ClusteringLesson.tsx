@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -20,6 +20,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -79,6 +83,9 @@ interface ClusteringLessonProps {
 }
 
 const STORAGE_KEY = "wangsh_ml_clustering_classroom_v1";
+
+const CLUSTERING_CORE_QUESTION =
+  "在没有任何类别标签的情况下，K-Means 和 DBSCAN 分别按什么规则把数据聚成群？遇到环形或变密度分布时谁会失效？";
 
 interface PersistedClusteringState {
   pkPlayed: boolean;
@@ -143,7 +150,7 @@ const PY_LEVELS: PythonChallengeLevel[] = [
     title: "像素 RGB 归队：找最近主题色卡",
     goal: "补全 nearest_color(pixel, palette)，在三维 RGB 空间按欧氏距离平方和为像素匹配最近主题色下标",
     targetHint:
-      "提示：(pixel[0]-c[0])**2 + (pixel[1]-c[1])**2 + (pixel[2]-c[2])**2 计算三维 RGB 色差平方",
+      "思路：把像素与候选主题色 c 当作三维 (R, G, B) 坐标点，分别求出三个通道的差值再各自平方相加，即可比较色差远近（比较大小时无需开方）。",
     blankCode: `def nearest_color(pixel, palette):
     best_idx = 0
     best_dist = float("inf")
@@ -180,7 +187,7 @@ print("__PASS_LEVEL__")`,
     title: "K-Means 移心更新与计算误差 SSE",
     goal: "补全 update_and_sse(points, assignments, k)，计算每簇质心均值坐标，并累计移心后的总误差平方和 SSE",
     targetHint:
-      "提示：cx = sum(p[0] for p in members) / len(members)，SSE 累加 (p[0]-cx)**2 + (p[1]-cy)**2",
+      "思路：新质心 (cx, cy) 是当前簇成员横纵坐标各自的算术平均；随后遍历成员，累加每个点到新质心的二维距离平方即得该簇的 SSE。",
     blankCode: `def update_and_sse(points, assignments, k):
     new_centers = []
     sse = 0.0
@@ -222,7 +229,7 @@ print("__PASS_LEVEL__")`,
     title: "DBSCAN 核心点雷达判定",
     goal: "补全 count_core_points(points, eps, min_pts)，统计 ε 半径内（含自身）邻居不少于 min_pts 的核心点数量",
     targetHint:
-      "提示：math.hypot(p[0]-q[0], p[1]-q[1]) <= eps 统计邻居个数，达标 >= min_pts 则为核心点",
+      "思路：填空处需要算出点 p 与候选点 q 之间的二维欧氏距离（可用 math.hypot 或横纵坐标差平方和开方），再与半径 eps 比较是否落入邻域内。",
     blankCode: `import math
 
 def count_core_points(points, eps, min_pts):
@@ -350,6 +357,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
   const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
   const [persisted, setPersisted] = useState<PersistedClusteringState>(() => loadPersisted());
+  const logSeqRef = useRef(0);
 
   // Step 1 Intro: 校园风景照提色卡 + 3D RGB 云 + 手选 5 颗种子 PK
   const [introSceneKey, setIntroSceneKey] = useState<PhotoSceneKey>("ginkgo_campus");
@@ -683,7 +691,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
       );
     } else {
       showMessage.info(
-        "再想想哦：无监督学习手头没有任何现成标签，需要按 RGB 空间距离自己抱团！",
+        "再想一想：没有人工标注类别时，怎样只依据像素颜色本身把相近像素归到同一组代表色？",
       );
     }
   };
@@ -762,9 +770,13 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
       showMessage.success(
         `色卡精炼通关！K=${g1Quant.K} 色保留了关键景观层次，均方色差 MSE=${g1Quant.mse}（体积压缩 ${g1Comp.savingsPercent}%）！`,
       );
+    } else if (g1Quant.K > 6) {
+      showMessage.warning(
+        `当前色卡数 K=${g1Quant.K} 超出精炼上限（目标 K ≤ 6 且 MSE ≤ 1200），虽 MSE=${g1Quant.mse} 很低但色卡偏多。试着减少色卡数，观察 MSE 从哪一档仍能守住 ≤ 1200？`,
+      );
     } else {
       showMessage.warning(
-        `当前 K=${g1Quant.K}、MSE=${g1Quant.mse}（需达成 MSE ≤ 1200 且 K ≤ 6），试试设为 5 色黄金色卡！`,
+        `当前 K=${g1Quant.K} 色时重建均方误差 MSE=${g1Quant.mse}（目标 MSE ≤ 1200 且 K ≤ 6）。对比原图：哪些关键颜色被揉成了一团？需要多留几个主色中心才能保住层次？`,
       );
     }
   };
@@ -780,16 +792,19 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
       showMessage.success(
         `双月牙破局通关！DBSCAN 精准串出 ${g2DbModel.clusterCount} 弯月牙与 ${g2DbModel.noiseCount} 颗噪点（ARI=${g2DbModel.ari}）`,
       );
+    } else if (g2Algo === "kmeans") {
+      showMessage.warning(
+        `当前 K-Means（ARI=${g2KmModel.ari}）按质心直线切分，把两弯月牙拦腰劈开。面对弯曲非凸分布，该改用哪种沿局部密集群蔓延的算法？`,
+      );
     } else {
       showMessage.warning(
-        g2Algo === "kmeans"
-          ? "当前仍是 K-Means 直线劈分月牙，请切换至 DBSCAN 密度聚类并调节 ε 与 MinPts！"
-          : `当前簇数=${g2DbModel.clusterCount}、噪点=${g2DbModel.noiseCount}、ARI=${g2DbModel.ari}（需 2 簇、噪点≥3、ARI≥0.90）`,
+        `当前 DBSCAN（ε=${g2Eps} · MinPts=${g2MinPts}）得到 ${g2DbModel.clusterCount} 簇、${g2DbModel.noiseCount} 颗噪点、ARI=${g2DbModel.ari}（目标：2 簇、噪点 ≥ 3、ARI ≥ 0.90）。看图上点云是碎成过多噪点，还是跨缝粘连成了一团？半径 ε 该往哪边调？`,
       );
     }
   };
 
   const handleLogLab = () => {
+    logSeqRef.current += 1;
     const isKm = labAlgo === "kmeans";
     const ari = isKm ? labKmModel.ari : labDbModel.ari;
     const sil = isKm ? labKmModel.silhouette : labDbModel.silhouette;
@@ -798,7 +813,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
     const paramLabel = isKm ? `K=${labK} · ${labInit}` : `ε=${labEps} · MinPts=${labMinPts}`;
     const summary = `${CLUSTER_PRESET_META[labPreset].label.slice(0, 5)} · ${isKm ? "K-Means" : "DBSCAN"} · ${paramLabel}`;
     const entry: ClusterLabLog = {
-      id: `cl-${Date.now()}`,
+      id: `cl-${Date.now()}-${logSeqRef.current}`,
       summary,
       preset: labPreset,
       algo: labAlgo,
@@ -865,26 +880,54 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
     },
   ];
 
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      persisted.labLogs.map((log) => ({
+        id: log.id,
+        label: log.summary,
+        metrics: [
+          { label: "ARI 匹配度", value: log.ari, decimals: 2, higherBetter: true },
+          { label: "轮廓系数", value: log.silhouette, decimals: 2, higherBetter: true },
+          { label: "发现簇数", value: log.clusters, decimals: 0 },
+          { label: "识别噪点", value: log.noiseCount, decimals: 0 },
+        ],
+      })),
+    [persisted.labLogs],
+  );
+
   const generateAutoDraft = (): ClassroomReportDraft => {
     const k4Sweep = elbowSweep.find((e) => e.K === 4);
     const k3Prof = computeSilhouetteProfile(
       fourBlobs,
       runKMeansTrace(fourBlobs, { K: 3, initMode: "kmeans_pp", seed: 751 }).finalAssignments,
     );
-    const dbMoons = runDbscan(twoMoons, { eps: 0.26, minPts: 4 });
-    const k5Comp = computeRgbCompressionStats(introScene.pixels.length, 5);
+    const noteBlock = persisted.exploreGuess.trim()
+      ? `【小组探究笔记】${persisted.exploreGuess.trim()}\n`
+      : "";
+    const labLines =
+      persisted.labLogs.length > 0
+        ? persisted.labLogs
+            .slice(0, 3)
+            .map(
+              (log) =>
+                `${log.summary}（簇=${log.clusters} / 噪点=${log.noiseCount} / ARI=${log.ari} / 轮廓=${log.silhouette}）`,
+            )
+            .join("；")
+        : "尚未在聚类实验室记录数据";
     return {
       groupName: persisted.reportDraft.groupName || "第 1 探究小组",
       members: persisted.reportDraft.members,
-      section1:
-        persisted.exploreGuess.trim() ||
-        `我们在三维 RGB 颜色云中把 ${introScene.pixels.length} 像素（24-bit 共 ${k5Comp.rawBytes}B）聚类成 K=5 主题色卡，仅需调色板 ${k5Comp.paletteBytes}B + 索引 ${k5Comp.indexBytes}B = ${k5Comp.compressedBytes}B（省 ${k5Comp.savingsPercent}%）；K-Means++ ${stabilityBenchmark.ppSuccessCount}/10 次达到 ARI≥0.95（最高 SSE=${stabilityBenchmark.ppMaxSse}），而随机/坏种子会卡在 SSE=${badTrapResult.finalSse}，在肘部图与轮廓刀锋图上 K=3 有 ${k3Prof.negativeCount} 个负轮廓点而 K=4 轮廓系数高达 ${k4Sweep?.silhouette ?? 0.81}。`,
-      section2: `K-Means 遇到极端离群点会直接被劫持质心，遇到交错双月牙与同心环则因直线 Voronoi 切分导致 ARI 仅 ${g2KmModel.ari}；利用排序 k-距离图找到拐点 ε≈0.26 后，DBSCAN 通过 BFS 密度波恢复出 ${dbMoons.clusterCount} 弯月牙并揪出 ${dbMoons.noiseCount} 颗噪点（ARI=${dbMoons.ari}）。但我们也实测发现，面对「高低双密度簇 varied_density」，固定单一 ε 无法两全（小 ε 碎成噪点、大 ε 两团合并）。`,
-      section3: `Python 编程通关 ${persisted.passedPythonLevels.length}/3 关${
+      section1: `${noteBlock}【实测数据】校园照「${PHOTO_SCENE_META[introSceneKey].title}」（${introScene.pixels.length} 像素）K=${introK} 压缩：${introCompression.rawBytes}B → ${introCompression.compressedBytes}B（省 ${introCompression.savingsPercent}%），MSE=${introQuant.mse}；10 轮盲测：K-Means++ ${stabilityBenchmark.ppSuccessCount}/10 达标（最高 SSE=${stabilityBenchmark.ppMaxSse}）vs 随机 ${stabilityBenchmark.randomSuccessCount}/10（最差 SSE=${stabilityBenchmark.randomMaxSse}）；肘部与轮廓：K=3 负轮廓 ${k3Prof.negativeCount} 个，K=4 轮廓系数 ${k4Sweep?.silhouette ?? 0.81}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+      section2: `【实测数据】当前工作台「${CLUSTER_PRESET_META[explorePreset].label}」：${
+        exploreAlgo === "kmeans"
+          ? `K-Means（K=${exploreK}, ${exploreInit}, SSE=${exploreKMeans.finalSse.toFixed(2)}, ARI=${exploreKMeans.ari}）`
+          : `DBSCAN（ε=${exploreEps}, MinPts=${exploreMinPts}, ${exploreDbscan.clusterCount}簇/${exploreDbscan.noiseCount}噪点, ARI=${exploreDbscan.ari}）`
+      }；闯关 1 色卡精炼：${persisted.paletteWon ? "已通关" : "待通关"}（当前 K=${g1Quant.K}, MSE=${g1Quant.mse}）；闯关 2 拯救双月牙：${persisted.moonsWon ? "已通关" : "待通关"}（K-Means ARI=${g2KmModel.ari} vs DBSCAN 当前 ARI=${g2DbModel.ari}）；实验室台账（${persisted.labLogs.length} 组）：${labLines}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+      section3: `【实测数据】Python 编程已通关 ${persisted.passedPythonLevels.length}/3 关；聚类实验室累计记录 ${persisted.labLogs.length} 组对照${
         persisted.bestAri !== undefined
-          ? `，实验台账最高 ARI=${persisted.bestAri}（${persisted.bestSummary}）`
+          ? `（最高 ARI=${persisted.bestAri}，对应 ${persisted.bestSummary}）`
           : ""
-      }。无监督聚类的核心准则：球状簇选 K-Means++ 配合肘部/轮廓系数，非凸弯曲与带噪数据选 DBSCAN 配合 k-距离曲线，密度悬殊数据需用可变尺度思路。`,
+      }。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们对 K-Means 与 DBSCAN 各自适用条件及失效场景的思考）`,
     };
   };
 
@@ -895,6 +938,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
         onSelectStep={handleSelectStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((p) => !p)}
+        coreQuestion={CLUSTERING_CORE_QUESTION}
         worksheet={buildMlLessonWorksheet("kmeans-dbscan", {
           draft: persisted.reportDraft,
           cards: reportCards,
@@ -927,8 +971,8 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                   校园风景照里没有「标签」，机器怎么自己抽出 5 色主题色卡？
                 </h2>
                 <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                  今天正式跨入<strong>无监督学习</strong>：手头没有任何“蓝天/银杏/草地”答案标签，把每个像素映射到三维{" "}
-                  <code className="font-mono">(R, G, B)</code> 颜色空间抱团聚类，并亲自在照片上点选 5 颗种子与 K-Means++ 同台 PK！
+                  无监督学习没有任何人工标签：把像素映射到三维{" "}
+                  <code className="font-mono">(R, G, B)</code> 空间自动聚团，再自选 5 颗种子与 K-Means++ 对比重建误差。
                 </p>
               </header>
 
@@ -1206,7 +1250,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                   onClick={() => handleSelectStep("explore")}
                   className="h-10 gap-1.5 text-xs"
                 >
-                  <span>进入 ② 小组探究（聚类工作台）</span>
+                  <span>进入 ② 小组探究</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -1522,7 +1566,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                   onClick={() => handleSelectStep("theory")}
                   className="h-9 gap-1.5 text-xs"
                 >
-                  <span>进入 ③ 理论讲解（4 页互动图解）</span>
+                  <span>进入 ③ 理论讲解</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -2141,7 +2185,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                   onClick={() => handleSelectStep("experiment")}
                   className="h-9 gap-1.5 text-xs"
                 >
-                  <span>进入 ④ 试验探究（双关卡 + 实验室 + Python）</span>
+                  <span>进入 ④ 试验探究</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -2157,7 +2201,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                     04 · 试验探究（约 12 分钟）
                   </span>
                   <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-                    色卡与月牙双关卡 · 4 大数据集对照实验室 · 离线 Python 接管
+                    色卡与月牙双关卡 · 聚类算法对照实验室 · Python 接管
                   </h2>
                 </div>
 
@@ -2439,7 +2483,8 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
               )}
 
               {expTab === "lab" && (
-                <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
+                <div className="space-y-4">
+                  <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                   <div className="space-y-3 lg:col-span-7">
                     <ClusterScatterSvg
                       points={labPoints}
@@ -2655,6 +2700,11 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                     )}
                   </div>
                 </div>
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  emptyHint="切换 K-Means/DBSCAN、调整数据集或修改 K / ε 后再记入 1 组实验，即可自动对比 ARI、轮廓系数、簇数与噪点数的 Δ 变化。"
+                />
+              </div>
               )}
 
               {expTab === "python" && (

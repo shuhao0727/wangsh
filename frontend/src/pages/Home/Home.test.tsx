@@ -44,11 +44,11 @@ afterEach(() => {
   Object.assign(config, resolvedLinks);
 });
 
-it("学习入口前往五个原路由（包含个人程序）", () => {
+it("学习入口按顶栏顺序前往五个原路由（包含信息科技与个人程序）", () => {
   const modules = [
     ["AI 智能体", "/ai-agents"],
+    ["信息科技", "/it-technology"],
     ["信息学竞赛", "/informatics"],
-    ["信息技术", "/it-technology"],
     ["个人程序", "/personal-programs"],
     ["文章", "/articles"],
   ];

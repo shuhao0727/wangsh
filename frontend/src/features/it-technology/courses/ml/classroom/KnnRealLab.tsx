@@ -27,6 +27,7 @@ import {
   type KScanEntry,
 } from "./knnData";
 import { KnnInteractiveCanvas } from "./KnnInteractiveCanvas";
+import { LabLogCompareStrip, type LabCompareItem } from "../../../classroom/LabLogCompareStrip";
 import type {
   DistanceMetric,
   GameProgress,
@@ -343,6 +344,27 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
     }
     return best;
   }, [kScan]);
+
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      progress.labLogs.map((log) => ({
+        id: log.id,
+        label: log.summary,
+        metrics: [
+          { label: "留一法准确率", value: log.accuracy, unit: "%", decimals: 1, higherBetter: true },
+          {
+            label: "错判人数",
+            value: log.totalCount - log.correctCount,
+            unit: "人",
+            decimals: 0,
+            higherBetter: false,
+          },
+          { label: "命中人数", value: log.correctCount, unit: "人", decimals: 0, higherBetter: true },
+          { label: "邻居数 K", value: log.config.k, decimals: 0 },
+        ],
+      })),
+    [progress.labLogs],
+  );
 
   return (
     <div className="space-y-5">
@@ -689,7 +711,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
                     onChange={(e) =>
                       setConfig((c) => ({ ...c, scaleTrapDim: Number(e.target.value) }))
                     }
-                    className="h-7 flex-1 rounded border border-red-200 bg-white px-1.5 text-xs"
+                    className="h-7 flex-1 rounded border border-red-200 bg-[var(--ws-color-surface)] px-1.5 text-xs"
                   >
                     {DIMENSION_META.map((d) => (
                       <option key={d.index} value={d.index}>
@@ -702,7 +724,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
                     onChange={(e) =>
                       setConfig((c) => ({ ...c, scaleTrapFactor: Number(e.target.value) }))
                     }
-                    className="h-7 rounded border border-red-200 bg-white px-1.5 font-mono text-xs"
+                    className="h-7 rounded border border-red-200 bg-[var(--ws-color-surface)] px-1.5 font-mono text-xs"
                   >
                     {[50, 200, 1000, 2000, 5000].map((f) => (
                       <option key={f} value={f}>
@@ -1016,7 +1038,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
                     当前筛选下 0 人错判，全班完美命中！
                   </div>
                 ) : (
-                  <div className="max-h-[300px] space-y-2 overflow-y-auto pr-1">
+                  <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
                     {filteredMisclassified.map((m) => (
                       <div
                         key={m.sample.id}
@@ -1115,65 +1137,71 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
                   还没有实验记录。调好左侧参数后点击「记入台账」，即可自动汇总到 ⑤ 小组汇报！
                 </div>
               ) : (
-                <div className="space-y-2">
-                  {progress.labLogs.map((log, idx) => {
-                    const prevAcc = progress.labLogs[idx + 1]?.accuracy;
-                    const delta = prevAcc !== undefined ? log.accuracy - prevAcc : null;
-                    return (
-                      <div
-                        key={log.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3.5 py-2.5 text-xs"
-                      >
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="font-medium text-[var(--ws-color-text)]">
-                            {log.summary}
+                <div className="space-y-3">
+                  <LabLogCompareStrip
+                    items={labCompareItems}
+                    emptyHint="只改变 1 项参数（如邻居数 K、距离公式、量纲陷阱或归一化）后再点击「记入台账」，即可自动计算两组实验的指标 Δ 变化。"
+                  />
+                  <div className="space-y-2">
+                    {progress.labLogs.map((log, idx) => {
+                      const prevAcc = progress.labLogs[idx + 1]?.accuracy;
+                      const delta = prevAcc !== undefined ? log.accuracy - prevAcc : null;
+                      return (
+                        <div
+                          key={log.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3.5 py-2.5 text-xs"
+                        >
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="font-medium text-[var(--ws-color-text)]">
+                              {log.summary}
+                            </div>
+                            <div className="font-mono text-xs tabular-nums text-[var(--ws-color-text-tertiary)]">
+                              {log.timestamp} · 答对 {log.correctCount}/{log.totalCount}
+                            </div>
                           </div>
-                          <div className="font-mono text-xs tabular-nums text-[var(--ws-color-text-tertiary)]">
-                            {log.timestamp} · 答对 {log.correctCount}/{log.totalCount}
-                          </div>
-                        </div>
 
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-base font-bold tabular-nums text-[var(--ws-color-primary)]">
-                            {log.accuracy.toFixed(1)}%
-                          </span>
-                          {delta !== null && Math.abs(delta) >= 0.05 && (
-                            <span
-                              className={cn(
-                                "rounded px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums",
-                                delta > 0
-                                  ? "bg-emerald-100 text-emerald-700"
-                                  : "bg-red-100 text-red-700",
-                              )}
-                            >
-                              {delta > 0 ? "+" : ""}
-                              {delta.toFixed(1)}%
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-base font-bold tabular-nums text-[var(--ws-color-primary)]">
+                              {log.accuracy.toFixed(1)}%
                             </span>
-                          )}
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setConfig(log.config);
-                              showMessage.info("已恢复该次实验参数配置");
-                            }}
-                            className="h-7 px-2 text-xs"
-                          >
-                            加载
-                          </Button>
-                          <button
-                            type="button"
-                            onClick={() => onDeleteLog(log.id)}
-                            className="rounded p-1 text-[var(--ws-color-text-tertiary)] hover:bg-red-50 hover:text-red-600"
-                            title="删除记录"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                            {delta !== null && Math.abs(delta) >= 0.05 && (
+                              <span
+                                className={cn(
+                                  "rounded px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums",
+                                  delta > 0
+                                    ? "bg-emerald-100 text-emerald-700"
+                                    : "bg-red-100 text-red-700",
+                                )}
+                              >
+                                {delta > 0 ? "+" : ""}
+                                {delta.toFixed(1)}%
+                              </span>
+                            )}
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setConfig(log.config);
+                                showMessage.info("已恢复该次实验参数配置");
+                              }}
+                              className="h-7 px-2 text-xs"
+                            >
+                              加载
+                            </Button>
+                            <button
+                              type="button"
+                              onClick={() => onDeleteLog(log.id)}
+                              className="rounded p-1 text-[var(--ws-color-text-tertiary)] hover:bg-red-50 hover:text-red-600"
+                              title="删除记录"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>

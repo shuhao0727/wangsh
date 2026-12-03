@@ -4,7 +4,9 @@ import { MemoryRouter } from "react-router-dom";
 import { BareVsAgentLesson } from "./BareVsAgentLesson";
 import {
   BARE_AGENT_QUIZ_QUESTIONS,
+  diagnoseCustomCampusQuestion,
   evaluateAgentArchitecture,
+  FREE_QUIZ_PRESETS,
 } from "./bareVsAgentEngine";
 
 vi.mock("@hooks/useAuth", () => ({
@@ -55,6 +57,11 @@ describe("第 0 课《裸模型 vs 智能体：刚出生的小智》引擎与五
     );
 
     expect(screen.getByText(/刚出生的小智/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "为什么裸大模型面对实时天气与精确算账常会一本正经地编造？加上感知、工具、记忆与规划四个构件后，智能体的执行链路发生了什么质变？",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "学生任务单" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /抓包！它在闭眼瞎编或算偏了/ }));
@@ -72,10 +79,18 @@ describe("第 0 课《裸模型 vs 智能体：刚出生的小智》引擎与五
     fireEvent.click(screen.getByRole("button", { name: /裸聊 vs 智能体实验室/ }));
     fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
     expect(screen.getByText(/实验台账（1）/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "外部工具" }));
+    fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
+    expect(screen.getByText(/实验台账（2）/)).toBeInTheDocument();
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
     expect(screen.getByText(/第 0 课 · 裸模型 vs 智能体 · 双引擎模式/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /5\s*小组汇报/ }));
     expect(screen.getByText(/当堂微检验/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getByDisplayValue(/实验台账已记录 2 组/)).toBeInTheDocument();
+    expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(2);
     // 验证汇报卡 jumpSubTab 精准切回 Python 子页签
     fireEvent.click(screen.getByRole("button", { name: "去编程" }));
     expect(screen.getByText(/判断何时必须调用外部工具 detect_need_tool/)).toBeInTheDocument();
@@ -84,5 +99,49 @@ describe("第 0 课《裸模型 vs 智能体：刚出生的小智》引擎与五
     fireEvent.click(screen.getByRole("button", { name: /4\s*试验探究/ }));
     fireEvent.click(screen.getByRole("button", { name: /裸聊 vs 智能体实验室/ }));
     expect(screen.queryByText(/实验台账（/)).not.toBeInTheDocument();
+  });
+
+  it("Step 4 实验室「自由出题考小智」联动四大构件开关，暴露缺构件翻车原因并支持自定义算式与一键补齐", () => {
+    expect(FREE_QUIZ_PRESETS).toHaveLength(5);
+
+    const mathMissingTools = diagnoseCustomCampusQuestion("请计算 48 * 26 + 320 元", ["perception"]);
+    expect(mathMissingTools.solved).toBe(false);
+    expect(mathMissingTools.missingModules).toEqual(["tools"]);
+
+    const mathSolved = diagnoseCustomCampusQuestion("请计算 48 * 26 + 320 元", ["perception", "tools"]);
+    expect(mathSolved.solved).toBe(true);
+    expect(mathSolved.agentReply).toContain("1568");
+
+    const generalDiag = diagnoseCustomCampusQuestion("写两句运动会加油口号", []);
+    expect(generalDiag.bareOnlyOk).toBe(true);
+    expect(generalDiag.solved).toBe(true);
+
+    localStorage.clear();
+    render(
+      <MemoryRouter>
+        <BareVsAgentLesson completed={false} onMarkComplete={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /4\s*试验探究/ }));
+    fireEvent.click(screen.getByRole("button", { name: /裸聊 vs 智能体实验室/ }));
+    expect(screen.getByText(/自由出题考小智（缺构件翻车现场）/)).toBeInTheDocument();
+
+    // 点选「精算账单」考题并关掉外部工具，验证当场暴露翻车诊断
+    fireEvent.click(screen.getByRole("button", { name: "考题：精算账单" }));
+    expect(screen.getAllByText(/1568/).length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(screen.getByRole("button", { name: "外部工具" }));
+    expect(screen.getByText(/缺构件翻车现场诊断/)).toBeInTheDocument();
+    expect(screen.getByText(/缺少「外部工具」/)).toBeInTheDocument();
+
+    // 一键补齐缺失构件恢复核验通过
+    fireEvent.click(screen.getByRole("button", { name: /一键补齐本题缺失构件/ }));
+    expect(screen.queryByText(/缺构件翻车现场诊断/)).not.toBeInTheDocument();
+
+    // 自由输入自定义多步校园提问
+    fireEvent.change(screen.getByLabelText("自由出题考小智输入框"), {
+      target: { value: "帮我记住我对海鲜过敏，顺便查明天天气安排春游方案" },
+    });
+    expect(screen.getByText(/识别题型：多步复合安排/)).toBeInTheDocument();
   });
 });

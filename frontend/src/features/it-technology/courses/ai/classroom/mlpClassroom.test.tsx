@@ -94,7 +94,12 @@ describe("深度学习与大模型标杆课：MLP 反向传播引擎", () => {
     // Step 1：切到第 2 关再切回第 1 关，初始角度不为 100% 满分；第 2 关拖动偏置更新最高分
     fireEvent.click(screen.getByRole("button", { name: /第 2 关 · 终极谜题/ }));
     fireEvent.change(screen.getByRole("slider", { name: /平移直线偏置 b/ }), { target: { value: "0.4" } });
-    expect(screen.getByText(/75%/)).toBeInTheDocument();
+    expect(screen.getAllByText(/75%/).length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getByText(
+        "单条直线无论怎么旋转平移都切不开异或棋盘——加入隐藏层后，如果把非线性激活函数删掉，网络还能折弯决策边界吗？",
+      ),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /第 1 关 · 热身/ }));
     expect(screen.getByText("35°")).toBeInTheDocument();

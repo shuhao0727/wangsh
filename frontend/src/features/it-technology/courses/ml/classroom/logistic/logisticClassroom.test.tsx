@@ -95,7 +95,12 @@ describe("机器学习第 3 课：逻辑回归与模型评估引擎", () => {
       </MemoryRouter>,
     );
 
-    // Step 1: 情景引入
+    // Step 1: 核心问题常驻锚定 + 情景引入
+    expect(
+      screen.getByText(
+        "一个准确率高达 95% 的体检初筛模型，为什么医院依然不敢直接上线？该如何依据漏诊与误报代价定阈值？",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/体检初筛值班挑战：95% 准确率的「废品模型」为什么会漏诊/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /一键对比：全猜健康/ }));
     fireEvent.click(screen.getByRole("button", { name: /进入 ② 小组探究/ }));
@@ -138,6 +143,12 @@ describe("机器学习第 3 课：逻辑回归与模型评估引擎", () => {
     fireEvent.click(screen.getByRole("button", { name: /评估与代价实验室/ }));
     fireEvent.click(screen.getByRole("button", { name: /记入评估对照台账/ }));
     expect(screen.getByText(/评估对照台账（1）/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("实验室预警阈值滑块"), {
+      target: { value: "0.25" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /记入评估对照台账/ }));
+    expect(screen.getByText(/评估对照台账（2）/)).toBeInTheDocument();
+    expect(screen.getByText(/控制变量对照/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /真 Python 代码接管/ }));
     expect(screen.getByText(/手写 Sigmoid 概率激活函数/)).toBeInTheDocument();
@@ -149,8 +160,10 @@ describe("机器学习第 3 课：逻辑回归与模型评估引擎", () => {
     expect(screen.getAllByText(/零漏诊✓/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/控误报✓/).length).toBeGreaterThanOrEqual(1);
 
-    fireEvent.click(screen.getByRole("button", { name: /根据课堂战绩一键生成草稿/ }));
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
     expect(screen.getByDisplayValue(/50% 分界≈/)).toBeInTheDocument();
+    expect(screen.getAllByDisplayValue(/【实测数据】/).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(3);
 
     fireEvent.click(screen.getByRole("button", { name: "去编程" }));
     expect(screen.getByRole("button", { name: /运行并验证我的评估代码/ })).toBeInTheDocument();

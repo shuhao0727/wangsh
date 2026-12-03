@@ -67,6 +67,12 @@ describe("第 4 课《短期窗口 & 长期记忆》引擎与五步课堂", () =
       </MemoryRouter>,
     );
 
+    expect(
+      screen.getByText(
+        "聊过十几轮后智能体竟然忘了你花生过敏——有限上下文窗口为什么会「挤掉」关键事实？长期记忆槽位又该如何提取与更新覆盖？",
+      ),
+    ).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: /开启长期记忆槽位档案置顶/ }));
     expect(screen.getByText(/第 10 轮回答安全：长期槽位守护零失忆/)).toBeInTheDocument();
 
@@ -99,9 +105,17 @@ describe("第 4 课《短期窗口 & 长期记忆》引擎与五步课堂", () =
     fireEvent.click(screen.getByRole("button", { name: /置顶入长期档案/ }));
     fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
     expect(screen.getByText(/实验台账（1）/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("实验室滑窗轮数"), { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
+    expect(screen.getByText(/实验台账（2）/)).toBeInTheDocument();
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^5\s*小组汇报$/ }));
     expect(screen.getByText(/当堂微检验/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getByDisplayValue(/实验台账已记录 2 组/)).toBeInTheDocument();
+    expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(2);
 
     fireEvent.click(screen.getByRole("button", { name: /重置本课状态/ }));
     expect(screen.getByText(/第 10 轮回答事故/)).toBeInTheDocument();

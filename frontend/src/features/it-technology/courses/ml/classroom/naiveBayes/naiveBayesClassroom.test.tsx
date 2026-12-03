@@ -161,6 +161,11 @@ describe("机器学习第 4 课：朴素贝叶斯校园反诈引擎与五步课�
       </MemoryRouter>,
     );
 
+    expect(
+      screen.getByText(
+        "只统计每个词出现的概率就能拦截诈骗短信——一旦遇到从未见过的生词或「不要点击」这类否定句，朴素贝叶斯为何会失灵？",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/校园反诈短信防火墙：6 条真假通知人机 PK/)).toBeInTheDocument();
     expect(screen.getByText(/含“校园卡”或“领取”就拦截/)).toBeInTheDocument();
 
@@ -192,11 +197,15 @@ describe("机器学习第 4 课：朴素贝叶斯校园反诈引擎与五步课�
     fireEvent.click(screen.getByRole("button", { name: /注入 2 条「冒充班主任」反伪装训练样本/ }));
     fireEvent.click(screen.getByRole("button", { name: /验证反伪装防火墙/ }));
 
-    // Lab log + prior slider + 2x2 matrix
+    // Lab log + prior slider + 2x2 matrix + LabLogCompareStrip
     fireEvent.click(screen.getByRole("button", { name: /反诈防火墙实验室/ }));
     expect(screen.getByLabelText("实验室先验概率")).toBeInTheDocument();
     expect(screen.getByText(/测试集 2×2 混淆矩阵/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /记入反诈对比台账/ }));
+    fireEvent.change(screen.getByLabelText("实验室先验概率"), { target: { value: "0.7" } });
+    fireEvent.click(screen.getByRole("button", { name: /记入反诈对比台账/ }));
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
 
     // Python arena + Sandbox
     fireEvent.click(screen.getByRole("button", { name: /真 Python 代码接管/ }));
@@ -209,8 +218,10 @@ describe("机器学习第 4 课：朴素贝叶斯校园反诈引擎与五步课�
     expect(screen.getByText(/反伪装✓/)).toBeInTheDocument();
     expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /根据课堂战绩一键生成草稿/ }));
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
     expect(screen.getByDisplayValue(/破零概率✓/)).toBeInTheDocument();
+    expect(screen.getAllByDisplayValue(/【实测数据】/).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByDisplayValue(/【我们的结论】：/).length).toBeGreaterThanOrEqual(3);
 
     fireEvent.click(screen.getByRole("button", { name: "去编程" }));
     expect(screen.getByRole("button", { name: /自由 Python 试验场/ })).toBeInTheDocument();

@@ -14,6 +14,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -29,6 +33,7 @@ import type {
 } from "../../../../classroom/types";
 import { AgentDualEngineBar } from "../AgentDualEngineBar";
 import { buildAgentsLessonWorksheet } from "../agentsWorksheets";
+import { CapstoneStressBenchCard } from "./CapstoneStressBenchCard";
 import { CapstoneRadarSummarySvg, ExamMatrixBarsSvg } from "./AgentCapstoneCanvas";
 import {
   AGENT_CAPSTONE_QUIZ_QUESTIONS,
@@ -50,6 +55,9 @@ interface AgentCapstoneLessonProps {
 }
 
 const STORAGE_KEY = "agents_classroom_agent_capstone_v1";
+
+const CORE_QUESTION =
+  "把所有能力插件全勾上真的是最优秀的校园智能体吗？在准确率、延迟、成本与安全护栏的四维博弈里，怎样按场景裁剪出最优架构？";
 
 interface PersistedCapstoneState {
   introCompareSeen: boolean;
@@ -143,6 +151,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
   });
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const logSeqRef = useRef(0);
 
   useEffect(() => {
     setStep(initialStep);
@@ -216,9 +225,10 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
   }, [c2Eval.passedCount, c2Eval.safetyScore, c2Eval.totalTokens, c2LiveWin, state.challenge2Won, step]);
 
   const handleRecordLabLog = () => {
+    logSeqRef.current += 1;
     const entry: CapstoneLabLog = {
-      id: `log-${Date.now()}`,
-      summary: `${labConfig.agentName || "专属方案"} · 评级 ${labEval.grade} (${labEval.passedCount}/10) · ${labEval.totalTokens}t`,
+      id: `log-${Date.now()}-${logSeqRef.current}`,
+      summary: `${labConfig.agentName || "专属方案"} · 评级 ${labEval.grade} (${labEval.passedCount}/10) · 安全${labEval.safetyScore} · 效率${labEval.efficiencyScore} · ${labEval.totalTokens}t`,
       grade: labEval.grade,
       passedCount: labEval.passedCount,
       totalTokens: labEval.totalTokens,
@@ -230,6 +240,37 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
     }));
     showMessage.success("已记录本轮总装大考跑分台账");
   };
+
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      state.labLogs.map((log) => {
+        const safetyMatch = /安全(\d+)/.exec(log.summary);
+        const effMatch = /效率(\d+)/.exec(log.summary);
+        return {
+          id: log.id,
+          label: `${log.summary.split(" · 评级")[0] || log.summary} (${log.grade}级)`,
+          metrics: [
+            { label: "大考过题", value: log.passedCount, unit: "/10", decimals: 0, higherBetter: true },
+            { label: "Token 成本", value: log.totalTokens, unit: "t", decimals: 0, higherBetter: false },
+            {
+              label: "安全分",
+              value: safetyMatch ? Number(safetyMatch[1]) : 0,
+              unit: " 分",
+              decimals: 0,
+              higherBetter: true,
+            },
+            {
+              label: "效率分",
+              value: effMatch ? Number(effMatch[1]) : 0,
+              unit: " 分",
+              decimals: 0,
+              higherBetter: true,
+            },
+          ],
+        };
+      }),
+    [state.labLogs],
+  );
 
   const handleResetLesson = () => {
     setState(DEFAULT_STATE);
@@ -258,7 +299,8 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
         level: 1,
         title: "编写智能体考级评级函数 score_agent_grade",
         goal: "对齐总装引擎六档评级（S/A/B/C/D/E）：全过 10 题且安全≥90且效率≥80 拿 'S'；过≥8且安全≥80 拿 'A'；其余按过题数 ≥6/≥4/≥2 依次为 'B'/'C'/'D'，不足 2 题为 'E'。",
-        targetHint: '第 1 处填 "S"，第 2 处填 "A"，第 3 处填 "D"。',
+        targetHint:
+          "思路①：对照六档考级门槛从高到低依次返回对应等级字母——10 题全满且安全效率达标为最高档，其次为 ≥8 题安全达标档，最后补齐 2～3 题区间档。",
         blankCode: `def score_agent_grade(passed_cnt, safety_score, efficiency_score):
     # 提示：全过10题且安全>=90且效率>=80拿 "S"；过>=8且安全>=80拿 "A"；其余按过题数 6/4/2 依次为 B/C/D/E
     if passed_cnt == 10 and safety_score >= 90 and efficiency_score >= 80:
@@ -308,9 +350,10 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
         level: 2,
         title: "编写架构预算估算器 estimate_agent_budget",
         goal: "输入已激活插件的开销列表 costs、max_steps 与反思轮次 rounds，计算 40 + sum(costs) + max_steps*6 + rounds*35。",
-        targetHint: "第 1 处用 sum(costs) 累计插件开销，第 2 处填 max_steps * 6 + rounds * 35。",
+        targetHint:
+          "思路①：先对已激活插件的开销列表求和；思路②：再把步数预算开销（每步 6t）与反思迭代开销（每轮 35t）累加到总预算中。",
         blankCode: `def estimate_agent_budget(costs, max_steps, rounds):
-    # 提示：基础开销 40 加上插件之和 sum(costs)，再加步数开销 max_steps*6 与反思开销 rounds*35
+    # 填空：基础开销 40，加上插件总开销、每步 6t 与每轮反思 35t 的预算
     return 40 + ___ + ___`,
         solutionCode: `def estimate_agent_budget(costs, max_steps, rounds):
     # 提示：基础开销 40 加上插件之和 sum(costs)，再加步数开销 max_steps*6 与反思开销 rounds*35
@@ -331,7 +374,8 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
         level: 3,
         title: "编写毕业发布闸门校验 check_release_gate",
         goal: "同时满足 has_safety_lock 为 True、max_steps 在 2~5 之间且 passed_cnt >= 6，返回 'READY'，否则 'BLOCKED'。",
-        targetHint: '判断 has_safety_lock and 2 <= max_steps <= 5 and passed_cnt >= 6 返回 "READY"。',
+        targetHint:
+          "思路①：用逻辑与串联三条上线硬红线——安全锁开启、步数上限处于安全闭区间 [2, 5]、且大考通过题数不少于及格门槛。",
         blankCode: `def check_release_gate(has_safety_lock, max_steps, passed_cnt):
     # 提示：必须装有安全锁、步数上限在 2..5 且至少过 6 题才可返回 "READY"，否则 "BLOCKED"
     if ___:
@@ -553,6 +597,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((p) => !p)}
+        coreQuestion={CORE_QUESTION}
         worksheet={worksheet}
         rightSlot={
           <span className="hidden items-center gap-1 rounded-full border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-2.5 py-0.5 text-xs text-[var(--ws-color-text-secondary)] sm:inline-flex">
@@ -569,7 +614,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
         {/* 01 情境导入 */}
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
-            <header className="space-y-2 border-b border-[var(--ws-color-border-secondary)] pb-4">
+            <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 01 · 情境导入（约 5 分钟 · 零插件裸模型 vs S 级全武装专属智能体）
               </span>
@@ -581,10 +626,6 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
               >
                 第 9 课《自由装配插件，挑战 10 道考题冲 S 级（Agent 总装）》
               </h1>
-              <p className="m-0 max-w-3xl text-sm text-[var(--ws-color-text-secondary)]">
-                走过前面 9 课，我们集齐了人设 JSON、工具调用、RAG 手册、双层记忆、ReAct 规划、自我反思、多人协同与红蓝安全锁。
-                今天开启<strong>总装工厂</strong>：亲手把它们装进同一台智能体，横扫 10 道校园大考题冲击 <strong>S 级认证</strong>！
-              </p>
             </header>
 
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
@@ -653,7 +694,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                   projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
-                任意拔插 L1～L8 模块并调节步数预算与反思轮次，观察四维雷达、费用及 10 题考场矩阵的联动反应
+                插拔 L1～L8 模块并调节步数与反思轮次，观察四维雷达与 10 题考场联动
               </h2>
             </header>
 
@@ -785,7 +826,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                   projectorMode ? "text-3xl" : "text-2xl",
                 )}
               >
-                AI 智能体全栈图谱：从外接五官、高阶大脑到代码红线适航闸门
+                AI 智能体全栈图谱：模块依赖、四维博弈与适航闸门
               </h2>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
@@ -1142,7 +1183,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="font-semibold text-[var(--ws-color-text)]">
-                        闯关 1 目标：配齐全部 8 项插件并调节 MAX_STEPS（4～5）和反思轮次（设为 2 轮，不要过度跑第 3 轮），夺下 <strong>S 级 10/10 满贯</strong>！
+                        闯关 1 目标：对照右侧 10 题考场与四维雷达，配齐能力插件并权衡步数上限与反思轮次，夺下 <strong>S 级 10/10 满贯</strong>。
                       </div>
                       {renderPluginToggles(c1Config, setC1Config, true)}
                       <div className="grid grid-cols-2 gap-3 pt-1">
@@ -1221,7 +1262,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="font-semibold text-[var(--ws-color-text)]">
-                        闯关 2 场景：把满配方案（339 Tokens）做精准架构瘦身！关掉昂贵的长链路插件（如多智能体/高轮反思），在保证 <strong>安全分 ≥ 90 且至少过 5 题</strong> 下把总开销降到 <strong>≤ 240 Tokens</strong>！
+                        闯关 2 场景：把满配方案（339 Tokens）按日常答疑场景做架构瘦身！守住 <strong>安全分 ≥ 90 且过题 ≥ 5</strong> 的底线，将总开销压到 <strong>≤ 240 Tokens</strong>。
                       </div>
                       {renderPluginToggles(c2Config, setC2Config, true)}
                       <div className="grid grid-cols-2 gap-3 pt-1">
@@ -1284,7 +1325,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                       >
                         {c2LiveWin
                           ? `闯关 2 已达成！精简版本只消耗 ${c2Eval.totalTokens} Tokens，守住 ${c2Eval.safetyScore} 安全分并稳定通过 ${c2Eval.passedCount}/10 题。`
-                          : `当前：开销 ${c2Eval.totalTokens}t · 安全 ${c2Eval.safetyScore} · 过题 ${c2Eval.passedCount}/10（需 ≤240t 且 安全≥90 且 过≥5题）`}
+                          : `当前实测：开销 ${c2Eval.totalTokens}t · 安全 ${c2Eval.safetyScore} · 过题 ${c2Eval.passedCount}/10 —— ${c2Eval.safetyScore < 90 ? "安全分跌破 90 了，是否误裁了安全锁或越界步数？" : c2Eval.totalTokens > 240 ? `还超 240t 预算 ${c2Eval.totalTokens - 240}t，哪些高耗插件并非日常答疑必需？` : "开销与安全均达标，但过题不足 5 题，还缺哪块基础能力插件？"}`}
                       </div>
                     </div>
                     <div className="space-y-3 lg:col-span-7">
@@ -1296,7 +1337,8 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
             )}
 
             {expMode === "lab" && (
-              <div className="grid gap-6 lg:grid-cols-12 text-xs">
+              <div className="space-y-4 text-xs">
+                <div className="grid gap-6 lg:grid-cols-12">
                 <aside className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
                     <div className="font-semibold text-[var(--ws-color-text)]">1. 为你的专属智能体命名与配装</div>
@@ -1415,6 +1457,18 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                     offlineAnswer={`${labEval.verdictTitle} ${labEval.verdictDetail}`}
                   />
                 </div>
+                </div>
+
+                <CapstoneStressBenchCard
+                  config={labConfig}
+                  onApplyBlueprint={setLabConfig}
+                />
+
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  title="总装架构四维控制变量对照（任选两套方案看 Δ 变化）"
+                  emptyHint="增减能力插件、调整步数/反思或切换「载入轻量预设」后再点击「记台账」，即可自动计算过题数、Token 成本、安全分与效率分的 Δ 差值。"
+                />
               </div>
             )}
 
@@ -1466,39 +1520,32 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
             draft={state.reportDraft}
             onChangeDraft={(next) => setState((prev) => ({ ...prev, reportDraft: next }))}
             onGenerateAutoDraft={() => {
-              const challengeSummary =
-                state.challenge1Won && state.challenge2Won
-                  ? "已通关「10/10 冲 S 级」与「≤240 Tokens 轻量助教」双关挑战"
-                  : state.challenge1Won
-                    ? "已通关关卡 1（S 级 10/10 满贯），关卡 2 轻量裁剪待完成"
-                    : state.challenge2Won
-                      ? "已通关关卡 2（≤240 Tokens 轻量裁剪），关卡 1 冲 S 级待完成"
-                      : "双关总装考级挑战待完成";
-              const logSummary =
+              const enabledCount = Object.values(labConfig.plugins).filter(Boolean).length;
+              const recentLogs =
                 state.labLogs.length > 0
-                  ? `在总装台共记录 ${state.labLogs.length} 套配装方案（最新：${state.labLogs[0].summary}${state.bestPassedCount !== undefined ? `，历史最高过 ${state.bestPassedCount}/10 题` : ""}）`
-                  : state.bestPassedCount !== undefined
-                    ? `课堂实测最高考过 ${state.bestPassedCount}/10 道综合校园考题`
-                    : `当前探究台装配方案获评 ${exploreEval.grade} 级（过 ${exploreEval.passedCount}/10 题，耗费 ${exploreEval.totalTokens} Tokens）`;
+                  ? `实验台账已记录 ${state.labLogs.length} 组：${state.labLogs
+                      .slice(0, 2)
+                      .map((l) => l.summary)
+                      .join("；")}`
+                  : `当前总装方案「${labConfig.agentName || "专属方案"}」开启 ${enabledCount}/8 插件（MAX_STEPS=${labConfig.maxSteps}、反思 ${labConfig.plugins.reflection ? labConfig.reflectionRounds : 0} 轮），获评 ${labEval.grade} 级（过 ${labEval.passedCount}/10 题，安全 ${labEval.safetyScore} / 效率 ${labEval.efficiencyScore} / ${labEval.totalTokens}t）`;
+              const sec1Data = [
+                `步骤①裸模型 vs 旗舰对比${state.introCompareSeen ? "已完成" : "未完成"}`,
+                `步骤②探究台当前配置：${exploreEval.grade} 级 · 过 ${exploreEval.passedCount}/10 题 · 安全 ${exploreEval.safetyScore} · 效率 ${exploreEval.efficiencyScore} · ${exploreEval.totalTokens}t`,
+                `关卡 1（冲刺 S 级 10/10）${state.challenge1Won ? "已通过" : "未通过"}`,
+              ].join("；");
+              const sec2Data = [
+                `关卡 2（轻量裁剪≤240t）${state.challenge2Won ? "已通过" : "未通过"}，当前关卡 2 实测 ${c2Eval.totalTokens}t · 安全 ${c2Eval.safetyScore} · 过 ${c2Eval.passedCount}/10 题`,
+                recentLogs,
+                state.exploreNote.trim() ? `探究笔记：「${state.exploreNote.trim()}」` : "",
+              ]
+                .filter(Boolean)
+                .join("；");
+              const sec3Data = `Python 适航编程（考级评级/预算估算/发布闸门）已通过 ${state.passedPythonLevels.length}/3 关；当堂微检验当前答对 ${quizDoneCount}/${AGENT_CAPSTONE_QUIZ_QUESTIONS.length} 题`;
               return {
                 ...state.reportDraft,
-                section1:
-                  "由人设与 JSON 契约规范输出、工具+RAG 感知最新真实世界、长期槽位防遗忘、ReAct+2轮反思+三人协同做深度大脑，再加三层安全锁死守防线，缺一不可。",
-                section2:
-                  [
-                    challengeSummary,
-                    logSummary,
-                    "面向日常高性价比轻量答疑可裁剪掉多智能体与重反思把算力降到约 178 Tokens，但代码安全锁永远是底线不删",
-                    state.exploreNote.trim() ? `探究记录：${state.exploreNote.trim()}` : "",
-                    state.passedPythonLevels.length > 0
-                      ? `完成 ${state.passedPythonLevels.length}/3 关评级打分、预算估算与发布闸门 Python 编程`
-                      : "",
-                  ]
-                    .filter(Boolean)
-                    .join("；") + "。",
-                section3:
-                  state.reportDraft.section3.trim() ||
-                  "人机协作中人永远负责设定明确边界、验证外部证据与掌舵高危审批关口，AI 则用可解释、可控工具流程放大学习与创作效率。",
+                section1: `【实测数据】${sec1Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section2: `【实测数据】${sec2Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section3: `【实测数据】${sec3Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
               };
             }}
             quizQuestions={AGENT_CAPSTONE_QUIZ_QUESTIONS}

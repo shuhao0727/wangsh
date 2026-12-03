@@ -233,7 +233,12 @@ describe("第 7 课五步动态课堂完整交互流", () => {
       </MemoryRouter>,
     );
 
-    // Step 1: 校园照提色卡 + 3D RGB 云旋转 + 压缩账单 + 手选 5 颗种子 PK
+    // Step 1: 核心问题常驻锚定 + 校园照提色卡 + 3D RGB 云旋转 + 压缩账单 + 手选 5 颗种子 PK
+    expect(
+      screen.getByText(
+        "在没有任何类别标签的情况下，K-Means 和 DBSCAN 分别按什么规则把数据聚成群？遇到环形或变密度分布时谁会失效？",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/校园风景照里没有「标签」/)).toBeInTheDocument();
     expect(screen.getByText(/3D RGB 颜色云空间投影/)).toBeInTheDocument();
     expect(screen.getByText(/4320 B/)).toBeInTheDocument();
@@ -310,6 +315,10 @@ describe("第 7 课五步动态课堂完整交互流", () => {
     fireEvent.click(screen.getByRole("button", { name: /高低双密度簇/ }));
     fireEvent.click(screen.getByRole("button", { name: /记入聚类对照台账/ }));
     expect(screen.getByText(/聚类对照台账（1）/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "DBSCAN" }));
+    fireEvent.click(screen.getByRole("button", { name: /记入聚类对照台账/ }));
+    expect(screen.getByText(/聚类对照台账（2）/)).toBeInTheDocument();
+    expect(screen.getByText(/控制变量对照/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /真 Python 代码接管/ }));
     expect(screen.getByText(/像素 RGB 归队：找最近主题色卡/)).toBeInTheDocument();
@@ -319,10 +328,12 @@ describe("第 7 课五步动态课堂完整交互流", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
 
-    // Step 5: 总结汇报与微检验 + 子页跳转
+    // Step 5: 总结汇报与微检验 + 回填实测数据框架 + 子页跳转
     expect(screen.getByText(/色卡精炼✓/)).toBeInTheDocument();
     expect(screen.getByText(/月牙破局✓/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /根据课堂战绩一键生成草稿/ }));
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getAllByDisplayValue(/【实测数据】/).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(3);
     expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "去编程" }));

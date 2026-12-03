@@ -52,6 +52,25 @@ export interface PersonaJsonLabLog {
   parsePassPct: number;
 }
 
+export interface CustomNoticePreset {
+  id: string;
+  label: string;
+  text: string;
+}
+
+export interface WorkshopFieldCheck {
+  field: keyof ScheduleCardData;
+  label: string;
+  firstOk: boolean;
+  finalValue: string | null;
+}
+
+export interface CustomNoticeWorkshopResult extends StructuredEvalResult {
+  fieldChecks: WorkshopFieldCheck[];
+  errorLocationTitle: string;
+  errorLocationDetail: string;
+}
+
 export const SCHEDULE_REQUIRED_FIELDS: (keyof ScheduleCardData)[] = [
   "title",
   "date",
@@ -349,3 +368,133 @@ export const PERSONA_JSON_QUIZ_QUESTIONS: ClassroomQuizQuestion[] = [
     explanation: "结构化抽取看重精准、稳定、可重复；低温（如 0.1～0.3）能压低发散与格式破坏概率。",
   },
 ];
+
+export const WORKSHOP_NOTICE_PRESETS: CustomNoticePreset[] = [
+  {
+    id: "ws-nightmarket",
+    label: "社团创意夜市",
+    text: "紧急通知大家！！本周五晚上 18:30 校园科创创意夜市将在南区风雨操场火热开摊，摊主务必提前半小时找学生会周明学长签到领灯牌，超重要别迟到！",
+  },
+  {
+    id: "ws-dubbing",
+    label: "动漫配音大赛",
+    text: "哈喽小伙伴们～下周三下午 15:10 动漫社在音乐厅 102 举办「声临其境」校园配音大赛决赛，想当大众评审的同学直接联系林雪老师领荧光棒啦！",
+  },
+  {
+    id: "ws-nolocation",
+    label: "缺地点残缺通知",
+    text: "明天中午 12:20 编程竞赛集训队开赛前动员会，请所有入选队员找信息组赵凯老师领取模拟卷（教室待定，请先留意群消息）。",
+  },
+];
+
+const FIELD_LABEL_MAP: Record<keyof ScheduleCardData, string> = {
+  title: "活动标题 (title)",
+  date: "日期时间 (date)",
+  location: "活动地点 (location)",
+  owner: "负责人 (owner)",
+  priority: "优先级 (priority)",
+};
+
+export function parseCustomCampusNotice(rawText: string): ScheduleCardData {
+  const text = rawText.trim() || WORKSHOP_NOTICE_PRESETS[0].text;
+
+  // 提取日期时间
+  const dateMatch = text.match(
+    /(?:本周[一二三四五六日天]|下周[一二三四五六日天]|周[一二三四五六日天]|明天|后天|今晚|今天|\d{1,2}月\d{1,2}[日号])(?:\s*(?:上午|下午|中午|晚上|晚|早))?(?:\s*\d{1,2}[:：]\d{2})?/,
+  );
+  const date = dateMatch ? dateMatch[0].replace(/：/g, ":").replace(/\s+/g, " ").trim() : "待定";
+
+  // 提取地点
+  const locMatch = text.match(
+    /(?:南区风雨操场|东操场[^\s，。！!；;、]*|西操场[^\s，。！!；;、]*|创新楼\s*[A-Z]?\d{3}|实验楼\s*[A-Z]?\d{3}|教学楼\s*[A-Z]?\d{3}|音乐厅\s*\d{0,3}|图书馆[^\s，。！!；;、]*|体育馆[^\s，。！!；;、]*|汇报厅[^\s，。！!；;、]*|报告厅[^\s，。！!；;、]*|礼堂[^\s，。！!；;、]*|操场[^\s，。！!；;、]*|[A-Z]\d{3}[^\s，。！!；;、]*)/,
+  );
+  const location = locMatch ? locMatch[0].trim() : "待定";
+
+  // 提取负责人
+  const ownerMatch =
+    text.match(/(?:找|联系|负责人[：:]?\s*)([\u4e00-\u9fa5]{1,8}(?:老师|学长|学姐|同学|主任|社长))/) ??
+    text.match(/([\u4e00-\u9fa5]{1,4}(?:老师|学长|学姐|主任|社长))/);
+  const owner = ownerMatch ? ownerMatch[1].trim() : "待定";
+
+  // 提取标题
+  const quoteTitle = text.match(/[「《]([^」》]{2,20})[」》]/);
+  const eventTitle = text.match(
+    /(?:举办|开展|举行|招募|关于|开)([^\s，。！!；;（(]{3,18})/,
+  );
+  let title = "校园待办日程";
+  if (quoteTitle) {
+    title = quoteTitle[1].trim();
+  } else if (text.includes("科创创意夜市")) {
+    title = "校园科创创意夜市";
+  } else if (text.includes("赛前动员会")) {
+    title = "编程竞赛赛前动员会";
+  } else if (eventTitle) {
+    title = eventTitle[1].replace(/[：:]/g, "").trim();
+  } else {
+    const cleaned = text
+      .replace(/^(?:紧急通知大家|同学们看过来啦|哈喽小伙伴们|通知)[！!～~，,：:\s]*/, "")
+      .split(/[，。！!；;]/)[0]
+      .trim();
+    if (cleaned.length >= 2) {
+      title = cleaned.slice(0, 16);
+    }
+  }
+
+  // 提取优先级
+  const priority: "高" | "中" = /紧急|务必|超重要|重要|别迟到|必到|立刻|截止|决赛/.test(text)
+    ? "高"
+    : "中";
+
+  return { title, date, location, owner, priority };
+}
+
+export function evaluateCustomNoticeWorkshop(
+  rawText: string,
+  blocks: PromptBlockId[],
+  options: {
+    retryOnError: boolean;
+    injectMissingField: boolean;
+    temperature: number;
+  },
+): CustomNoticeWorkshopResult {
+  const expectedCard = parseCustomCampusNotice(rawText);
+  const sample: MessyNoticeSample = {
+    id: "custom-workshop-notice",
+    tag: "工坊自定义通知",
+    rawNotice: rawText.trim() || WORKSHOP_NOTICE_PRESETS[0].text,
+    expectedCard,
+  };
+  const evalRes = simulateNoticeExtraction(sample, blocks, options);
+  const missingSet = new Set(evalRes.firstMissingFields);
+  const fieldChecks: WorkshopFieldCheck[] = SCHEDULE_REQUIRED_FIELDS.map((field) => ({
+    field,
+    label: FIELD_LABEL_MAP[field],
+    firstOk: evalRes.firstParseOk && !missingSet.has(field),
+    finalValue: evalRes.finalCard ? evalRes.finalCard[field] : null,
+  }));
+
+  let errorLocationTitle = "首轮校验一次通过 ✓";
+  let errorLocationDetail =
+    "Attempt #1 直接通过 JSON.parse() 语法检查与 5 项必填 Schema 契约，无需触发重试。";
+
+  if (!evalRes.firstParseOk) {
+    errorLocationTitle = "SyntaxError · 首轮 JSON.parse 语法解析崩溃";
+    errorLocationDetail = !blocks.includes("jsonOnly")
+      ? "定位原因：未启用「纯净格式令 (JSON Only)」，模型在开头夹带寒暄散文与表情，解析器在第 1 个汉字处抛出语法异常。"
+      : `定位原因：采样温度 T=${options.temperature.toFixed(1)} 过高（> 0.7），模型发散夹带多余说明文字导致解析崩溃。`;
+  } else if (evalRes.firstMissingFields.length > 0) {
+    errorLocationTitle = `SchemaValidationError · 缺少必填键 [${evalRes.firstMissingFields.join(", ")}]`;
+    errorLocationDetail = options.injectMissingField
+      ? `定位原因：故障注入模拟模型偶发漏掉 ${evalRes.firstMissingFields.join(" / ")} 字段，被代码层校验器精准拦截。`
+      : !blocks.includes("schemaContract")
+        ? "定位原因：未启用「Schema 字段契约」，模型擅自输出别名键（name/time/place），与组件接口 5 键失配。"
+        : "定位原因：缺少人设或兜底规则积木，导致首轮必填字段残缺。";
+  }
+
+  return {
+    ...evalRes,
+    fieldChecks,
+    errorLocationTitle,
+    errorLocationDetail,
+  };
+}

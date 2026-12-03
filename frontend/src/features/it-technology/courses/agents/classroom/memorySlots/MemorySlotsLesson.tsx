@@ -18,6 +18,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -54,6 +58,9 @@ interface MemorySlotsLessonProps {
 }
 
 const STORAGE_KEY = "agents_classroom_memory_slots_v1";
+
+const CORE_QUESTION =
+  "聊过十几轮后智能体竟然忘了你花生过敏——有限上下文窗口为什么会「挤掉」关键事实？长期记忆槽位又该如何提取与更新覆盖？";
 
 interface PersistedMemoryState {
   introCompareSeen: boolean;
@@ -182,6 +189,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
   const [newSlotValue, setNewSlotValue] = useState("只喝常温白开水，不喝冰碳酸饮料");
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const logSeqRef = useRef(0);
 
   useEffect(() => {
     setStep(initialStep);
@@ -293,8 +301,9 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
   };
 
   const handleRecordLabLog = () => {
+    logSeqRef.current += 1;
     const entry: MemoryLabLog = {
-      id: `log-${Date.now()}`,
+      id: `log-${Date.now()}-${logSeqRef.current}`,
       summary: `滑窗 ${labWindowTurns} 轮 / ${labPinned ? "长期槽位置顶" : "无长期保护"} -> ${labSim.totalPromptTokens} Tokens`,
       totalPromptTokens: labSim.totalPromptTokens,
       allergyPreserved: labSim.allergyPreserved,
@@ -306,6 +315,29 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
     }));
     showMessage.success("已记录本轮记忆架构实验数据");
   };
+
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      state.labLogs.map((l) => {
+        const winMatch = /滑窗\s*(\d+)\s*轮/.exec(l.summary);
+        const winTurns = winMatch ? Number(winMatch[1]) : 4;
+        const savedPct = Math.max(
+          0,
+          Math.round(((labSim.fullHistoryTokens - l.totalPromptTokens) / labSim.fullHistoryTokens) * 100),
+        );
+        return {
+          id: l.id,
+          label: l.summary.split("->")[0]?.trim() || l.summary,
+          metrics: [
+            { label: "Prompt Tokens", value: l.totalPromptTokens, decimals: 0, higherBetter: false },
+            { label: "相比全量省流", value: savedPct, unit: "%", decimals: 0, higherBetter: true },
+            { label: "滑窗轮数", value: winTurns, unit: "轮", decimals: 0 },
+            { label: "忌口留存", value: l.allergyPreserved ? 100 : 0, unit: "%", decimals: 0, higherBetter: true },
+          ],
+        };
+      }),
+    [state.labLogs, labSim.fullHistoryTokens],
+  );
 
   const handleResetLesson = () => {
     setState(DEFAULT_STATE);
@@ -342,7 +374,8 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
         level: 1,
         title: "编写短期对话滑动窗口 trim_short_term_window",
         goal: "只保留最近 window_size 条对话；当 window_size <= 0 时返回空列表 []。",
-        targetHint: "填空①：turns[-window_size:]",
+        targetHint:
+          "思路①：使用 Python 列表的负索引切片，从倒数第 window_size 项取到列表末尾，确保不原地修改 turns。",
         blankCode: `def trim_short_term_window(turns, window_size):
     # 提示：window_size <= 0 时返回 []，否则返回列表末尾最近的 window_size 条记录
     if window_size <= 0:
@@ -382,7 +415,8 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
         level: 2,
         title: "编写长期槽位提取与覆写器 extract_allergy_slot",
         goal: "从学生发言中识别新/旧过敏源，返回更新后的长期档案字典（用最新事实替换旧值，且不修改原入参字典）。",
-        targetHint: '填空①："严重芒果过敏" ｜ 填空②："严重花生过敏"',
+        targetHint:
+          "思路①：命中芒果过敏分支时，把 updated 字典中 allergy 键覆写为新的芒果过敏标准描述；思路②：命中花生过敏分支时写入对应的花生过敏标准描述（对照注释约定）。",
         blankCode: `def extract_allergy_slot(text, current_slots):
     # 提示：检测到芒果过敏就写入 "严重芒果过敏" 覆写旧值；检测到花生过敏写入 "严重花生过敏"
     updated = dict(current_slots)
@@ -423,7 +457,8 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
         level: 3,
         title: "拼接分层上下文 build_memory_context",
         goal: "先抽取最近 window_size 轮对话，再把长期槽位字符串和近期对话打包为上下文工程字典。",
-        targetHint: '填空①：turns[-window_size:] ｜ 填空②：slots.get("allergy", "无")',
+        targetHint:
+          '思路①：当 window_size 大于 0 时用负索引切片截取末尾最近若干轮对话；思路②：使用字典安全读取方法取出 "allergy" 字段，缺失时默认返回 "无"。',
         blankCode: `def build_memory_context(turns, window_size, slots):
     # 提示：第1空切片获取最近 window_size 轮；第2空从 slots 读取 "allergy" 字段（默认 "无"）
     recent = ___ if window_size > 0 else []
@@ -516,16 +551,6 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
     (q) => state.quizAnswers[q.id] === q.answer,
   ).length;
 
-  const defaultSafeSavedPct = useMemo(
-    () =>
-      simulateMemoryWindow({
-        windowTurns: 4,
-        pinLongTermSlots: true,
-        slots: DEFAULT_MEMORY_SLOTS,
-      }).tokenSavedPct,
-    [],
-  );
-
   const reportCards: ReportMetricCard[] = [
     {
       label: "失忆与置顶对比",
@@ -598,6 +623,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((p) => !p)}
+        coreQuestion={CORE_QUESTION}
         worksheet={worksheet}
         rightSlot={
           <span className="hidden items-center gap-1 rounded-full border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-2.5 py-0.5 text-xs text-[var(--ws-color-text-secondary)] sm:inline-flex">
@@ -627,9 +653,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                 第 4 课《治好健忘症：别忘了我花生过敏》
               </h1>
               <p className="m-0 max-w-3xl text-sm text-[var(--ws-color-text-secondary)]">
-                第 1 轮你还专门交代过自己<strong>严重花生过敏</strong>，第 2 轮小智也能对答如流；
-                可才聊了 8 句数学和跑步闲聊，第 10 轮让它推荐今晚夜宵时，它竟给过敏同学推了
-                「花生酱三明治」！问题到底出在哪里？
+                第 1 轮已交代<strong>严重花生过敏</strong>，聊过 8 轮校园日常后第 10 轮让小智推荐夜宵——切换下方记忆开关，对比回答与发送载荷。
               </p>
             </header>
 
@@ -784,7 +808,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                   projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
-                拖动短期窗口滑块 WINDOW_SIZE 并开关长期记忆槽位，观察何时丢忌口、何时既省算力又安全
+                调节 WINDOW_SIZE 与长期槽位开关，观察 T1 忌口何时被挤出、Token 开销如何变化
               </h2>
             </header>
 
@@ -1266,8 +1290,9 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                                 : "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
                             )}
                           >
-                            {isCorrect ? "✓ 判断准确：" : "✕ 再想想："}
-                            {item.reason}
+                            {isCorrect
+                              ? `✓ 判断准确：${item.reason}`
+                              : "✕ 再想想：这条信息属于只影响近几轮上下文衔接的临时状态，还是跨会话都必须生效的身份属性或安全底线？"}
                           </div>
                         )}
                       </div>
@@ -1430,7 +1455,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)]",
                         )}
                       >
-                        长期记忆槽位置顶：{c1Pinned ? "已开启 ✓" : "点击开启（解决短窗失忆）"}
+                        长期记忆槽位置顶：{c1Pinned ? "已开启 ✓" : "未开启（点击切换）"}
                       </button>
 
                       <div
@@ -1443,7 +1468,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                       >
                         {c1LiveWin
                           ? `闯关 1 已达成！当前开销仅 ${c1Sim.totalPromptTokens} Tokens（省流 ${c1Sim.tokenSavedPct}%），过敏禁忌安全留存。`
-                          : `当前状态：${c1WindowTurns <= 4 ? "算力达标 ✓" : "窗口仍过大（>4轮）"} · ${c1Pinned ? "已开长期置顶 ✓" : "尚未开启长期置顶"}`}
+                          : `当前滑窗 ${c1WindowTurns} 轮（${c1Sim.totalPromptTokens} Tokens），过敏禁忌${c1Sim.allergyPreserved ? "安全留存" : "已被挤出"}，${c1Pinned ? "已开长期置顶" : "尚未开启长期置顶"}。对照右侧上下文纸带：怎样同时压低短期窗口 Token 又保住第 1 轮禁忌？`}
                       </div>
                     </div>
 
@@ -1514,7 +1539,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                       >
                         {c2LiveWin
                           ? "闯关 2 已达成！新过敏源已精准替换旧值，系统不会再把过时花生限制当成当前约束。"
-                          : "提示：点击“更新忌口：花生好转，改对芒果过敏”或输入含「芒果/乳糖」的新饮食说明并执行覆写。"}
+                          : `当前 allergy 槽位仍为「${c2Slots.allergy}」。对照同学最新复诊情况，尝试触发对应槽位更新，观察旧过敏约束是否被新事实原位覆写。`}
                       </div>
                     </div>
                   </div>
@@ -1666,6 +1691,12 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                     />
                   </div>
                 </div>
+
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  title="滑窗 × 长期槽位控制变量对照（任选两组实验看 Δ 变化）"
+                  emptyHint="调整滑窗轮数或长期档案置顶开关并再点击「记台账」，记录至少 2 组即可自动计算 Token 开销与忌口留存的 Δ 差值。"
+                />
               </div>
             )}
 
@@ -1740,29 +1771,31 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
             draft={state.reportDraft}
             onChangeDraft={(next) => setState((prev) => ({ ...prev, reportDraft: next }))}
             onGenerateAutoDraft={() => {
-              const fallbackSaved = labSim.allergyPreserved
-                ? labSim.tokenSavedPct
-                : defaultSafeSavedPct;
-              const logSummary =
+              const recentLogs =
                 state.labLogs.length > 0
-                  ? `实验台账已记录 ${state.labLogs.length} 组滑窗与置顶配比（最高在守住安全前提下节省 ${state.bestSavedPct ?? fallbackSaved}% Token）`
-                  : `把滑动窗口控制在最近 4 轮并置顶长期档案，既确保 100% 忌口零遗忘，又能相比全量历史节省约 ${defaultSafeSavedPct}% Token`;
+                  ? `实验台账已记录 ${state.labLogs.length} 组：${state.labLogs
+                      .slice(0, 2)
+                      .map((l) => `${l.summary}（${l.allergyPreserved ? "忌口安全" : "忌口丢失"}）`)
+                      .join("；")}`
+                  : `当前实验室配置：滑窗 ${labWindowTurns} 轮、${labPinned ? "开启" : "关闭"}长期置顶，共 ${labSim.totalPromptTokens} Tokens（相比全量 ${labSim.fullHistoryTokens} Tokens 省流 ${labSim.tokenSavedPct}%，忌口${labSim.allergyPreserved ? "安全" : "丢失"}）`;
+              const sec1Data = [
+                `步骤①导入对比${state.introCompareSeen ? "已完成" : "未完成"}`,
+                `步骤②当前滑窗 ${exploreWindowTurns} 轮、${explorePinned ? "开启" : "关闭"}长期槽位（T1 是否被挤出：${exploreSim.turn1Evicted ? "是" : "否"}，第 10 轮忌口${exploreSim.allergyPreserved ? "保留" : "丢失"}）`,
+              ].join("；");
+              const sec2Data = [
+                `关卡 1（滑窗 ≤ 4 轮且零失忆）${state.challenge1Won ? "已通过" : "未通过"}`,
+                recentLogs,
+                state.exploreNote.trim() ? `探究笔记：「${state.exploreNote.trim()}」` : "",
+                `Python 关卡已通过 ${state.passedPythonLevels.length}/3 关`,
+              ]
+                .filter(Boolean)
+                .join("；");
+              const sec3Data = `关卡 2（槽位覆写更新）${state.challenge2Won ? "已通过" : "未通过"}，当前关卡 2 过敏槽位为「${c2Slots.allergy}」，实验室已置顶附加槽位 ${extraSlots.length} 条。`;
               return {
                 ...state.reportDraft,
-                section1:
-                  "大语言模型本身无持久化脑记忆，每次只阅读当前附带的上下文窗口；随着对话增多，超过 WINDOW_SIZE 的早期第 1 轮过敏信息会被先进先出截断挤掉，导致模型在第 10 轮误推荐含花生的食物。",
-                section2: [
-                  logSummary,
-                  state.exploreNote.trim() ? `探究记录：${state.exploreNote.trim()}` : "",
-                  state.passedPythonLevels.length > 0
-                    ? `已完成 ${state.passedPythonLevels.length}/3 关滑动窗口切片、槽位覆写与分层拼接 Python 编程`
-                    : "",
-                ]
-                  .filter(Boolean)
-                  .join("；") + "。",
-                section3:
-                  state.reportDraft.section3.trim() ||
-                  "长期记忆槽位应采用结构化键值对保存禁忌、身份与长期目标，并在新事实出现时按字段精准覆写更新（如改对芒果过敏），避免过时约束与新需求冲突。",
+                section1: `【实测数据】${sec1Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section2: `【实测数据】${sec2Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section3: `【实测数据】${sec3Data}\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
               };
             }}
             quizQuestions={MEMORY_SLOTS_QUIZ_QUESTIONS}

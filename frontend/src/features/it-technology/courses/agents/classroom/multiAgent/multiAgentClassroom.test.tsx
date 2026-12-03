@@ -81,6 +81,12 @@ describe("第 7 课《多智能体协作》引擎与五步课堂", () => {
       </MemoryRouter>,
     );
 
+    expect(
+      screen.getByText(
+        "把复杂策划案交给单一大模型全包，和拆成「资料员 + 策划师 + 审核官」接力或辩论，质量、幻觉风险与 Token 成本分别发生了什么变化？",
+      ),
+    ).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: /三人接力小分队/ }));
     expect(screen.getByText(/三人流水线达成最佳平衡/)).toBeInTheDocument();
 
@@ -111,10 +117,18 @@ describe("第 7 课《多智能体协作》引擎与五步课堂", () => {
     fireEvent.click(screen.getByRole("button", { name: /自定义校园小分队实验室/ }));
     fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
     expect(screen.getByText(/实验台账（1）/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^单人$/ }));
+    fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
+    expect(screen.getByText(/实验台账（2）/)).toBeInTheDocument();
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^5\s*小组汇报$/ }));
     expect(screen.getByText(/当堂微检验/)).toBeInTheDocument();
     expect(screen.getByText(/① 单人与小队对照/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getByDisplayValue(/实验台账已记录 2 组/)).toBeInTheDocument();
+    expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(2);
 
     fireEvent.click(screen.getByRole("button", { name: /重置本课状态/ }));
     expect(screen.getByText(/单智能体全包/)).toBeInTheDocument();

@@ -10,6 +10,8 @@ interface LessonHeaderBarProps {
   onSelectStep: (step: LessonStepKey) => void;
   projectorMode: boolean;
   onToggleProjector: () => void;
+  /** 本课唯一核心驱动问题，常驻于五步导航下方锚定探究主线 */
+  coreQuestion?: string;
   rightSlot?: React.ReactNode;
   worksheet?: {
     template: LessonWorksheetTemplate;
@@ -22,6 +24,7 @@ export const LessonHeaderBar: React.FC<LessonHeaderBarProps> = ({
   onSelectStep,
   projectorMode,
   onToggleProjector,
+  coreQuestion,
   rightSlot,
   worksheet,
 }) => {
@@ -101,6 +104,24 @@ export const LessonHeaderBar: React.FC<LessonHeaderBarProps> = ({
           </button>
         </div>
       </header>
+
+      {coreQuestion && (
+        <div className="shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-5 py-2">
+          <div className="mx-auto flex w-full max-w-7xl items-baseline gap-2">
+            <span className="shrink-0 rounded bg-[var(--ws-color-primary-soft)] px-1.5 py-0.5 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+              核心问题
+            </span>
+            <p
+              className={cn(
+                "m-0 font-medium text-[var(--ws-color-text)]",
+                projectorMode ? "text-base" : "text-xs sm:text-sm",
+              )}
+            >
+              {coreQuestion}
+            </p>
+          </div>
+        </div>
+      )}
 
       {worksheet && (
         <WorksheetPreviewDialog

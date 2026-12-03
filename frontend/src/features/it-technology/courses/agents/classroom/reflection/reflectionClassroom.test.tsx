@@ -63,6 +63,12 @@ describe("第 6 课《自我反思（Reflection）》引擎与五步课堂", () 
       </MemoryRouter>,
     );
 
+    expect(
+      screen.getByText(
+        "同样一份草稿，让大模型对照质检清单挑刺重写 2 轮就能从 58 分升到 92 分——自我反思（Reflection）为什么有效，又该在第几轮早停才最划算？",
+      ),
+    ).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: /开启 2 轮质检清单反思精修（92 分）/ }));
     expect(screen.getByText(/质量评分：92 \/ 100/)).toBeInTheDocument();
 
@@ -98,9 +104,17 @@ describe("第 6 课《自我反思（Reflection）》引擎与五步课堂", () 
     fireEvent.click(screen.getByRole("button", { name: /文本\/代码反思实验室/ }));
     fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
     expect(screen.getByText(/实验台账（1）/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("实验室反思轮次"), { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
+    expect(screen.getByText(/实验台账（2）/)).toBeInTheDocument();
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^5\s*小组汇报$/ }));
     expect(screen.getByText(/当堂微检验/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getByDisplayValue(/实验台账已记录 2 组/)).toBeInTheDocument();
+    expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(2);
 
     fireEvent.click(screen.getByRole("button", { name: /重置本课状态/ }));
     expect(screen.getByText(/质量评分：58 \/ 100/)).toBeInTheDocument();

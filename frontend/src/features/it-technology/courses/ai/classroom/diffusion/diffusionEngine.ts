@@ -2,6 +2,61 @@ import { rebalanceQuizOptions, type ClassroomQuizQuestion } from "../../../../cl
 
 export type DiffusionPromptId = "sun_mountain" | "cat_face" | "rocket" | "sailboat";
 export type DiffusionSchedule = "linear" | "cosine";
+export type DiffusionStyleId = "balanced" | "dreamy" | "neon" | "sketch";
+
+export interface DiffusionStylePreset {
+  id: DiffusionStyleId;
+  label: string;
+  tag: string;
+  steps: number;
+  cfgScale: number;
+  schedule: DiffusionSchedule;
+  desc: string;
+}
+
+export const DIFFUSION_STYLE_PRESETS: DiffusionStylePreset[] = [
+  {
+    id: "balanced",
+    label: "自然写实风",
+    tag: "均衡",
+    steps: 16,
+    cfgScale: 7.5,
+    schedule: "cosine",
+    desc: "16 步余弦去噪 + CFG 7.5，轮廓清晰且色彩自然",
+  },
+  {
+    id: "dreamy",
+    label: "柔和粉彩风",
+    tag: "柔和",
+    steps: 14,
+    cfgScale: 4.5,
+    schedule: "cosine",
+    desc: "降低 CFG 到 4.5，笔触更轻柔，留出想象空间",
+  },
+  {
+    id: "neon",
+    label: "高对比霓虹风",
+    tag: "强引导",
+    steps: 18,
+    cfgScale: 11.5,
+    schedule: "linear",
+    desc: "高 CFG 贴近过曝临界，色彩浓烈边缘犀利",
+  },
+  {
+    id: "sketch",
+    label: "快绘草稿风",
+    tag: "低步数",
+    steps: 5,
+    cfgScale: 6.5,
+    schedule: "linear",
+    desc: "仅 5 步快速成型，直观看到未消尽的高斯噪点颗粒",
+  },
+];
+
+export function pickNextRandomSeed(currentSeed: number): number {
+  const candidate = 100 + Math.floor(Math.random() * 8900);
+  return candidate === currentSeed ? ((candidate + 137) % 8900) + 100 : candidate;
+}
 
 export type RgbColor = [number, number, number]; // 0..1
 export type RgbPixelGrid = RgbColor[][]; // 16 x 16

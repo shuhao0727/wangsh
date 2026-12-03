@@ -16,6 +16,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -30,6 +34,7 @@ import type {
   ReportMetricCard,
 } from "../../../../classroom/types";
 import { buildAiLessonWorksheet } from "../aiWorksheets";
+import { BackpropStepperCard } from "./BackpropStepperCard";
 import {
   ActivationDerivDualSvg,
   ActivationRaceChartSvg,
@@ -61,6 +66,14 @@ interface BackpropLessonProps {
 
 const STORAGE_KEY = "wangsh_ai_backprop_classroom_v1";
 
+const CORE_QUESTION =
+  "神经网络输出猜错了，误差怎么沿权重连线逐层追责？为什么 5 层网络用 Sigmoid 会出现梯度消失，而 ReLU 又可能「神经元死亡」？";
+
+interface BackpropLabRecord extends BackpropLabLog {
+  linearAccuracy?: number;
+  bestLoss?: number;
+}
+
 interface PersistedBackpropState {
   introPkDone: boolean;
   manualBestLoss?: number;
@@ -68,7 +81,7 @@ interface PersistedBackpropState {
   exploreNote: string;
   vanishSaved: boolean;
   deadReluSaved: boolean;
-  labLogs: BackpropLabLog[];
+  labLogs: BackpropLabRecord[];
   bestRaceAcc?: number;
   bestRaceSummary?: string;
   passedPythonLevels: number[];
@@ -112,29 +125,29 @@ const THEORY_SLIDES = [
     id: "chain",
     badge: "01 · 链式法则追责",
     title: "误差从输出层倒流回来：每条边只按自己的“经手贡献”领罚单",
-    desc: "反向传播不是拍脑袋猜哪条权重错了，而是把输出误差 δ_out = ŷ - y 按每条路径的权值和局部导数精确乘起来分配：",
-    keyTakeaway: "∂L/∂w11 = (ŷ - y) × w_out1 × f'(z1) × x1 —— 链上只要任何一项为 0，这条边就不会背锅也不会更新。",
+    desc: "反向传播把输出误差 δ_out = ŷ - y 沿路径权值与局部导数逐层回传，精确量化每条权重的责任大小：",
+    keyTakeaway: "∂L/∂w11 = (ŷ - y) × w_out1 × f'(z1) × x1 —— 链上任一项为 0，该边梯度即归零。",
   },
   {
     id: "deriv",
     badge: "02 · 激活与导数开关",
-    title: "为什么非线性激活函数必须配上一个“好求导”的斜率曲线？",
-    desc: "阶跃函数在跳变点之外斜率全是 0，根本没法做梯度下降；因此现代网络用平滑可导或分段线性的 ReLU / Tanh / Sigmoid 充当梯度通道。",
-    keyTakeaway: "拖动下方 z 值探针可以看到：Sigmoid 在 |z| > 3 时导数几乎扁平贴地（饱和区），而 ReLU 正区导数永远是 1。",
+    title: "非线性激活函数为何必须配一条“好求导”的斜率曲线？",
+    desc: "阶跃函数在跳变点外斜率恒为 0，无法梯度下降；因此网络用平滑可导或分段线性的 ReLU / Tanh / Sigmoid 充当梯度通道。",
+    keyTakeaway: "拖动 z 值探针：Sigmoid 在 |z| > 3 进入饱和区导数贴近 0，而 ReLU 正区导数恒为 1。",
   },
   {
     id: "vanish",
     badge: "03 · 深层梯度消失",
     title: "0.25 × 0.25 × 0.25 × 0.25：Sigmoid 深层网络为何走不动？",
-    desc: "Sigmoid 导数最大值只有 0.25，每反向穿过一层就被打折成 1/4 以下。传回 5 层前，浅层权重收到的更新信号已不到千分之四！",
-    keyTakeaway: "换用 ReLU 或恰当缩放初始权重尺度，就能避免每一层都乘以小于 1 的折旧系数。",
+    desc: "Sigmoid 最大导数仅 0.25，每反向穿过一层就被打折成 1/4 以下，传回 5 层前浅层信号不到千分之四。",
+    keyTakeaway: "换用正区导数为 1 的 ReLU 或合理初始化权重尺度，可避免每层连乘小于 1 的折旧系数。",
   },
   {
     id: "dead",
     badge: "04 · Linear 退化 vs Dead ReLU",
-    title: "别走两个极端：去掉激活会退化成直线，偏置过负会让 ReLU 彻底罢工",
-    desc: "无激活 Linear 虽然梯度畅通但丧失任何弯曲折线能力；ReLU 一旦全落在 z < 0 负区间，f'(z) 变为 0 就会陷入永久冻结的「死亡状态」。",
-    keyTakeaway: "工程实践中常用适度正偏置（如 +0.1）或改用 Leaky ReLU 保留负区 0.05 斜率，给神经元留一条复活后路。",
+    title: "两个极端：去激活退化成直线，偏置过负让 ReLU 彻底罢工",
+    desc: "无激活 Linear 虽无梯度衰减却丧失折弯边界能力；ReLU 一旦落在 z < 0 负区间，f'(z)=0 会让参数永久冻结。",
+    keyTakeaway: "常用适度正偏置或改用 Leaky ReLU（负区保留 0.05 斜率），防止神经元彻底死亡。",
   },
 ] as const;
 
@@ -188,6 +201,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
   const [raceInitScale, setRaceInitScale] = useState(1.2);
   const [raceMetric, setRaceMetric] = useState<"accuracy" | "loss">("accuracy");
   const [resetKey, setResetKey] = useState(0);
+  const logSeqRef = useRef(0);
 
   const handleResetLesson = () => {
     localStorage.removeItem(STORAGE_KEY);
@@ -355,12 +369,76 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
     return [...raceResult.series].sort((a, b) => b.finalAccuracy - a.finalAccuracy)[0];
   }, [raceResult]);
 
+  const labCompareItems: LabCompareItem[] = useMemo(() => {
+    const hasExtended = state.labLogs.every(
+      (x) => typeof x.linearAccuracy === "number" && typeof x.bestLoss === "number",
+    );
+    return state.labLogs.map((l) => ({
+      id: l.id,
+      label: `${l.bestActLabel} · ${l.summary}`,
+      metrics: hasExtended
+        ? [
+            {
+              label: "冠军准确率",
+              value: l.bestAccuracy,
+              unit: "%",
+              decimals: 1,
+              higherBetter: true,
+            },
+            {
+              label: "Sigmoid 准确率",
+              value: l.sigmoidAccuracy,
+              unit: "%",
+              decimals: 1,
+              higherBetter: true,
+            },
+            {
+              label: "Linear 准确率",
+              value: l.linearAccuracy ?? 0,
+              unit: "%",
+              decimals: 1,
+              higherBetter: true,
+            },
+            {
+              label: "冠军最终 Loss",
+              value: l.bestLoss ?? 0,
+              decimals: 3,
+              higherBetter: false,
+            },
+          ]
+        : [
+            {
+              label: "冠军准确率",
+              value: l.bestAccuracy,
+              unit: "%",
+              decimals: 1,
+              higherBetter: true,
+            },
+            {
+              label: "Sigmoid 准确率",
+              value: l.sigmoidAccuracy,
+              unit: "%",
+              decimals: 1,
+              higherBetter: true,
+            },
+            {
+              label: "领先 Sigmoid",
+              value: l.bestAccuracy - l.sigmoidAccuracy,
+              unit: "%",
+              decimals: 1,
+            },
+          ],
+    }));
+  }, [state.labLogs]);
+
   const handleSaveRaceLog = () => {
     const sig = raceResult.series.find((s) => s.act === "sigmoid");
+    const lin = raceResult.series.find((s) => s.act === "linear");
     const datasetLabel =
       raceDataset === "xor_hard" ? "异或棋盘" : raceDataset === "rings" ? "同心圆" : "双月交错";
-    const entry: BackpropLabLog = {
-      id: `BP-LOG-${Date.now()}`,
+    logSeqRef.current += 1;
+    const entry: BackpropLabRecord = {
+      id: `BP-LOG-${Date.now()}-${logSeqRef.current}`,
       timestamp: new Date().toLocaleTimeString("zh-CN", {
         hour: "2-digit",
         minute: "2-digit",
@@ -371,6 +449,8 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
       bestActLabel: raceWinner.label,
       bestAccuracy: raceWinner.finalAccuracy,
       sigmoidAccuracy: sig?.finalAccuracy ?? 0,
+      linearAccuracy: lin?.finalAccuracy ?? 0,
+      bestLoss: raceWinner.finalLoss,
     };
     setState((prev) => {
       const nextLogs = [entry, ...prev.labLogs].slice(0, 12);
@@ -395,18 +475,18 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
         title: "手写 ReLU 与 Sigmoid 及其导数",
         goal: "同时写出 relu_and_grad(z) 与 sigmoid_and_grad(z)，在正负半区都能返回正确的激活值和导数斜率。",
         targetHint:
-          "填空①：(z if z > 0 else 0.0, 1.0 if z > 0 else 0.0)；填空②：s * (1.0 - s)",
+          "思路：① ReLU 按 z 是否大于 0 分两段：正半区原样输出且导数为 1，非正半区输出与导数均归零；② Sigmoid 的导数可直接用已求得的输出值 s 与 (1 - s) 相乘。",
         blankCode: [
           "# 【挑战 1】实现 ReLU 与 Sigmoid 的前向函数及反向导数",
           "import math",
           "",
           "def relu_and_grad(z):",
-          "    # 填空①：返回 (relu(z), relu'(z))，规定 z > 0 时导数为 1.0，否则为 0.0",
+          "    # 填空①：返回二元组 (激活值, 局部导数)，z > 0 时导数为 1.0，否则为 0.0",
           "    return ___",
           "",
           "def sigmoid_and_grad(z):",
           "    s = 1.0 / (1.0 + math.exp(-max(-20, min(20, z))))",
-          "    # 填空②：返回 Sigmoid 输出 s 与它的局部导数 s*(1-s)",
+          "    # 填空②：返回 Sigmoid 输出 s 与它的局部导数",
           "    return (s, ___)",
           "",
         ].join("\n"),
@@ -446,7 +526,8 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
         level: 2,
         title: "用链式法则计算隐藏层误差梯度",
         goal: "补全 hidden_weight_grad，用上游误差 × 输出边权 × 局部激活导数 × 输入特征，复现“Dead ReLU 时梯度归零”。",
-        targetHint: "填空①：d_out * w_out * act_deriv * x_in",
+        targetHint:
+          "思路：沿反向传播路径，将输出层误差、下游输出权重、隐藏层局部激活导数和输入特征四个因子相乘；任一因子为 0 则该连线梯度归零。",
         blankCode: [
           "# 【挑战 2】链式法则追责公式：计算浅层某条连线 w11 应负的梯度",
           "def hidden_weight_grad(d_out, w_out, act_deriv, x_in):",
@@ -474,7 +555,8 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
         level: 3,
         title: "写出完整 1 步反向传播权重更新",
         goal: "补全 gw2 与 gw1 的链式计算，驱动 1→1→1 ReLU 网络经 40 轮训练后准确预测目标 y=1.0！",
-        targetHint: "填空①：d_out * a1 ；填空②：d_out * w2 * act_d * x",
+        targetHint:
+          "思路：① 输出层权重梯度等于输出误差乘以隐藏层激活值；② 隐藏层权重梯度需经输出边权与局部激活导数逐层回传，再乘以输入特征 x。",
         blankCode: [
           "# 【挑战 3】写出输出层与隐藏层的双向梯度并用学习率更新参数",
           "import math",
@@ -647,6 +729,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildAiLessonWorksheet("backprop-act", {
           draft: state.reportDraft,
           cards: reportCards,
@@ -673,7 +756,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                 答案猜错了，6 条神经连线谁该背锅？手调盲改 vs 反向传播自动进化
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                这个微型网络把本该属于「1」的样本错判成了 ŷ={introManualTrace.yHat.toFixed(2)}（Loss={introManualTrace.loss.toFixed(2)} 偏高）。先试试靠手拖一条权重能压低多少误差，再一键看链式法则怎么协同追责全部连线！
+                目标 y=1 却错判成 ŷ={introManualTrace.yHat.toFixed(2)}（Loss={introManualTrace.loss.toFixed(2)}）：先手拖单条权重，再对比链式法则同步追责。
               </p>
             </header>
 
@@ -705,7 +788,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                     aria-label="手调输出权重"
                   />
                   <p className="m-0 text-[var(--ws-color-text-secondary)]">
-                    痛点：如果网络里有成千上亿条边，而且问题出在前面隐藏层，只盯着某一条参数乱拧极难全局最优！
+                    只拧单条输出边改不了前面隐藏层权重；百万参数网络必须靠误差反传逐层追责。
                   </p>
                 </div>
               </div>
@@ -1216,10 +1299,18 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>已救活深层梯度回传！</span>
                           </div>
+                        ) : vanishDepth < 5 ? (
+                          <div className="mt-1">
+                            当前仅 {vanishDepth} 层（需保持 ≥ 5 层）：加深回 5 层后，浅层梯度为何会衰减？
+                          </div>
+                        ) : vanishAct === "linear" ? (
+                          <div className="mt-1">
+                            无激活 Linear 虽无折旧，但多层叠加会退化成一条直线；哪种非线性激活既能折弯边界又能稳住导数？
+                          </div>
                         ) : (
-                          vanishDepth < 5 && (
-                            <div className="mt-1">当前深度不足 5 层，请将 Depth 保持 ≥ 5 层后再救援。</div>
-                          )
+                          <div className="mt-1">
+                            当前最浅层仅保留 {(vanishFlow.survivalRatio * 100).toFixed(2)}%（目标 ≥ 45%）：查查该激活函数的最大导数，5 层连乘为何缩水？
+                          </div>
                         )}
                       </div>
                     </div>
@@ -1231,7 +1322,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
                       <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-                        任务目标：初始偏置过负（-2.6）导致普通 ReLU 梯度彻底归零，改用合适激活或回调偏置唤醒神经元！
+                        任务目标：初始偏置过负（-2.6）让神经元落入零梯度死区；调节激活或偏置使梯度保留率恢复至 ≥ 5%（禁用 Linear）。
                       </h3>
                       <div className="grid grid-cols-2 gap-1.5">
                         {(["relu", "leaky_relu", "tanh"] as const).map((k) => (
@@ -1274,10 +1365,14 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                         )}
                       >
                         {deadFlow.diagnosisText}
-                        {deadCurrentPass && (
+                        {deadCurrentPass ? (
                           <div className="mt-1 inline-flex items-center gap-1 font-bold">
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>已成功唤醒神经元梯度回传！</span>
+                          </div>
+                        ) : (
+                          <div className="mt-1">
+                            当前梯度保留率 {(deadFlow.survivalRatio * 100).toFixed(2)}%（目标 ≥ 5%）：当神经元总输入 z &lt; 0 时，哪种机制能避免斜率彻底归零？
                           </div>
                         )}
                       </div>
@@ -1292,7 +1387,8 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
 
             {/* 舞台 B：四激活函数同屏竞速台 */}
             {expTab === "lab" && (
-              <div className="grid gap-5 lg:grid-cols-12">
+              <div className="space-y-4">
+                <div className="grid gap-5 lg:grid-cols-12">
                 <aside className="space-y-3.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs lg:col-span-4">
                   <div className="font-semibold text-[var(--ws-color-text)]">选择竞速战场与训练超参</div>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -1465,6 +1561,15 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                   </div>
                 </div>
               </div>
+
+              <BackpropStepperCard />
+
+              <LabLogCompareStrip
+                items={labCompareItems}
+                title="四激活竞速控制变量对照（任选两组实验看 Δ 差值）"
+                emptyHint="只改 1 项超参（如隐藏宽度、学习率、训练轮数或数据集）并再保存 1 组竞速结果，即可自动计算两组实验的 Δ 指标差值。"
+              />
+            </div>
             )}
 
             {/* 舞台 C：真 Python 代码接管 */}
@@ -1520,34 +1625,54 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
             ]}
             draft={state.reportDraft}
             onChangeDraft={(next) => setState((prev) => ({ ...prev, reportDraft: next }))}
-            onGenerateAutoDraft={() => ({
-              ...state.reportDraft,
-              section1: state.introPkDone
-                ? `通过手调对比链式追责，我们看到按梯度自动更新 4 步就把 Loss 压到了 ${(state.autoBpLoss ?? 0).toFixed(4)}。链式法则证明了浅层权重梯度由「输出误差 × 下游权值 × 局部激活导数 × 输入」连乘决定。${state.exploreNote ? `观察笔记：${state.exploreNote}` : ""}`
-                : `剖析 2→2→1 计算图发现，连线梯度由上游误差、激活斜率 f'(z) 与连线输入共同决定。${state.exploreNote ? state.exploreNote : ""}`,
-              section2: (() => {
-                const segs = [
-                  state.vanishSaved
-                    ? "实验验证 5 层 Sigmoid 因最大导数 0.25 连乘导致浅层梯度几乎归零，切到 ReLU 后梯度回传恢复畅通"
-                    : "",
-                  state.deadReluSaved
-                    ? "验证负偏置会把普通 ReLU 锁死在零梯度区，改用 Leaky ReLU 或回调偏置即可唤醒"
-                    : "",
-                  state.bestRaceAcc !== undefined
-                    ? `四激活同屏竞速最佳方案达 ${state.bestRaceAcc.toFixed(1)}%（${state.bestRaceSummary}）`
-                    : "",
-                  state.passedPythonLevels.length > 0
-                    ? `完成 ${state.passedPythonLevels.length}/3 关离线 Python 导数与链式更新挑战`
-                    : "",
-                ].filter(Boolean);
-                return segs.length > 0
-                  ? segs.join("；") + "。"
-                  : `四激活同屏竞速中 ${raceWinner.label} 取得了 ${raceWinner.finalAccuracy.toFixed(1)}% 准确率，证明合适激活函数能显著提速收敛。`;
-              })(),
-              section3:
-                state.reportDraft.section3.trim() ||
-                "无论是微型网络还是千亿参数大模型，选对非线性激活保持梯度通路，再用反向传播按贡献精细调权，才是网络越叠越深依然能学会规律的核心原因。",
-            })}
+            onGenerateAutoDraft={() => {
+              const step1Data = state.introPkDone
+                ? `手调最佳 Loss=${(state.manualBestLoss ?? introManualTrace.loss).toFixed(4)} vs 链式自动更新 Loss=${(state.autoBpLoss ?? introAutoTrace.loss).toFixed(4)}`
+                : `当前手调 Loss=${introManualTrace.loss.toFixed(4)}（尚未执行链式自动更新对比）`;
+              const notePart = state.exploreNote.trim()
+                ? `；小组探究笔记：「${state.exploreNote.trim()}」`
+                : "";
+              const sigSeries = raceResult.series.find((s) => s.act === "sigmoid");
+              const linSeries = raceResult.series.find((s) => s.act === "linear");
+              const datasetLabel =
+                raceDataset === "xor_hard" ? "异或棋盘" : raceDataset === "rings" ? "同心圆" : "双月交错";
+              const expRecords: string[] = [
+                `5 层防消失关：${state.vanishSaved ? "已通关" : "未通关"}（当前 ${vanishDepth} 层 ${ACT_META[vanishAct].shortName} 保留率 ${(vanishFlow.survivalRatio * 100).toFixed(2)}%）`,
+                `唤醒 Dead ReLU 关：${state.deadReluSaved ? "已通关" : "未通关"}（当前 ${ACT_META[deadAct].shortName} / biasShift=${deadBiasShift.toFixed(1)} 保留率 ${(deadFlow.survivalRatio * 100).toFixed(2)}%）`,
+              ];
+              if (state.labLogs.length >= 2) {
+                const latest = state.labLogs[0];
+                const oldest = state.labLogs[state.labLogs.length - 1];
+                expRecords.push(
+                  `竞速台账共 ${state.labLogs.length} 组（首组 ${oldest.bestActLabel} ${oldest.bestAccuracy.toFixed(1)}% / Sigmoid ${oldest.sigmoidAccuracy.toFixed(1)}%；最新 ${latest.bestActLabel} ${latest.bestAccuracy.toFixed(1)}% / Sigmoid ${latest.sigmoidAccuracy.toFixed(1)}%）`,
+                );
+              } else if (state.labLogs.length === 1) {
+                const only = state.labLogs[0];
+                expRecords.push(
+                  `竞速台账已记录 1 组：${only.summary}（冠军 ${only.bestActLabel} ${only.bestAccuracy.toFixed(1)}% vs Sigmoid ${only.sigmoidAccuracy.toFixed(1)}%）`,
+                );
+              } else {
+                expRecords.push(
+                  `当前「${datasetLabel}」竞速：冠军 ${raceWinner.label} ${raceWinner.finalAccuracy.toFixed(1)}% vs Sigmoid ${(sigSeries?.finalAccuracy ?? 0).toFixed(1)}% vs Linear ${(linSeries?.finalAccuracy ?? 0).toFixed(1)}%`,
+                );
+              }
+              expRecords.push(`Python 挑战：已通过 ${state.passedPythonLevels.length}/3 关`);
+              return {
+                ...state.reportDraft,
+                section1: [
+                  `【实测数据】${step1Data}；计算图（${ACT_META[expAct].shortName}，LR=${expLr.toFixed(2)}）选中连线 ${selectedEdge.label} 梯度=${selectedEdge.grad.toFixed(4)}${notePart}。`,
+                  "【我们的结论】：（请结合上述数据，用 1～2 句话写出误差沿权重连线逐层追责的规律）",
+                ].join("\n"),
+                section2: [
+                  `【实测数据】${expRecords.join("；")}。`,
+                  "【我们的结论】：（请结合上述数据，用 1～2 句话写出 5 层 Sigmoid 梯度消失与 ReLU 死亡的成因及应对）",
+                ].join("\n"),
+                section3: [
+                  `【实测数据】当前「${datasetLabel}」同屏竞速：${raceWinner.label} ${raceWinner.finalAccuracy.toFixed(1)}%（Loss ${raceWinner.finalLoss.toFixed(3)}）vs Sigmoid ${(sigSeries?.finalAccuracy ?? 0).toFixed(1)}% vs Linear ${(linSeries?.finalAccuracy ?? 0).toFixed(1)}%，已保存 ${state.labLogs.length} 组对照台账。`,
+                  "【我们的结论】：（请结合上述数据，用 1～2 句话写出百层深度网络选择激活函数与保持梯度流通的启示）",
+                ].join("\n"),
+              };
+            }}
             quizQuestions={BACKPROP_QUIZ_QUESTIONS}
             quizAnswers={state.quizAnswers}
             onSelectQuizAnswer={(qid, key) =>

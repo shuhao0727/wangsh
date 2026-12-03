@@ -498,10 +498,11 @@ export const RgbColorCloud3DSvg: React.FC<RgbColorCloud3DSvgProps> = ({
       <div className="overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
         <svg
           viewBox={`0 0 ${CLOUD_W} ${CLOUD_H}`}
-          className="block w-full cursor-grab select-none active:cursor-grabbing"
+          className="block w-full touch-none cursor-grab select-none active:cursor-grabbing"
           role="img"
           aria-label="可拖拽旋转的三维 RGB 颜色点云聚类投影图"
           onPointerDown={(ev) => {
+            ev.currentTarget.setPointerCapture?.(ev.pointerId);
             dragRef.current = {
               active: true,
               x: ev.clientX,
@@ -520,6 +521,9 @@ export const RgbColorCloud3DSvg: React.FC<RgbColorCloud3DSvgProps> = ({
             setPitchDeg(Math.round(nextPitch));
           }}
           onPointerUp={() => {
+            dragRef.current.active = false;
+          }}
+          onPointerCancel={() => {
             dragRef.current.active = false;
           }}
           onPointerLeave={() => {

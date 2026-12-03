@@ -105,6 +105,11 @@ describe("AI 智能体标杆课：ReAct 多步调度与安全护栏引擎", () =
     expect(screen.getByText("基础三件套")).toBeInTheDocument();
     expect(screen.getByText("安全锁与考级")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "学生任务单" })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "给大模型装上查课表和计算器后，它如何决定先调哪个工具、什么时候停手？又为什么必须用权限白名单与步数上限防住工具滥用？",
+      ),
+    ).toBeInTheDocument();
 
     // 5 题 4 选项均衡微检验校验
     expect(AGENT_QUIZ_QUESTIONS).toHaveLength(5);
@@ -130,14 +135,22 @@ describe("AI 智能体标杆课：ReAct 多步调度与安全护栏引擎", () =
     fireEvent.click(screen.getByRole("button", { name: /挂载并送入 ReAct 实验室测试/ }));
     expect(screen.getByText(/ReAct 执行轨迹/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
+    fireEvent.change(screen.getByLabelText("实验室 MAX_STEPS 滑块"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: /运行 ReAct 追踪/ }));
+    fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /真 Python 代码接管/ }));
     expect(screen.getByText(/手写智能体意图路由函数/)).toBeInTheDocument();
 
-    // Step 5 Report -> 重置
+    // Step 5 Report -> 回填实测数据框架 -> 重置
     fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
     expect(screen.getByText(/红蓝锁✓/)).toBeInTheDocument();
     expect(screen.getByText(/自建工具✓/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getByDisplayValue(/轨迹实验室已记录 2 组/)).toBeInTheDocument();
+    expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(2);
 
     fireEvent.click(screen.getByRole("button", { name: "重置本课状态" }));
     expect(screen.queryByText(/红蓝锁✓/)).not.toBeInTheDocument();

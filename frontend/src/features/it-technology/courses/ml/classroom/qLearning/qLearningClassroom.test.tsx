@@ -200,7 +200,12 @@ describe("第 9 课五步动态课堂完整交互流", () => {
       const onMarkComplete = vi.fn();
       render(<QLearningLesson completed={false} onMarkComplete={onMarkComplete} />);
 
-      // ① 迷雾盲走：向右 4 步、向下 3 步、再向右 1 步抵达宝藏
+      // ① 核心问题常驻锚定 + 迷雾盲走：向右 4 步、向下 3 步、再向右 1 步抵达宝藏
+      expect(
+        screen.getByText(
+          "迷宫里没有任何老师示范路线，智能体怎样靠试错更新 Q 表走出捷径？探索率 ε、折扣因子 γ 或奖励设偏了会发生什么？",
+        ),
+      ).toBeInTheDocument();
       expect(screen.getByText(/迷雾盲走挑战/)).toBeInTheDocument();
       for (let i = 0; i < 4; i += 1) {
         fireEvent.click(screen.getByRole("button", { name: "向右走" }));
@@ -280,6 +285,13 @@ describe("第 9 课五步动态课堂完整交互流", () => {
       fireEvent.click(screen.getByRole("button", { name: /按当前参数训练/ }));
       fireEvent.click(screen.getByRole("button", { name: /记入对照台账/ }));
       expect(screen.getByText(/Q-Learning 对照台账（1）/)).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText("实验台探索率滑块"), {
+        target: { value: "0.3" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /按当前参数训练/ }));
+      fireEvent.click(screen.getByRole("button", { name: /记入对照台账/ }));
+      expect(screen.getByText(/Q-Learning 对照台账（2）/)).toBeInTheDocument();
+      expect(screen.getByText(/控制变量对照/)).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole("button", { name: /真 Python 代码接管/ }));
       expect(screen.getByText(/ε-greedy 动作选择/)).toBeInTheDocument();
@@ -293,8 +305,10 @@ describe("第 9 课五步动态课堂完整交互流", () => {
       // ⑤ 汇报与微检验
       expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
       fireEvent.click(
-        screen.getByRole("button", { name: /根据课堂战绩一键生成草稿/ }),
+        screen.getByRole("button", { name: /回填实测数据框架/ }),
       );
+      expect(screen.getAllByDisplayValue(/【实测数据】/).length).toBeGreaterThanOrEqual(3);
+      expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(3);
       const answeredQuestions = new Set<string>();
       for (const option of Array.from(
         document.querySelectorAll<HTMLButtonElement>("[data-quiz-option]"),

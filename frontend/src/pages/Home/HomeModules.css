@@ -1,32 +1,33 @@
 /* ============================================
- * Band 2: 纯白建筑感 C1 导航磁贴（对齐 /it-technology 课堂工具栏）
+ * Band 2: 极简无框导览条（去白盒，轻透发丝线，hover 轻浮现）
  * ============================================ */
 .home-modules {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: calc(var(--ws-space-unit) * 2.5);
+  grid-template-columns: repeat(var(--mod-cols, 5), minmax(0, 1fr));
+  gap: calc(var(--ws-space-unit) * 1.5);
+  padding-block: calc(var(--ws-space-unit) * 1.5);
+  border-top: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
 }
 
 .home-module {
   --mod-tone: var(--ws-color-primary);
   --mod-soft: var(--ws-color-primary-soft);
+  position: relative;
   display: flex;
   align-items: center;
-  gap: calc(var(--ws-space-unit) * 3);
+  gap: calc(var(--ws-space-unit) * 2.5);
   min-width: 0;
-  min-height: 4.5rem;
-  padding-block: calc(var(--ws-space-unit) * 3.25);
-  padding-inline: calc(var(--ws-space-unit) * 3.5);
+  padding-block: calc(var(--ws-space-unit) * 2.25);
+  padding-inline: calc(var(--ws-space-unit) * 2.75);
+  border: var(--ws-border-width) solid transparent;
   border-radius: var(--ws-radius-md);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  background: var(--ws-color-surface);
+  background: transparent;
   box-shadow: none;
   text-align: left;
   color: inherit;
   cursor: pointer;
-  transition:
-    border-color 0.16s ease,
-    background-color 0.16s ease;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 
 .home-module[data-tone="primary"] {
@@ -56,8 +57,8 @@
 
 .home-module:hover,
 .home-module:focus-visible {
-  border-color: color-mix(in srgb, var(--mod-tone) 34%, var(--ws-color-border));
-  background: color-mix(in srgb, var(--mod-tone) 3.5%, var(--ws-color-surface));
+  background: var(--ws-color-surface);
+  border-color: var(--ws-color-border-secondary);
   box-shadow: none;
 }
 
@@ -65,33 +66,29 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2rem;
+  height: 2rem;
   border-radius: var(--ws-radius-sm);
-  border: var(--ws-border-width) solid color-mix(in srgb, var(--mod-tone) 18%, transparent);
   background: var(--mod-soft);
   color: var(--mod-tone);
-  transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease;
+  transition: background-color 0.16s ease;
 }
 
 .home-module-icon svg {
-  width: 1.125rem;
-  height: 1.125rem;
+  width: 1rem;
+  height: 1rem;
   flex: none;
 }
 
 .home-module:hover .home-module-icon,
 .home-module:focus-visible .home-module-icon {
-  border-color: color-mix(in srgb, var(--mod-tone) 34%, transparent);
-  background: color-mix(in srgb, var(--mod-tone) 13%, var(--ws-color-surface));
+  background: color-mix(in srgb, var(--mod-tone) 15%, var(--ws-color-surface));
 }
 
 .home-module-body {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--ws-space-unit) * 0.75);
+  gap: 2px;
   min-width: 0;
   flex: 1;
 }
@@ -99,7 +96,7 @@
 .home-module-title {
   font-size: var(--ws-text-md);
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.3;
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);
   white-space: nowrap;
@@ -115,7 +112,7 @@
 
 .home-module-desc {
   font-size: var(--ws-text-xs);
-  font-weight: 450;
+  font-weight: 420;
   line-height: 1.35;
   color: var(--ws-color-text-tertiary);
   white-space: nowrap;
@@ -129,61 +126,23 @@
   flex: none;
   margin-inline-start: auto;
   color: var(--ws-color-text-tertiary);
-  opacity: 0.45;
-  transition:
-    color 0.16s ease,
-    opacity 0.16s ease;
+  opacity: 0;
+  transition: color 0.16s ease, opacity 0.16s ease, transform 0.16s ease;
 }
 
 .home-module:hover .home-module-arrow,
 .home-module:focus-visible .home-module-arrow {
   color: var(--mod-tone);
-  opacity: 1;
+  opacity: 0.9;
+  transform: translateX(2px);
 }
 
-@media (max-height: 52rem) and (min-width: 68rem) {
-  .home-module {
-    min-height: 4rem;
-    padding-block: calc(var(--ws-space-unit) * 2.5);
-  }
-}
-
-@media (max-height: 46.5rem) and (min-width: 68rem) {
-  .home-module {
-    min-height: 3.75rem;
-    padding-block: calc(var(--ws-space-unit) * 2.25);
-  }
-}
-
-@media (max-width: 68rem) {
-  .home-modules {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .home-module:nth-child(-n + 3) {
-    grid-column: span 2;
-  }
-  .home-module:nth-child(n + 4) {
-    grid-column: span 3;
-  }
-}
-
-@media (max-width: 48rem) {
+@media (max-width: 56rem) {
   .home-modules {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--ws-space-2);
   }
-  .home-module:nth-child(-n + 3),
-  .home-module:nth-child(n + 4) {
-    grid-column: auto;
-  }
-  .home-module:last-child {
+  .home-module:last-child:nth-child(odd) {
     grid-column: 1 / -1;
-  }
-  .home-module {
-    min-height: 4rem;
-    padding-block: calc(var(--ws-space-unit) * 2.75);
-    padding-inline: calc(var(--ws-space-unit) * 3);
-    gap: calc(var(--ws-space-unit) * 2.5);
   }
 }
 
@@ -191,7 +150,7 @@
   .home-modules {
     grid-template-columns: minmax(0, 1fr);
   }
-  .home-module:last-child {
+  .home-module:last-child:nth-child(odd) {
     grid-column: auto;
   }
 }

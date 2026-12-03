@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -18,6 +18,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -63,6 +67,9 @@ interface LogisticLessonProps {
 }
 
 const STORAGE_KEY = "wangsh_ml_logistic_classroom_v1";
+
+const LOGISTIC_CORE_QUESTION =
+  "一个准确率高达 95% 的体检初筛模型，为什么医院依然不敢直接上线？该如何依据漏诊与误报代价定阈值？";
 
 interface PersistedLogisticState {
   pkPlayed: boolean;
@@ -115,7 +122,8 @@ const PY_LEVELS: PythonChallengeLevel[] = [
     level: 1,
     title: "手写 Sigmoid 概率激活函数",
     goal: "补全 sigmoid(z)，把任意实数 z 压缩到 (0, 1) 之间的高危概率。",
-    targetHint: "公式：1.0 / (1.0 + math.exp(-z))；注意可先用 max(-50, min(50, z)) 防止指数溢出。",
+    targetHint:
+      "思路：z 已做了防溢出截断，利用 math.exp(-z) 构造分子为 1、分母为「1 加负指数项」的 S 型映射，使 z=0 时输出 0.5、z 越大越接近 1。",
     blankCode: `import math
 
 def sigmoid(z):
@@ -146,7 +154,8 @@ else:
     level: 2,
     title: "手写精确率、召回率与 F1",
     goal: "补全 calc_prf(y_true, y_pred)，用真正能揭穿不平衡陷阱的指标评估模型。",
-    targetHint: "tp 统计两者都为 1；precision = tp/(tp+fp)；recall = tp/(tp+fn)；f1 = 2*p*r/(p+r)。",
+    targetHint:
+      "思路：上方已统计好 tp、fp、fn；精确率关注「报为高危的人里真高危占比」，召回率关注「真实高危里被抓出的占比」，两处分母都需防止除以 0。",
     blankCode: `def calc_prf(y_true, y_pred):
     tp = sum(1 for yt, yp in zip(y_true, y_pred) if yt == 1 and yp == 1)
     fp = sum(1 for yt, yp in zip(y_true, y_pred) if yt == 0 and yp == 1)
@@ -182,7 +191,8 @@ else:
     level: 3,
     title: "调整阈值挽救漏诊高危同学",
     goal: "初始 THRESHOLD=0.95 准确率看似很高却漏诊严重。调低阈值实现 Recall >= 80% 且 Precision >= 30%。",
-    targetHint: "把 THRESHOLD 改成 0.25 左右，让隐匿高危样本（预测概率 0.28~0.44）全部被检出。",
+    targetHint:
+      "思路：观察控制台输出的召回率、精确率与漏诊人数——阈值过高会放走中等概率的隐匿高危样本，过低又会引入大量误报，逐步下调寻找同时满足两项指标的区间。",
     blankCode: `# 原始门槛过高导致漏诊，请调低 THRESHOLD：
 THRESHOLD = 0.95
 `,
@@ -210,7 +220,7 @@ if rec >= 0.80 and prec >= 0.30:
     print("通关！你用合理阈值把高危漏诊压到了最低，同时没有全员滥报。")
     print("__PASS_LEVEL__")
 else:
-    print("还没达标：要求 召回率>=80% 且 精确率>=30%（试着调到 0.25）。")
+    print("还没达标：要求 召回率>=80% 且 精确率>=30%，观察上方漏诊人数与误报比例继续微调 THRESHOLD。")
 `,
   },
 ];
@@ -307,6 +317,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
   const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
   const [persisted, setPersisted] = useState<PersistedLogisticState>(() => loadState());
+  const logSeqRef = useRef(0);
 
   // Step 1 Intro PK
   const [pkIdx, setPkIdx] = useState(0);
@@ -565,10 +576,12 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
       setPersisted((prev) => ({ ...prev, zeroFnWon: true }));
       showMessage.success("零漏诊初筛通关！既护住全部 5 名高危同学，又控制住了复查人数。");
     } else if (g1Eval.fn > 0) {
-      showMessage.warning(`还有 ${g1Eval.fn} 名高危同学被漏诊！试着把阈值往 0.25 调低。`);
+      showMessage.warning(
+        `当前阈值 τ=${g1Threshold.toFixed(2)}（权重 ${g1Weight.toFixed(1)}×）下仍有 ${g1Eval.fn} 名高危同学被漏诊（召回率 ${g1Eval.recall.toFixed(0)}%）。看图上被放行的红色样本：预警门槛该往哪个方向移动，才能先把高危全部拦截住？`,
+      );
     } else {
       showMessage.warning(
-        `精确率仅 ${g1Eval.precision.toFixed(1)}%（低于 30%），误报太多会让校医室瘫痪，适度提高阈值到 0.20~0.30。`,
+        `当前阈值 τ=${g1Threshold.toFixed(2)} 虽做到零漏诊，但误报 ${g1Eval.fp} 人导致精确率仅 ${g1Eval.precision.toFixed(1)}%（目标 ≥ 30%）。在不放走高危样本的前提下，阈值还有多少上调空间？`,
       );
     }
   };
@@ -579,20 +592,21 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
       showMessage.success("防误杀护栏通关！高阈值守住了 ≥85% 精确率且保证有效检出。");
     } else if (g2Eval.precision < 85) {
       showMessage.warning(
-        `当前精确率 ${g2Eval.precision.toFixed(1)}% < 85%，仍有健康同学被误杀，继续调高阈值！`,
+        `当前阈值 τ=${g2Threshold.toFixed(2)} 下误报 FP=${g2Eval.fp} 人，精确率 ${g2Eval.precision.toFixed(1)}%（目标 ≥ 85%）。要只对最有把握的高概率样本触发自动冻结，判定门槛应怎样调整？`,
       );
     } else {
       showMessage.warning(
-        `召回率跌到了 ${g2Eval.recall.toFixed(1)}%（< 40%），阈值太苛刻导致检出不足。`,
+        `当前阈值 τ=${g2Threshold.toFixed(2)} 下虽然误报极少，但召回率跌至 ${g2Eval.recall.toFixed(1)}%（目标 ≥ 40%），检出不足。门槛是不是设得过于苛刻了？`,
       );
     }
   };
 
   // Lab logging
   const handleLogLab = () => {
+    logSeqRef.current += 1;
     const summary = `${SCREENING_PRESET_META[labPreset].label.slice(0, 6)} · w+=${labWeightPos} · τ=${labThreshold.toFixed(2)}`;
     const entry: LogisticLabLog = {
-      id: `log-${Date.now()}`,
+      id: `log-${Date.now()}-${logSeqRef.current}`,
       summary,
       preset: labPreset,
       classWeightPos: labWeightPos,
@@ -661,19 +675,54 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
     },
   ];
 
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      persisted.labLogs.map((log) => ({
+        id: log.id,
+        label: log.summary,
+        metrics: [
+          { label: "精确率 P", value: log.precision, unit: "%", decimals: 1, higherBetter: true },
+          { label: "召回率 R", value: log.recall, unit: "%", decimals: 1, higherBetter: true },
+          { label: "F1 分数", value: log.f1, unit: "%", decimals: 1, higherBetter: true },
+          { label: "总代价", value: log.totalCost, decimals: 0, higherBetter: false },
+        ],
+      })),
+    [persisted.labLogs],
+  );
+
   const generateAutoDraft = (): ClassroomReportDraft => {
     const exploreLowTau = evaluateAtThreshold(explorePoints, exploreModel.predictProb, 0.25);
-    const dynamicExploreFallback = `在「${SCREENING_PRESET_META[explorePreset].label}」（${explorePoints.length} 人：${exploreDummy.negatives} 健康 / ${exploreDummy.positives} 高危）数据上，全猜健康虽有 ${exploreDummy.accuracy.toFixed(1)}% 准确率，但召回率为 ${exploreDummy.recall.toFixed(1)}%、漏诊 ${exploreDummy.fn} 人；当前逻辑回归模型（w=${exploreModel.w.toFixed(2)}, b=${exploreModel.b.toFixed(2)}, 50% 分界≈${exploreModel.decisionBoundaryX} 分）在阈值 τ=${exploreThreshold.toFixed(2)} 下准确率为 ${exploreEval.accuracy.toFixed(1)}%、召回率 ${exploreEval.recall.toFixed(1)}%、精确率 ${exploreEval.precision.toFixed(1)}%；下调至 τ=0.25 时准确率为 ${exploreLowTau.accuracy.toFixed(1)}%、召回率 ${exploreLowTau.recall.toFixed(1)}%（漏诊 ${exploreLowTau.fn} 人）。`;
+    const noteBlock = persisted.exploreGuess.trim()
+      ? `【小组探究笔记】${persisted.exploreGuess.trim()}\n`
+      : "";
+    const labLines =
+      persisted.labLogs.length > 0
+        ? persisted.labLogs
+            .slice(0, 3)
+            .map(
+              (log) =>
+                `${log.summary}（P ${log.precision.toFixed(1)}% / R ${log.recall.toFixed(0)}% / F1 ${log.f1.toFixed(1)}% / 代价 ${log.totalCost}）`,
+            )
+            .join("；")
+        : "尚未在评估实验室记录数据";
     return {
       groupName: persisted.reportDraft.groupName || "第 1 探究小组",
       members: persisted.reportDraft.members,
-      section1: persisted.exploreGuess.trim() || dynamicExploreFallback,
-      section2: `通过双战场与实验室对照（${persisted.zeroFnWon ? "已通关零漏诊初筛" : "探究零漏诊阈值"}、${persisted.precisionGuardWon ? "已通关防误杀护栏" : "探究高精确阈值"}），我们验证了精确率与召回率的跷跷板关系：医疗初筛漏诊代价远高于复查代价，适合较低阈值；自动封号等不可逆动作误报代价高，适合较高阈值。`,
-      section3: `Python 实操通关 ${persisted.passedPythonLevels.length}/3 关${
+      section1: `${noteBlock}【实测数据】人群「${SCREENING_PRESET_META[explorePreset].label}」（${explorePoints.length} 人：${exploreDummy.negatives} 健康 / ${exploreDummy.positives} 高危）；全猜健康：准确率 ${exploreDummy.accuracy.toFixed(1)}% / 召回率 ${exploreDummy.recall.toFixed(1)}% / 漏诊 ${exploreDummy.fn} 人；逻辑回归（w=${exploreModel.w.toFixed(2)}, b=${exploreModel.b.toFixed(2)}, 50% 分界≈${exploreModel.decisionBoundaryX} 分）在 τ=${exploreThreshold.toFixed(2)} 下：准确率 ${exploreEval.accuracy.toFixed(1)}% / 精确率 ${exploreEval.precision.toFixed(1)}% / 召回率 ${exploreEval.recall.toFixed(1)}% / 漏诊 ${exploreEval.fn} 人；τ=0.25 下：准确率 ${exploreLowTau.accuracy.toFixed(1)}% / 召回率 ${exploreLowTau.recall.toFixed(1)}% / 漏诊 ${exploreLowTau.fn} 人。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+      section2: `【实测数据】关卡 1 零漏诊初筛：${
+        persisted.zeroFnWon ? "已通关" : "待通关"
+      }（当前 τ=${g1Threshold.toFixed(2)}, FN=${g1Eval.fn}, P=${g1Eval.precision.toFixed(1)}%）；关卡 2 反诈防误杀：${
+        persisted.precisionGuardWon ? "已通关" : "待通关"
+      }（当前 τ=${g2Threshold.toFixed(2)}, P=${g2Eval.precision.toFixed(1)}%, R=${g2Eval.recall.toFixed(0)}%）；评估台账（${persisted.labLogs.length} 组）：${labLines}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+      section3: `【实测数据】校医 PK：${
+        persisted.pkPlayed
+          ? `人工 ${persisted.pkHumanCorrect}/5 对 vs 逻辑回归 ${persisted.pkAiCorrect}/5 对`
+          : "尚未完成 5 轮 PK"
+      }；Python 实操已通关 ${persisted.passedPythonLevels.length}/3 关；实验台账累计 ${persisted.labLogs.length} 组${
         persisted.bestF1 !== undefined
-          ? `，实验台账最高 F1 达 ${persisted.bestF1.toFixed(1)}%（${persisted.bestSummary}）`
+          ? `（最高 F1 ${persisted.bestF1.toFixed(1)}%，对应 ${persisted.bestSummary}）`
           : ""
-      }。评估任何分类模型都不能只看准确率，必须结合混淆矩阵与真实业务代价定阈值。`,
+      }。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们对不同场景下依据漏诊与误报代价定阈值的思考）`,
     };
   };
 
@@ -687,6 +736,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
         onSelectStep={handleSelectStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((p) => !p)}
+        coreQuestion={LOGISTIC_CORE_QUESTION}
         worksheet={buildMlLessonWorksheet("logistic-eval", {
           draft: persisted.reportDraft,
           cards: reportCards,
@@ -738,7 +788,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                   体检初筛值班挑战：95% 准确率的「废品模型」为什么会漏诊？
                 </h2>
                 <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                  先扮演校医完成 5 位新生复查初判，再亲手拆穿「全猜健康就能考 95 分」的准确率骗局。
+                  先扮演校医完成 5 位新生复查初判，再对比「全猜健康」拆解 95% 准确率的假象。
                 </p>
               </header>
 
@@ -951,7 +1001,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                   onClick={() => handleSelectStep("explore")}
                   className="h-10 gap-2 px-5 text-sm"
                 >
-                  <span>进入 ② 小组探究（亲手拉阈值验证 95% 陷阱）</span>
+                  <span>进入 ② 小组探究</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -1138,7 +1188,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                   onClick={() => handleSelectStep("theory")}
                   className="h-9 gap-1.5 text-xs"
                 >
-                  <span>带着小组发现进入 ③ 理论讲解</span>
+                  <span>进入 ③ 理论讲解</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -1589,7 +1639,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                   onClick={() => handleSelectStep("experiment")}
                   className="h-9 gap-1.5 text-xs"
                 >
-                  <span>进入 ④ 试验探究（攻防战 + 实验室 + Python）</span>
+                  <span>进入 ④ 试验探究</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -1605,7 +1655,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                     04 · 试验探究（约 12 分钟）
                   </span>
                   <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-                    双战场阈值攻防 · 评估实验室 · 离线 Python 接管
+                    双战场阈值攻防 · 评估实验室 · Python 接管
                   </h2>
                 </div>
 
@@ -1878,7 +1928,8 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
 
               {/* 子标签 2：评估与代价实验室 */}
               {expTab === "lab" && (
-                <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
+                <div className="space-y-4">
+                  <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                   <div className="space-y-5 lg:col-span-7">
                     <SigmoidThresholdSvg
                       points={labPoints}
@@ -1944,6 +1995,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                         </div>
                         <input
                           type="range"
+                          aria-label="实验室预警阈值滑块"
                           min="0.05"
                           max="0.95"
                           step="0.05"
@@ -2046,6 +2098,11 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                     )}
                   </div>
                 </div>
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  emptyHint="调整人群分布、正类权重、预警阈值 τ 或漏诊/误报代价后再记入 1 组实验，即可自动对比精确率、召回率、F1 与总代价的 Δ 变化。"
+                />
+              </div>
               )}
 
               {/* 子标签 3：离线 Python 代码接管 */}

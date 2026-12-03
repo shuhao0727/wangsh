@@ -638,7 +638,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
             ) : (
               <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-4">
                 <div className="text-xs font-semibold text-[var(--ws-color-primary)]">
-                  🛡️ 防守任务：场上留着 {spies.length} 名卧底，调大 K 并对比投票方式，把 AI 救回「{activeTargetInfo.trueLabel}」！
+                  防守任务：保留场上 {spies.length} 名卧底，调整邻居数 K 与投票方式，使模型恢复正确判定「{activeTargetInfo.trueLabel}」。
                 </div>
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
@@ -733,7 +733,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
                   className="rounded px-2 py-0.5 text-xs font-semibold text-white"
                   style={{ backgroundColor: LABEL_META[spyPrediction.predictedLabel].color }}
                 >
-                  {spyPrediction.predictedLabel} {isTargetFooled ? "💥 被骗翻！" : "✅ 守住了！"}
+                  {spyPrediction.predictedLabel} {isTargetFooled ? "· 被骗翻" : "· 已守住"}
                 </span>
               </div>
               <div className="border-t border-black/5 pt-2 text-xs text-[var(--ws-color-text-secondary)]">
@@ -742,7 +742,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
                   {spyPrediction.neighbors.slice(0, 7).map((n) => (
                     <span
                       key={n.sample.id}
-                      className="inline-flex items-center gap-1 rounded-full border border-black/10 bg-white/80 px-2 py-0.5 text-xs font-mono tabular-nums"
+                      className="inline-flex items-center gap-1 rounded-full border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-2 py-0.5 text-xs font-mono tabular-nums"
                     >
                       <span
                         className="h-2 w-2 rounded-full"
@@ -941,10 +941,12 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
                 </strong>{" "}
                 人（右图已用红叉 ✕ 标出）。
                 {bombFactor > 1 && bombDefenseSkill === "none"
-                  ? `因为「${DIMENSION_META[bombDim]?.name}」被放大 ${bombFactor} 倍，其它 5 个维度在距离公式里几乎被彻底淹没！`
-                  : bombDefenseSkill === "minmax" || bombDefenseSkill === "zscore"
-                    ? "拆弹成功！所有维度回到同一量级，红叉瞬间大幅消失！"
-                    : "切换左侧倍率与拆弹工具，观察红叉数量变化。"}
+                  ? `「${DIMENSION_META[bombDim]?.name}」被放大 ${bombFactor} 倍后主导了距离计算，其余 5 维差异几乎被淹没——观察哪类预处理能把各维拉回同一尺度？`
+                  : bombFactor > 1 && (bombDefenseSkill === "bigK" || bombDefenseSkill === "manhattan")
+                    ? `当前仅改用「${bombDefenseSkill === "bigK" ? "增大 K" : "曼哈顿距离"}」仍有 ${bombEval.misclassifiedIds.length} 人错判（${bombAcc.toFixed(1)}%）——为什么换距离或调 K 仍挡不住单一维度的数值碾压？`
+                    : bombDefenseSkill === "minmax" || bombDefenseSkill === "zscore"
+                      ? `各维度已缩放到可比尺度，错判降至 ${bombEval.misclassifiedIds.length} 人（准确率 ${bombAcc.toFixed(1)}%）。`
+                      : "切换左侧放大倍率与预处理方式，观察错判红叉数量与准确率变化。"}
               </p>
             </div>
           </div>

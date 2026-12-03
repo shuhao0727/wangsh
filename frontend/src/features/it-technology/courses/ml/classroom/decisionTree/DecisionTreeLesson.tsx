@@ -18,6 +18,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -111,12 +115,16 @@ function loadState(): PersistedTreeState {
   }
 }
 
+const CORE_QUESTION =
+  "单棵决策树越深越容易死背噪点，把许多棵「各有短板」的树组队成森林或接力提升，为什么反倒能提高泛化能力？";
+
 const PY_LEVELS: PythonChallengeLevel[] = [
   {
     level: 1,
     title: "手写基尼不纯度 calc_gini",
     goal: "补全 calc_gini(pos, neg)，量化一个瓜篮里好瓜和次瓜混杂的程度（全纯为 0，对半为 0.5）。",
-    targetHint: "公式：p = pos / total; q = neg / total; 返回 1.0 - p*p - q*q。",
+    targetHint:
+      "基尼不纯度衡量「随机抽两颗瓜不是同一类」的概率：已算好两类占比 p 和 q，用 1 减去两类各自占比的平方和。",
     blankCode: `def calc_gini(pos, neg):
     total = pos + neg
     if total == 0:
@@ -143,14 +151,15 @@ if abs(g_pure) < 1e-6 and abs(g_half - 0.5) < 1e-6 and abs(g_mix - 0.32) < 1e-4:
     print("通关！你掌握了决策树挑选「最纯那一刀」的核心标尺。")
     print("__PASS_LEVEL__")
 else:
-    print("公式不匹配，检查是不是返回了 1.0 - p * p - q * q。")
+    print("结果尚未匹配：请对照基尼定义（1 减去两类占比的平方和），检查全纯与对半混杂时的返回值。")
 `,
   },
   {
     level: 2,
     title: "实现随机森林多数表决",
     goal: "补全 forest_vote(tree_preds)，统计多棵树的预测投票（1=好瓜，0=次瓜）并返回集体裁决。",
-    targetHint: "好瓜票数 >= 树总数的半数时返回 1，否则返回 0。",
+    targetHint:
+      "比较赞成票 sweet_votes 与总树数 len(tree_preds) 的一半：达到或超过半数时判为好瓜（1），否则判为次瓜（0）。",
     blankCode: `def forest_vote(tree_preds):
     # 任务：tree_preds 为每棵树的预测列表，如 [1, 0, 1, 1, 0]
     sweet_votes = sum(1 for p in tree_preds if p == 1)
@@ -169,14 +178,15 @@ if v1 == 1 and v2 == 0:
     print("通关！少数服从多数让几棵偏执树的错误被自动平均掉。")
     print("__PASS_LEVEL__")
 else:
-    print("还没通过，检查好瓜票数过半返回 1 的条件。")
+    print("投票结果尚未匹配：检查好瓜票数达到或超过总树数半数时的条件判断。")
 `,
   },
   {
     level: 3,
     title: "剪枝防过拟合：拯救含噪瓜园",
     goal: "初始 MAX_DEPTH=8, MIN_LEAF=1 死背了噪点瓜。把参数调回合理区间使测试准确率 ≥ 88% 且过拟合落差 ≤ 10%。",
-    targetHint: "试着把 MAX_DEPTH 设为 3、MIN_LEAF 设为 4，别让单叶为了 1 颗噪点瓜继续劈分。",
+    targetHint:
+      "观察输出里的训练率与测试率落差：适当限制最大深度避免无限细切，同时提高叶子最小样本数，让单颗噪点瓜无法独立成叶。",
     blankCode: `# 原始参数允许无限深分裂，会把噪点瓜背成孤岛：
 MAX_DEPTH = 8
 MIN_LEAF = 1
@@ -238,7 +248,7 @@ if te_acc >= 88.0 and gap <= 10.0:
     print("通关！剪枝成功拦住了噪点孤岛，测试泛化率高歌猛进。")
     print("__PASS_LEVEL__")
 else:
-    print("尚未达标（需测试≥88% 且 落差≤10%），把 MAX_DEPTH 降到 3~4、MIN_LEAF 设为 3~5 试试！")
+    print("尚未达标：请对照训练/测试率与落差，思考当前深度是否切得过细或过浅，以及叶子下限是否拦住了单颗噪点。")
 `,
   },
 ];
@@ -699,7 +709,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
       );
     } else {
       showMessage.warning(
-        `当前测试率 ${g1Eval.testAcc}%、落差 ${g1Eval.overfitGap}%（需测试 ≥ 86% 且落差 ≤ 10%），试着降低深度到 3~4 或增加叶子样本限制！`,
+        g1Eval.overfitGap > 10
+          ? `当前训练率 ${g1Eval.trainAcc}%、测试率 ${g1Eval.testAcc}%，过拟合落差达 ${g1Eval.overfitGap}%（叶子数 ${g1Tree.leafCount} 片）。观察左图里的噪点小方块：是树劈得太深，还是叶子允许容纳的瓜数过少？`
+          : `当前测试率 ${g1Eval.testAcc}%、训练率 ${g1Eval.trainAcc}%（叶子数 ${g1Tree.leafCount} 片），模型可能切分偏粗（欠拟合）。观察决策边界，怎样平衡深度与叶子门槛以兼顾拟合与泛化？`,
       );
     }
   };
@@ -712,8 +724,10 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
         `集成逆转通关！测试率飙升至 ${g2Eval.testAcc}%，反超深树 +${gainOverDeep.toFixed(1)}%`,
       );
     } else {
+      const modeLabel =
+        g2Type === "forest" ? `随机森林（${g2Count} 棵树）` : `梯度提升（${g2Count} 轮接力）`;
       showMessage.warning(
-        `当前测试率 ${g2Eval.testAcc}%（比深树 +${gainOverDeep.toFixed(1)}%），需要测试 ≥ 88% 且反超深树 ≥ 5%！`,
+        `当前 ${modeLabel} 测试率 ${g2Eval.testAcc}%（相对过拟合深树 ${gainOverDeep >= 0 ? "+" : ""}${gainOverDeep.toFixed(1)}%），尚未拉开明显泛化优势。想想看：弱学习器数量偏少时，个体偏差能否被充分抵消或修补？`,
       );
     }
   };
@@ -727,7 +741,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
           : `GBDT ${labBoostRounds}轮(d=${labBoostDepth})`;
     const summary = `${WATERMELON_PRESET_META[labPreset].label.slice(0, 4)} · ${label}`;
     const entry: DecisionTreeLabLog = {
-      id: `dt-${Date.now()}`,
+      id: `dt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       summary,
       modelType: labModelType,
       preset: labPreset,
@@ -797,19 +811,45 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
     },
   ];
 
-  const generateAutoDraft = (): ClassroomReportDraft => ({
-    groupName: persisted.reportDraft.groupName || "第 1 探究小组",
-    members: persisted.reportDraft.members,
-    section1:
-      persisted.exploreGuess.trim() ||
-      `在含 6 颗噪点瓜的瓜园里，深度 1 浅树只有 ${shallowEval.testAcc}% 欠拟合；深度 8 深树虽然训练集飙到 ${deepEval.trainAcc}%，新瓜摊测试率却跌到 ${deepEval.testAcc}%（过拟合落差 ${deepEval.overfitGap}%）；剪枝到 depth=3, minLeaf=4 后新瓜摊立刻稳住。`,
-    section2: `通过集成学习对比我们发现：随机森林（Bagging）用 Bootstrap 抽样与特征扰动让 15 棵树投票，把单树均分 ${baseForest.avgSingleTreeTestAcc}% 推升到 ${baseForest.testAcc}%；梯度提升（Boosting）用浅树逐轮接力修补错题残差，测试率同样冲到 ${baseGbdt.testAcc}%。`,
-    section3: `Python 编程通关 ${persisted.passedPythonLevels.length}/3 关${
-      persisted.bestTestAcc !== undefined
-        ? `，实验台账最高新瓜摊测试率达 ${persisted.bestTestAcc}%（${persisted.bestSummary}）`
-        : ""
-    }。理解单树边界与“多弱胜一强”的集成哲学是树模型实战的关键。`,
-  });
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      persisted.labLogs.map((log) => ({
+        id: log.id,
+        label: log.summary,
+        metrics: [
+          { label: "新瓜摊测试率", value: log.testAcc, unit: "%", decimals: 1, higherBetter: true },
+          { label: "训练摊准确率", value: log.trainAcc, unit: "%", decimals: 1 },
+          { label: "过拟合落差", value: log.overfitGap, unit: "%", decimals: 1, higherBetter: false },
+        ],
+      })),
+    [persisted.labLogs],
+  );
+
+  const generateAutoDraft = (): ClassroomReportDraft => {
+    const pkData = persisted.pkPlayed
+      ? `挑瓜盲测 PK：我们 ${persisted.pkHumanCorrect}/6 颗，剪枝树 ${persisted.pkAiCorrect}/6 颗`
+      : "挑瓜盲测 PK：尚未完成";
+    const bestLabData = persisted.bestSummary
+      ? `实验室已记 ${persisted.labLogs.length} 组，最高测试率 ${persisted.bestTestAcc}%（${persisted.bestSummary}）`
+      : `实验室已记 ${persisted.labLogs.length} 组实验`;
+    const guessNote = persisted.exploreGuess.trim();
+    return {
+      groupName: persisted.reportDraft.groupName || "第 1 探究小组",
+      members: persisted.reportDraft.members,
+      section1: [
+        `【实测数据】${pkData}；工作台（${WATERMELON_PRESET_META[explorePreset].label} · ${exploreMode === "tree" ? `单树 depth=${exploreDepth}, minLeaf=${exploreLeaf}` : "随机森林 15 棵树"}）：训练 ${exploreEval.trainAcc}%、测试 ${exploreEval.testAcc}%、过拟合落差 ${exploreEval.overfitGap}%（对照：depth=1 测 ${shallowEval.testAcc}%，depth=8 训 ${deepEval.trainAcc}% / 测 ${deepEval.testAcc}%）。`,
+        `【我们的结论】：${guessNote || "（请结合上述数据，用 1～2 句话写出你们发现的规律）"}`,
+      ].join("\n"),
+      section2: [
+        `【实测数据】双关卡状态：${persisted.pruningWon ? "剪枝防过拟合✓" : `关卡1当前 depth=${g1Depth}, leaf=${g1Leaf} → 测 ${g1Eval.testAcc}% / 差 ${g1Eval.overfitGap}%`} · ${persisted.ensembleWon ? "集成逆转✓" : `关卡2当前 ${g2Type === "forest" ? `森林 ${g2Count} 树` : `GBDT ${g2Count} 轮`} → 测 ${g2Eval.testAcc}%`}；随机森林 15 树单树均分 ${baseForest.avgSingleTreeTestAcc}% → 投票 ${baseForest.testAcc}%，GBDT 10 轮测试 ${baseGbdt.testAcc}%。`,
+        "【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）",
+      ].join("\n"),
+      section3: [
+        `【实测数据】Python 真代码通关 ${persisted.passedPythonLevels.length}/3 关；${bestLabData}。`,
+        "【我们的结论】：（请结合上述数据与核心问题，用 1～2 句话写出你们对单树与集成模型选型的判断）",
+      ].join("\n"),
+    };
+  };
 
   const currentPk = MELON_PK_ROUNDS[pkIdx];
   const pkDone = pkHistory.length >= MELON_PK_ROUNDS.length;
@@ -821,6 +861,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
         onSelectStep={handleSelectStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((p) => !p)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildMlLessonWorksheet("decision-tree-ensemble", {
           draft: persisted.reportDraft,
           cards: reportCards,
@@ -853,7 +894,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                   挑一颗好西瓜：人机盲测挑瓜 & 单树为何翻车
                 </h2>
                 <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                  凭“瓜身密度 + 敲击清脆度”盲猜 6 颗西瓜，看看你、1 刀浅树与多棵树组成的「随机森林」谁挑得更稳！
+                  按「瓜身密度 + 敲击清脆度」盲测 6 颗瓜，并对比浅树、深树与集成模型在含噪瓜园的测试表现。
                 </p>
               </header>
 
@@ -1276,7 +1317,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
 
                   <label className="block space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
                     <span className="font-semibold text-[var(--ws-color-text)]">
-                      小组发现与猜想记录：
+                      小组观察与猜想（深度拉大为何伤泛化？森林投票改变了什么？）：
                     </span>
                     <textarea
                       rows={2}
@@ -1284,7 +1325,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                       onChange={(e) =>
                         setPersisted((prev) => ({ ...prev, exploreGuess: e.target.value }))
                       }
-                      placeholder="例如：把深度拉到 8 后，树把 6 颗噪点瓜划成了孤岛，新瓜摊测试率反而下降了……"
+                      placeholder="记录你们拉大深度、悬停追踪路径或切到随机森林后的观察……"
                       className="w-full rounded-md border border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] p-2.5 text-xs focus:border-[var(--ws-color-primary)] focus:bg-[var(--ws-color-surface)] focus:outline-none"
                     />
                   </label>
@@ -1306,7 +1347,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                   onClick={() => handleSelectStep("theory")}
                   className="h-9 gap-1.5 text-xs"
                 >
-                  <span>带着小组发现进入 ③ 理论讲解</span>
+                  <span>进入 ③ 理论讲解</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -1499,7 +1540,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
 
                   <div className="space-y-4 lg:col-span-5">
                     <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      深度越大、叶子限制越松，树就越喜欢把单颗贴错标签的噪点瓜切出“专属小方块”，造成训练集虚高、新瓜摊翻车；加上 <strong>depth≤3 且 minLeaf≥4</strong> 剪枝约束，孤岛立刻被抹平！
+                      深度越大、叶子限制越松，树越容易为单颗噪点瓜切出“专属小方块”，导致训练虚高、测试下滑；适度限制最大深度并提高叶子最小瓜数，噪点孤岛会被抹平。
                     </p>
 
                     <label className="block space-y-1 text-xs">
@@ -1589,7 +1630,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                   <div className="space-y-4 lg:col-span-5">
                     <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
                       每棵树只用 <strong>Bootstrap 有放回抽样</strong> 的局部瓜摊和随机特征来训练，单棵树可能看偏（均分仅{" "}
-                      {theoryForest.avgSingleTreeTestAcc}%），但 {theoryNTrees} 棵树集体投票就把噪点抖动抹成了稳健的过渡带！
+                      {theoryForest.avgSingleTreeTestAcc}%），但 {theoryNTrees} 棵树集体投票会把噪点抖动平均成稳健的过渡带。
                     </p>
 
                     <label className="block space-y-1 text-xs">
@@ -1691,8 +1732,8 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
 
                   <div className="space-y-4 lg:col-span-5">
                     <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      不同于随机森林并行投票，Boosting 用一串只有 1 刀的「弱树桩」接力：第 1 轮先粗砍，后面每一轮专门盯着残差{" "}
-                      <code className="font-mono">r = y - p</code> 大的错题瓜补刀！
+                      不同于随机森林并行投票，Boosting 用一串只有 1 刀的「弱树桩」接力：第 1 轮先粗砍，后续每轮专门针对残差{" "}
+                      <code className="font-mono">r = y - p</code> 大的错题瓜补刀。
                     </p>
 
                     <EnsembleComparisonStrip
@@ -2009,174 +2050,183 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
               )}
 
               {expTab === "lab" && (
-                <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
-                  <div className="space-y-5 lg:col-span-7">
-                    <MelonBoundarySvg
-                      samples={labSamples}
-                      predictProb={labPredict}
-                      splitLines={labModelType === "tree" ? labTree.collectSplitLines() : undefined}
-                      title="瓜园多模型实时对比舞台"
-                    />
-                    <DepthOverfitCurveSvg
-                      points={labCurvePoints}
-                      currentX={labModelType === "gbdt" ? labBoostRounds : labDepth}
-                      xLabel={labModelType === "gbdt" ? "接力轮数 nRounds" : "最大深度 maxDepth"}
-                    />
-                  </div>
-
-                  <div className="space-y-4 lg:col-span-5">
-                    <div className="flex flex-wrap gap-1.5">
-                      {(Object.keys(WATERMELON_PRESET_META) as WatermelonPresetKey[]).map((key) => (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => setLabPreset(key)}
-                          className={cn(
-                            "rounded-md border px-2.5 py-1 text-xs font-medium",
-                            labPreset === key
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
-                              : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
-                          )}
-                        >
-                          {WATERMELON_PRESET_META[key].label}
-                        </button>
-                      ))}
+                <div className="space-y-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
+                  <div className="grid gap-5 lg:grid-cols-12">
+                    <div className="space-y-5 lg:col-span-7">
+                      <MelonBoundarySvg
+                        samples={labSamples}
+                        predictProb={labPredict}
+                        splitLines={labModelType === "tree" ? labTree.collectSplitLines() : undefined}
+                        title="瓜园多模型实时对比舞台"
+                      />
+                      <DepthOverfitCurveSvg
+                        points={labCurvePoints}
+                        currentX={labModelType === "gbdt" ? labBoostRounds : labDepth}
+                        xLabel={labModelType === "gbdt" ? "接力轮数 nRounds" : "最大深度 maxDepth"}
+                      />
                     </div>
 
-                    <div className="grid grid-cols-3 gap-1.5 text-xs">
-                      {[
-                        { key: "tree" as const, label: "单棵决策树" },
-                        { key: "forest" as const, label: "随机森林" },
-                        { key: "gbdt" as const, label: "梯度提升" },
-                      ].map((m) => (
-                        <button
-                          key={m.key}
-                          type="button"
-                          onClick={() => setLabModelType(m.key)}
-                          className={cn(
-                            "rounded-md border py-1.5 font-medium",
-                            labModelType === m.key
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
-                              : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
-                          )}
-                        >
-                          {m.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] p-3.5 text-xs">
-                      {labModelType === "tree" && (
-                        <>
-                          <label className="block space-y-1">
-                            <div className="flex justify-between">
-                              <span>最大深度 maxDepth</span>
-                              <span className="font-mono tabular-nums">{labDepth}</span>
-                            </div>
-                            <input
-                              type="range"
-                              min="1"
-                              max="8"
-                              step="1"
-                              value={labDepth}
-                              onChange={(e) => setLabDepth(Number(e.target.value))}
-                              className="w-full accent-[var(--ws-color-primary)]"
-                            />
-                          </label>
-                          <label className="block space-y-1">
-                            <div className="flex justify-between">
-                              <span>叶子最小瓜数 minSamplesLeaf</span>
-                              <span className="font-mono tabular-nums">{labLeaf}</span>
-                            </div>
-                            <input
-                              type="range"
-                              min="1"
-                              max="10"
-                              step="1"
-                              value={labLeaf}
-                              onChange={(e) => setLabLeaf(Number(e.target.value))}
-                              className="w-full accent-[var(--ws-color-primary)]"
-                            />
-                          </label>
-                        </>
-                      )}
-                      {labModelType === "forest" && (
-                        <label className="block space-y-1">
-                          <div className="flex justify-between">
-                            <span>森林树棵数 nTrees</span>
-                            <span className="font-mono tabular-nums">{labNTrees}</span>
-                          </div>
-                          <input
-                            type="range"
-                            min="1"
-                            max="30"
-                            step="1"
-                            value={labNTrees}
-                            onChange={(e) => setLabNTrees(Number(e.target.value))}
-                            className="w-full accent-[var(--ws-color-primary)]"
-                          />
-                        </label>
-                      )}
-                      {labModelType === "gbdt" && (
-                        <>
-                          <label className="block space-y-1">
-                            <div className="flex justify-between">
-                              <span>接力轮数 nRounds</span>
-                              <span className="font-mono tabular-nums">{labBoostRounds}</span>
-                            </div>
-                            <input
-                              type="range"
-                              min="1"
-                              max="15"
-                              step="1"
-                              value={labBoostRounds}
-                              onChange={(e) => setLabBoostRounds(Number(e.target.value))}
-                              className="w-full accent-[var(--ws-color-primary)]"
-                            />
-                          </label>
-                          <label className="block space-y-1">
-                            <div className="flex justify-between">
-                              <span>弱树深度（双甜岛需 ≥2）</span>
-                              <span className="font-mono tabular-nums">{labBoostDepth}</span>
-                            </div>
-                            <input
-                              type="range"
-                              min="1"
-                              max="3"
-                              step="1"
-                              value={labBoostDepth}
-                              onChange={(e) => setLabBoostDepth(Number(e.target.value))}
-                              className="w-full accent-[var(--ws-color-primary)]"
-                            />
-                          </label>
-                        </>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
-                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
-                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">训练率</div>
-                        <div className="mt-1 text-base font-bold">{labEval.trainAcc}%</div>
+                    <div className="space-y-4 lg:col-span-5">
+                      <div className="flex flex-wrap gap-1.5">
+                        {(Object.keys(WATERMELON_PRESET_META) as WatermelonPresetKey[]).map((key) => (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => setLabPreset(key)}
+                            className={cn(
+                              "rounded-md border px-2.5 py-1 text-xs font-medium",
+                              labPreset === key
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
+                            )}
+                          >
+                            {WATERMELON_PRESET_META[key].label}
+                          </button>
+                        ))}
                       </div>
-                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
-                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">测试率</div>
-                        <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
-                          {labEval.testAcc}%
+
+                      <div className="grid grid-cols-3 gap-1.5 text-xs">
+                        {[
+                          { key: "tree" as const, label: "单棵决策树" },
+                          { key: "forest" as const, label: "随机森林" },
+                          { key: "gbdt" as const, label: "梯度提升" },
+                        ].map((m) => (
+                          <button
+                            key={m.key}
+                            type="button"
+                            onClick={() => setLabModelType(m.key)}
+                            className={cn(
+                              "rounded-md border py-1.5 font-medium",
+                              labModelType === m.key
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
+                            )}
+                          >
+                            {m.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] p-3.5 text-xs">
+                        {labModelType === "tree" && (
+                          <>
+                            <label className="block space-y-1">
+                              <div className="flex justify-between">
+                                <span>最大深度 maxDepth</span>
+                                <span className="font-mono tabular-nums">{labDepth}</span>
+                              </div>
+                              <input
+                                type="range"
+                                min="1"
+                                max="8"
+                                step="1"
+                                value={labDepth}
+                                onChange={(e) => setLabDepth(Number(e.target.value))}
+                                className="w-full accent-[var(--ws-color-primary)]"
+                              />
+                            </label>
+                            <label className="block space-y-1">
+                              <div className="flex justify-between">
+                                <span>叶子最小瓜数 minSamplesLeaf</span>
+                                <span className="font-mono tabular-nums">{labLeaf}</span>
+                              </div>
+                              <input
+                                type="range"
+                                min="1"
+                                max="10"
+                                step="1"
+                                value={labLeaf}
+                                onChange={(e) => setLabLeaf(Number(e.target.value))}
+                                className="w-full accent-[var(--ws-color-primary)]"
+                              />
+                            </label>
+                          </>
+                        )}
+                        {labModelType === "forest" && (
+                          <label className="block space-y-1">
+                            <div className="flex justify-between">
+                              <span>森林树棵数 nTrees</span>
+                              <span className="font-mono tabular-nums">{labNTrees}</span>
+                            </div>
+                            <input
+                              type="range"
+                              min="1"
+                              max="30"
+                              step="1"
+                              value={labNTrees}
+                              onChange={(e) => setLabNTrees(Number(e.target.value))}
+                              className="w-full accent-[var(--ws-color-primary)]"
+                            />
+                          </label>
+                        )}
+                        {labModelType === "gbdt" && (
+                          <>
+                            <label className="block space-y-1">
+                              <div className="flex justify-between">
+                                <span>接力轮数 nRounds</span>
+                                <span className="font-mono tabular-nums">{labBoostRounds}</span>
+                              </div>
+                              <input
+                                type="range"
+                                min="1"
+                                max="15"
+                                step="1"
+                                value={labBoostRounds}
+                                onChange={(e) => setLabBoostRounds(Number(e.target.value))}
+                                className="w-full accent-[var(--ws-color-primary)]"
+                              />
+                            </label>
+                            <label className="block space-y-1">
+                              <div className="flex justify-between">
+                                <span>弱树深度</span>
+                                <span className="font-mono tabular-nums">{labBoostDepth}</span>
+                              </div>
+                              <input
+                                type="range"
+                                min="1"
+                                max="3"
+                                step="1"
+                                value={labBoostDepth}
+                                onChange={(e) => setLabBoostDepth(Number(e.target.value))}
+                                className="w-full accent-[var(--ws-color-primary)]"
+                              />
+                            </label>
+                          </>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
+                        <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
+                          <div className="font-sans text-[var(--ws-color-text-tertiary)]">训练率</div>
+                          <div className="mt-1 text-base font-bold">{labEval.trainAcc}%</div>
+                        </div>
+                        <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
+                          <div className="font-sans text-[var(--ws-color-text-tertiary)]">测试率</div>
+                          <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
+                            {labEval.testAcc}%
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
+                          <div className="font-sans text-[var(--ws-color-text-tertiary)]">落差</div>
+                          <div className="mt-1 text-base font-bold">{labEval.overfitGap}%</div>
                         </div>
                       </div>
-                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
-                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">落差</div>
-                        <div className="mt-1 text-base font-bold">{labEval.overfitGap}%</div>
-                      </div>
-                    </div>
 
-                    <Button type="button" onClick={handleLogLab} className="h-9 w-full gap-1.5 text-xs">
-                      <BookmarkPlus className="h-3.5 w-3.5" />
-                      <span>记入挑瓜对照台账</span>
-                    </Button>
+                      <Button type="button" onClick={handleLogLab} className="h-9 w-full gap-1.5 text-xs">
+                        <BookmarkPlus className="h-3.5 w-3.5" />
+                        <span>记入挑瓜对照台账</span>
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 border-t border-[var(--ws-color-border-secondary)] pt-4">
+                    <LabLogCompareStrip
+                      items={labCompareItems}
+                      emptyHint="切换单树深度或对比随机森林/梯度提升，再记录 1 组实验即可自动计算测试率与过拟合落差的 Δ 变化。"
+                    />
 
                     {persisted.labLogs.length > 0 && (
-                      <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
+                      <div className="space-y-2">
                         <div className="flex items-center justify-between text-xs font-semibold">
                           <span>挑瓜对照台账（{persisted.labLogs.length}）</span>
                           <button

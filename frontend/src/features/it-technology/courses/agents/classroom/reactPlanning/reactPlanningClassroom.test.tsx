@@ -83,6 +83,12 @@ describe("第 5 课《自主规划（ReAct 循环）》引擎与五步课堂", (
       </MemoryRouter>,
     );
 
+    expect(
+      screen.getByText(
+        "原定户外活动突然遭遇暴雨，又碰上体育馆被占满——ReAct 如何靠「思考→行动→观察」动态改计划，MAX_STEPS 护栏又在防什么失控？",
+      ),
+    ).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: /ReAct 动态循环（边想边查实时改签）/ }));
     expect(screen.getAllByText(/ReAct 动态重规划成功/).length).toBeGreaterThan(0);
 
@@ -116,9 +122,17 @@ describe("第 5 课《自主规划（ReAct 循环）》引擎与五步课堂", (
     fireEvent.click(screen.getByRole("button", { name: /校园自主规划实验室/ }));
     fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
     expect(screen.getByText(/实验台账（1）/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("实验室 MAX_STEPS"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
+    expect(screen.getByText(/实验台账（2）/)).toBeInTheDocument();
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^5\s*小组汇报$/ }));
     expect(screen.getByText(/当堂微检验/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getByDisplayValue(/实验台账已记录 2 组/)).toBeInTheDocument();
+    expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(2);
 
     fireEvent.click(screen.getByRole("button", { name: /重置本课状态/ }));
     expect(screen.getAllByText(/静态硬编码计划翻车/).length).toBeGreaterThan(0);

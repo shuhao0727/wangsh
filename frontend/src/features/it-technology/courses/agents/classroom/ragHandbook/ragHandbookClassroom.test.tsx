@@ -75,6 +75,12 @@ describe("第 3 课《知识库 RAG：给小智发校园手册》引擎与五步
       </MemoryRouter>,
     );
 
+    expect(
+      screen.getByText(
+        "学校刚更新了借书上限与场馆时间，不重新训练模型，RAG 如何靠切块、Top-K 检索与拒答阈值让回答有据可查、超纲不编造？",
+      ),
+    ).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: /开卷查手册（TOP_K=3）/ }));
     expect(screen.getByText(/已附出处：《图书馆借阅规则》/)).toBeInTheDocument();
 
@@ -95,9 +101,17 @@ describe("第 3 课《知识库 RAG：给小智发校园手册》引擎与五步
 
     fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
     expect(screen.getByText(/实验台账（1）/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("实验室 TOP_K"), { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
+    expect(screen.getByText(/实验台账（2）/)).toBeInTheDocument();
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /5\s*小组汇报/ }));
     expect(screen.getByText(/当堂微检验/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getByDisplayValue(/实验台账已记录 2 组/)).toBeInTheDocument();
+    expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(2);
     fireEvent.click(screen.getByRole("button", { name: "去编程" }));
     expect(screen.getByText(/实现定长重叠文档切块 chunk_text/)).toBeInTheDocument();
 

@@ -14,6 +14,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -47,6 +51,9 @@ interface ReflectionLessonProps {
 }
 
 const STORAGE_KEY = "agents_classroom_reflection_v1";
+
+const CORE_QUESTION =
+  "同样一份草稿，让大模型对照质检清单挑刺重写 2 轮就能从 58 分升到 92 分——自我反思（Reflection）为什么有效，又该在第几轮早停才最划算？";
 
 interface PersistedReflectionState {
   introCompareSeen: boolean;
@@ -168,6 +175,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
   const [labStopThreshold, setLabStopThreshold] = useState<number>(90);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const logSeqRef = useRef(0);
 
   useEffect(() => {
     setStep(initialStep);
@@ -275,9 +283,10 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
   );
 
   const handleRecordLabLog = () => {
+    logSeqRef.current += 1;
     const entry: ReflectionLabLog = {
-      id: `log-${Date.now()}`,
-      summary: `${labTaskId === "code" ? "代码防呆" : "校园作文"} · 清单 ${labRubrics.length} 项 · 实跑 ${labSim.executedRounds} 轮 -> ${labSim.finalScore} 分`,
+      id: `log-${Date.now()}-${logSeqRef.current}`,
+      summary: `${labTaskId === "code" ? "代码防呆" : "校园作文"} · 清单 ${labRubrics.length} 项 · 实跑 ${labSim.executedRounds} 轮 · ${labSim.totalTokenCost}t -> ${labSim.finalScore} 分`,
       finalScore: labSim.finalScore,
       executedRounds: labSim.executedRounds,
       stoppedEarly: labSim.stoppedEarly,
@@ -289,6 +298,31 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
     }));
     showMessage.success("已记录本轮反思实验分数与消耗");
   };
+
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      state.labLogs.map((log) => {
+        const rubricMatch = /清单\s*(\d+)\s*项/.exec(log.summary);
+        const tokenMatch = /(\d+)t/.exec(log.summary);
+        return {
+          id: log.id,
+          label: log.summary.split(" -> ")[0] || log.summary,
+          metrics: [
+            { label: "终稿评分", value: log.finalScore, unit: " 分", decimals: 0, higherBetter: true },
+            { label: "实跑轮次", value: log.executedRounds, unit: " 轮", decimals: 0, higherBetter: false },
+            { label: "清单项数", value: rubricMatch ? Number(rubricMatch[1]) : 0, unit: " 项", decimals: 0 },
+            {
+              label: "Token 消耗",
+              value: tokenMatch ? Number(tokenMatch[1]) : 45 + log.executedRounds * 60,
+              unit: "t",
+              decimals: 0,
+              higherBetter: false,
+            },
+          ],
+        };
+      }),
+    [state.labLogs],
+  );
 
   const handleResetLesson = () => {
     setState(DEFAULT_STATE);
@@ -324,7 +358,8 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
         level: 1,
         title: "编写质检找茬器 critique_draft",
         goal: "遍历清单 required_points，把初稿 draft 中尚未出现的要点依次收集返回。",
-        targetHint: "填空①：pt not in draft",
+        targetHint:
+          "思路①：用成员判断检查清单里的当前要点 pt 是否未包含在草稿字符串 draft 中，把漏掉的要点筛进列表。",
         blankCode: `def critique_draft(draft, required_points):
     # 提示：找出 required_points 中没有出现在 draft 里的要点并按顺序返回列表
     missing = [pt for pt in required_points if ___]
@@ -355,7 +390,8 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
         level: 2,
         title: "编写迭代净提分计算器 reflection_score_gain",
         goal: "输入多轮反思分数列表 scores（如 [58, 80, 92]），返回总提分；不足 2 个数返回 0。",
-        targetHint: "填空①：len(scores) < 2 ｜ 填空②：scores[-1] - scores[0]",
+        targetHint:
+          "思路①：先检查分数列表元素个数是否不足 2 项以兜底返回 0；思路②：用负索引取最后一轮分数减去首轮初稿分数算出净增益。",
         blankCode: `def reflection_score_gain(scores):
     # 提示：少于 2 个分数返回 0；否则用最后一轮分数减去第 0 版初稿分数
     if ___:
@@ -384,9 +420,10 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
         level: 3,
         title: "编写达标早停调度器 run_reflection_loop",
         goal: "遍历各轮分数 scores（第 0 项为初稿），从第 1 轮起只要 score >= threshold 就立即早停返回。",
-        targetHint: "填空①：idx >= 1 and sc >= threshold ｜ 填空②：True",
+        targetHint:
+          "思路①：同时满足「已进入至少第 1 轮反思（跳过第 0 版初稿）」与「本轮得分达到或超过门槛」；思路②：触发早停时把状态标志置为布尔真值。",
         blankCode: `def run_reflection_loop(scores, threshold):
-    # 提示：遇到 idx >= 1 且 sc >= threshold 即刻触发早停并标记 stopped_early 为 True
+    # 填空：从第 1 轮起判断是否达到早停门槛，并设置对应的早停布尔状态
     for idx, sc in enumerate(scores):
         if ___:
             return {"round": idx, "score": sc, "stopped_early": ___}
@@ -538,6 +575,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((p) => !p)}
+        coreQuestion={CORE_QUESTION}
         worksheet={worksheet}
         rightSlot={
           <span className="hidden items-center gap-1 rounded-full border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-2.5 py-0.5 text-xs text-[var(--ws-color-text-secondary)] sm:inline-flex">
@@ -554,7 +592,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
         {/* 01 情境导入 */}
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
-            <header className="space-y-2 border-b border-[var(--ws-color-border-secondary)] pb-4">
+            <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 01 · 情境导入（约 5 分钟 · 一遍直出 58 分 vs 自检重写 92 分）
               </span>
@@ -566,10 +604,6 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
               >
                 第 6 课《交作业前先自检：给自己挑刺重写（Reflection）》
               </h1>
-              <p className="m-0 max-w-3xl text-sm text-[var(--ws-color-text-secondary)]">
-                写完期末倡议演讲稿或 Python 成绩统计函数，<strong>直接交初稿</strong>往往漏洞百出（空泛没案例、空列表直接除零报错），只拿 <strong>58 分</strong>；
-                如果让智能体交卷前先充当「铁面审稿人」按清单自检两轮并针对性重写呢？
-              </p>
             </header>
 
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
@@ -668,7 +702,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                   projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
-                试着取消质检 Rubric 勾选并把反思轮次拉到第 3 轮，观察评分什么时候跃升、什么时候开始边际递减
+                调节质检清单、反思轮次与早停门槛，观察得分拐点与边际递减
               </h2>
             </header>
 
@@ -811,7 +845,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                   projectorMode ? "text-3xl" : "text-2xl",
                 )}
               >
-                为什么高质量 AI 输出往往离不开「明确清单 + 1～2 轮自检 + 达标早停」？
+                Actor-Critic-Revisor 自检闭环与达标早停原理
               </h2>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
@@ -1172,7 +1206,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="font-semibold text-[var(--ws-color-text)]">
-                        闯关 1 目标：目前只开启了「语言润色」，即使反思也很难过 70 分。请勾全有效 Rubric 清单并把反思轮次设为 <strong>2 轮以上</strong>，冲破 <strong>90 分</strong>！
+                        闯关 1 目标：目前仅启用了「语言润色」，初稿仍停留在 58 分。请组合质检 Rubric 清单并调节反思轮次，让终稿评分冲破 <strong>90 分</strong>。
                       </div>
                       <div className="space-y-1.5">
                         {RUBRIC_ITEMS.map((r) => {
@@ -1221,7 +1255,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                       >
                         {c1LiveWin
                           ? `闯关 1 已达成！当前总分 ${c1Sim.finalScore} 分，相比初稿 58 分净涨 +${c1Sim.scoreGain} 分。`
-                          : `当前终稿得分：${c1Sim.finalScore} 分（需要勾选 4 项清单并把轮次拖到 ≥ 2 才能达 92 分）`}
+                          : `当前终稿得分：${c1Sim.finalScore} 分（已勾 ${c1Rubrics.length}/${RUBRIC_ITEMS.length} 项清单 · ${c1Rounds} 轮），距 90 分还差 ${Math.max(0, 90 - c1Sim.finalScore)} 分——看右侧曲线，是遗漏了关键质检项还是反思轮次不够？`}
                       </div>
                     </div>
                     <div className="space-y-3 lg:col-span-7">
@@ -1236,7 +1270,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="font-semibold text-[var(--ws-color-text)]">
-                        闯关 2 场景：任务预设最多反思 3 轮，但第 2 轮已拿到 <strong>92 分</strong>！当前阈值过高（{c2StopThreshold} 分）导致盲目耗费第 3 轮。把「早停门槛」设到 <strong>81～92 分</strong>，在第 2 轮体面早停收手！
+                        闯关 2 场景：任务预设最多反思 3 轮，但第 3 轮只换来极小涨幅。请结合右侧曲线调节「早停门槛」，让模型刚好在第 2 轮达标早停。
                       </div>
                       <div className="flex justify-between">
                         <span>早停分数门槛</span>
@@ -1265,8 +1299,8 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                         {c2LiveWin
                           ? `闯关 2 已达成！在第 2 轮拿到 92 分 >= ${c2StopThreshold} 分后立刻早停，直接省下第 3 轮 75 Tokens 冗余开销！`
                           : c2Sim.stoppedEarly && c2Sim.executedRounds === 1
-                            ? `当前门槛 ${c2StopThreshold} 分过低，第 1 轮（80 分）就提前停了！请调至 81～92 分区间在第 2 轮 92 分早停。`
-                            : `当前运行了 ${c2Sim.executedRounds} 轮（未早停）：把门槛拖到 81～92 分区间立即触发第 2 轮早停！`}
+                            ? `当前门槛 ${c2StopThreshold} 分偏低，第 1 轮（80 分）就提前停了——门槛调到哪一档，才能跨过第 1 轮又在第 2 轮及时收手？`
+                            : `当前已跑满 ${c2Sim.executedRounds} 轮（总耗 ${c2Sim.totalTokenCost} Tokens，未早停）——观察右侧第 1 轮与第 2 轮的得分，早停门槛该设在哪两个分数之间？`}
                       </div>
                     </div>
                     <div className="space-y-3 lg:col-span-7">
@@ -1282,7 +1316,8 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
             )}
 
             {expMode === "lab" && (
-              <div className="grid gap-6 lg:grid-cols-12 text-xs">
+              <div className="space-y-4 text-xs">
+                <div className="grid gap-6 lg:grid-cols-12">
                 <aside className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
                     <div className="font-semibold text-[var(--ws-color-text)]">1. 自定反思实验条件</div>
@@ -1415,6 +1450,13 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                     offlineAnswer={labSim.snapshots[labSim.snapshots.length - 1].draftText}
                   />
                 </div>
+                </div>
+
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  title="反思轮次 × 清单项数 × 早停控制变量对照（任选两组看 Δ 变化）"
+                  emptyHint="改变质检清单项数、最大反思轮次或早停门槛后再点击「记台账」，即可自动计算评分、轮次与 Token 消耗的 Δ 差值。"
+                />
               </div>
             )}
 
@@ -1481,27 +1523,31 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
             draft={state.reportDraft}
             onChangeDraft={(next) => setState((prev) => ({ ...prev, reportDraft: next }))}
             onGenerateAutoDraft={() => {
-              const logSummary =
+              const recentLogs =
                 state.labLogs.length > 0
-                  ? `反思实验室记录了 ${state.labLogs.length} 次对比（最高 ${state.bestScoreSeen ?? 92} 分）`
-                  : "经过实验曲线验证，第 1～2 轮反思直接将 58 分初稿提升至 92 分";
+                  ? `实验台账已记录 ${state.labLogs.length} 组：${state.labLogs
+                      .slice(0, 2)
+                      .map((l) => l.summary)
+                      .join("；")}`
+                  : `当前实验室配置：${labTaskId === "code" ? "Python 统计代码" : "校园演讲稿"} · 清单 ${labRubrics.length} 项 · 最大 ${labRounds} 轮（早停门槛 ${labStopThreshold} 分），实跑 ${labSim.executedRounds} 轮得 ${labSim.finalScore} 分（总耗 ${labSim.totalTokenCost} Tokens）`;
+              const sec1Data = [
+                `步骤①直出 vs 2 轮反思对比${state.introCompareSeen ? "已完成" : "未完成"}`,
+                `步骤②探究台：${exploreTaskId === "code" ? "Python 代码" : "校园演讲稿"} · 清单 ${exploreRubrics.length} 项 · ${exploreRounds} 轮，从 ${exploreSim.initialScore} 分升至 ${exploreSim.finalScore} 分（净涨 +${exploreSim.scoreGain} 分）`,
+                `关卡 1（清单提分≥90）${state.challenge1Won ? "已通过" : "未通过"}`,
+              ].join("；");
+              const sec2Data = [
+                `关卡 2（第 2 轮早停）${state.challenge2Won ? "已通过" : "未通过"}，当前关卡 2 门槛 ${c2StopThreshold} 分（实跑 ${c2Sim.executedRounds} 轮、耗 ${c2Sim.totalTokenCost} Tokens）`,
+                recentLogs,
+                state.exploreNote.trim() ? `探究笔记：「${state.exploreNote.trim()}」` : "",
+              ]
+                .filter(Boolean)
+                .join("；");
+              const sec3Data = `Python 关卡（找茬/净提分/早停）已通过 ${state.passedPythonLevels.length}/3 关；当前实验室任务模式为「${labTaskId === "code" ? "Python 统计代码" : "校园演讲稿"}」（终稿 ${labSim.finalScore} 分）`;
               return {
                 ...state.reportDraft,
-                section1:
-                  "通过拆分为生成初稿（Actor）、对照清单审稿挑刺（Critic）与定向修补（Revisor），让模型跳出一次性生成的惯性缺陷，从而把零散直出作品提升至结构严密的高质量终稿。",
-                section2: [
-                  logSummary,
-                  "到第 3 轮只剩微调近义词，多花成本几乎不涨分；设好 90 分达标早停门控最省钱高效",
-                  state.exploreNote.trim() ? `探究记录：${state.exploreNote.trim()}` : "",
-                  state.passedPythonLevels.length > 0
-                    ? `已完成 ${state.passedPythonLevels.length}/3 关找茬、净提分与早停调度 Python 编程`
-                    : "",
-                ]
-                  .filter(Boolean)
-                  .join("；") + "。",
-                section3:
-                  state.reportDraft.section3.trim() ||
-                  "写代码场景可用自动化单元测试（例如空列表 []、除零等断言）当铁面 Critic，把真实异常信息反馈给 Revisor 闭环修正。",
+                section1: `【实测数据】${sec1Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section2: `【实测数据】${sec2Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section3: `【实测数据】${sec3Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
               };
             }}
             quizQuestions={REFLECTION_QUIZ_QUESTIONS}

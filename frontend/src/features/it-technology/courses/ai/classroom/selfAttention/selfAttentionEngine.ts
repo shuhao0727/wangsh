@@ -320,6 +320,279 @@ export function buildSelfAttentionSandboxScript(
   ].join("\n");
 }
 
+export interface CustomCampusSentencePreset {
+  id: string;
+  label: string;
+  sentence: string;
+  defaultQueryIdx: number;
+  hint: string;
+}
+
+export const CUSTOM_CAMPUS_SENTENCES: CustomCampusSentencePreset[] = [
+  {
+    id: "campus_borrow_her",
+    label: "借笔记本（她指代小红）",
+    sentence: "小明 借了 小红 笔记本 她 很开心",
+    defaultQueryIdx: 4,
+    hint: "观察「她」如何越过「笔记本」把最高注意力投向「小红」",
+  },
+  {
+    id: "campus_bag_him",
+    label: "搬书包（他指代小刚）",
+    sentence: "小刚 帮 小丽 搬 书包 他",
+    defaultQueryIdx: 5,
+    hint: "对比双向与因果遮罩下，句尾「他」对前文「小刚」的聚焦强度",
+  },
+  {
+    id: "campus_cuckoo_bird",
+    label: "杜鹃（枝头鸣叫·鸟）",
+    sentence: "杜鹃 站在 枝头 轻声 歌唱",
+    defaultQueryIdx: 0,
+    hint: "开启因果遮罩后句首「杜鹃」看不到右边「歌唱」，语义会发生什么变化？",
+  },
+  {
+    id: "campus_cuckoo_flower",
+    label: "杜鹃（山坡盛开·花）",
+    sentence: "杜鹃 开满 山坡 鲜艳 夺目",
+    defaultQueryIdx: 0,
+    hint: "同样是「杜鹃」，右文换成「开满/鲜艳」后注意力指向完全改变",
+  },
+  {
+    id: "campus_monitor_praise",
+    label: "班长方案（因果对比）",
+    sentence: "老师 表扬 班长 方案 大家 鼓掌",
+    defaultQueryIdx: 2,
+    hint: "点击句中「班长」，对比能否看到右侧「方案/鼓掌」的权重差异",
+  },
+];
+
+export interface CustomSentenceAttentionReport {
+  valid: boolean;
+  errorMessage?: string;
+  tokens: string[];
+  result: SelfAttentionResult | null;
+  bidirectionalTopToken?: string;
+  bidirectionalTopWeight?: number;
+  causalTopToken?: string;
+  causalTopWeight?: number;
+  maskedFutureTokens: string[];
+}
+
+function hashTokenToVec(token: string): number[] {
+  let h = 2166136261;
+  for (let i = 0; i < token.length; i += 1) {
+    h ^= token.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const vec: number[] = [];
+  for (let d = 0; d < 4; d += 1) {
+    const shift = ((h >>> (d * 7)) & 0x7f) / 127;
+    vec.push(Number((shift * 1.15 - 0.15).toFixed(3)));
+  }
+  return vec;
+}
+
+function inferCustomSemanticVec(token: string): number[] {
+  const t = token.trim();
+  if (/^(她|小红|小丽|小芳|小敏|女生|姐姐|妈妈|女孩)$/.test(t)) {
+    return [1.65, -0.45, 0.35, 0.25];
+  }
+  if (/^(他|小明|小刚|小宇|男生|哥哥|爸爸|男孩)$/.test(t)) {
+    return [-0.45, 1.65, 0.35, 0.25];
+  }
+  if (/(花|开满|山坡|鲜艳|夺目|盛开|花瓣|甜|好吃|香|果)/.test(t)) {
+    return [1.55, -0.35, 0.55, 0.2];
+  }
+  if (/(鸟|枝头|歌唱|轻声|飞翔|鸣叫|翅膀|手机|发布|智能|电脑)/.test(t)) {
+    return [-0.35, 1.55, 0.55, 0.2];
+  }
+  if (/(杜鹃|苹果|它|大家|同学)/.test(t)) {
+    return [0.78, 0.78, 0.52, 0.45];
+  }
+  if (/(开心|高兴|鼓掌|表扬|赞扬|喜欢|谢谢|班长|老师)/.test(t)) {
+    return [0.95, 0.45, 0.4, 1.35];
+  }
+  if (/(笔记本|书包|方案|作业|课本|奖杯|箱子|球拍|实验)/.test(t)) {
+    return [0.35, 0.35, 1.55, 0.35];
+  }
+  if (/(借了|帮|搬|站在|停靠|跑|写|读)/.test(t)) {
+    return [0.4, 0.65, 0.95, 0.75];
+  }
+  return hashTokenToVec(t);
+}
+
+function inferCustomSyntaxVec(idx: number, total: number): number[] {
+  const pos = total > 1 ? idx / (total - 1) : 0;
+  return [
+    Number((Math.cos(pos * Math.PI) * 0.9 + 0.45).toFixed(3)),
+    Number((Math.sin(pos * Math.PI) * 1.1 + 0.2).toFixed(3)),
+    Number((1.0 - Math.abs(pos - 0.5) * 1.2).toFixed(3)),
+    Number((0.35 + pos * 0.55).toFixed(3)),
+  ];
+}
+
+function computeAttentionFromPreset(
+  preset: AttentionSentencePreset,
+  options: {
+    head: AttentionHeadKind;
+    useScaling: boolean;
+    causalMask: boolean;
+    dimSize: 4 | 16 | 64;
+    focusQueryIdx?: number;
+  },
+): SelfAttentionResult {
+  const vecs = options.head === "semantic" ? preset.semanticVecs : preset.syntaxVecs;
+  const n = preset.tokens.length;
+  const scaleStd = Math.sqrt(options.dimSize);
+
+  const rows: SelfAttentionRowDetail[] = [];
+  const matrix: number[][] = [];
+  let sumNormEntropy = 0;
+
+  for (let i = 0; i < n; i += 1) {
+    const qVec = vecs[i];
+    const rawScores: number[] = [];
+    const scaledScores: number[] = [];
+    const maskedFlags: boolean[] = [];
+
+    for (let j = 0; j < n; j += 1) {
+      const kVec = vecs[j];
+      const baseDot =
+        qVec[0] * kVec[0] +
+        qVec[1] * kVec[1] +
+        qVec[2] * kVec[2] +
+        qVec[3] * kVec[3];
+
+      const rawScore = baseDot * scaleStd;
+      const scaled = options.useScaling ? rawScore / scaleStd : rawScore;
+      const masked = options.causalMask && j > i;
+
+      rawScores.push(Number(rawScore.toFixed(3)));
+      scaledScores.push(Number(scaled.toFixed(3)));
+      maskedFlags.push(masked);
+    }
+
+    const weights = stableSoftmax(scaledScores, maskedFlags);
+    matrix.push(weights);
+
+    const activeCount = maskedFlags.filter((m) => !m).length;
+    let ent = 0;
+    for (let j = 0; j < n; j += 1) {
+      const p = weights[j];
+      if (!maskedFlags[j] && p > 1e-12) {
+        ent -= p * Math.log(p);
+      }
+    }
+    const maxEnt = activeCount > 1 ? Math.log(activeCount) : 1;
+    const normalizedEntropy = activeCount <= 1 ? 0 : Math.min(1, ent / maxEnt);
+    sumNormEntropy += normalizedEntropy;
+
+    let topKeyIdx = 0;
+    for (let j = 1; j < n; j += 1) {
+      if (weights[j] > weights[topKeyIdx]) topKeyIdx = j;
+    }
+
+    rows.push({
+      queryIdx: i,
+      queryToken: preset.tokens[i],
+      keys: preset.tokens.map((kt, j) => ({
+        keyIdx: j,
+        keyToken: kt,
+        rawScore: rawScores[j],
+        scaledScore: scaledScores[j],
+        masked: maskedFlags[j],
+        weight: weights[j],
+      })),
+      topKeyIdx,
+      topKeyToken: preset.tokens[topKeyIdx],
+      topWeight: weights[topKeyIdx],
+      normalizedEntropy: Number(normalizedEntropy.toFixed(3)),
+    });
+  }
+
+  const focusQ = Math.max(
+    0,
+    Math.min(n - 1, options.focusQueryIdx ?? preset.defaultQueryIdx),
+  );
+  const focusRow = rows[focusQ];
+
+  return {
+    preset,
+    head: options.head,
+    useScaling: options.useScaling,
+    causalMask: options.causalMask,
+    dimSize: options.dimSize,
+    rows,
+    matrix,
+    meanEntropy: Number((sumNormEntropy / Math.max(1, n)).toFixed(3)),
+    verdictText: preset.verdictFn(focusQ, focusRow.topKeyToken),
+  };
+}
+
+export function computeCustomSentenceAttention(
+  rawInput: string,
+  options: {
+    head: AttentionHeadKind;
+    useScaling: boolean;
+    causalMask: boolean;
+    dimSize: 4 | 16 | 64;
+    focusQueryIdx?: number;
+  },
+): CustomSentenceAttentionReport {
+  const tokens = rawInput
+    .trim()
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  if (tokens.length < 3 || tokens.length > 6) {
+    return {
+      valid: false,
+      errorMessage: `请输入 3～6 个用空格分隔的词语（当前检测到 ${tokens.length} 个词）`,
+      tokens,
+      result: null,
+      maskedFutureTokens: [],
+    };
+  }
+
+  const focusQ = Math.max(0, Math.min(tokens.length - 1, options.focusQueryIdx ?? 0));
+  const customPreset: AttentionSentencePreset = {
+    id: "bank_river",
+    label: "自造句子试验",
+    sentence: tokens.join(" "),
+    defaultQueryIdx: focusQ,
+    tokens,
+    semanticVecs: tokens.map((tok) => inferCustomSemanticVec(tok)),
+    syntaxVecs: tokens.map((_, idx) => inferCustomSyntaxVec(idx, tokens.length)),
+    meaningLabel: options.causalMask ? "单向因果遮罩（仅可见左侧上文）" : "双向全句自注意力",
+    verdictFn: (qi, topTok) =>
+      `自定义句中，词元「${tokens[qi]}」在${options.causalMask ? "因果遮罩" : "双向读取"}下最关注「${topTok}」。`,
+  };
+
+  const bidirectional = computeAttentionFromPreset(customPreset, {
+    ...options,
+    causalMask: false,
+    focusQueryIdx: focusQ,
+  });
+  const causal = computeAttentionFromPreset(customPreset, {
+    ...options,
+    causalMask: true,
+    focusQueryIdx: focusQ,
+  });
+  const result = options.causalMask ? causal : bidirectional;
+
+  return {
+    valid: true,
+    tokens,
+    result,
+    bidirectionalTopToken: bidirectional.rows[focusQ].topKeyToken,
+    bidirectionalTopWeight: bidirectional.rows[focusQ].topWeight,
+    causalTopToken: causal.rows[focusQ].topKeyToken,
+    causalTopWeight: causal.rows[focusQ].topWeight,
+    maskedFutureTokens: tokens.slice(focusQ + 1),
+  };
+}
+
 const RAW_SELF_ATTN_QUIZ: ClassroomQuizQuestion[] = [
   {
     id: "attn-q1",

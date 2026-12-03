@@ -108,6 +108,11 @@ describe("机器学习第 0 课：亲手驯出你的第一个 AI（涂鸦引擎�
     );
 
     expect(screen.getByText(/你随手画一颗爱心，为什么 20 行 if-else 规则当场翻车/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "没有人为涂鸦写一条规则，AI 只看几十张草图就能识别；可它学到的究竟是图形本身，还是数据里的「作弊捷径」？",
+      ),
+    ).toBeInTheDocument();
 
     // Step 1: kick hardcoded rules with top-left heart + answer 1 triage item
     fireEvent.click(screen.getByRole("button", { name: /偏左上角小 ♥/ }));
@@ -130,25 +135,33 @@ describe("机器学习第 0 课：亲手驯出你的第一个 AI（涂鸦引擎�
 
     // Step 3 -> Step 4
     fireEvent.click(screen.getByRole("button", { name: /进入 ④ 试验探究/ }));
-    // Lab 1: Shortcut heatmap catch & clean
+    // Lab 1: Shortcut heatmap catch & clean + record baseline & diverse lab logs for Δ compare
+    fireEvent.click(screen.getByRole("button", { name: /记录本次对照实验/ }));
     fireEvent.click(screen.getByRole("button", { name: /开启 AI 视线热力图抓包/ }));
     fireEvent.click(screen.getByRole("button", { name: /清洗角标并重训 AI/ }));
 
-    // Lab 2: Diversity & fairness fix
+    // Lab 2: Diversity & fairness fix + record 2nd log to trigger LabLogCompareStrip
     fireEvent.click(screen.getByRole("button", { name: /实验 2 · 偏食数据与公平性/ }));
     fireEvent.click(screen.getByRole("button", { name: /方案 A · 补充多元偏角/ }));
+    fireEvent.click(screen.getByRole("button", { name: /记录本次对照实验/ }));
+    expect(screen.getByText(/控制变量对照（选任意两组实验看 Δ 变化）/)).toBeInTheDocument();
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
 
     // Lab 3: Python arena + Sandbox
     fireEvent.click(screen.getByRole("button", { name: /实验 3 · 真 Python 认出你的画/ }));
     fireEvent.click(screen.getByRole("button", { name: /自由 Python 试验场/ }));
     expect(screen.getByRole("button", { name: /运行我的 Python 实验/ })).toBeInTheDocument();
 
-    // Step 5 Report: verify sample gallery, deduplicated card labels, jumpSubTab & badges
+    // Step 5 Report: verify sample gallery, deduplicated card labels, data framework backfill, jumpSubTab & badges
     fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
     expect(screen.getByText(/本组亲手训练的 AI 样本墙/)).toBeInTheDocument();
     expect(screen.getByText("Python 认涂鸦接管")).toBeInTheDocument();
     expect(screen.getByText(/抓捷径✓/)).toBeInTheDocument();
     expect(screen.getByText(/破偏见✓/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getByDisplayValue(/对照实验台账已记录 2 组/)).toBeInTheDocument();
+    expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(2);
 
     // Clicking "去写代码 →" jumps directly to Step 4 Python sub-tab
     fireEvent.click(screen.getByRole("button", { name: /去写代码/ }));

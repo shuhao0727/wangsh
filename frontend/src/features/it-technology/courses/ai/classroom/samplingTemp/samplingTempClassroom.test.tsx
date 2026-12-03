@@ -216,8 +216,14 @@ describe("第 7 课《文字接龙 & 温度采样》引擎与五步课堂", () =
     fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
 
     // ⑤ 小组汇报与微检验
+    expect(
+      screen.getByText(
+        "大模型明明只是在预测下一个词的概率分布，为什么调温度 T 和 Top-K/Top-P 会让它在「死板复读」与「胡言乱语」之间剧烈切换？",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /根据课堂战绩一键生成草稿/ }));
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getAllByDisplayValue(/【实测数据】/).length).toBeGreaterThanOrEqual(1);
 
     for (const q of SAMPLING_TEMP_QUIZ_QUESTIONS) {
       const optButtons = document.querySelectorAll(

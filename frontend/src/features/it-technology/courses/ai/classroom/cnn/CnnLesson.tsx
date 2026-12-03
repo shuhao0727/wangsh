@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { LabLogCompareStrip, type LabCompareItem } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -61,13 +62,21 @@ interface CnnLessonProps {
 
 const STORAGE_KEY = "wangsh_ai_cnn_classroom_v1";
 
+const CORE_QUESTION =
+  "不把图像拉平，只用一块小小的 3×3 卷积核滑窗扫描，电脑怎样从像素点逐层认出边缘和手写数字？只改 3 个像素为什么就能骗过 CNN？";
+
+interface CnnLabRecord extends CnnLabLog {
+  flatConf?: number;
+  inkCount?: number;
+}
+
 interface PersistedCnnState {
   introPkDone: boolean;
   introPkScore: number;
   exploreNote: string;
   kernelChallengeWon: boolean;
   advAttackWon: boolean;
-  labLogs: CnnLabLog[];
+  labLogs: CnnLabRecord[];
   bestLabConf?: number;
   bestLabSummary?: string;
   passedPythonLevels: number[];
@@ -117,19 +126,19 @@ const INTRO_ROUNDS: {
     id: "r1",
     pattern: "house",
     answerKernel: "horizontal",
-    hint: "观察特征图高亮：主要亮在「上亮下暗」的水平边缘（屋顶尖端、屋檐底梁下沿、窗台下缘及左右墙角），纯竖直侧墙几乎归零！",
+    hint: "特征图主要在「上亮下暗」的水平边缘亮起（屋檐、窗台与底梁），纯竖直侧墙几乎归零。",
   },
   {
     id: "r2",
     pattern: "cross",
     answerKernel: "vertical",
-    hint: "十字路口同时有横街和竖街，但特征图只沿竖轴右侧相邻两列竖直亮起（因左+1右-1配ReLU专抓「左亮右暗」竖边界），横街几乎消失！",
+    hint: "十字路口同时有横街和竖街，特征图却只沿竖直边界亮起（左 +1 右 -1 配 ReLU 专抓「左亮右暗」竖边），横街归零。",
   },
   {
     id: "r3",
     pattern: "stairs",
     answerKernel: "outline",
-    hint: "只有台阶拐角和边线亮起，大片纯色块都被彻底减成 0。",
+    hint: "只有台阶拐角和边线亮起，大片纯色块在中心与四周相减后归零。",
   },
 ];
 
@@ -138,29 +147,29 @@ const THEORY_SLIDES = [
     id: "share",
     badge: "01 · 权值共享省参数",
     title: "为什么电脑看 1000×1000 照片不能直接用全连接硬连，而要靠 3×3 小窗滑动？",
-    desc: "全连接层会给每个像素单独配权重，不仅参数直接爆炸到上亿个，还学不到「横线不管出现在左上还是右下都是横线」的规律。",
-    keyTakeaway: "卷积核（局部感受野 + 权值共享）只学 9 个核心权重并滑遍全图，参数数量直接压缩数十倍。",
+    desc: "全连接层给每个像素单独配权重，参数量会膨胀到上亿，且无法复用「同一类边缘出现在任意位置都相同」的规律。",
+    keyTakeaway: "局部感受野 + 权值共享：同一组 9 个权重滑遍全图，参数量压缩数十倍。",
   },
   {
     id: "relu",
     badge: "02 · 卷积 + ReLU 非线性滤镜",
-    title: "卷积核就是「局部模式探测器」：匹配得越像得分越高，ReLU 把反相负值清零",
-    desc: "不同卷积核各司其职——有的专门抓横边，有的专抓竖边或左斜线；经过 ReLU(max(0, x)) 只保留正响应高亮边缘。",
-    keyTakeaway: "叠加多个不同方向的卷积核，就组成了多通道特征图，仿佛同时戴上了好几副专业透视眼镜。",
+    title: "卷积核作为局部模式探测器：匹配度越高得分越高，ReLU 将负响应清零",
+    desc: "不同卷积核分工探测横边、竖边或斜线；经 ReLU(max(0, x)) 只保留正响应边缘。",
+    keyTakeaway: "叠加多组不同方向的卷积核，即可同步提取多通道边缘特征图。",
   },
   {
     id: "pool",
     badge: "03 · 最大池化抗平移",
     title: "手写数字向右挪 1 格，平铺像素直接错位，2×2 最大池化如何扛住小偏移？",
-    desc: "MaxPool2x2 只取 2×2 小块里的最强边缘响应并压缩分辨率，既减半宽高算力开销，又让像素微移后特征摘要保持稳健。",
-    keyTakeaway: "去实验台点一键右移 1 像素即可实测：轻量 CNN 依然认得准，而平铺像素模型极易瞬间翻车。",
+    desc: "MaxPool2x2 只保留 2×2 邻域里的最强边缘响应并压缩分辨率，既降低算力，又缓冲像素微移带来的坐标变化。",
+    keyTakeaway: "池化保留局部最强特征摘要，使轻量 CNN 在轻微平移后仍比平铺像素模型更稳健。",
   },
   {
     id: "adv",
     badge: "04 · 层层抽象与对抗脆性",
     title: "底层抓线条 → 中层拼拐角部件 → 顶层认数字；但仅改 3 像素仍可能欺骗 AI",
-    desc: "多层卷积把局部边缘一步步组合成高级语义概念；然而因为局部边界响应仍对关键像素高度敏感，故意微调几个边角点也会让模型动摇。",
-    keyTakeaway: "所以视觉模型上线安防门禁或驾驶场景前，除了看测试准确率，还必须做平移鲁棒与对抗样本校验。",
+    desc: "多层卷积把局部边缘组合为高级结构特征；但关键边界处的卷积响应对像素变化高度敏感，微调几个边角点仍可能改判。",
+    keyTakeaway: "视觉模型用于安防门禁或辅助驾驶前，除常规准确率外，还须检验平移鲁棒性与对抗样本风险。",
   },
 ] as const;
 
@@ -345,7 +354,11 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
       return;
     }
     const refText = labDigitRef !== null ? `目标数字 ${labDigitRef}` : "自由手写";
-    const entry: CnnLabLog = {
+    const inkCount = labGrid.reduce(
+      (acc, row) => acc + row.filter((v) => v > 0.5).length,
+      0,
+    );
+    const entry: CnnLabRecord = {
       id: `CNN-LOG-${Date.now()}`,
       timestamp: new Date().toLocaleTimeString("zh-CN", {
         hour: "2-digit",
@@ -356,6 +369,8 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
       cnnPred: labCnnPred.predictedDigit,
       cnnConf: Math.round(labCnnPred.confidence * 100),
       flatPred: labFlatPred.predictedDigit,
+      flatConf: Math.round(labFlatPred.confidence * 100),
+      inkCount,
     };
     setState((prev) => {
       const nextLogs = [entry, ...prev.labLogs].slice(0, 12);
@@ -370,6 +385,24 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
     showMessage.success(`已保存识别对照：轻量 CNN 判为 ${labCnnPred.predictedDigit} (${entry.cnnConf}%)`);
   };
 
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      state.labLogs.map((l) => {
+        const flatConf = l.flatConf ?? 0;
+        return {
+          id: l.id,
+          label: l.summary,
+          metrics: [
+            { label: "CNN 置信度", value: l.cnnConf, unit: "%", decimals: 0, higherBetter: true },
+            { label: "平铺置信度", value: flatConf, unit: "%", decimals: 0, higherBetter: true },
+            { label: "CNN 领先差", value: l.cnnConf - flatConf, unit: "%", decimals: 0, higherBetter: true },
+            { label: "笔画像素", value: l.inkCount ?? 0, unit: "格", decimals: 0 },
+          ],
+        };
+      }),
+    [state.labLogs],
+  );
+
   // Python 3 关 + 自由试验场
   const pythonLevels: PythonChallengeLevel[] = useMemo(
     () => [
@@ -377,7 +410,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
         level: 1,
         title: "手写 3×3 卷积单窗点积 conv_patch",
         goal: "补全 3×3 窗口累加公式，计算给定图像块与卷积核的点积总和。",
-        targetHint: "填空①：img[top_r + kr][left_c + kc] * kernel[kr][kc]",
+        targetHint: "思路启发：窗口左上角位于 (top_r, left_c)，偏移量是 (kr, kc)。先算出图像中对应像素的行列坐标，再与卷积核同位置权重相乘后累加。",
         blankCode: [
           "# 【挑战 1】实现 3×3 卷积窗口在指定左上角位置 (top_r, left_c) 的乘加求和",
           "def conv_patch(img, kernel, top_r, left_c):",
@@ -415,7 +448,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
         level: 2,
         title: "手写 2×2 最大池化 max_pool2d",
         goal: "把 4×4 特征图按 2×2 步长下采样，每块只保留最大显著响应值。",
-        targetHint: "填空①：max(fmap[r][c], fmap[r][c+1], fmap[r+1][c], fmap[r+1][c+1])",
+        targetHint: "思路启发：以 (r, c) 为左上角的 2×2 子块共有 4 个相邻坐标（行取 r 或 r+1，列取 c 或 c+1），用内置 max 取出其中的最大值。",
         blankCode: [
           "# 【挑战 2】实现 2×2 最大池化，压缩维度同时保留最强局部边缘信号",
           "def max_pool2d(fmap):",
@@ -459,11 +492,11 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
         level: 3,
         title: "用横竖边卷积特征区分数字 1 与 0",
         goal: "根据横边卷积能量 horiz_energy 与竖边卷积能量 vert_energy 的比例区分极简手写数字 1 与 0。",
-        targetHint: "填空①：1 if horiz_energy < vert_energy * 0.45 else 0",
+        targetHint: "思路启发：用条件表达式比较横边与竖边能量之比——数字 1 的横边能量远低于竖边（低于约 45%），横竖边能量接近时则是闭合的数字 0。",
         blankCode: [
-          "# 【挑战 3】数字 1 几乎全是竖线，数字 0 上下封口横竖边都强；利用卷积能量比分类！",
+          "# 【挑战 3】数字 1 几乎全是竖线，数字 0 上下封口横竖边都强；利用卷积能量比分类",
           "def classify_one_vs_zero(horiz_energy, vert_energy):",
-          "    # 填空①：若 horiz_energy < vert_energy * 0.45 则判定为数字 1，否则判定为数字 0",
+          "    # 填空①：当横边能量明显低于竖边能量（如低于 45%）时返回 1，否则返回 0",
           "    return ___",
           "",
         ].join("\n"),
@@ -618,6 +651,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildAiLessonWorksheet("cnn-vision", {
           draft: state.reportDraft,
           cards: reportCards,
@@ -678,7 +712,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
 
             <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
               <div className="font-semibold text-[var(--ws-color-text)]">
-                请判断右侧绿色高亮的特征图是由哪个 3×3 滤镜核提取出来的？
+                右侧高亮特征图由哪种 3×3 滤镜核提取？
               </div>
               <div className="grid gap-2.5 sm:grid-cols-3">
                 {(["horizontal", "vertical", "outline"] as const).map((kid) => {
@@ -714,7 +748,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
 
             <div className="flex justify-end">
               <Button type="button" onClick={() => goStep("explore")} className="h-9 gap-1.5 px-5 text-xs font-semibold">
-                <span>进入 ② 小组探究（亲手滑窗改核看输出）</span>
+                <span>进入 ② 小组探究</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
@@ -727,10 +761,10 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  02 · 小组探究（约 8 分钟 · 3×3 卷积核互动滑窗台）
+                  02 · 小组探究（约 8 分钟）
                 </span>
                 <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                  点击图像移动 3×3 滑窗，改一格卷积权重看特征图如何瞬间重绘
+                  移动 3×3 滑窗并改权重，观察特征图如何重绘
                 </h2>
               </div>
               <Button type="button" size="sm" onClick={() => goStep("theory")} className="h-9 gap-1.5 px-4 text-xs font-semibold">
@@ -948,10 +982,10 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                    04 · 试验探究（约 12 分钟 · 自造滤镜 + 3 像素对抗 + 实时手写数字 CNN）
+                    04 · 试验探究（约 12 分钟）
                   </span>
                   <h2 className={cn("mt-0.5 m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                    设计边缘卷积核、挑战 3 像素对抗欺骗，并在手写数字板实测轻量 CNN
+                    自造边缘核、挑战 3 像素对抗，并实测手写数字 CNN
                   </h2>
                 </div>
                 <Button type="button" size="sm" onClick={() => goStep("report")} className="h-9 gap-1.5 px-4 text-xs font-semibold">
@@ -1029,7 +1063,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-3 text-xs lg:col-span-5">
                       <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-                        请自定义 3×3 权重矩阵，使它遇到横向线条强烈亮起，遇到纯竖线条几乎无响应！
+                        设计 3×3 权重矩阵：让横线测试图强响应、纯竖线图近零响应
                       </h3>
                       <div className="grid max-w-xs grid-cols-3 gap-2">
                         {customKernel.map((row, kr) =>
@@ -1059,14 +1093,14 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                         variant="outline"
                         onClick={() =>
                           setCustomKernel([
-                            [1, 1, 1],
                             [0, 0, 0],
-                            [-1, -1, -1],
+                            [0, 1, 0],
+                            [0, 0, 0],
                           ])
                         }
                         className="h-8 text-xs"
                       >
-                        一键查看标准横边核灵感 ([+1,+1,+1 / 0 / -1,-1,-1])
+                        重置 3×3 权重
                       </Button>
                     </div>
 
@@ -1087,18 +1121,24 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                       </div>
                       <div
                         className={cn(
-                          "rounded-md p-3 font-medium",
+                          "rounded-md p-3 font-medium leading-relaxed",
                           kernelChallengeEval.passed
                             ? "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                             : "bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
-                        {kernelChallengeEval.reason}
-                        {kernelChallengeEval.passed && (
-                          <div className="mt-1 inline-flex items-center gap-1 font-bold">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            <span>卷积核设计通关！</span>
-                          </div>
+                        {kernelChallengeEval.passed ? (
+                          <>
+                            横线平均响应 {kernelChallengeEval.horizScore.toFixed(2)} 显著高于竖线 {kernelChallengeEval.vertScore.toFixed(2)}。
+                            <div className="mt-1 inline-flex items-center gap-1 font-bold">
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              <span>卷积核设计通关！</span>
+                            </div>
+                          </>
+                        ) : kernelChallengeEval.horizScore < 0.45 ? (
+                          `当前横线响应仅 ${kernelChallengeEval.horizScore.toFixed(2)}：当窗口滑过「上亮下暗」的水平边缘时，上下两行权重符号怎样搭配才能算出更大的正点积，同时在纯色区互相抵消？`
+                        ) : (
+                          `当前横线响应 ${kernelChallengeEval.horizScore.toFixed(2)}、竖线响应 ${kernelChallengeEval.vertScore.toFixed(2)}，区分度仍不足：为什么竖线也产生了正响应？怎样安排同一行内的左右权重才能抵消左右差异？`
                         )}
                       </div>
                     </div>
@@ -1169,15 +1209,19 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                       </div>
                       <div
                         className={cn(
-                          "rounded-md p-3 font-medium",
+                          "rounded-md p-3 font-medium leading-relaxed",
                           advSucceeded
                             ? "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                             : "bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
                         {advSucceeded
-                          ? `成功！仅修改 ${advChangedKeys.length} 像素就动摇/欺骗了 CNN 分类器（原类别置信度下降 ${(advConfDrop * 100).toFixed(1)}%）。`
-                          : "提示：点开边缘缺口（例如把 3 左侧闭合封成 8 或把 8 中腰抹断 2 格）最容易击穿置信度。"}
+                          ? `成功！仅修改 ${advChangedKeys.length} 像素就动摇了 CNN 分类器（原类别置信度下降 ${(advConfDrop * 100).toFixed(1)}%）。`
+                          : advChangedKeys.length === 0
+                            ? `当前已改 0/3 像素：CNN 靠局部横竖边缘与封口结构识别数字 ${advDigit}，改哪几处边缘像素最容易改变特征通道打分？`
+                            : advChangedKeys.length > 3
+                              ? `当前改动了 ${advChangedKeys.length} 像素（超出 3 格上限）：还原影响较小的点，试着把扰动集中在最敏感的边界拐角。`
+                              : `已改 ${advChangedKeys.length}/3 像素，原类置信度变化 ${advConfDrop >= 0 ? `-${(advConfDrop * 100).toFixed(1)}%` : `+${(-advConfDrop * 100).toFixed(1)}%`}（目标 ≥ 12% 或误判）：哪些改动几乎没影响边缘特征？换一处开口或拐角试试。`}
                       </div>
                     </div>
                   </div>
@@ -1315,11 +1359,18 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                       </div>
                     </>
                   )}
+                </div>
 
+                <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs lg:col-span-12">
+                  <LabLogCompareStrip
+                    items={labCompareItems}
+                    title="手写识别控制变量对照（选任意两组看 Δ 变化）"
+                    emptyHint="点击「右移 1 格」或换写数字再记 1 组台账，即可自动计算 CNN 与平铺基线的 Δ 差值。"
+                  />
                   {state.labLogs.length > 0 && (
-                    <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-2">
+                    <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-2.5">
                       <div className="font-semibold text-[var(--ws-color-text)]">实验台账（{state.labLogs.length}）</div>
-                      <div className="max-h-28 space-y-1 overflow-y-auto">
+                      <div className="max-h-32 space-y-1 overflow-y-auto">
                         {state.labLogs.map((l) => (
                           <div
                             key={l.id}
@@ -1406,28 +1457,30 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
             ]}
             draft={state.reportDraft}
             onChangeDraft={(next) => setState((prev) => ({ ...prev, reportDraft: next }))}
-            onGenerateAutoDraft={() => ({
-              ...state.reportDraft,
-              section1: state.introPkDone
-                ? `神秘滤镜盲猜赛答对 ${state.introPkScore}/3 轮；通过 3×3 滑窗实算发现：局部感受野叠加权值共享把 12×12 参数压减数十倍，横竖卷积核分别精准抓出水平与垂直轮廓。${state.exploreNote ? `观察：${state.exploreNote}` : ""}`
-                : `通过 3×3 卷积核滑窗探究，我们验证了同一组 9 个权重在图像上复用即可提取横竖轮廓并大幅压缩参数。${state.exploreNote ? state.exploreNote : ""}`,
-              section2:
-                [
-                  state.kernelChallengeWon ? "亲手设计并通关了横边检测卷积核，横线能量远高于竖线干扰" : "",
-                  state.advAttackWon ? "在 3 像素对抗关卡里成功仅修改 ≤3 格就大幅拉低/动摇了视觉 AI 判断" : "",
-                  state.bestLabConf !== undefined
-                    ? `手写数字实验室实测记录最高信心 ${state.bestLabConf}%（${state.bestLabSummary}）`
-                    : `手写实验室中轻量 CNN 能结合 4 通道特征与 2×2 池化抵抗轻微偏移`,
-                  state.passedPythonLevels.length > 0
-                    ? `通过了 ${state.passedPythonLevels.length}/3 关离线 Python 卷积与最大池化代码挑战`
-                    : "",
-                ]
-                  .filter(Boolean)
-                  .join("；") + "。",
-              section3:
-                state.reportDraft.section3.trim() ||
-                "卷积神经网络让计算机从「看像素」升级到「抓边缘与局部结构」，但高准确率模型依然需要关注平移泛化与小扰动对抗防护。",
-            })}
+            onGenerateAutoDraft={() => {
+              const pkData = state.introPkDone
+                ? `神秘滤镜盲猜 PK 答对 ${state.introPkScore}/3 轮`
+                : "神秘滤镜盲猜 PK 暂未完成";
+              const exploreData = state.exploreNote.trim()
+                ? `滑窗探究笔记：「${state.exploreNote.trim()}」`
+                : `滑窗当前参数：Stride=${stride}、Padding=${padding}、ReLU=${useRelu ? "开" : "关"}、池化=${showPooled ? "开" : "关"}`;
+              const expData = [
+                `造核关：${state.kernelChallengeWon ? "已通关" : "未通关"}（当前横线 ${kernelChallengeEval.horizScore.toFixed(2)} vs 竖线 ${kernelChallengeEval.vertScore.toFixed(2)}）`,
+                `3 像素对抗关：${state.advAttackWon ? "已通关" : "未通关"}（当前改 ${advChangedKeys.length} 格，原类置信度变化 ${advConfDrop >= 0 ? `-${(advConfDrop * 100).toFixed(1)}%` : `+${(-advConfDrop * 100).toFixed(1)}%`}）`,
+                state.labLogs.length > 0
+                  ? `手写实验台账共 ${state.labLogs.length} 组，最新：${state.labLogs[0].summary}（CNN ${state.labLogs[0].cnnConf}%）`
+                  : `手写实验台当前：${labIsBlank ? "画布为空" : `CNN→${labCnnPred.predictedDigit}(${Math.round(labCnnPred.confidence * 100)}%) vs 平铺→${labFlatPred.predictedDigit}(${Math.round(labFlatPred.confidence * 100)}%)`}`,
+                `Python 挑战：通过 ${state.passedPythonLevels.length}/3 关`,
+              ].join("；");
+              return {
+                ...state.reportDraft,
+                section1: `【实测数据】${pkData}；${exploreData}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出 3×3 卷积核提取边缘与节省参数的规律）`,
+                section2: `【实测数据】${expData}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出池化抗平移表现与 3 像素扰动暴露的脆弱性）`,
+                section3:
+                  state.reportDraft.section3.trim() ||
+                  "【实测数据】对照上述平移与 3 像素对抗实测记录。\n【我们的结论】：（请结合门禁识别或自动驾驶场景，用 1～2 句话写出你们的安全防护建议）",
+              };
+            }}
             quizQuestions={CNN_QUIZ_QUESTIONS}
             quizAnswers={state.quizAnswers}
             onSelectQuizAnswer={(qid, key) =>

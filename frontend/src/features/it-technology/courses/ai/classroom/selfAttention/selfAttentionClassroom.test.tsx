@@ -102,6 +102,11 @@ describe("第 6 课《Transformer 自注意力》引擎与五步课堂", () => {
       </MemoryRouter>,
     );
 
+    expect(
+      screen.getByText(
+        "「苹果很好吃」和「苹果发新手机」里同一个词含义完全不同——自注意力机制怎样用 Q/K/V 权重消歧，为什么必须除以 √d_k 和加因果遮罩？",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/同样叫「苹果」/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "学生任务单" })).toBeInTheDocument();
 
@@ -115,11 +120,19 @@ describe("第 6 课《Transformer 自注意力》引擎与五步课堂", () => {
     fireEvent.click(screen.getByRole("button", { name: /^4\s*试验探究$/ }));
     fireEvent.click(screen.getByRole("button", { name: /B\. 自注意力全景实验台/ }));
     fireEvent.click(screen.getByRole("button", { name: /保存配置与分布熵至台账/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^因果遮罩：/ }));
+    fireEvent.click(screen.getByRole("button", { name: /保存配置与分布熵至台账/ }));
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: /C\. 真 Python 代码接管/ }));
     expect(screen.getByText(/手写数值稳定 Softmax 归一化函数/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
     expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getAllByDisplayValue(/【实测数据】/).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByDisplayValue(/【我们的结论】：/).length).toBeGreaterThanOrEqual(3);
   });
 
   it("Step 1 挂载不触发 Step 4 指代通关、微检验无错别字、单引号沙箱安全且重置清空局部状态", () => {

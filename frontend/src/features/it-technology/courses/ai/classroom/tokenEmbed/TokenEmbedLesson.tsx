@@ -13,6 +13,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -56,6 +60,8 @@ interface TokenLabLog {
   summary: string;
   bestWord: string;
   similarity: number;
+  pairCosine?: number;
+  top2Gap?: number;
 }
 
 interface PersistedTokenState {
@@ -71,6 +77,9 @@ interface PersistedTokenState {
 }
 
 const STORAGE_KEY = "wangsh_ai_token_embed_classroom_v1";
+
+const CORE_QUESTION =
+  "连「strawberry 里有几个 r」都能数错的大模型，是怎么把句子拆成 Token 并在高维词向量空间里做语义推理的？";
 
 const DEFAULT_STATE: PersistedTokenState = {
   introTrapRevealed: false,
@@ -112,26 +121,26 @@ const THEORY_SLIDES = [
   {
     badge: "原理 1 · 为什么不切单个字母，也不收全部整词？",
     title: "子词（Subword / Token）站在「逐字符太长」与「整词表太胖」的平衡点",
-    desc: "如果按单个英文字母输入，一句话会拉长 4～5 倍算力吃不消；如果收尽全世界所有完整生词，词表膨胀到数百万，没见过的合成新词还是会变成 <UNK> 未知符。",
-    keyTakeaway: "常用整词打包成一个编码，生僻词拆成已知前后缀（如 un + happ + iness），一举两得！",
+    desc: "逐字母切分会让序列拉长 4～5 倍拖慢算力；整词词表则膨胀到数百万，遇到新组合词仍会变成 <UNK>。",
+    keyTakeaway: "常用词整体编码，生僻词拆成已知前后缀（如 un + happ + iness），兼顾长度与覆盖率。",
   },
   {
     badge: "原理 2 · BPE（字节对编码）怎么自动造词表",
-    title: "谁经常相邻成双出现，就把谁反复合并成新词条",
-    desc: "BPE 从单个字符开始扫描海量语料，每轮挑选共现频率最高的一对相邻片段并为一个整体，持续几万轮直到达到预设词表规模。",
-    keyTakeaway: "由于不同语言语料比例不同，同一个意思用中文汉字消耗的 Token 数和英文单词并不相同。",
+    title: "哪对相邻片段最常共现，就把哪对反复合并成新词条",
+    desc: "BPE 从单个字符起步扫描语料，每轮挑选共现频次最高的相邻片段对合并，迭代至预设词表规模。",
+    keyTakeaway: "因语料分布与字符密度不同，表达同一含义时中英文消耗的 Token 数量存在差异。",
   },
   {
     badge: "原理 3 · 从离散编码到连续「词向量 Embedding」",
-    title: "One-Hot 编号彼此垂直无法比远近；词向量用几百维坐标刻画语义",
-    desc: "只靠数字 ID（如 1923 vs 1924），模型不知道「苹果」和「草莓」比跟「火箭」更相似。训练出稠密词向量后，意思接近的词会自动聚在一起！",
-    keyTakeaway: "词向量（Embedding）是把人类离散文字符号送进神经网络微积分计算世界的真正门票。",
+    title: "离散 ID 彼此孤立无法比远近；词向量用高维坐标刻画语义",
+    desc: "单凭整数编号，模型看不出「苹果」和「草莓」比跟「火箭」更接近；映射到稠密词向量后，近义词在空间中自然聚簇。",
+    keyTakeaway: "词向量（Embedding）是把离散文字符号送入神经网络可微计算的入口。",
   },
   {
     badge: "原理 4 · 语义空间的「加减几何魔法」",
-    title: "国王 − 男人 + 女人 ≈ 女王：每个维度轴都在编码隐性关系",
-    desc: "因为模型在上下文里学会了性别、国家-首都、时态等相对变换，所以在向量空间里沿着对应方向平移加减，就能算到类比词！",
-    keyTakeaway: "余弦相似度衡量两根箭头夹角：0° 为 +1.00（最相近），90° 为 0（无关联）。",
+    title: "国王 − 男人 + 女人 ≈ 女王：空间方向编码着隐含语义关系",
+    desc: "模型从上下文中学到性别、国家-首都等相对位移方向，因此在向量空间做加减平移即可检索出对应类比词。",
+    keyTakeaway: "余弦相似度衡量两向量的夹角：0° 为 +1.00（最接近），90° 为 0（无关联）。",
   },
 ] as const;
 
@@ -172,6 +181,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
   const [labBase, setLabBase] = useState("北京");
   const [labMinus, setLabMinus] = useState("中国");
   const [labPlus, setLabPlus] = useState("日本");
+  const logSeqRef = useRef(0);
 
   useEffect(() => {
     setStep(initialStep);
@@ -246,9 +256,50 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
   );
   const labNearest = useMemo(() => findNearestWords(labWordA, 3), [labWordA]);
 
+  const labCompareItems: LabCompareItem[] = useMemo(() => {
+    const hasExtended = state.labLogs.every(
+      (x) => typeof x.pairCosine === "number" && typeof x.top2Gap === "number",
+    );
+    return state.labLogs.map((l) => ({
+      id: l.id,
+      label: l.summary,
+      metrics: hasExtended
+        ? [
+            {
+              label: "类比 Top-1 相似度",
+              value: l.similarity,
+              decimals: 3,
+              higherBetter: true,
+            },
+            {
+              label: "词对余弦相似度",
+              value: l.pairCosine ?? 0,
+              decimals: 3,
+            },
+            {
+              label: "Top1-Top2 区分度",
+              value: l.top2Gap ?? 0,
+              decimals: 3,
+              higherBetter: true,
+            },
+          ]
+        : [
+            {
+              label: "类比 Top-1 相似度",
+              value: l.similarity,
+              decimals: 3,
+              higherBetter: true,
+            },
+          ],
+    }));
+  }, [state.labLogs]);
+
   const handleSaveLabLog = () => {
+    logSeqRef.current += 1;
+    const top1Sim = labAnalogy.topMatches[0]?.similarity ?? 0;
+    const top2Sim = labAnalogy.topMatches[1]?.similarity ?? 0;
     const entry: TokenLabLog = {
-      id: `TOK-LOG-${Date.now()}`,
+      id: `TOK-LOG-${Date.now()}-${logSeqRef.current}`,
       timestamp: new Date().toLocaleTimeString("zh-CN", {
         hour: "2-digit",
         minute: "2-digit",
@@ -256,7 +307,9 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
       }),
       summary: `${labBase} − ${labMinus} + ${labPlus} → ${labAnalogy.bestWord} (${labWordA}/${labWordB} cos=${labCosine.toFixed(2)})`,
       bestWord: labAnalogy.bestWord,
-      similarity: labAnalogy.topMatches[0]?.similarity ?? 0,
+      similarity: top1Sim,
+      pairCosine: labCosine,
+      top2Gap: Math.max(0, top1Sim - top2Sim),
     };
     setState((prev) => ({
       ...prev,
@@ -271,8 +324,9 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
       {
         level: 1,
         title: "统计相邻字符对频次 most_frequent_pair",
-        goal: "遍历 token 序列中所有相邻二元组 (tokens[i], tokens[i+1]) 并返回频次最高的一对。",
-        targetHint: "填空①：(tokens[i], tokens[i + 1])",
+        goal: "遍历 token 序列中所有相邻二元组并统计频次，返回出现次数最多的一对。",
+        targetHint:
+          "思路：在循环中取当前位置与紧邻下一位的两个片段组成二元组（tuple），作为字典 counts 的键累加计数。",
         blankCode: [
           "# 【挑战 1】实现 BPE 词表构建核心步骤 1：统计出现次数最多的相邻片段对",
           "def most_frequent_pair(tokens):",
@@ -306,7 +360,8 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
         level: 2,
         title: "执行单轮 BPE 相邻符号合并 merge_pair",
         goal: "把序列里连续出现的指定二元组 pair[0], pair[1] 合并成一个新 token。",
-        targetHint: "填空①：merged.append(pair[0] + pair[1])",
+        targetHint:
+          "思路：命中目标相邻对时，将二元组的前后两段字符串拼接成新 Token 并追加到结果列表 merged 中，随后指针步进 2 位。",
         blankCode: [
           "# 【挑战 2】实现 BPE 单轮融合：把连续命中的二元组拼在一起并跳过下一位",
           "def merge_pair(tokens, pair):",
@@ -350,7 +405,8 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
         level: 3,
         title: "实现词向量余弦相似度 cosine_sim 计算",
         goal: "写出向量点积除以两个向量模长之积的标准余弦相似度公式。",
-        targetHint: "填空①：dot / (norm_a * norm_b)",
+        targetHint:
+          "思路：已分别求出点积 dot 以及两向量的 L2 模长 norm_a、norm_b，按余弦夹角公式用点积除以两模长之积即可。",
         blankCode: [
           "# 【挑战 3】计算高维词向量空间里两个词向量的余弦相似度",
           "import math",
@@ -476,35 +532,47 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
   const analogyBothWon = state.analogyRoyaltyWon && state.analogyGeoWon;
 
   const handleGenerateAutoDraft = (): ClassroomReportDraft => {
-    const bullets: string[] = [];
-    if (state.bpeChallengeWon) bullets.push("将 strawberry 从 10 字母经高频相邻合并压缩成了 3 个 BPE 子词 Token");
-    if (analogyBothWon) bullets.push("在 6D 词向量空间成功验证「国王-男人+女人≈女王」与「北京-中国+日本≈东京」");
-    else if (state.analogyRoyaltyWon || state.analogyGeoWon) {
-      bullets.push(`已验证部分词向量类比（${state.analogyRoyaltyWon ? "王室类比✓" : ""}${state.analogyGeoWon ? "首都类比✓" : ""}）`);
-    }
-    if (state.labLogs.length > 0) {
-      bullets.push(
-        `已记录 ${state.labLogs.length} 条语义台账，最新：${state.labLogs[0].summary}`,
-      );
-    }
-    if (state.passedPythonLevels.length > 0) bullets.push(`完成 Python 关卡 ${state.passedPythonLevels.join("、")}`);
-    const sec2 =
-      bullets.length > 0
-        ? bullets.join("；")
-        : `当前「${labBase} − ${labMinus} + ${labPlus}」Top-1 命中「${labAnalogy.bestWord}」，「${labWordA}」与「${labWordB}」余弦相似度为 ${labCosine.toFixed(3)}`;
-
     const noteTrim = state.exploreNote.trim();
     const introSummary = state.introTrapRevealed
-      ? `已揭秘「${introWord}」→ ${introBpe.tokens.map((t) => `"${t.text}"`).join("+")}（${introBpe.tokens.length} 枚 ID）`
-      : "待点击透视大模型视野";
+      ? `已透视「${introWord}」（${introBpe.initialChars} 字符 → ${introBpe.tokens.length} 枚 Token：${introTokenTexts}，压缩比 ${introBpe.compressionRatio}×）`
+      : `当前词「${introWord}」（共 ${Array.from(introWord).length} 字符，尚未点击透视大模型视野）`;
+    const bpeSummary = `BPE 工作台「${exploreBpe.inputText}」经 ${expMerges} 轮合并：${exploreBpe.initialChars} 字符 → ${exploreBpe.tokens.length} 枚 Token（压缩比 ${exploreBpe.compressionRatio}×）`;
+
+    const expRecords: string[] = [
+      `子词压缩关：${state.bpeChallengeWon ? "已通关" : "未通关"}（当前合并 ${c1Merges} 轮 → ${c1Bpe.tokens.length} 枚 Token）`,
+      `双类比关：王室类比 ${state.analogyRoyaltyWon ? "✓" : "○"} · 首都类比 ${state.analogyGeoWon ? "✓" : "○"}`,
+    ];
+    if (state.labLogs.length >= 2) {
+      const latest = state.labLogs[0];
+      const oldest = state.labLogs[state.labLogs.length - 1];
+      expRecords.push(
+        `语义台账共 ${state.labLogs.length} 组（首组：${oldest.summary}，Top-1 cos=${oldest.similarity.toFixed(3)}；最新：${latest.summary}，Top-1 cos=${latest.similarity.toFixed(3)}）`,
+      );
+    } else if (state.labLogs.length === 1) {
+      const only = state.labLogs[0];
+      expRecords.push(`语义台账已记录 1 组：${only.summary}（Top-1 cos=${only.similarity.toFixed(3)}）`);
+    } else {
+      expRecords.push(
+        `星图当前实测：「${labBase} − ${labMinus} + ${labPlus}」→「${labAnalogy.bestWord}」，「${labWordA}/${labWordB}」cos=${labCosine.toFixed(3)}`,
+      );
+    }
+    expRecords.push(`Python 挑战：已通过 ${state.passedPythonLevels.length}/3 关`);
 
     return {
       groupName: state.reportDraft.groupName || "词表与向量组",
       members: state.reportDraft.members,
-      section1: `大模型输入层通过 BPE 把单词切成高频子词 ID（${introSummary}），因此直接数内部包含几个单个字母会因子词遮挡而更容易出错。${noteTrim ? `小组探究笔记：「${noteTrim}」` : ""}`,
-      section2: sec2,
-      section3:
-        `把字词映射到稠密连续向量后，相近语义自然聚拢成簇，关系变化对应平行向量位移；精简子词词表（当前「${exploreBpe.inputText}」压缩比 ${exploreBpe.compressionRatio}×）在训练算力与响应窗口成本间达成最佳折中。`,
+      section1: [
+        `【实测数据】${introSummary}；${bpeSummary}${noteTrim ? `；小组探究笔记：「${noteTrim}」` : ""}。`,
+        "【我们的结论】：（请结合上述数据，用 1～2 句话写出 BPE 子词切分导致大模型容易数错字母的原因）",
+      ].join("\n"),
+      section2: [
+        `【实测数据】${expRecords.join("；")}。`,
+        "【我们的结论】：（请结合上述数据，用 1～2 句话写出高维词向量余弦距离与向量加减推理的规律）",
+      ].join("\n"),
+      section3: [
+        `【实测数据】当前文本「${exploreBpe.inputText}」原长 ${exploreBpe.initialChars} 字符、压缩后 ${exploreBpe.tokens.length} 枚 Token（压缩比 ${exploreBpe.compressionRatio}×），已保存 ${state.labLogs.length} 组向量对照台账。`,
+        "【我们的结论】：（请结合上述数据，用 1～2 句话写出词表大小与算力、未知词处理之间的权衡规律）",
+      ].join("\n"),
     };
   };
 
@@ -520,6 +588,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildAiLessonWorksheet("token-embedding", {
           draft: state.reportDraft,
           cards: reportCards,
@@ -555,7 +624,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                 能考过奥赛的大语言模型，为什么经常数错 strawberry 里有几个「r」？
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                点下面切换文本或揭秘模型视角：你看到的是一排独立字母，大模型大脑真正收到的却是一串被切分合并过的子词数字编号！
+                先按人类视角逐个数字符，再揭晓大模型实际收到的子词 Token 编号。
               </p>
             </header>
 
@@ -589,7 +658,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                           "inline-flex h-7 w-7 items-center justify-center rounded border font-bold",
                           ch.toLowerCase() === "r"
                             ? "border-amber-400 bg-amber-100 text-amber-800"
-                            : "border-[var(--ws-color-border-secondary)] bg-white",
+                            : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
                         )}
                       >
                         {ch === " " ? "␠" : ch}
@@ -627,7 +696,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                       大模型真实视野已遮罩
                     </div>
                     <p className="m-0 max-w-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      先自己在左侧数一数「{introWord}」有几个字符，再点击左侧「透视大模型视野」揭晓模型真正收到的子词 Token 与整数编号！
+                      数完左侧「{introWord}」的字符后，点击「透视大模型视野」对照真实子词 Token。
                     </p>
                   </div>
                 )}
@@ -949,7 +1018,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                     >
                       {c1PassingNow
                         ? "通关！已把 strawberry 精准收束为 str + aw + berry。"
-                        : "再向右拖动合并轮数（当前仍需继续合并），观察高频子串怎么聚拢成 ≤3 个子词。"}
+                        : `当前合并 ${c1Merges} 轮后还剩 ${c1Bpe.tokens.length} 枚 Token（目标 ≤ 3）：哪些高频相邻字母对还可以继续抱团压缩？`}
                     </div>
                   </div>
                 ) : (
@@ -1024,7 +1093,8 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
             )}
 
             {expTab === "lab" && (
-              <div className="grid gap-5 lg:grid-cols-12">
+              <div className="space-y-4">
+                <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                   <div className="space-y-2">
                     <div className="font-semibold text-[var(--ws-color-text)]">余弦距离测算器（点击星图或下拉挑词）</div>
@@ -1143,6 +1213,13 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                   />
                 </div>
               </div>
+
+              <LabLogCompareStrip
+                items={labCompareItems}
+                title="词向量语义对照（任选两组实验看 Δ 差值）"
+                emptyHint="更换 1 组对比词或类比算式并再保存 1 组台账，即可自动对比两组实验的相似度 Δ 差值。"
+              />
+            </div>
             )}
 
             {expTab === "python" && (

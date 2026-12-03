@@ -421,13 +421,24 @@ export const DigitDrawPad: React.FC<{
       </div>
 
       <div
+        onPointerMove={(e) => {
+          if (!draggingRef.current || adversarialMode) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          const c = Math.max(0, Math.min(11, Math.floor(((e.clientX - rect.left) / rect.width) * 12)));
+          const r = Math.max(0, Math.min(11, Math.floor(((e.clientY - rect.top) / rect.height) * 12)));
+          toggleOrPaint(r, c, false);
+        }}
         onPointerUp={() => {
+          draggingRef.current = false;
+        }}
+        onPointerCancel={() => {
           draggingRef.current = false;
         }}
         onPointerLeave={() => {
           draggingRef.current = false;
         }}
-        className="grid select-none grid-cols-12 gap-0.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2"
+        className="grid touch-none select-none grid-cols-12 gap-0.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2"
       >
         {grid.map((row, r) =>
           row.map((val, c) => {
@@ -436,20 +447,21 @@ export const DigitDrawPad: React.FC<{
               <button
                 key={`${r}-${c}`}
                 type="button"
-                onPointerDown={() => {
+                onPointerDown={(e) => {
+                  e.currentTarget.parentElement?.setPointerCapture?.(e.pointerId);
                   draggingRef.current = !adversarialMode;
                   toggleOrPaint(r, c, adversarialMode);
                 }}
-                onPointerEnter={() => {
-                  if (draggingRef.current && !adversarialMode) {
-                    toggleOrPaint(r, c, false);
+                onClick={(e) => {
+                  if (e.detail === 0) {
+                    toggleOrPaint(r, c, adversarialMode);
                   }
                 }}
                 className={`aspect-square rounded-sm border transition-colors ${
                   isAdvCell
                     ? "border-red-600 ring-2 ring-red-400"
                     : "border-[var(--ws-color-border-secondary)]"
-                } ${val > 0.5 ? "bg-slate-800" : "bg-white"}`}
+                } ${val > 0.5 ? "bg-slate-800" : "bg-[var(--ws-color-surface)]"}`}
                 aria-label={`手写格 ${r},${c}`}
               />
             );

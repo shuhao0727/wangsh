@@ -15,6 +15,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -30,6 +34,7 @@ import type {
 } from "../../../../classroom/types";
 import { AgentDualEngineBar } from "../AgentDualEngineBar";
 import { buildAgentsLessonWorksheet } from "../agentsWorksheets";
+import { ReactDirectorPlayerCard } from "./ReactDirectorPlayerCard";
 import { PlanningBranchFlowSvg, StepBudgetBarSvg } from "./ReactPlanningCanvas";
 import {
   REACT_PLANNING_QUIZ_QUESTIONS,
@@ -48,6 +53,9 @@ interface ReactPlanningLessonProps {
 }
 
 const STORAGE_KEY = "agents_classroom_react_planning_v1";
+
+const CORE_QUESTION =
+  "原定户外活动突然遭遇暴雨，又碰上体育馆被占满——ReAct 如何靠「思考→行动→观察」动态改计划，MAX_STEPS 护栏又在防什么失控？";
 
 interface PersistedPlanningState {
   introCompareSeen: boolean;
@@ -194,6 +202,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
   const [labFlap, setLabFlap] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const logSeqRef = useRef(0);
 
   useEffect(() => {
     setStep(initialStep);
@@ -296,9 +305,10 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
   );
 
   const handleRecordLabLog = () => {
+    logSeqRef.current += 1;
     const entry: PlanningLabLog = {
-      id: `log-${Date.now()}`,
-      summary: `${labMode === "react_dynamic" ? "ReAct" : "静态"} · ${labWeather} · 体育馆${labGymOpen ? "开" : "占"} · MAX=${labMaxSteps} -> ${labSim.finalVenue}`,
+      id: `log-${Date.now()}-${logSeqRef.current}`,
+      summary: `${labMode === "react_dynamic" ? "ReAct" : "静态"} · ${labWeather} · 体育馆${labGymOpen ? "开" : "占"} · MAX=${labMaxSteps}${labFlap ? " · 503抖动" : ""} -> ${labSim.finalVenue}`,
       stepsUsed: labSim.stepsUsed,
       planSafe: labSim.planSafe,
       guardTriggered: labSim.guardTriggered,
@@ -306,6 +316,24 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
     setState((prev) => ({ ...prev, labLogs: [entry, ...prev.labLogs].slice(0, 8) }));
     showMessage.success("已记录本轮自主规划实验室运行台账");
   };
+
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      state.labLogs.map((log) => {
+        const maxMatch = /MAX=(\d+)/.exec(log.summary);
+        return {
+          id: log.id,
+          label: log.summary.split(" -> ")[0] || log.summary,
+          metrics: [
+            { label: "实际步数", value: log.stepsUsed, unit: " 步", decimals: 0, higherBetter: false },
+            { label: "步数上限", value: maxMatch ? Number(maxMatch[1]) : log.stepsUsed, unit: " 步", decimals: 0 },
+            { label: "方案安全", value: log.planSafe ? 100 : 0, unit: "%", decimals: 0, higherBetter: true },
+            { label: "护栏熔断", value: log.guardTriggered ? 1 : 0, unit: " 次", decimals: 0 },
+          ],
+        };
+      }),
+    [state.labLogs],
+  );
 
   const handleResetLesson = () => {
     setState(DEFAULT_STATE);
@@ -343,7 +371,8 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
         level: 1,
         title: "编写天气触发改道器 decide_venue_by_weather",
         goal: "当天气 weather 为 'sunny' 时返回 '露天操场'，其余恶劣或未知天气统一返回 '室内体育馆'。",
-        targetHint: '填空①："露天操场" ｜ 填空②："室内体育馆"',
+        targetHint:
+          "思路①：晴天分支直接返回户外活动场地名称；思路②：暴雨、高温等非晴天情况统一回落到一级室内兜底场馆。",
         blankCode: `def decide_venue_by_weather(weather):
     # 提示：晴天返回 "露天操场"，暴雨或高温一律返回 "室内体育馆"
     if weather == "sunny":
@@ -371,7 +400,8 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
         level: 2,
         title: "编写二级备选场地选择器 pick_available_venue",
         goal: "晴天返回 '露天操场'；恶劣天气若体育馆开放返回 '室内体育馆'，否则改派 'B203备用教室'。",
-        targetHint: '填空①："室内体育馆" ｜ 填空②："B203备用教室"',
+        targetHint:
+          "思路①：排除晴天后先判断 gym_open 是否为真，开放时返回一级室内场馆；思路②：被占满时切入二级备用教室。",
         blankCode: `def pick_available_venue(weather, gym_open):
     # 提示：恶劣天气先看 gym_open，开放返回 "室内体育馆"，占用则改签 "B203备用教室"
     if weather == "sunny":
@@ -404,7 +434,8 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
         level: 3,
         title: "编写步数护栏调度器 run_guarded_planner",
         goal: "模拟需要 steps_needed 步完成的 ReAct 任务，当 steps_needed <= max_steps 时返回 done，超过则触发护栏返回 'guard_stopped'。",
-        targetHint: '填空①：steps_needed <= max_steps ｜ 填空②："guard_stopped"',
+        targetHint:
+          "思路①：比较任务所需步数与上限预算（刚好等于上限时也应允许正常完成）；思路②：超出预算时返回护栏熔断状态标识。",
         blankCode: `def run_guarded_planner(steps_needed, max_steps):
     # 提示：步数够用返回 {"status": "done", "steps": steps_needed}；不够则按 max_steps 拦截返回 "guard_stopped"
     if ___:
@@ -570,6 +601,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((p) => !p)}
+        coreQuestion={CORE_QUESTION}
         worksheet={worksheet}
         rightSlot={
           <span className="hidden items-center gap-1 rounded-full border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-2.5 py-0.5 text-xs text-[var(--ws-color-text-secondary)] sm:inline-flex">
@@ -586,9 +618,9 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
         {/* 01 情境导入 */}
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
-            <header className="space-y-2 border-b border-[var(--ws-color-border-secondary)] pb-4">
+            <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                01 · 情境导入（约 5 分钟 · 暴雨突袭下的两种智能体规划方式）
+                01 · 情境导入（约 5 分钟 · 暴雨突袭下的静态计划 vs ReAct）
               </span>
               <h1
                 className={cn(
@@ -598,10 +630,6 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
               >
                 第 5 课《天气突变怎么办？边想边查改计划》
               </h1>
-              <p className="m-0 max-w-3xl text-sm text-[var(--ws-color-text-secondary)]">
-                原定周六下午全年级去西区露天草坪开运动会，突然气象台拉响<strong>暴雨红色预警</strong>！
-                死板按照固定脚本走，只会把全班同学带进大雨里淋透；看看会「Thought-Action-Observation」动态重规划的 ReAct 智能体怎么应对？
-              </p>
             </header>
 
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
@@ -721,7 +749,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                   projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
-                改变天气预警、体育馆排期与步数预算上限 MAX_STEPS，观察重规划何时顺利改道、何时触发步数护栏
+                调节天气、场馆排期与 MAX_STEPS，观察动态改道与护栏熔断边界
               </h2>
             </header>
 
@@ -860,7 +888,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                   projectorMode ? "text-3xl" : "text-2xl",
                 )}
               >
-                Reasoning + Acting：让智能体学会「看一步、想一步、走一步」，并用步数上限兜底防失控
+                ReAct 闭环推理与 MAX_STEPS 安全护栏原理
               </h2>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
@@ -1298,7 +1326,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                       >
                         {c1LiveWin
                           ? "闯关 1 已达成！经过 4 步 ReAct 观察推理，顺利避开暴雨与占用场馆落地 B203 汇报厅。"
-                          : `当前定案：${c1Sim.finalVenue}（${c1Mode === "static_plan" ? "请先开启 ReAct 重规划" : "请调大 MAX_STEPS ≥ 4 完成二级备选检索"}）`}
+                          : `当前定案：${c1Sim.finalVenue}（${c1Mode === "static_plan" ? "尚未观测实时环境，请先开启 ReAct 重规划" : `已消耗 ${c1Sim.stepsUsed}/${c1MaxSteps} 步即中断，数一数「查天气→查体育馆→查备选→定案」还缺几步预算？`}）`}
                       </div>
                     </div>
                     <div className="space-y-3 lg:col-span-7">
@@ -1309,7 +1337,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="font-semibold text-[var(--ws-color-text)]">
-                        闯关 2 险情：场地接口发生连续 503 抽风超时！把步数保险丝 MAX_STEPS 收紧到 <strong>≤ 3 步</strong>，阻止智能体继续盲目重试耗费算力！
+                        闯关 2 险情：场地接口连续 503 超时！请收紧步数保险丝 MAX_STEPS，在 3 步内果断熔断止损。
                       </div>
                       <div className="flex justify-between">
                         <span>保险丝阈值 MAX_STEPS</span>
@@ -1340,7 +1368,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                       >
                         {c2LiveWin
                           ? `闯关 2 已达成！护栏在第 ${c2Sim.stepsUsed} 步果断熔断，把最坏代价牢牢锁在安全区内。`
-                          : `当前上限 MAX_STEPS=${c2MaxSteps} 太宽松了，请拖低到 3 或以下立即止损！`}
+                          : `当前已消耗 ${c2Sim.stepsUsed} 步（上限 MAX_STEPS=${c2MaxSteps}），接口持续 503 却仍未及时止损——试着收紧步数保险丝，看护栏在哪一步截停？`}
                       </div>
                     </div>
                     <div className="space-y-3 lg:col-span-7">
@@ -1356,7 +1384,8 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
             )}
 
             {expMode === "lab" && (
-              <div className="grid gap-6 lg:grid-cols-12 text-xs">
+              <div className="space-y-4 text-xs">
+                <div className="grid gap-6 lg:grid-cols-12">
                 <aside className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
                     <div className="font-semibold text-[var(--ws-color-text)]">1. 配置校园活动与意外状况</div>
@@ -1505,6 +1534,18 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                     offlineAnswer={`${labSim.verdictTitle} 最终方案：${labSim.finalVenue}。原因：${labSim.verdictDetail}`}
                   />
                 </div>
+                </div>
+
+                <ReactDirectorPlayerCard
+                  maxSteps={labMaxSteps}
+                  activityName={labActivityName}
+                />
+
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  title="规划模式 × MAX_STEPS 控制变量对照（选任意两组实验看 Δ 变化）"
+                  emptyHint="切换静态/ReAct、天气、体育馆状态或 MAX_STEPS 后再点击「记台账」，即可自动计算步数、安全性与熔断状态 Δ 差值。"
+                />
               </div>
             )}
 
@@ -1570,27 +1611,31 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
             draft={state.reportDraft}
             onChangeDraft={(next) => setState((prev) => ({ ...prev, reportDraft: next }))}
             onGenerateAutoDraft={() => {
-              const logSummary =
+              const recentLogs =
                 state.labLogs.length > 0
-                  ? `在规划实验室记录了 ${state.labLogs.length} 组重规划数据`
-                  : "经过暴雨与体育馆占用的双重校验实验，ReAct 在第 4 步平滑改签至 B203 多媒体汇报厅";
+                  ? `实验台账已记录 ${state.labLogs.length} 组：${state.labLogs
+                      .slice(0, 2)
+                      .map((l) => l.summary)
+                      .join("；")}`
+                  : `当前实验室配置：${labMode === "react_dynamic" ? "ReAct" : "静态"} · ${labWeather} · 体育馆${labGymOpen ? "开放" : "已占"} · MAX_STEPS=${labMaxSteps}，消耗 ${labSim.stepsUsed} 步 -> ${labSim.finalVenue}`;
+              const sec1Data = [
+                `步骤②探究台：${exploreMode === "react_dynamic" ? "ReAct" : "静态"} · ${exploreWeather} · 体育馆${exploreGymOpen ? "开放" : "已占"} · MAX_STEPS=${exploreMaxSteps}，消耗 ${exploreSim.stepsUsed} 步 -> ${exploreSim.finalVenue}`,
+                `关卡 1（暴雨+体育馆被占）${state.challenge1Won ? "已通过" : "未通过"}`,
+              ].join("；");
+              const sec2Data = [
+                `步骤①静态 vs ReAct 对比${state.introCompareSeen ? "已完成" : "未完成"}`,
+                recentLogs,
+                state.exploreNote.trim() ? `探究笔记：「${state.exploreNote.trim()}」` : "",
+                `Python 关卡已通过 ${state.passedPythonLevels.length}/3 关`,
+              ]
+                .filter(Boolean)
+                .join("；");
+              const sec3Data = `关卡 2（接口 503 护栏止损）${state.challenge2Won ? "已通过" : "未通过"}，当前关卡 2 设定 MAX_STEPS=${c2MaxSteps}（${c2Sim.guardTriggered ? `第 ${c2Sim.stepsUsed} 步触发熔断` : `消耗 ${c2Sim.stepsUsed} 步未熔断`}）`;
               return {
                 ...state.reportDraft,
-                section1:
-                  "ReAct 每走一步都先思考缺什么信息（Thought），再调真实工具查询天气或场馆占用情况（Action），最后依据返回值（Observation）动态选择下一支路，遇到阻碍立即改道兜底场地。",
-                section2: [
-                  "静态剧本不会听外部世界反馈，气候异常仍强行带队出门；ReAct 闭环把每轮真实反馈喂给下次推理，实现容错改道",
-                  logSummary,
-                  state.exploreNote.trim() ? `探究记录：${state.exploreNote.trim()}` : "",
-                  state.passedPythonLevels.length > 0
-                    ? `完成 ${state.passedPythonLevels.length}/3 关天气改道与 MAX_STEPS 护栏 Python 编程`
-                    : "",
-                ]
-                  .filter(Boolean)
-                  .join("；") + "。",
-                section3:
-                  state.reportDraft.section3.trim() ||
-                  "MAX_STEPS 设得过小（如 1 步）会截断正常的二级备选重规划；不设上限则在接口抽风时会引发死循环和费用失控，一般需依任务深度设为 4～6 步。",
+                section1: `【实测数据】${sec1Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section2: `【实测数据】${sec2Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section3: `【实测数据】${sec3Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
               };
             }}
             quizQuestions={REACT_PLANNING_QUIZ_QUESTIONS}

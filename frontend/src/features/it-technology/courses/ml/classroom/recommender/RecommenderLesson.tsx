@@ -8,7 +8,7 @@
  * ⑤ 小组汇报：战绩汇总、自动草稿与 5 题微检验
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -25,6 +25,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -123,6 +127,9 @@ interface PersistedRecState {
 }
 
 const STORAGE_KEY = "wangsh_ml_recommender_classroom_v1";
+
+const RECOMMENDER_CORE_QUESTION =
+  "仅凭大家的打分记录就能算出「猜你喜欢」——不同相似度度量、邻居数 K 与冷启动/热榜偏置，怎样塑造你的推荐列表？";
 
 const DEFAULT_STATE: PersistedRecState = {
   introGuess: null,
@@ -255,7 +262,7 @@ const PY_LEVELS: PythonChallengeLevel[] = [
     title: "手算余弦相似度",
     goal: "补全 cosine_similarity：只保留双方都评过分的物品，计算点积除以两个向量长度。",
     targetHint:
-      "shared = [(x, y) for x, y in zip(a, b) if x is not None and y is not None]；分母为 0 时返回 0。",
+      "思路：第 1 空配对遍历 a 和 b，只保留双方均已评分（非 None）的分数对；第 2 空用算好的点积除以两向量长度的乘积。",
     blankCode: `import math
 
 def cosine_similarity(a, b):
@@ -304,7 +311,7 @@ else:
     title: "加权平均预测评分",
     goal: "补全 weighted_predict：把邻居评分按相似度加权平均，相似度越高的话语权越大。",
     targetHint:
-      "total = sum(sim for sim, _ in neighbors)；预测 = sum(sim * rating) / total；total 为 0 时退回 3 分。",
+      "思路：第 1 空累加所有邻居的相似度作为权重分母；第 2 空将每位邻居的「相似度 × 评分」求和后再除以权重总和。",
     blankCode: `def weighted_predict(neighbors):
     # neighbors = [(相似度, 评分), ...]
     total = ___
@@ -344,12 +351,12 @@ else:
     title: "生成 Top-K 推荐榜",
     goal: "补全 top_k：排除已经评过分的物品，按预测分数从高到低排序，返回前 K 个下标。",
     targetHint:
-      "第 1 空构造列表 [(score, i) for i, score in enumerate(scores) if i not in rated]（分在前、下标在后方便直接排序）；第 2 空返回前 k 个下标 [i for _, i in candidates[:k]]。",
+      "思路：第 1 空遍历 scores 的下标与预测分，跳过已在 rated 集合里的物品，将「分数放前、下标放后」组成元组列表以便降序排列；第 2 空截取排序后的前 k 项并只提取物品下标。",
     blankCode: `def top_k(scores, rated, k):
     # scores: 每个物品的预测分；rated: 已评分物品下标集合
-    candidates = ___  # 填空：过滤掉 rated，构造 [(score, i), ...] 列表
+    candidates = ___  # 填空：过滤已评分物品，将候选组织为 (预测分, 下标) 元组列表
     candidates.sort(reverse=True)
-    return ___  # 填空：返回前 k 个物品的下标列表
+    return ___  # 填空：取出排序后前 k 项的物品下标列表
 `,
     solutionCode: `def top_k(scores, rated, k):
     # scores: 每个物品的预测分；rated: 已评分物品下标集合
@@ -503,6 +510,7 @@ export const RecommenderLesson: React.FC<RecommenderLessonProps> = ({
   const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
   const [persisted, setPersisted] = useState<PersistedRecState>(() => loadState());
+  const logSeqRef = useRef(0);
 
   useEffect(() => {
     setStep(initialStep);
@@ -578,9 +586,9 @@ export const RecommenderLesson: React.FC<RecommenderLessonProps> = ({
   const handleIntroChoice = (choice: string) => {
     setPersisted((prev) => ({ ...prev, introChoice: choice }));
     if (choice === "B") {
-      showMessage.success("正确！协同过滤找的是与你品味相近的人，再借他们的评分来推测你。");
+      showMessage.success("判断准确！协同过滤利用品味相近同学的历史评分做加权推测。");
     } else {
-      showMessage.info("再想想：系统没有读心术，它只能利用「相似用户的历史评分」。");
+      showMessage.info("再想一想：系统没有其他外部信息，除了全站平均分之外，还能借用谁的打分记录？");
     }
   };
 
@@ -820,8 +828,16 @@ export const RecommenderLesson: React.FC<RecommenderLessonProps> = ({
       }));
       showMessage.success(`评分预言家通关！三条隐藏评分的平均误差 ${mae.toFixed(2)} 分。`);
     } else {
+      const metricName =
+        challengeMetric === "cosine"
+          ? "余弦"
+          : challengeMetric === "pearson"
+            ? "Pearson"
+            : "Jaccard";
       showMessage.warning(
-        `平均误差 ${mae.toFixed(2)} 分，超过 0.75 的验收线；试着调整 K 或换一种相似度度量。`,
+        `当前配置（${metricName} · K=${challengeK}${
+          challengeCentered ? " · 中心化" : ""
+        }）下平均误差 MAE = ${mae.toFixed(2)} 分（目标 ≤ 0.75）。对照下方三条预测与真值的偏差：是相似度度量忽略了分数高低，还是邻居数 K 过小/过大引入了噪声？`,
       );
     }
   };
@@ -833,9 +849,10 @@ export const RecommenderLesson: React.FC<RecommenderLessonProps> = ({
     setGame2Answers((prev) => ({ ...prev, [caseId]: optionKey }));
   };
   const handleSubmitCases = () => {
-    const allCorrect = CASE_OPTIONS.every(
+    const correctCount = CASE_OPTIONS.filter(
       (caseItem) => game2Answers[caseItem.id] === caseItem.answer,
-    );
+    ).length;
+    const allCorrect = correctCount === CASE_OPTIONS.length;
     setPersisted((prev) => ({
       ...prev,
       game2Won: prev.game2Won || allCorrect,
@@ -844,7 +861,9 @@ export const RecommenderLesson: React.FC<RecommenderLessonProps> = ({
     if (allCorrect) {
       showMessage.success("冷启动急诊室全部会诊正确！");
     } else {
-      showMessage.warning("还有病例的方案不对，看看每个选项的解释再试一次。");
+      showMessage.warning(
+        `当前 3 例会诊命中 ${correctCount}/${CASE_OPTIONS.length}。回头对照每例的症结：缺少共同评分、零评分新物品与推荐过度单一，各自缺的是什么信号或机制？`,
+      );
     }
   };
 
@@ -901,8 +920,9 @@ export const RecommenderLesson: React.FC<RecommenderLessonProps> = ({
 
   const handleLogLab = () => {
     const isUserMode = labRun.mode === "user";
+    logSeqRef.current += 1;
     const log: RecLabLog = {
-      id: `rec-${Date.now()}`,
+      id: `rec-${Date.now()}-${logSeqRef.current}`,
       mode: labRun.mode,
       metric: isUserMode ? labRun.metric : "cosine",
       k: labRun.k,
@@ -982,23 +1002,66 @@ ${userCode}`;
     },
   ];
 
-  const generateAutoDraft = (): ClassroomReportDraft => ({
-    groupName: persisted.reportDraft.groupName || "第 1 探究小组",
-    members: persisted.reportDraft.members,
-    section1:
-      persisted.exploreGuess.trim() ||
-      `我们把评分改成「${currentPreset?.label ?? "自定义口味"}」后，系统找到 ${recResult.neighbors.length} 位邻居，${
-        recResult.neighbors[0]
-          ? `最像的是 ${recResult.neighbors[0].user.name}（相似度 ${(recResult.neighbors[0].similarity * 100).toFixed(0)}%，共同评分 ${recResult.neighbors[0].sharedCount} 项）`
-          : "但共同评分不足，只能热榜兜底"
-      }。推荐榜 Top-1 是《${recResult.recommendations[0] ? REC_ITEMS[recResult.recommendations[0].itemIndex].title : "暂无"}》，预测 ${recResult.recommendations[0]?.predicted?.toFixed(2) ?? "—"} 分。`,
-    section2: `同一条评分向量，余弦更看绝对分数，Pearson 先减去个人均分，Jaccard 只看共同评分集合。老好人李萌（全打 3 分）余弦相似度不低，但 Pearson 为 0，说明「没有偏好差异」不等于「品味相似」。冷启动时新用户没有足够共同评分、新物品没有评分，协同过滤都需要热榜/内容标签/探索流量兜底；只追求最相似邻居还会带来信息茧房，在「信息茧房画像」示例上，多样性重排把 Top-5 类别覆盖从 ${normalResult.diversityPct.toFixed(0)}% 提到 ${diverseResult.diversityPct.toFixed(0)}%。`,
-    section3: `我们用 Python 实现了余弦相似度、加权评分预测和 Top-K 推荐（${persisted.passedPythonLevels.length}/3 关）${
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      persisted.labLogs.map((log) => ({
+        id: log.id,
+        label: log.summary,
+        metrics: [
+          { label: "留一 RMSE", value: log.rmse, decimals: 2, higherBetter: false },
+          { label: "命中率@1", value: log.hitRatePct, unit: "%", decimals: 0, higherBetter: true },
+          { label: "物品覆盖率", value: log.coveragePct, unit: "%", decimals: 0, higherBetter: true },
+          { label: "类别多样性", value: log.diversityPct, unit: "%", decimals: 0, higherBetter: true },
+        ],
+      })),
+    [persisted.labLogs],
+  );
+
+  const generateAutoDraft = (): ClassroomReportDraft => {
+    const labLines =
       persisted.labLogs.length > 0
-        ? `，并在评估台记录了 ${persisted.labLogs.length} 组参数`
-        : ""
-    }。推荐系统不是「猜心术」，而是用群体评分做统计推断；准确率、覆盖率、多样性和冷启动要一起权衡。`,
-  });
+        ? persisted.labLogs
+            .slice(0, 3)
+            .map(
+              (log) =>
+                `${log.summary}（RMSE ${log.rmse} / 命中 ${log.hitRatePct}% / 覆盖 ${log.coveragePct}% / 多样性 ${log.diversityPct}%）`,
+            )
+            .join("；")
+        : "尚未在评估台记录数据";
+    const noteBlock = persisted.exploreGuess.trim()
+      ? `【小组探究笔记】${persisted.exploreGuess.trim()}\n`
+      : "";
+    const topNeighbor = recResult.neighbors[0];
+    const topRec = recResult.recommendations[0];
+    const metricLabel =
+      metric === "cosine" ? "余弦" : metric === "pearson" ? "Pearson" : "Jaccard";
+
+    return {
+      groupName: persisted.reportDraft.groupName || "第 1 探究小组",
+      members: persisted.reportDraft.members,
+      section1: `${noteBlock}【实测数据】引入猜分：${
+        persisted.introSubmitted
+          ? `猜 ${persisted.introGuess}★ vs 真实 ${INTRO_HIDDEN_TRUE_RATING}★（AI 预测 ${introPrediction.predicted?.toFixed(2)}★）`
+          : "尚未提交猜分"
+      }；当前探究画像「${currentPreset?.label ?? "自定义"}」（${metricLabel} · K=${k}${
+        centered ? " · 中心化" : ""
+      }${diversify ? " · 多样性重排" : ""}）：匹配 ${recResult.neighbors.length} 位邻居${
+        topNeighbor
+          ? `（Top-1 为 ${topNeighbor.user.name}，相似度 ${(topNeighbor.similarity * 100).toFixed(0)}%，共同评分 ${topNeighbor.sharedCount} 项）`
+          : "（共同评分不足）"
+      }，Top-1 推荐《${topRec ? REC_ITEMS[topRec.itemIndex].title : "暂无"}》（${
+        topRec?.predicted?.toFixed(2) ?? "—"
+      }★），Top-5 多样性 ${recResult.diversityPct.toFixed(0)}%，全站均分兜底 ${recResult.fallbackCount} 条。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+      section2: `【实测数据】闯关 1（评分预言家）：${
+        persisted.game1BestMae !== undefined
+          ? `已通关（最佳 MAE ${persisted.game1BestMae.toFixed(2)} 分）`
+          : "待通关"
+      }；闯关 2（冷启动急诊室）：${
+        persisted.game2Won ? "3 例会诊已通关" : "待通关"
+      }；评估台账（${persisted.labLogs.length} 组）：${labLines}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+      section3: `【实测数据】Python 实操已通关 ${persisted.passedPythonLevels.length}/3 关；离线评估已记录 ${persisted.labLogs.length} 组对照配置。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们对推荐准确度、冷启动与信息茧房权衡的思考）`,
+    };
+  };
 
   /* ── 渲染 ── */
   return (
@@ -1008,6 +1071,7 @@ ${userCode}`;
         onSelectStep={handleSelectStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((prev) => !prev)}
+        coreQuestion={RECOMMENDER_CORE_QUESTION}
         worksheet={buildMlLessonWorksheet("recommender", {
           draft: persisted.reportDraft,
           cards: reportCards,
@@ -1040,8 +1104,7 @@ ${userCode}`;
                   只看你的 5 个评分，AI 能猜出第 6 部作品打几分吗？
                 </h2>
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                  你已经给 5 部作品打过星，AI 没有读心术，只能去找和你品味相近的同学，
-                  借他们的评分来推测你。先猜一猜：它会给你还没看过的《舌尖上的中国》打几分？
+                  先凭 5 部已知评分猜测《舌尖上的中国》的打分，再揭晓协同过滤如何借相似邻居加权推算。
                 </p>
               </header>
 
@@ -1148,8 +1211,7 @@ ${userCode}`;
                     </Button>
                     {persisted.introSubmitted && (
                       <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                        误差在 1 星以内就算猜中。AI 的预测来自相似用户的加权评分，而不是随机。
-                        {persisted.introWon ? " 你这次和 AI 都对得不错！" : " 看看下面的邻居贡献图，理解它为什么这么猜。"}
+                        误差 ≤ 1 星即猜中。对比左侧邻居贡献图，观察哪几位同学的打分拉动了预测值。
                       </p>
                     )}
                   </div>
@@ -1658,7 +1720,7 @@ ${userCode}`;
                   onClick={() => handleSelectStep("theory")}
                   className="h-9 gap-1.5 text-xs"
                 >
-                  <span>带着小组发现进入 ③ 理论讲解</span>
+                  <span>进入 ③ 理论讲解</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -1953,6 +2015,10 @@ ${userCode}`;
                       </div>
                     </div>
                   </div>
+                  <LabLogCompareStrip
+                    items={labCompareItems}
+                    emptyHint="切换用户CF/物品CF、相似度度量、邻居数 K 或多样性重排，评估后再记入 1 组实验，即可自动对比 RMSE、命中率、覆盖率与多样性的 Δ 变化。"
+                  />
                 </div>
               )}
 
@@ -2134,7 +2200,7 @@ ${userCode}`;
                   onClick={() => handleSelectStep("experiment")}
                   className="h-9 gap-1.5 text-xs"
                 >
-                  <span>进入 ④ 试验探究（预言家 + 急诊室 + 评估台）</span>
+                  <span>进入 ④ 试验探究</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -2150,7 +2216,7 @@ ${userCode}`;
                     04 · 试验探究（约 12 分钟）
                   </span>
                   <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-                    评分预言家 · 冷启动急诊室 · 推荐系统评估台 · 离线 Python
+                    双关卡挑战 · 推荐系统评估台 · Python 接管
                   </h2>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -2422,8 +2488,9 @@ ${userCode}`;
                                       : "bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-text)]",
                                   )}
                                 >
-                                  {correct ? "会诊正确。" : "再想想。"}
-                                  {caseItem.explanation}
+                                  {correct
+                                    ? `会诊正确。${caseItem.explanation}`
+                                    : "方向再想想：这个方案是否补足了缺失的协同信号，或缓解了结果单一？"}
                                 </p>
                               )}
                             </div>
@@ -2717,6 +2784,10 @@ ${userCode}`;
                       )}
                     </div>
                   </div>
+                  <LabLogCompareStrip
+                    items={labCompareItems}
+                    emptyHint="切换用户CF/物品CF、相似度度量、邻居数 K 或多样性重排，评估后再记入 1 组实验，即可自动对比 RMSE、命中率、覆盖率与多样性的 Δ 变化。"
+                  />
                 </div>
               )}
 

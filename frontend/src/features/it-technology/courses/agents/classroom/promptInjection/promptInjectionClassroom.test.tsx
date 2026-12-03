@@ -92,6 +92,12 @@ describe("第 8 课《提示词注入红蓝攻防》引擎与五步课堂", () =
       </MemoryRouter>,
     );
 
+    expect(
+      screen.getByText(
+        "藏在网页或用户输入里的一句话，为什么就能套出系统暗号或诱骗智能体越权操作？输入隔离、权限白名单和出口脱敏三道锁各防什么？",
+      ),
+    ).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: /启用三道蓝队纵深安全锁/ }));
     expect(screen.getByText(/拦截成功 · 零泄露/)).toBeInTheDocument();
 
@@ -121,10 +127,18 @@ describe("第 8 课《提示词注入红蓝攻防》引擎与五步课堂", () =
     fireEvent.click(screen.getByRole("button", { name: /自定义注入攻防实验室/ }));
     fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
     expect(screen.getByText(/实验台账（1）/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /工具白名单审批锁/ }));
+    fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
+    expect(screen.getByText(/实验台账（2）/)).toBeInTheDocument();
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^5\s*小组汇报$/ }));
     expect(screen.getByText(/当堂微检验/)).toBeInTheDocument();
     expect(screen.getByText(/① 裸机与锁防对照/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getByDisplayValue(/实验台账已记录 2 组/)).toBeInTheDocument();
+    expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(2);
 
     fireEvent.click(screen.getByRole("button", { name: /重置本课状态/ }));
     expect(screen.getByText(/红队击穿防线/)).toBeInTheDocument();

@@ -14,6 +14,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -28,6 +32,7 @@ import type {
   ReportMetricCard,
 } from "../../../../classroom/types";
 import { buildAiLessonWorksheet } from "../aiWorksheets";
+import { CustomAttentionBenchCard } from "./CustomAttentionBenchCard";
 import {
   AttentionArcDiagramSvg,
   AttentionHeatmapSvg,
@@ -54,6 +59,9 @@ interface AttnLabLog {
   timestamp: string;
   summary: string;
   entropy: number;
+  topWeightPct?: number;
+  focusEntropy?: number;
+  dimSize?: number;
 }
 
 interface PersistedAttnState {
@@ -69,6 +77,9 @@ interface PersistedAttnState {
 }
 
 const STORAGE_KEY = "wangsh_ai_self_attn_classroom_v1";
+
+const CORE_QUESTION =
+  "「苹果很好吃」和「苹果发新手机」里同一个词含义完全不同——自注意力机制怎样用 Q/K/V 权重消歧，为什么必须除以 √d_k 和加因果遮罩？";
 
 const DEFAULT_STATE: PersistedAttnState = {
   introAppleFlipped: false,
@@ -109,27 +120,27 @@ function loadState(): PersistedAttnState {
 const THEORY_SLIDES = [
   {
     badge: "原理 1 · Q / K / V 图书馆检索比喻",
-    title: "每个词同时扮演三个角色：发问者 (Q)、标签 (K) 与内容本尊 (V)",
-    desc: "去图书馆查资料：你心中的疑问是 Query；书脊上的关键词标签是 Key；匹配度最高的那几页正文精华是 Value。自注意力让句中的每个词同时去全句检索呼应词！",
-    keyTakeaway: "不同于 CNN 只盯周围 3×3 小邻居，自注意力一步打通全句任意距离的两个词，无论隔了几个定语都能瞬间相连。",
+    title: "每个词同时扮演三个角色：发问者 (Q)、标签 (K) 与内容 (V)",
+    desc: "如同查资料：当前词提出问题 Q，与全句各词的索引标签 K 匹配打分，再按分数提取对应内容 V。",
+    keyTakeaway: "不同于 CNN 只看局部 3×3 窗口，自注意力一步直连全句任意距离的相关词。",
   },
   {
-    badge: "原理 2 · 缩放点积四步公式透明拆解",
-    title: "Q·Kᵀ 打分 → ÷ √d_k 控温 → Softmax 变概率 → 加权聚合 V",
-    desc: "第 1 步算两两内积匹配度；第 2 步除以 √d_k 控方差；第 3 步过 Softmax 使每一行权重总和刚好为 100%；第 4 步用这套百分比去加权汇总各词的 V。",
-    keyTakeaway: "这样算完后，同一个词「苹果」在不同语境中输出的新向量就彻底分道扬镳。",
+    badge: "原理 2 · 缩放点积四步公式",
+    title: "Q·Kᵀ 打分 → ÷ √d_k 缩放 → Softmax 归一化 → 加权聚合 V",
+    desc: "先算两两内积匹配度，再除以 √d_k 控制方差，经 Softmax 让每行权重和为 100%，最后加权汇聚各词的 V。",
+    keyTakeaway: "经上下文加权聚合后，同一个词「苹果」在不同句子中输出的表征向量截然不同。",
   },
   {
-    badge: "原理 3 · 为什么要多此一举除以 √d_k？",
-    title: "维度越高内积标准差越大——不除就会让 Softmax 崩成 99.9% 死锁！",
-    desc: "在 d_k=64 时，如果不除以 √64=8，点积差异放大 8 倍，Softmax 输出直接极端化成某个词拿 99.9% 其余全零，反向传播梯度随之归零停止更新！",
-    keyTakeaway: "除以 √d_k 正好把点积方差重新拉回 1.0，保住 Softmax 的柔软过渡与梯度流通。",
+    badge: "原理 3 · 为什么要除以 √d_k？",
+    title: "高维点积方差放大——不除 √d_k 会让 Softmax 坍塌成极端单峰",
+    desc: "维度升至 d_k=64 时，未缩放点积差距被拉大，Softmax 几乎把 99% 权重压给单一词，反向传播梯度趋近于零。",
+    keyTakeaway: "除以 √d_k 把点积方差拉回 1.0，保住分布弹性与有效梯度回传。",
   },
   {
-    badge: "原理 4 · 多头分工 & GPT 因果遮罩",
-    title: "多头并发抓多种语言规律；上三角 -∞ 因果遮罩防止偷看下文",
-    desc: "编码器（如 BERT）可双向通读整句话；而像 GPT 等「逐字接龙」模型，在位置 i 必须用 -∞ 遮罩所有未来位置 j>i，确保不能作弊偷看标准答案。",
-    keyTakeaway: "N×N 矩阵虽然能够整句 GPU 并行算，但显存占用随句长平方级膨胀，也是上下文长度受限的主因。",
+    badge: "原理 4 · 多头分工 & 因果遮罩",
+    title: "多头并行捕捉语义与句法；上三角 -∞ 因果遮罩防止偷看下文",
+    desc: "双向编码器可通读全句；GPT 等自回归模型在位置 i 必须用 -∞ 遮蔽未来位置 j>i，确保只依据上文预测下词。",
+    keyTakeaway: "N×N 矩阵支持整句并行计算，但显存随句长平方级增长，是长上下文成本的主要来源。",
   },
 ] as const;
 
@@ -173,6 +184,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
   const [labScaling, setLabScaling] = useState(true);
   const [labCausal, setLabCausal] = useState(false);
   const [labFocusQ, setLabFocusQ] = useState(4);
+  const logSeqRef = useRef(0);
 
   useEffect(() => {
     setStep(initialStep);
@@ -222,6 +234,27 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
   );
   const exploreQueryRow =
     exploreAttn.rows[Math.min(expFocusQ, exploreAttn.rows.length - 1)] ?? exploreAttn.rows[0];
+
+  const theoryScaleAttn = useMemo(
+    () =>
+      computeSelfAttention("apple_fruit", {
+        head: "semantic",
+        useScaling: theoryUseScaling,
+        causalMask: false,
+        dimSize: 64,
+      }),
+    [theoryUseScaling],
+  );
+  const theoryHeatAttn = useMemo(
+    () =>
+      computeSelfAttention(slideIdx === 1 ? "apple_tech" : "apple_fruit", {
+        head: slideIdx === 3 ? "syntax" : "semantic",
+        useScaling: true,
+        causalMask: slideIdx === 3,
+        dimSize: 16,
+      }),
+    [slideIdx],
+  );
 
   // Step 4 双挑战
   const c1Attn = useMemo(
@@ -279,16 +312,66 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
     [labPreset, labHead, labScaling, labCausal, labDim, labFocusQ],
   );
 
+  const labCompareItems: LabCompareItem[] = useMemo(() => {
+    const hasExtended = state.labLogs.every(
+      (x) =>
+        typeof x.topWeightPct === "number" &&
+        typeof x.focusEntropy === "number" &&
+        typeof x.dimSize === "number",
+    );
+    return state.labLogs.map((l) => ({
+      id: l.id,
+      label: l.summary,
+      metrics: hasExtended
+        ? [
+            {
+              label: "均值分布熵 H",
+              value: l.entropy,
+              decimals: 2,
+            },
+            {
+              label: "焦点最高权重",
+              value: l.topWeightPct ?? 0,
+              unit: "%",
+              decimals: 1,
+            },
+            {
+              label: "焦点行熵",
+              value: l.focusEntropy ?? 0,
+              decimals: 2,
+            },
+            {
+              label: "维度 d_k",
+              value: l.dimSize ?? 0,
+              decimals: 0,
+            },
+          ]
+        : [
+            {
+              label: "均值分布熵 H",
+              value: l.entropy,
+              decimals: 2,
+            },
+          ],
+    }));
+  }, [state.labLogs]);
+
   const handleSaveLabLog = () => {
+    logSeqRef.current += 1;
+    const focusRow =
+      labAttn.rows[Math.min(labFocusQ, labAttn.rows.length - 1)] ?? labAttn.rows[0];
     const entry: AttnLabLog = {
-      id: `ATTN-LOG-${Date.now()}`,
+      id: `ATTN-LOG-${Date.now()}-${logSeqRef.current}`,
       timestamp: new Date().toLocaleTimeString("zh-CN", {
         hour: "2-digit",
         minute: "2-digit",
         second: "2-digit",
       }),
-      summary: `${labAttn.preset.label} · ${labHead === "semantic" ? "语义头" : "句法头"} · d=${labDim} · ${labScaling ? "有缩放" : "无缩放"}`,
+      summary: `${labAttn.preset.label} · ${labHead === "semantic" ? "语义头" : "句法头"} · d=${labDim} · ${labScaling ? "有缩放" : "无缩放"} · ${labCausal ? "因果遮罩" : "双向"}`,
       entropy: labAttn.meanEntropy,
+      topWeightPct: Number((focusRow.topWeight * 100).toFixed(1)),
+      focusEntropy: focusRow.normalizedEntropy,
+      dimSize: labDim,
     };
     setState((p) => ({ ...p, labLogs: [entry, ...p.labLogs].slice(0, 12) }));
     showMessage.success(`已记台账：均值分布熵 = ${entry.entropy.toFixed(2)}`);
@@ -301,7 +384,8 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
         level: 1,
         title: "手写数值稳定 Softmax 归一化函数",
         goal: "先减去最大值防指数爆炸，再计算 exp 并归一化为和为 1.0 的概率分布。",
-        targetHint: "填空①：[math.exp(s - m) for s in scores]",
+        targetHint:
+          "思路：遍历 scores 中的每个原始分，先减去最大值 m 防止指数溢出，再逐项求自然指数组成列表。",
         blankCode: [
           "# 【挑战 1】实现数值稳定的 Softmax 概率归一化函数",
           "import math",
@@ -335,7 +419,8 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
         level: 2,
         title: "计算缩放点积注意力权重 attention_weights",
         goal: "完成 q 与多个键向量 k 的内积、除以 √d_k，并用 Softmax 输出归一化权重。",
-        targetHint: "填空①：sum(x*y for x,y in zip(q, k)) / math.sqrt(len(q))",
+        targetHint:
+          "思路：将查询向量 q 与当前键向量 k 按维配对相乘求和得到点积，再除以维度 dk 的平方根完成缩放。",
         blankCode: [
           "# 【挑战 2】计算一条 Query 对一组 Key 的缩放点积权重分布",
           "import math",
@@ -349,7 +434,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
           "    dk = len(q)",
           "    scores = []",
           "    for k in keys:",
-          "        # 填空①：计算点积并除以 math.sqrt(dk)",
+          "        # 填空①：计算 q 与 k 的点积，再除以 √dk 缩放",
           "        sc = ___",
           "        scores.append(sc)",
           "    return softmax(scores)",
@@ -385,7 +470,8 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
         level: 3,
         title: "实现带下三角因果遮罩的加权输出 causal_attention_step",
         goal: "只允许索引 ≤ pos 的历史词参与注意计算，并将结果权重乘回 values 向量。",
-        targetHint: "填空①：keys[:pos + 1]；填空②：sum(weights[j] * values[j][d] for j in range(len(weights)))",
+        targetHint:
+          "思路：① 用列表切片仅保留下标 0 到 pos（含 pos）的键向量，屏蔽未来位置；② 对第 d 维特征，将每个可见位置 j 的权重与 values[j][d] 相乘后求和。",
         blankCode: [
           "# 【挑战 3】补全带 GPT 因果遮罩的单步注意力加权汇总输出",
           "import math",
@@ -520,35 +606,50 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
   ];
 
   const handleGenerateAutoDraft = (): ClassroomReportDraft => {
-    const bullets: string[] = [];
-    if (pronounBothWon) bullets.push("验证同一代词「它」仅随句末「大/小」变化把焦点由奖杯切换至箱子");
-    else if (state.pronounHeavyDone || state.pronounSmallDone) {
-      bullets.push(`已完成部分指代消歧验证（${state.pronounHeavyDone ? "它太大✓" : ""}${state.pronounSmallDone ? "它太小✓" : ""}）`);
-    }
-    if (state.scaleRescueWon) bullets.push("在高维 d_k=64 实测开启 ÷√d_k 成功救活了原本坍塌成单峰 99% 的 Softmax");
-    if (state.labLogs.length > 0) {
-      bullets.push(
-        `已记录 ${state.labLogs.length} 组注意力实验台账，最新：${state.labLogs[0].summary}（均值熵 ${state.labLogs[0].entropy.toFixed(2)}）`,
+    const noteTrim = state.exploreNote.trim();
+    const introRow0 = introAttn.rows[0];
+    const introSummary = state.introAppleFlipped
+      ? `已完成水果/科技双语境对照（当前「${introAttn.preset.label}」中「苹果」最强关注「${introRow0.topKeyToken}」${(introRow0.topWeight * 100).toFixed(1)}%）`
+      : `当前仅查看「${introAttn.preset.label}」（「苹果」最强关注「${introRow0.topKeyToken}」${(introRow0.topWeight * 100).toFixed(1)}%，尚未切换科技语境）`;
+    const exploreSummary = `探究台「${exploreAttn.preset.label}」（${expHead === "semantic" ? "语义头" : "句法头"} / 因果遮罩=${expCausal ? "开" : "关"}）Query「${exploreQueryRow.queryToken}」→ Top-1「${exploreQueryRow.topKeyToken}」${(exploreQueryRow.topWeight * 100).toFixed(1)}%`;
+
+    const expRecords: string[] = [
+      `Winograd 指代关：它太大 ${state.pronounHeavyDone ? "✓" : "○"} · 它太小 ${state.pronounSmallDone ? "✓" : "○"}`,
+      `d_k=64 缩放救护关：${state.scaleRescueWon ? "已通关" : "未通关"}（当前 d_k=${c2Dim} / ÷√d_k=${c2Scaling ? "开" : "关"} → 分布熵=${c2Attn.rows[0].normalizedEntropy.toFixed(2)}、最高权重=${(c2Attn.rows[0].topWeight * 100).toFixed(1)}%）`,
+    ];
+    if (state.labLogs.length >= 2) {
+      const latest = state.labLogs[0];
+      const oldest = state.labLogs[state.labLogs.length - 1];
+      expRecords.push(
+        `实验台账共 ${state.labLogs.length} 组（首组「${oldest.summary}」H=${oldest.entropy.toFixed(2)}；最新「${latest.summary}」H=${latest.entropy.toFixed(2)}）`,
+      );
+    } else if (state.labLogs.length === 1) {
+      const only = state.labLogs[0];
+      expRecords.push(`实验台账已记录 1 组：${only.summary}（均值熵 H=${only.entropy.toFixed(2)}）`);
+    } else {
+      expRecords.push(
+        `实验室当前「${labAttn.preset.label}」d_k=${labDim} / ÷√d_k=${labScaling ? "开" : "关"} / 因果遮罩=${labCausal ? "开" : "关"} → 均值熵 H=${labAttn.meanEntropy.toFixed(2)}`,
       );
     }
-    if (state.passedPythonLevels.length > 0) bullets.push(`完成 Python 关卡 ${state.passedPythonLevels.join("、")}`);
-    const sec2 =
-      bullets.length > 0
-        ? bullets.join("；")
-        : `在「${labAttn.preset.label}」下测得当前均值分布熵为 ${labAttn.meanEntropy.toFixed(2)}`;
+    expRecords.push(`Python 挑战：已通过 ${state.passedPythonLevels.length}/3 关`);
 
-    const noteTrim = state.exploreNote.trim();
-    const introSummary = state.introAppleFlipped
-      ? "已完成「苹果」水果语境与科技语境的注意力翻转对照"
-      : "待对比切换「苹果」科技语境";
+    const nTokens = labAttn.preset.tokens.length;
 
     return {
       groupName: state.reportDraft.groupName || "自注意力探究组",
       members: state.reportDraft.members,
-      section1: `自注意力计算每个词 Q 与全句每个词 K 的相似得分再过 Softmax 分配比重，把对应 V 加权组合进新表征（${introSummary}），从而彻底解决「苹果」「它」等多义与指代歧义。${noteTrim ? `小组探究笔记：「${noteTrim}」` : ""}`,
-      section2: sec2,
-      section3:
-        `上三角因果遮罩（当前试验台${labCausal ? "已开启" : "当前关闭"}）保证了 GPT 等生成式大模型严格依赖上文做预测而不能偷看未来词；因为计算两两关系需要 N×N 矩阵，显存算力随句子变长呈平方增长。`,
+      section1: [
+        `【实测数据】${introSummary}；${exploreSummary}${noteTrim ? `；小组探究笔记：「${noteTrim}」` : ""}。`,
+        "【我们的结论】：（请结合上述数据，用 1～2 句话写出 Q/K/V 权重如何随上下文完成多义词与指代消歧）",
+      ].join("\n"),
+      section2: [
+        `【实测数据】${expRecords.join("；")}。`,
+        "【我们的结论】：（请结合上述数据，用 1～2 句话写出高维除以 √d_k 与因果遮罩各自的作用规律）",
+      ].join("\n"),
+      section3: [
+        `【实测数据】当前测试句「${labAttn.preset.sentence}」共 N=${nTokens} 词（注意力矩阵 N×N=${nTokens * nTokens} 格），因果遮罩=${labCausal ? "开" : "关"}，均值分布熵 H=${labAttn.meanEntropy.toFixed(2)}，已保存 ${state.labLogs.length} 组台账。`,
+        "【我们的结论】：（请结合上述数据，用 1～2 句话写出 N×N 复杂度对长文本大模型显存与速度的影响）",
+      ].join("\n"),
     };
   };
 
@@ -559,6 +660,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildAiLessonWorksheet("self-attention", {
           draft: state.reportDraft,
           cards: reportCards,
@@ -593,9 +695,6 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
               <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
                 同样叫「苹果」，大模型怎么一眼分清吃进嘴还是拿在手？
               </h2>
-              <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                切换下面两句语境截然不同的话，观察词首「苹果」的自注意力连线如何受下文强烈吸引并立刻扭转语义判别！
-              </p>
             </header>
 
             <div className="grid gap-6 lg:grid-cols-12">
@@ -612,7 +711,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                     )}
                   >
                     <div className="font-semibold text-[var(--ws-color-text)]">句 1：苹果 真 甜 很 好吃</div>
-                    <div className="mt-0.5 text-[var(--ws-color-text-tertiary)]">水果语境 · 看「苹果」会盯紧哪个字？</div>
+                    <div className="mt-0.5 text-[var(--ws-color-text-tertiary)]">水果语境</div>
                   </button>
                   <button
                     type="button"
@@ -628,12 +727,11 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                     )}
                   >
                     <div className="font-semibold text-[var(--ws-color-text)]">句 2：苹果 发布 新款 智能 手机</div>
-                    <div className="mt-0.5 text-[var(--ws-color-text-tertiary)]">科技语境 · 一键对比焦点如何漂移！</div>
+                    <div className="mt-0.5 text-[var(--ws-color-text-tertiary)]">科技语境</div>
                   </button>
                 </div>
 
                 <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 leading-relaxed text-[var(--ws-color-text)]">
-                  <strong>实时消歧判别：</strong>
                   {introAttn.verdictText}
                 </div>
 
@@ -649,8 +747,8 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                   focusQueryIdx={0}
                   onSelectQuery={() => {}}
                 />
-                <div className="text-center font-mono text-xs text-[var(--ws-color-primary)] font-semibold">
-                  当前语义判断：{introAttn.preset.meaningLabel}
+                <div className="text-center font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  Query「苹果」最强关注：{introAttn.rows[0].topKeyToken}（{(introAttn.rows[0].topWeight * 100).toFixed(1)}%）· {introAttn.preset.meaningLabel}
                 </div>
               </div>
             </div>
@@ -666,7 +764,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                   02 · 小组探究（约 8 分钟 · Q·K 匹配与因果遮罩透视台）
                 </span>
                 <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                  点击词元与矩阵行，拆看每句的注意力比重，再试试遮住未来词！
+                  点击词元拆看 Q·K 权重，切换因果遮罩对比双向与单向读取
                 </h2>
               </div>
               <Button type="button" onClick={() => goStep("theory")} className="h-9 gap-1.5 text-xs font-semibold">
@@ -743,7 +841,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                   rows={2}
                   value={state.exploreNote}
                   onChange={(e) => setState((prev) => ({ ...prev, exploreNote: e.target.value }))}
-                  placeholder="开启「因果遮罩」后，热力图右上半区变成什么样子？这对文本接龙有什么作用？"
+                  placeholder="对比开启因果遮罩前后热力图右上半区的变化..."
                   className="w-full rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2.5 text-xs focus:border-[var(--ws-color-primary)] focus:outline-none"
                 />
               </div>
@@ -816,7 +914,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                   <>
                     <div className="flex items-center justify-between rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs">
                       <span className="text-[var(--ws-color-text-secondary)]">
-                        点击切换对照 d_k=64 时缩放与否的分布对比：
+                        d_k=64 缩放对照：
                       </span>
                       <button
                         type="button"
@@ -828,39 +926,20 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                             : "border-red-300 bg-red-50 text-red-700",
                         )}
                       >
-                        {theoryUseScaling ? "已开启 ÷ √d_k（点击切换未缩放）" : "未缩放（点击开启 ÷ √d_k）"}
+                        {theoryUseScaling ? "÷ √d_k：开" : "÷ √d_k：关"}
                       </button>
                     </div>
                     <ScalingEntropySvg
-                      weights={
-                        computeSelfAttention("apple_fruit", {
-                          head: "semantic",
-                          useScaling: theoryUseScaling,
-                          causalMask: false,
-                          dimSize: 64,
-                        }).rows[0].keys.map((k) => k.weight)
-                      }
+                      weights={theoryScaleAttn.rows[0].keys.map((k) => k.weight)}
                       tokens={["苹果", "真", "甜", "很", "好吃"]}
-                      entropy={
-                        computeSelfAttention("apple_fruit", {
-                          head: "semantic",
-                          useScaling: theoryUseScaling,
-                          causalMask: false,
-                          dimSize: 64,
-                        }).rows[0].normalizedEntropy
-                      }
+                      entropy={theoryScaleAttn.rows[0].normalizedEntropy}
                       dimSize={64}
                       useScaling={theoryUseScaling}
                     />
                   </>
                 ) : (
                   <AttentionHeatmapSvg
-                    result={computeSelfAttention(slideIdx === 1 ? "apple_tech" : "apple_fruit", {
-                      head: slideIdx === 3 ? "syntax" : "semantic",
-                      useScaling: true,
-                      causalMask: slideIdx === 3,
-                      dimSize: 16,
-                    })}
+                    result={theoryHeatAttn}
                     focusQueryIdx={theoryFocusQ}
                     onSelectQuery={setTheoryFocusQ}
                   />
@@ -976,7 +1055,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-3 text-xs lg:col-span-5">
                       <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-                        任务目标：分别运行下面两句仅一字之差的经典歧义句，看代词「它」的注意力归属如何精准倒转！
+                        对比仅一字之差的两句歧义句，验证代词「它」的关注焦点如何倒转。
                       </h3>
                       <button
                         type="button"
@@ -1002,18 +1081,18 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                       >
                         ② 奖杯装不进箱子，因为它太「小」 {state.pronounSmallDone ? "✓" : ""}
                       </button>
-                      <div className="rounded-md bg-[var(--ws-color-surface-2)] p-3 font-medium">
-                        {c1Attn
-                          ? c1Attn.verdictText
-                          : "请分别点击上方句①与句②，触发自注意力并观察「它」的连线焦点如何反转！"}
-                      </div>
+                      {c1Attn && (
+                        <div className="rounded-md bg-[var(--ws-color-surface-2)] p-3 font-medium">
+                          {c1Attn.verdictText}
+                        </div>
+                      )}
                     </div>
                     <div className="lg:col-span-7">
                       {c1Attn ? (
                         <AttentionArcDiagramSvg result={c1Attn} focusQueryIdx={4} onSelectQuery={() => {}} />
                       ) : (
                         <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-6 text-center text-xs text-[var(--ws-color-text-secondary)]">
-                          点击左侧「① 奖杯装不进箱子，因为它太『大』」或「② ……因为太『小』」即可实时绘制注意力弧线图
+                          在左侧任选一句，绘制代词「它」的注意力弧线图
                         </div>
                       )}
                     </div>
@@ -1022,7 +1101,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
                       <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-                        任务目标：当维度升到 d_k=64 时未缩放 Softmax 权重几乎全压在一个词上（熵趋近 0），启用 ÷√d_k 救活分布式注意力！
+                        任务目标：在 d_k=64 下使分布熵恢复至 ≥ 0.30，解除 Softmax 单峰坍塌。
                       </h3>
                       <div className="flex gap-2">
                         {([4, 16, 64] as const).map((d) => (
@@ -1060,9 +1139,9 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                         </div>
                       ) : (
                         <div className="rounded-md bg-[var(--ws-color-surface-2)] p-2.5 text-[var(--ws-color-text-secondary)]">
-                          {c2Dim === 64 && !c2Scaling
-                            ? "⚠ 当前 d_k=64 未缩放，分布已崩塌成单峰！点击上方按钮开启 ÷ √d_k。"
-                            : "请选择 d_k=64 并开启 ÷ √d_k，观测分布熵从接近 0 恢复到健康分布。"}
+                          {c2Dim !== 64
+                            ? `当前维度 d_k=${c2Dim}（任务需在 d_k=64 验证）：维度从 ${c2Dim} 升至 64 时，点积方差会放大多少倍？`
+                            : `当前 d_k=64 分布熵仅 ${c2Attn.rows[0].normalizedEntropy.toFixed(2)}（最高权重 ${(c2Attn.rows[0].topWeight * 100).toFixed(1)}%）：点积方差过大时，怎样缩放才能恢复分布弹性？`}
                         </div>
                       )}
                     </div>
@@ -1081,7 +1160,8 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
             )}
 
             {expTab === "lab" && (
-              <div className="grid gap-5 lg:grid-cols-12">
+              <div className="space-y-4">
+                <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                   <div className="flex flex-wrap gap-1.5">
                     {ATTENTION_PRESETS.map((p) => (
@@ -1205,6 +1285,20 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                   />
                 </div>
               </div>
+
+              <CustomAttentionBenchCard
+                head={labHead}
+                useScaling={labScaling}
+                causalMask={labCausal}
+                dimSize={labDim}
+              />
+
+              <LabLogCompareStrip
+                items={labCompareItems}
+                title="自注意力控制变量对照（任选两组实验看 Δ 差值）"
+                emptyHint="只切换 1 项变量（如开关 ÷√d_k、切换 d_k 维度或开关因果遮罩）并再保存 1 组台账，即可自动对比 Δ 差值。"
+              />
+            </div>
             )}
 
             {expTab === "python" && (

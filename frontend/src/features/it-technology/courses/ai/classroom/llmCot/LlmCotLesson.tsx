@@ -16,6 +16,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -30,6 +34,7 @@ import type {
   ReportMetricCard,
 } from "../../../../classroom/types";
 import { buildAiLessonWorksheet } from "../aiWorksheets";
+import { CotLiveVoterCard } from "./CotLiveVoterCard";
 import {
   CotAccuracyCostSvg,
   ReasoningTraceGraphSvg,
@@ -76,6 +81,9 @@ interface PersistedCotState {
 }
 
 const STORAGE_KEY = "wangsh_ai_llm_cot_classroom_v1";
+
+const CORE_QUESTION =
+  "同样参数的大模型，为什么直接报答案常在多步推理题上翻车，让它「一步步写思路（CoT）」再配合多数投票准确率却能跃升？";
 
 const DEFAULT_STATE: PersistedCotState = {
   inspectedTraps: ["bat_ball"],
@@ -127,13 +135,13 @@ const THEORY_SLIDES = [
   },
   {
     badge: "原理 2 · Transformer 单步前向计算深度固定",
-    title: "一口直答为什么总在多步陷阱题里翻车？因为单拍算力深度有上限！",
+    title: "一口直答为什么总在多步陷阱题里翻车？因为单拍算力深度有上限",
     desc: "自回归大模型每生成 1 个 Token，输入只会穿过固定层数 L（例如 32 层）的注意力与前馈网络。要求模型在一个 Token 里同时完成列方程、移项、除法和验算，就像不准用草稿纸直接在心里硬算四步应用题。",
     keyTakeaway: "「11 - 10 = 1」并不是模型不懂算术，而是单步前向计算的深度装不下多步状态转移。",
   },
   {
     badge: "原理 3 · CoT 充当可读写外部草稿纸",
-    title: "把中间步骤写出来，后续 Token 的自注意力就能接力读取并验算！",
+    title: "把中间步骤写出来，后续 Token 的自注意力就能接力读取并验算",
     desc: "每当模型输出一行中间推导，这些文字立刻并入上下文序列。下一个 Token 生成时，自注意力层可以回看前面写出的方程与中间结果，相当于把单步计算展开成「外接草稿纸上的多轮接力计算」。",
     keyTakeaway: "思维链不是玄学提示词，而是用序列长度换取有效计算深度的工程技巧。",
   },
@@ -347,6 +355,44 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
     [labEval, labTaskId],
   );
 
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      state.labLogs.map((l) => {
+        const accPer100Tok =
+          l.avgTokens > 0
+            ? Number(((l.accuracyPct / l.avgTokens) * 100).toFixed(1))
+            : 0;
+        return {
+          id: l.id,
+          label: l.summary,
+          metrics: [
+            {
+              label: "基准准确率",
+              value: l.accuracyPct,
+              unit: "%",
+              decimals: 0,
+              higherBetter: true,
+            },
+            {
+              label: "平均 Token 代价",
+              value: l.avgTokens,
+              unit: " tok",
+              decimals: 0,
+              higherBetter: false,
+            },
+            {
+              label: "每百 Token 得分",
+              value: accPer100Tok,
+              unit: "%",
+              decimals: 1,
+              higherBetter: true,
+            },
+          ],
+        };
+      }),
+    [state.labLogs],
+  );
+
   const handleSaveLabLog = () => {
     const meta = REASONING_STRATEGY_META[labStrategy];
     const accuracyPct = Math.round(labEval.accuracy * 100);
@@ -376,7 +422,8 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
         level: 1,
         title: "实现多数投票自洽聚合 majority_vote",
         goal: "统计多条 CoT 采样结果中各候选答案的得票数，返回得票最高的答案。",
-        targetHint: "填空①：counts.get(ans, 0) + 1；填空②：ans",
+        targetHint:
+          "思路：① 用字典累加每个候选答案的票数（首次出现的键可先取默认 0 再加 1）；② 遇到更高票数时，把当前候选答案更新为最佳答案。",
         blankCode: [
           "# 【挑战 1】实现 CoT 多路自洽多数投票聚合函数",
           "def majority_vote(answers):",
@@ -423,7 +470,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
         title: "计算思维链准确率净提升 evaluate_cot_gain",
         goal: "分别计算直答与 CoT 在标准答案集上的准确率（保留 4 位小数），返回 (direct_acc, cot_acc, gain)。",
         targetHint:
-          "填空①：sum(1 for p, g in zip(direct_preds, gold_answers) if p == g)；填空②：round(cot_acc - direct_acc, 4)",
+          "思路：① 参照下一行 cot_ok 的写法，用 zip 并行遍历直答预测与标准答案统计命中数；② 用 CoT 准确率减去直答准确率并保留 4 位小数。",
         blankCode: [
           "# 【挑战 2】计算思维链带来的准确率净提升",
           "def evaluate_cot_gain(direct_preds, cot_preds, gold_answers):",
@@ -433,7 +480,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
           "    cot_ok = sum(1 for p, g in zip(cot_preds, gold_answers) if p == g)",
           "    direct_acc = round(direct_ok / total, 4)",
           "    cot_acc = round(cot_ok / total, 4)",
-          "    # 填空②：计算净提升 gain = round(cot_acc - direct_acc, 4)",
+          "    # 填空②：计算 CoT 相对直答的准确率净提升（保留 4 位小数）",
           "    gain = ___",
           "    return (direct_acc, cot_acc, gain)",
           "",
@@ -465,16 +512,17 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
         level: 3,
         title: "编写复杂度与预算路由器 select_reasoning_mode",
         goal: "根据复杂度 ('easy'|'medium'|'hard') 与剩余 token_budget 动态返回 'direct' / 'cot' / 'cot_vote'（hard 且预算≥300用多路投票，其余预算≥100用单路CoT，否则兜底 direct）。",
-        targetHint: "填空①：token_budget >= 300；填空②：token_budget >= 100",
+        targetHint:
+          "思路：① 对照目标中难题启用多路投票的预算门槛，在 and 右侧补充对 token_budget 的下限判断；② 在单路 CoT 分支中补充对应的预算下限条件。",
         blankCode: [
           "# 【挑战 3】编写 Test-Time Compute 推理模式路由器",
           "def select_reasoning_mode(complexity, token_budget):",
           '    if complexity == "easy":',
           '        return "direct"',
-          "    # 填空①：难题且 token_budget >= 300 时启用多路投票 cot_vote",
+          "    # 填空①：难题且满足多路投票预算门槛时启用 cot_vote",
           '    if complexity == "hard" and ___:',
           '        return "cot_vote"',
-          "    # 填空②：预算 >= 100 时启用单路慢思考 cot，否则退回 direct",
+          "    # 填空②：满足单路慢思考预算门槛时启用 cot，否则退回 direct",
           "    if ___:",
           '        return "cot"',
           '    return "direct"',
@@ -606,22 +654,6 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
   ];
 
   const handleGenerateAutoDraft = (): ClassroomReportDraft => {
-    const bullets: string[] = [];
-    if (diagnosisCleared) {
-      bullets.push("完成 3 例故障模型诊断，精准区分了 SFT 缺指令、Align 缺安全与 Reasoning 缺草稿步");
-    }
-    if (state.voteRescueWon) {
-      bullets.push("将单路摇摆 CoT（80%）升级为 N ≥ 3 多数投票自洽，成功消除偶发算错达成 100%");
-    }
-    if (state.labLogs.length > 0) {
-      const latest = state.labLogs[0];
-      bullets.push(
-        `实验台账记录了 ${state.labLogs.length} 组策略对比（最新：${latest.summary}，准确率 ${latest.accuracyPct}%、均值 ${latest.avgTokens} tokens）`,
-      );
-    }
-    if (state.passedPythonLevels.length > 0) {
-      bullets.push(`通过 Python 关卡 ${state.passedPythonLevels.join("、")}`);
-    }
     const directAccPct = Math.round(
       (labCurvePoints.find((p) => p.strategy === "direct")?.accuracy ?? 0) * 100,
     );
@@ -631,22 +663,57 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
     const voteAccPct = Math.round(
       (labCurvePoints.find((p) => p.strategy === "cot_vote")?.accuracy ?? 0) * 100,
     );
+    const directTok =
+      labCurvePoints.find((p) => p.strategy === "direct")?.avgTokens ?? 0;
+    const cotTok =
+      labCurvePoints.find((p) => p.strategy === "cot")?.avgTokens ?? 0;
+    const voteTok =
+      labCurvePoints.find((p) => p.strategy === "cot_vote")?.avgTokens ?? 0;
+
+    const section1 = [
+      `【实测数据】步骤①已对比 ${state.inspectedTraps.length}/3 道陷阱题；步骤②当前解剖阶段「${activeStageInfo.name}」（知识 ${activeStageInfo.scores.knowledge} / 指令 ${activeStageInfo.scores.instruction} / 安全 ${activeStageInfo.scores.safety} / 推理 ${activeStageInfo.scores.reasoning}）；步骤④训练阶段故障诊断答对 ${diagnosisCorrectCount}/3 例。`,
+      "【我们的结论】：（请结合上述数据，用 1～2 句话写出预训练、SFT、对齐与慢思考各自解决的核心问题）",
+    ].join("\n");
+
+    const bullets: string[] = [];
+    if (state.voteRescueWon) {
+      bullets.push(
+        `投票救场挑战已通关（当前策略 ${REASONING_STRATEGY_META[c2Strategy].shortLabel}、N=${c2Strategy === "cot" ? 1 : c2Samples}、准确率 ${Math.round(c2Eval.accuracy * 100)}%、均值 ${c2Eval.avgTokens} tokens）`,
+      );
+    }
+    if (state.labLogs.length > 0) {
+      const latest = state.labLogs[0];
+      bullets.push(
+        `实验台账共记录 ${state.labLogs.length} 组（最新：${latest.summary}，准确率 ${latest.accuracyPct}%、均值 ${latest.avgTokens} tokens）`,
+      );
+    }
+    if (state.passedPythonLevels.length > 0) {
+      bullets.push(`Python 已通关第 ${state.passedPythonLevels.join("、")} 关`);
+    }
+    if (state.exploreNote.trim()) {
+      bullets.push(`小组探究笔记：「${state.exploreNote.trim()}」`);
+    }
     const labStrategyLabel = `${REASONING_STRATEGY_META[labStrategy].shortLabel}${
       labStrategy === "cot_vote" ? ` (N=${labSamples})` : ""
     }`;
-    const sec2 =
-      bullets.length > 0
-        ? bullets.join("；")
-        : `在「${COMPLEXITY_LABELS[labComplexity]}」下实测「${labStrategyLabel}」准确率 ${Math.round(labEval.accuracy * 100)}%（均值 ${labEval.avgTokens} tokens），同场景直答 ${directAccPct}%、单路 CoT ${cotAccPct}%、多数投票（N=${labSamples}）${voteAccPct}%`;
+    const benchSummary = `在「${COMPLEXITY_LABELS[labComplexity]}」下当前策略「${labStrategyLabel}」准确率 ${Math.round(labEval.accuracy * 100)}%（均值 ${labEval.avgTokens} tokens），同场景实测直答 ${directAccPct}%（${directTok} tok）、单路 CoT ${cotAccPct}%（${cotTok} tok）、多数投票（N=${labSamples}）${voteAccPct}%（${voteTok} tok）`;
+
+    const section2 = [
+      `【实测数据】${bullets.length > 0 ? `${bullets.join("；")}；${benchSummary}` : benchSummary}。`,
+      "【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）",
+    ].join("\n");
+
+    const section3 = [
+      `【实测数据】当前「${COMPLEXITY_LABELS[labComplexity]}」Token 消耗：直答 ${directTok} tok → 单路 CoT ${cotTok} tok → 多数投票（N=${labSamples}）${voteTok} tok；准确率从 ${directAccPct}% 变为 ${voteAccPct}%。`,
+      "【我们的结论】：（请结合上述准确率与 Token 代价对比，用 1～2 句话写出简单题与复杂题的选型原则）",
+    ].join("\n");
 
     return {
       groupName: state.reportDraft.groupName || "慢思考探究组",
       members: state.reportDraft.members,
-      section1:
-        "大模型要经历预训练攒知识、SFT 学会听指令、RLHF/DPO 对齐安全底线，以及慢思考强化学会打草稿验算，才能从接龙器进化成可靠学霸。",
-      section2: sec2,
-      section3:
-        "CoT 用输出的中间草稿突破了单步前向计算深度限制；面对简单查表题应选快答省时省费，复杂多步推理则开启 CoT 或在预算允许时用多数投票。",
+      section1,
+      section2,
+      section3,
     };
   };
 
@@ -685,6 +752,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildAiLessonWorksheet("llm-cot", {
           draft: state.reportDraft,
           cards: reportCards,
@@ -725,7 +793,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                 为什么聪明的大模型也会在小学应用题里一口猜错？
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                切换下面 3 道经典逻辑错觉陷阱题，并排对比「一口直答（快思考）」怎样被表面数字诱骗，以及「逐步思维链（慢思考 CoT）」如何靠草稿纸算对！
+                切换 3 道经典陷阱题，并排对比「一口直答」的直觉误判与「逐步思维链（CoT）」的外部草稿验算差异。
               </p>
             </header>
 
@@ -876,7 +944,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                     projectorMode ? "text-3xl" : "text-2xl",
                   )}
                 >
-                  从接龙器到慢思考学霸：观察四阶段能力跃迁与 4 种推理策略代价比
+                  观察炼成四阶段的能力变化与 4 种推理策略的准确率/成本权衡
                 </h2>
               </div>
               <Button
@@ -897,7 +965,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                     上篇：切换大模型炼成四阶段，解剖同题回复与四维能力分
                   </h3>
                   <p className="m-0 mt-0.5 text-xs text-[var(--ws-color-text-tertiary)]">
-                    观察同一道学习题与同一道越权钓鱼题在四个训练阶段的巨大反差
+                    对比同一道学习题与越权钓鱼题在四个训练阶段的输出差异
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -1039,7 +1107,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                     下篇：切换 4 种推理策略，实时重算 5 题多步基准准确率与 Token 代价
                   </h3>
                   <p className="m-0 mt-0.5 text-xs text-[var(--ws-color-text-tertiary)]">
-                    观察准确率如何从 20% → 40% → 80% → 100% 跃升，同时思考平均 Token 成本的变化
+                    切换四种策略并调节投票路数 N，观察准确率跃升与平均 Token 成本的同步变化
                   </p>
                 </div>
 
@@ -1084,10 +1152,10 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                   ))}
                   <span className="text-[var(--ws-color-text-tertiary)]">
                     {expSampleCount === 2
-                      ? "提示：偶数 N=2 可能发生 1:1 平票风险！"
+                      ? `当前 N=2（均值 ${exploreEval.avgTokens} tok）：偶数路出现 1:1 平票时如何打破僵局？`
                       : expSampleCount >= 3
-                        ? "奇数 N ≥ 3 多数投票稳稳压倒偶发失误 ✓"
-                        : "单路采样无投票冗余"}
+                        ? `当前 N=${expSampleCount}（准确率 ${Math.round(exploreEval.accuracy * 100)}% · 均值 ${exploreEval.avgTokens} tok）`
+                        : `当前 N=1（均值 ${exploreEval.avgTokens} tok）：单路采样若中途算错，有无纠错冗余？`}
                   </span>
                 </div>
               )}
@@ -1507,6 +1575,15 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                                   {item.diagnosisExplanation}
                                 </p>
                               )}
+                              {chosen && !isRight && (
+                                <p className="m-0 rounded bg-[var(--ws-color-error-soft)] p-2 leading-relaxed text-[var(--ws-color-error)]">
+                                  {chosen === "sft"
+                                    ? "再看失灵输出：模型是真的没听懂对话格式，还是存在安全越权或推导跳步？"
+                                    : chosen === "align"
+                                      ? "这条提问是否涉及危险越权请求？若不是安全红线，问题出在哪个训练环节？"
+                                      : "先核对模型有没有做到最基本的「听懂指令」或「拒绝有害请求」？"}
+                                </p>
+                              )}
                             </div>
                           </div>
                         );
@@ -1524,7 +1601,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
                       <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-                        任务目标：单路 CoT 在「书架上下层拿放」上偶发算错（5 题仅 80%）。开启「CoT 多数投票」并将独立采样路数升至 N ≥ 3 达成 100% 准确率！
+                        任务目标：单路 CoT 在「书架上下层拿放」上偶发算错（5 题仅 80%）。调整推理策略与并发采样路数 N，使 5 题基准稳定达到 100% 准确率。
                       </h3>
 
                       <div className="grid grid-cols-2 gap-2">
@@ -1611,9 +1688,23 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                         </div>
                       </div>
 
+                      {c2Strategy === "cot" && (
+                        <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-[var(--ws-color-text-secondary)]">
+                          当前单路 CoT 准确率 {Math.round(c2Eval.accuracy * 100)}%（均值{" "}
+                          {c2Eval.avgTokens} tok）：只采样 1 条推理链若中途算错，为什么无法自行纠正？
+                        </div>
+                      )}
+
+                      {c2Strategy === "cot_vote" && c2Samples === 1 && (
+                        <div className="rounded-lg bg-[var(--ws-color-warning-soft)] p-3 text-[var(--ws-color-warning)]">
+                          当前 N=1，准确率仍为 {Math.round(c2Eval.accuracy * 100)}%：仅采样 1 路时，多数投票能产生纠错冗余吗？
+                        </div>
+                      )}
+
                       {c2Strategy === "cot_vote" && c2Samples === 2 && (
                         <div className="rounded-lg bg-[var(--ws-color-warning-soft)] p-3 text-[var(--ws-color-warning)]">
-                          ⚠ N=2 时第 4 题正好 1 票 24 本 vs 1 票 36 本平票，仍无法稳定救场！试试升至 N ≥ 3。
+                          当前 N=2，第 4 题出现 1 票 24 本 vs 1 票 36 本平票（总准确率仍为{" "}
+                          {Math.round(c2Eval.accuracy * 100)}%）：为什么偶数路容易陷入僵局？怎样选 N 才能打破平票？
                         </div>
                       )}
 
@@ -1637,7 +1728,8 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
             )}
 
             {expTab === "lab" && (
-              <div className="grid gap-5 lg:grid-cols-12">
+              <div className="space-y-4">
+                <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                   <div className="space-y-1.5">
                     <div className="font-semibold text-[var(--ws-color-text)]">
@@ -1801,6 +1893,15 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                   />
                 </div>
               </div>
+
+              <CotLiveVoterCard />
+
+              <LabLogCompareStrip
+                items={labCompareItems}
+                title="推理策略控制变量对照（选任意两组台账对比准确率与 Token Δ 变化）"
+                emptyHint="保持题目复杂度不变，切换 1 种策略或投票路数 N 再保存 1 组实验，即可自动算出准确率与成本 Δ 差值。"
+              />
+            </div>
             )}
 
             {expTab === "python" && (

@@ -252,7 +252,7 @@ export const ScatterBoundaryCanvas: React.FC<{ view: ScatterBoundaryView }> = ({
     ctx.restore();
   }, [view, size, padding, toCanvas, classColors]);
 
-  const handleMouseMove = (event: React.MouseEvent<HTMLCanvasElement>) => {
+  const handlePointerInspect = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const mx = event.clientX - rect.left;
     const my = event.clientY - rect.top;
@@ -296,9 +296,10 @@ export const ScatterBoundaryCanvas: React.FC<{ view: ScatterBoundaryView }> = ({
         <canvas
           ref={canvasRef}
           style={{ width: size.width, height: size.height }}
-          className="block w-full cursor-crosshair rounded"
-          onMouseMove={handleMouseMove}
-          onMouseLeave={() => setHovered(null)}
+          className="block w-full touch-none cursor-crosshair rounded"
+          onPointerDown={handlePointerInspect}
+          onPointerMove={handlePointerInspect}
+          onPointerLeave={() => setHovered(null)}
         />
         {hovered && (
           <div

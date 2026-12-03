@@ -173,7 +173,12 @@ describe("第 8 课五步动态课堂完整交互流", () => {
 
     render(<PcaLesson completed={false} onMarkComplete={onMarkComplete} />);
 
-    // Step 1: 最佳拍照角度挑战（验证整洁 0..100 刻度与 A↔B 间距）
+    // Step 1: 核心问题常驻锚定 + 最佳拍照角度挑战（验证整洁 0..100 刻度与 A↔B 间距）
+    expect(
+      screen.getByText(
+        "把 6 维班级运动档案压进一张 2D 图时，怎样挑投影视角才能保留最多信息？为什么一个单位放大 60 倍就能绑架整张主成分图？",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/最佳拍照角度挑战/)).toBeInTheDocument();
     expect(screen.queryByText("-36")).not.toBeInTheDocument();
     expect(screen.getAllByText("100").length).toBeGreaterThanOrEqual(1);
@@ -231,6 +236,12 @@ describe("第 8 课五步动态课堂完整交互流", () => {
     fireEvent.click(screen.getByRole("button", { name: /PCA 对照实验台/ }));
     fireEvent.click(screen.getByRole("button", { name: /记入 PCA 对照台账/ }));
     expect(screen.getByText(/PCA 对照台账（1）/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("对照实验台保留主成分数滑块"), {
+      target: { value: "3" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /记入 PCA 对照台账/ }));
+    expect(screen.getByText(/PCA 对照台账（2）/)).toBeInTheDocument();
+    expect(screen.getByText(/控制变量对照/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /真 Python 代码接管/ }));
     expect(screen.getByText(/均值中心化与 1D 投影方差/)).toBeInTheDocument();
@@ -242,7 +253,9 @@ describe("第 8 课五步动态课堂完整交互流", () => {
     // Step 5: 总结汇报与微检验
     expect(screen.getByText(/最佳视角✓ · 降维排雷✓/)).toBeInTheDocument();
     expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /根据课堂战绩一键生成草稿/ }));
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getAllByDisplayValue(/【实测数据】/).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(3);
     expect(
       screen.getByRole("button", { name: /完成本课并同步进度/ }),
     ).toBeDisabled();

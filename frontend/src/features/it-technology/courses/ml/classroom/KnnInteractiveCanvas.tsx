@@ -388,10 +388,11 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
         <svg
           ref={svgRef}
           viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-          className={`block h-auto w-full select-none ${interactiveQuery || onCanvasClickPoint ? "cursor-crosshair" : "cursor-default"}`}
+          className={`block h-auto w-full select-none ${interactiveQuery || onCanvasClickPoint ? "touch-none cursor-crosshair" : "cursor-default"}`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
           onPointerLeave={handlePointerUp}
           role="img"
           aria-label={`KNN 二维散点分布图，横轴${xDim.name}，纵轴${yDim.name}`}

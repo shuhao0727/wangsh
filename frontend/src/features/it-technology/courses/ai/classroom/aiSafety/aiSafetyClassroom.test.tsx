@@ -210,8 +210,13 @@ describe("第 9 课《AI 边界：幻觉、偏见与安全》引擎与五步课�
 
     // ⑤ 小组汇报与微检验
     fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
+    expect(
+      screen.getByText(
+        "为什么大模型会在自己根本不知道的问题上给出 95%+ 的自信编造？历史数据的隐性偏见又是怎样被模型放大、又该如何纠偏拦截？",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /根据课堂战绩一键生成草稿/ }));
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
 
     for (const q of AI_SAFETY_QUIZ_QUESTIONS) {
       const targetBtn = document.querySelector(
@@ -273,9 +278,9 @@ describe("第 9 课《AI 边界：幻觉、偏见与安全》引擎与五步课�
     fireEvent.click(screen.getByRole("button", { name: /保存审计指标到实验台账/ }));
     expect(screen.getByText(/实验审计台账（1）/)).toBeInTheDocument();
 
-    // 生成草稿应包含 labLogs 台账汇总
+    // 回填实测数据框架应包含 labLogs 台账汇总
     fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
-    fireEvent.click(screen.getByRole("button", { name: /根据课堂战绩一键生成草稿/ }));
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
     expect(screen.getByDisplayValue(/安全护栏台账记录了 1 组审计/)).toBeInTheDocument();
 
     // 切回实验探究 Tab A，点击底栏重置本课状态应清除通关横幅并恢复 c1Mitigation 为 none

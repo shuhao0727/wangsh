@@ -23,6 +23,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -122,13 +126,16 @@ function loadState(): PersistedNbState {
 
 const ZERO_PROB_ATTACK_SMS = "恭喜 中奖 免费领取 蓝牙耳机 点击链接 立刻转账";
 const CHAIN_DEMO_SMS = "班主任 教务处 通知 明天 上课 前 扫码 补交 学杂费 立刻转账";
+const CORE_QUESTION =
+  "只统计每个词出现的概率就能拦截诈骗短信——一旦遇到从未见过的生词或「不要点击」这类否定句，朴素贝叶斯为何会失灵？";
 
 const PY_LEVELS: PythonChallengeLevel[] = [
   {
     level: 1,
     title: "实现拉普拉斯平滑条件概率",
     goal: "补全 cond_prob 函数，让未出现的生词也能返回大于 0 的平滑概率。",
-    targetHint: "公式：(count + alpha) / (total_words + alpha * vocab_size)。",
+    targetHint:
+      "思考分子与分母如何同步平滑：分子给当前词频补上一份虚拟计数 alpha，分母在总词数基础上为词表中所有词（共 vocab_size 个）各补一份 alpha，以保持概率和为 1。",
     blankCode: `def cond_prob(count, total_words, vocab_size, alpha=1.0):
     # 任务：返回带拉普拉斯平滑的条件概率
     return ___
@@ -145,14 +152,15 @@ if abs(p_unseen - 1/30) < 1e-4 and abs(p_seen - 5/30) < 1e-4:
     print("通关！拉普拉斯平滑成功为生词保底，避免连乘归零。")
     print("__PASS_LEVEL__")
 else:
-    print("公式还不一致，检查分子 (count + alpha) 与分母 (total_words + alpha * vocab_size)。")
+    print("结果尚未匹配：请对照平滑思路，检查分子是否补上了虚拟计数，分母是否同步计入了整个词表的平滑总量。")
 `,
   },
   {
     level: 2,
     title: "用对数相加替代连乘防下溢",
-    goal: "补全 log_score，累加每个词的 math.log(概率) 来给类别打分。",
-    targetHint: "遍历 tokens，用 math.log((counts.get(t, 0) + alpha) / (total + alpha * vocab_size)) 累加。",
+    goal: "补全 log_score，累加每个词的平滑概率对数来给类别打分。",
+    targetHint:
+      "循环内已算好当前词的平滑概率 p，利用对数把连乘化为逐词累加：调用 math 模块的自然对数函数把 p 转换为对数分后加到 score。",
     blankCode: `import math
 
 def log_score(tokens, counts, total, vocab_size, prior, alpha=1.0):
@@ -180,14 +188,15 @@ if s_spam > s_ham and abs(s_spam - (math.log(0.5) + math.log(4/30) + math.log(1/
     print("通关！对数相加不仅数值更稳，还把连乘变成了直观的逐词加减分。")
     print("__PASS_LEVEL__")
 else:
-    print("结果不对，检查是不是用了 math.log(p)。")
+    print("得分尚未匹配：请确认是否对每个词的平滑概率 p 取自然对数后再累加。")
 `,
   },
   {
     level: 3,
     title: "修复生词零概率：守住反诈防火墙",
     goal: "将 ALPHA 从 0 调整为合适的正数，使包含生词「蓝牙耳机」的诈骗短信被成功拦截。",
-    targetHint: "当 ALPHA=0 时，生词概率为 0 导致乘法链崩盘。把 ALPHA 设为 1.0 试试！",
+    targetHint:
+      "观察输出中诈骗得分归零的原因：生词计数为 0 时，需要为所有词设定一个正数平滑保底，同时避免数值过大稀释关键词区分度。",
     blankCode: `# 当前 ALPHA=0 会在生词处归零翻车，请修改它：
 ALPHA = 0.0
 `,
@@ -211,7 +220,7 @@ if p_spam > p_ham and p_spam > 0:
     print("通关！生词零概率雪崩已修复，诈骗短信被精准拦截。")
     print("__PASS_LEVEL__")
 else:
-    print("防火墙失灵（诈骗得分为 0），把 ALPHA 调为 > 0（如 1.0）试试！")
+    print("防火墙仍未拦下诈骗短信：观察当前 ALPHA 下生词概率为何归零，思考该如何给未见词设定正数平滑保底。")
 `,
   },
 ];
@@ -670,7 +679,11 @@ export const NaiveBayesLesson: React.FC<NaiveBayesLessonProps> = ({
       setPersisted((prev) => ({ ...prev, zeroProbFixed: true }));
       showMessage.success(`拆弹成功！开启拉普拉斯平滑 α=${g1Alpha} 后，诈骗拦截率恢复至 ${g1Result.spamProb}%`);
     } else {
-      showMessage.warning("当前 α=0 仍触发零概率雪崩！把拉普拉斯平滑 α 调大于 0（如 1.0）再验证。");
+      showMessage.warning(
+        g1Result.zeroProbCollapse
+          ? `当前 α=${g1Alpha}，生词「${g1Result.unseenTokens[0] ?? "蓝牙耳机"}」使诈骗概率归零（${g1Result.spamProb}%）。回想连乘规则：怎样给未见词补上非零保底，才能避免整条链塌陷？`
+          : `当前 α=${g1Alpha} 时诈骗概率为 ${g1Result.spamProb}%，仍未达到拦截线。观察左图平滑曲线，α 过大是否稀释了关键词区分度？`,
+      );
     }
   };
 
@@ -682,7 +695,9 @@ export const NaiveBayesLesson: React.FC<NaiveBayesLessonProps> = ({
       );
     } else {
       showMessage.warning(
-        `当前召回率 ${g2Eval.recall}%、准确率 ${g2Eval.accuracy}%（需召回 100% 且准确 ≥ 83%），试试补充变种诈骗样本或微调阈值！`,
+        g2Eval.fn > 0
+          ? `当前召回率 ${g2Eval.recall}%、准确率 ${g2Eval.accuracy}%，仍有 ${g2Eval.fn} 条诈骗短信漏网（FN=${g2Eval.fn}）。看看漏网短信里混入了哪些正常词——是训练语料缺少此类变种，还是当前拦截门槛偏高？`
+          : `当前召回率已达 ${g2Eval.recall}%，但准确率仅 ${g2Eval.accuracy}%（误杀 ${g2Eval.fp} 条正常短信，FP=${g2Eval.fp}）。拦截门槛过低会带来什么代价？试着在漏拦与误杀间寻找平衡。`,
       );
     }
   };
@@ -690,7 +705,7 @@ export const NaiveBayesLesson: React.FC<NaiveBayesLessonProps> = ({
   const handleLogLab = () => {
     const summary = `α=${labAlpha} · P(诈)=${Math.round(labPrior * 100)}% · 阈值${Math.round(labThreshold * 100)}% · ${labIncludePatch ? "含反伪装语料" : "基础语料"}`;
     const entry: NbLabLog = {
-      id: `nb-${Date.now()}`,
+      id: `nb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       summary,
       alpha: labAlpha,
       threshold: labThreshold,
@@ -761,21 +776,44 @@ export const NaiveBayesLesson: React.FC<NaiveBayesLessonProps> = ({
     },
   ];
 
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      persisted.labLogs.map((log) => ({
+        id: log.id,
+        label: log.summary,
+        metrics: [
+          { label: "诈骗召回率", value: log.recall, unit: "%", decimals: 1, higherBetter: true },
+          { label: "综合准确率", value: log.accuracy, unit: "%", decimals: 1, higherBetter: true },
+          { label: "平滑系数 α", value: log.alpha, decimals: 1 },
+          { label: "拦截阈值", value: Math.round(log.threshold * 100), unit: "%", decimals: 0 },
+        ],
+      })),
+    [persisted.labLogs],
+  );
+
   const generateAutoDraft = (): ClassroomReportDraft => {
-    const a0Prob = theoryAlphaSweep.find((pt) => pt.alpha === 0)?.spamProb ?? 0;
-    const a1Prob = theoryAlphaSweep.find((pt) => pt.alpha === 1)?.spamProb ?? 99.1;
-    const a40Prob = theoryAlphaSweep.find((pt) => pt.alpha === 40)?.spamProb ?? 57.6;
-    const pkPart = persisted.pkPlayed
-      ? `人机反诈 PK 中我们答对 ${persisted.pkHumanCorrect}/6 题、朴素贝叶斯答对 ${persisted.pkAiCorrect}/6 题；`
-      : "";
+    const pkData = persisted.pkPlayed
+      ? `人机反诈 PK：我们 ${persisted.pkHumanCorrect}/6 题，朴素贝叶斯 ${persisted.pkAiCorrect}/6 题`
+      : "人机反诈 PK：尚未完成";
+    const bestLabData = persisted.bestSummary
+      ? `实验室已记 ${persisted.labLogs.length} 组，最佳记录 ${persisted.bestSummary}（召回 ${persisted.bestRecall}%${persisted.bestAccuracy !== undefined ? `，准确 ${persisted.bestAccuracy}%` : ""}）`
+      : `实验室已记 ${persisted.labLogs.length} 组实验`;
+    const guessNote = persisted.exploreGuess.trim();
     return {
       groupName: persisted.reportDraft.groupName || "校园反诈探究小组",
       members: persisted.reportDraft.members,
-      section1:
-        persisted.exploreGuess.trim() ||
-        `${pkPart}在动态词库工作台（当前 ${exploreTrain.length} 条训练样本${poisonEnabled ? "，含投毒误标" : ""}，α=${exploreAlpha}，先验 ${Math.round(explorePrior * 100)}%）中，当前测试短信判定为「${exploreResult.predicted === "spam" ? "诈骗" : "正常"}」（诈骗概率 ${exploreResult.spamProb.toFixed(1)}%），${shuffleNotice || "打乱词序前后概率差值 Δ=0.0%"}，印证了词袋模型无视语序与否定修饰。`,
-      section2: `攻防与曲线实验证实：α=0 遇到生词「蓝牙耳机」会触发连乘归零悬崖（诈骗概率 ${a0Prob.toFixed(1)}%）；α=1 拉普拉斯平滑恢复至 ${a1Prob.toFixed(1)}%，但 α=40 过度平滑会稀释到 ${a40Prob.toFixed(1)}%。攻防状态：${persisted.zeroProbFixed ? "破零概率✓" : `关卡1当前 ${g1Result.spamProb.toFixed(1)}%`}、${persisted.disguiseBlocked ? "反伪装✓" : `关卡2当前召回 ${g2Eval.recall}% / 准确 ${g2Eval.accuracy}%`}。${persisted.bestSummary ? `最佳配置：${persisted.bestSummary}（召回 ${persisted.bestRecall}%${persisted.bestAccuracy !== undefined ? `，准确 ${persisted.bestAccuracy}%` : ""}）。` : "可在防火墙实验室对比不同先验 P(诈骗)、α 与阈值并记入台账。"}`,
-      section3: `我们完成了 ${persisted.passedPythonLevels.length}/3 关真 Python 代码验证${persisted.labLogs.length > 0 ? `，并在实验室记录了 ${persisted.labLogs.length} 组参数对照` : ""}，掌握了条件概率、拉普拉斯平滑、对数求和防下溢以及词袋独立假设在真实场景下的局限与边界。`,
+      section1: [
+        `【实测数据】${pkData}；词库工作台（${exploreTrain.length} 条训练样本${poisonEnabled ? "，含投毒误标" : ""}，α=${exploreAlpha}，先验 ${Math.round(explorePrior * 100)}%）当前测试短信判定「${exploreResult.predicted === "spam" ? "诈骗" : "正常"}」（诈骗概率 ${exploreResult.spamProb.toFixed(1)}%）；${shuffleNotice || "尚未执行打乱词序对照"}。`,
+        `【我们的结论】：${guessNote || "（请结合上述数据，用 1～2 句话写出你们发现的规律）"}`,
+      ].join("\n"),
+      section2: [
+        `【实测数据】攻防关卡：${persisted.zeroProbFixed ? "破零概率✓" : `关卡1当前 α=${g1Alpha} → 诈骗概率 ${g1Result.spamProb.toFixed(1)}%`} · ${persisted.disguiseBlocked ? "反伪装✓" : `关卡2当前召回 ${g2Eval.recall}% / 准确 ${g2Eval.accuracy}%`}；${bestLabData}。`,
+        "【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）",
+      ].join("\n"),
+      section3: [
+        `【实测数据】Python 真代码验证通过 ${persisted.passedPythonLevels.length}/3 关，实验室共对比 ${persisted.labLogs.length} 组防火墙参数。`,
+        "【我们的结论】：（请结合上述数据与核心问题，用 1～2 句话写出你们发现的规律与改进思路）",
+      ].join("\n"),
     };
   };
 
@@ -802,6 +840,7 @@ ${userCode}
         onSelectStep={handleSelectStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildMlLessonWorksheet("naive-bayes", {
           draft: persisted.reportDraft,
           cards: reportCards,
@@ -828,7 +867,7 @@ ${userCode}
                 校园反诈短信防火墙：6 条真假通知人机 PK
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                每天都有真假难辨的“教务处 / 班主任 / 奖学金”短信。来跟朴素贝叶斯防火墙比一比，谁识破诈骗更准更快！
+                逐条判断 6 条校园短信并对比朴素贝叶斯打分，观察只看词频与结合语境的差异。
               </p>
             </header>
 
@@ -911,7 +950,7 @@ ${userCode}
                       </div>
                     </div>
                     <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                      为什么同样出现了「领取」和「校园卡」，防火墙能分清失物招领和中奖诈骗？进 ② 小组探究拆开逐词权重看看！
+                      同样含「领取」和「校园卡」，词频统计如何区分失物招领与诈骗？进入 ② 拆看逐词权重。
                     </p>
                   </div>
                 )}
@@ -930,7 +969,7 @@ ${userCode}
                         </span>
                       </div>
                       <p className="mt-1 m-0 text-[var(--ws-color-text-secondary)]">
-                        “班主任提醒校园卡遗失，请到食堂一楼领取” → 朴素贝叶斯放行！
+                        “班主任提醒校园卡遗失，请到食堂一楼领取” → 朴素贝叶斯放行
                       </p>
                     </div>
                     <div className="rounded-md border border-[var(--ws-color-error)] bg-[var(--ws-color-surface)] p-2.5">
@@ -941,7 +980,7 @@ ${userCode}
                         </span>
                       </div>
                       <p className="mt-1 m-0 text-[var(--ws-color-text-secondary)]">
-                        “紧急校园卡冻结，点击链接领取补贴立刻转账” → 朴素贝叶斯拦截！
+                        “紧急校园卡冻结，点击链接领取补贴立刻转账” → 朴素贝叶斯拦截
                       </p>
                     </div>
                   </div>
@@ -1416,20 +1455,20 @@ ${userCode}
                       P(诈|词₁..词ₙ) ∝ P(诈) × ∏ P(词ᵢ|诈)
                     </div>
                     <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      10 个词的概率直接相乘已经缩水到{" "}
+                      10 个词的概率直接相乘已缩水到{" "}
                       <code className="font-mono">
                         {theoryChainTrace.finalRawSpamProd.toExponential(2)}
                       </code>
-                      （再长一点就会在浮点数里彻底下溢变成 0.0）。两边取对数后{" "}
+                      （更长文本会浮点下溢为 0.0）。两边取对数后{" "}
                       <code className="font-mono">log(a×b)=log(a)+log(b)</code>
-                      ，瞬间变成加减打分！
+                      ，即可将连乘转化为逐词加减分。
                     </p>
                     <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text)]">
-                      注意看左图：前 5 个正常词（班主任/教务处/通知/明天/上课）把诈骗概率一路拽到{" "}
+                      观察左图：前 5 个正常词（班主任/教务处/通知/明天/上课）把诈骗概率拉低至{" "}
                       <strong>
                         {(theoryChainTrace.steps[5]?.cumulativeSpamProb ?? 0.9).toFixed(1)}%
                       </strong>
-                      ，即使后面紧跟「扫码+补交+立刻转账」也只回升到{" "}
+                      ，尾部出现「扫码+补交+立刻转账」也仅回升到{" "}
                       <strong>
                         {(
                           theoryChainTrace.steps[theoryChainTrace.steps.length - 1]
@@ -1437,7 +1476,7 @@ ${userCode}
                         ).toFixed(1)}
                         %
                       </strong>
-                      ——这就是为什么“伪装短信”能钻空子！
+                      ——大量正常词的负权重会压过尾部诈骗词。
                     </div>
                   </div>
                 </div>
@@ -1754,9 +1793,9 @@ ${userCode}
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
                         <div className="mb-1 flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
                           <AlertTriangle className="h-4 w-4 text-[var(--ws-color-warning)]" />
-                          漏洞现场：α = 0 时防火墙被一个生词直接击穿！
+                          漏洞现场：未见生词「蓝牙耳机」导致连乘概率归零
                         </div>
-                        把拉普拉斯平滑系数 α 调大于 0（推荐黄金区 0.5~2），再点击「启动平滑拆弹验证」。
+                        观察左侧 α 平滑曲线与逐词嫌疑条，调节拉普拉斯平滑系数 α，使防火墙重新拦下这条诈骗短信。
                       </div>
 
                       <label className="block space-y-1 text-xs">
@@ -1905,104 +1944,113 @@ ${userCode}
             )}
 
             {expTab === "lab" && (
-              <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
-                <div className="space-y-4 lg:col-span-7">
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold text-[var(--ws-color-text)]">
-                      自由编写测试短信（即时拆词并可视化逐词嫌疑与后验演化）：
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={labSms}
-                      onChange={(e) => setLabSms(e.target.value)}
-                      className="w-full rounded-md border border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] p-2.5 text-sm focus:border-[var(--ws-color-primary)] focus:bg-[var(--ws-color-surface)] focus:outline-none"
+              <div className="space-y-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
+                <div className="grid gap-5 lg:grid-cols-12">
+                  <div className="space-y-4 lg:col-span-7">
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-semibold text-[var(--ws-color-text)]">
+                        自由编写测试短信（即时拆词并可视化逐词嫌疑与后验演化）：
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={labSms}
+                        onChange={(e) => setLabSms(e.target.value)}
+                        className="w-full rounded-md border border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] p-2.5 text-sm focus:border-[var(--ws-color-primary)] focus:bg-[var(--ws-color-surface)] focus:outline-none"
+                      />
+                    </div>
+                    <WordSuspicionView
+                      result={labSmsResult}
+                      threshold={labThreshold}
+                      priorSpamPct={labPrior * 100}
+                    />
+                    <BayesianTrajectorySvg
+                      trace={labTrace}
+                      threshold={labThreshold}
+                      title="实验室测试短信逐词后验演化轨迹"
                     />
                   </div>
-                  <WordSuspicionView
-                    result={labSmsResult}
-                    threshold={labThreshold}
-                    priorSpamPct={labPrior * 100}
-                  />
-                  <BayesianTrajectorySvg
-                    trace={labTrace}
-                    threshold={labThreshold}
-                    title="实验室测试短信逐词后验演化轨迹"
-                  />
+
+                  <div className="space-y-4 lg:col-span-5">
+                    <NbMiniConfusionMatrix evalResult={labEval} />
+
+                    <label className="block space-y-1 text-xs">
+                      <div className="flex justify-between">
+                        <span>先验概率 P(诈骗)</span>
+                        <span className="font-mono tabular-nums">
+                          {Math.round(labPrior * 100)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0.1"
+                        max="0.9"
+                        step="0.05"
+                        aria-label="实验室先验概率"
+                        value={labPrior}
+                        onChange={(e) => setLabPrior(Number(e.target.value))}
+                        className="w-full accent-[var(--ws-color-indigo)]"
+                      />
+                    </label>
+
+                    <label className="block space-y-1 text-xs">
+                      <div className="flex justify-between">
+                        <span>拉普拉斯平滑系数 α</span>
+                        <span className="font-mono tabular-nums">{labAlpha}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="10"
+                        step="0.5"
+                        value={labAlpha}
+                        onChange={(e) => setLabAlpha(Number(e.target.value))}
+                        className="w-full accent-[var(--ws-color-primary)]"
+                      />
+                    </label>
+
+                    <label className="block space-y-1 text-xs">
+                      <div className="flex justify-between">
+                        <span>诈骗拦截阈值</span>
+                        <span className="font-mono tabular-nums">
+                          {Math.round(labThreshold * 100)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0.2"
+                        max="0.9"
+                        step="0.05"
+                        value={labThreshold}
+                        onChange={(e) => setLabThreshold(Number(e.target.value))}
+                        className="w-full accent-[var(--ws-color-primary)]"
+                      />
+                    </label>
+
+                    <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs">
+                      <input
+                        type="checkbox"
+                        checked={labIncludePatch}
+                        onChange={(e) => setLabIncludePatch(e.target.checked)}
+                        className="accent-[var(--ws-color-primary)]"
+                      />
+                      <span>启用「冒充班主任」反伪装增补训练语料</span>
+                    </label>
+
+                    <Button type="button" onClick={handleLogLab} className="h-9 w-full gap-1.5 text-xs">
+                      <BookmarkPlus className="h-3.5 w-3.5" />
+                      <span>记入反诈对比台账</span>
+                    </Button>
+                  </div>
                 </div>
 
-                <div className="space-y-4 lg:col-span-5">
-                  <NbMiniConfusionMatrix evalResult={labEval} />
-
-                  <label className="block space-y-1 text-xs">
-                    <div className="flex justify-between">
-                      <span>先验概率 P(诈骗)</span>
-                      <span className="font-mono tabular-nums">
-                        {Math.round(labPrior * 100)}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min="0.1"
-                      max="0.9"
-                      step="0.05"
-                      aria-label="实验室先验概率"
-                      value={labPrior}
-                      onChange={(e) => setLabPrior(Number(e.target.value))}
-                      className="w-full accent-[var(--ws-color-indigo)]"
-                    />
-                  </label>
-
-                  <label className="block space-y-1 text-xs">
-                    <div className="flex justify-between">
-                      <span>拉普拉斯平滑系数 α</span>
-                      <span className="font-mono tabular-nums">{labAlpha}</span>
-                    </div>
-                    <input
-                      type="range"
-                      min="0"
-                      max="10"
-                      step="0.5"
-                      value={labAlpha}
-                      onChange={(e) => setLabAlpha(Number(e.target.value))}
-                      className="w-full accent-[var(--ws-color-primary)]"
-                    />
-                  </label>
-
-                  <label className="block space-y-1 text-xs">
-                    <div className="flex justify-between">
-                      <span>诈骗拦截阈值</span>
-                      <span className="font-mono tabular-nums">
-                        {Math.round(labThreshold * 100)}%
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min="0.2"
-                      max="0.9"
-                      step="0.05"
-                      value={labThreshold}
-                      onChange={(e) => setLabThreshold(Number(e.target.value))}
-                      className="w-full accent-[var(--ws-color-primary)]"
-                    />
-                  </label>
-
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={labIncludePatch}
-                      onChange={(e) => setLabIncludePatch(e.target.checked)}
-                      className="accent-[var(--ws-color-primary)]"
-                    />
-                    <span>启用「冒充班主任」反伪装增补训练语料</span>
-                  </label>
-
-                  <Button type="button" onClick={handleLogLab} className="h-9 w-full gap-1.5 text-xs">
-                    <BookmarkPlus className="h-3.5 w-3.5" />
-                    <span>记入反诈对比台账</span>
-                  </Button>
+                <div className="space-y-3 border-t border-[var(--ws-color-border-secondary)] pt-4">
+                  <LabLogCompareStrip
+                    items={labCompareItems}
+                    emptyHint="只改动 α、先验或拦截阈值中的 1 项并再记录 1 组实验，即可自动计算召回率与准确率的 Δ 变化。"
+                  />
 
                   {persisted.labLogs.length > 0 && (
-                    <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
+                    <div className="space-y-2">
                       <div className="flex items-center justify-between text-xs font-semibold">
                         <span>实验对比台账（{persisted.labLogs.length}）</span>
                         <button

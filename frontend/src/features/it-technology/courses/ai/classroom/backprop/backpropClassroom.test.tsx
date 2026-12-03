@@ -110,6 +110,11 @@ describe("第 2 课《反向传播 & 激活函数》引擎与五步课堂", () =
       </MemoryRouter>,
     );
 
+    expect(
+      screen.getByText(
+        "神经网络输出猜错了，误差怎么沿权重连线逐层追责？为什么 5 层网络用 Sigmoid 会出现梯度消失，而 ReLU 又可能「神经元死亡」？",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/6 条神经连线谁该背锅/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "学生任务单" })).toBeInTheDocument();
 
@@ -123,11 +128,19 @@ describe("第 2 课《反向传播 & 激活函数》引擎与五步课堂", () =
     fireEvent.click(screen.getByRole("button", { name: /4.*试验探究/ }));
     fireEvent.click(screen.getByRole("button", { name: /四激活同屏竞速台/ }));
     fireEvent.click(screen.getByRole("button", { name: /保存本组竞速对比至实验台账/ }));
+    fireEvent.click(screen.getByRole("button", { name: "双月交错" }));
+    fireEvent.click(screen.getByRole("button", { name: /保存本组竞速对比至实验台账/ }));
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: /真 Python 代码接管/ }));
     expect(screen.getByText(/手写 ReLU 与 Sigmoid 及其导数/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
     expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getAllByDisplayValue(/【实测数据】/).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByDisplayValue(/【我们的结论】：/).length).toBeGreaterThanOrEqual(3);
   });
 
   it("Step 4 双关卡反馈框实时跟随当前参数、Tanh 默认不误判通关且底栏完整重置", () => {

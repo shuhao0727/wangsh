@@ -204,12 +204,17 @@ describe("第 8 课《大模型炼成 & 慢思考（CoT）》引擎与五步课�
       </MemoryRouter>,
     );
 
-    // 切到高难竞赛题并生成草稿，验证不再写死 20%/80%/100%
+    // 切到高难竞赛题并回填数据框架，验证不再写死 20%/80%/100%
     fireEvent.click(screen.getByRole("button", { name: /B\. CoT 推理策略对比实验室/ }));
     fireEvent.click(screen.getByRole("button", { name: "高难竞赛题" }));
     fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
-    fireEvent.click(screen.getByRole("button", { name: /根据课堂战绩一键生成草稿/ }));
-    expect(screen.getByDisplayValue(/高难竞赛题/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "同样参数的大模型，为什么直接报答案常在多步推理题上翻车，让它「一步步写思路（CoT）」再配合多数投票准确率却能跃升？",
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getAllByDisplayValue(/高难竞赛题/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByDisplayValue(/直答 0%/)).toBeInTheDocument();
 
     // 回到实验台记台账并通过挑战 2，随后底栏重置

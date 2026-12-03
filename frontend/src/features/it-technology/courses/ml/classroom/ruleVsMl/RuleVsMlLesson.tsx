@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  BookmarkPlus,
   Brain,
   CheckCircle2,
   Code2,
@@ -22,6 +23,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { LabLogCompareStrip, type LabCompareItem } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -39,6 +41,8 @@ import type {
 import { DiversityFairnessLab, ShortcutTrapLab } from "./DoodleExperiments";
 import { DoodlePad, DoodleThumb } from "./DoodlePad";
 import {
+  buildDiverseSupplementSamples,
+  buildShortcutLabData,
   buildStarterSamples,
   classifyByHardcodedRules,
   classifyDoodleByMl,
@@ -47,6 +51,7 @@ import {
   createPresetDoodle,
   DEFAULT_DOODLE_CLASSES,
   DOODLE_QUIZ_QUESTIONS,
+  evaluateDiversityFairness,
   ML_CORE_CONCEPTS,
   ML_THREE_PARADIGMS,
   TRIAGE_SCENARIOS,
@@ -63,6 +68,23 @@ interface RuleVsMlLessonProps {
 }
 
 const STORAGE_KEY = "wangsh_ml_doodle_lesson0_v2";
+const CORE_QUESTION =
+  "没有人为涂鸦写一条规则，AI 只看几十张草图就能识别；可它学到的究竟是图形本身，还是数据里的「作弊捷径」？";
+
+interface RuleVsMlLabLog {
+  id: string;
+  conditionLabel: string;
+  dataMode: "biased" | "diverse" | "custom";
+  normalize: boolean;
+  stampCleaned: boolean;
+  sampleCount: number;
+  overallAcc: number;
+  majorityAcc: number;
+  minorityAcc: number;
+  fairnessGap: number;
+  shortcutBoltConf: number;
+  shortcutPassed: boolean;
+}
 
 interface PersistedLesson0State {
   samples: DoodleSample[];
@@ -74,6 +96,7 @@ interface PersistedLesson0State {
   exploreNote: string;
   shortcutCaught: boolean;
   fairnessFixed: boolean;
+  labLogs: RuleVsMlLabLog[];
   passedPythonLevels: number[];
   reportDraft: ClassroomReportDraft;
   quizAnswers: Record<string, string>;
@@ -89,6 +112,7 @@ const DEFAULT_STATE: PersistedLesson0State = {
   exploreNote: "",
   shortcutCaught: false,
   fairnessFixed: false,
+  labLogs: [],
   passedPythonLevels: [],
   reportDraft: { groupName: "", members: "", section1: "", section2: "", section3: "" },
   quizAnswers: {},
@@ -105,6 +129,7 @@ function loadState(): PersistedLesson0State {
       samples: Array.isArray(p.samples) ? p.samples : buildStarterSamples(),
       classes: Array.isArray(p.classes) ? p.classes : [...DEFAULT_DOODLE_CLASSES],
       triageAnswers: p.triageAnswers ?? {},
+      labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
       passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
       reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
       quizAnswers: p.quizAnswers ?? {},
@@ -119,7 +144,8 @@ const PY_LEVELS: PythonChallengeLevel[] = [
     level: 1,
     title: "计算两张手绘图的像素相似度",
     goal: "补全 pixel_similarity(a, b)，用点积除以模长乘积（余弦相似度）衡量两张 256 维涂鸦有多像。",
-    targetHint: "dot = sum(x * y for x, y in zip(a, b))，最后返回 dot / ((na * nb) ** 0.5)。",
+    targetHint:
+      "思考方向：点积 dot 反映像素重合度，分母需要把两张图的墨水模长相乘以消除笔迹粗细影响；注意 na 与 nb 都是平方和，组合分母时别忘了开方。",
     blankCode: `def pixel_similarity(a, b):
     # a 和 b 都是长度 256 的 0/1 像素列表
     dot = sum(x * y for x, y in zip(a, b))
@@ -149,14 +175,15 @@ if abs(s_same - 1.0) < 1e-4 and abs(s_diff) < 1e-4:
     print("通关！这就是 AI 衡量两张手绘图有多像的数学标尺。")
     print("__PASS_LEVEL__")
 else:
-    print("还没通过，检查是不是忘了开根号 ** 0.5。")
+    print("还没通过：核对分子点积与分母模长乘积的计算，相同向量的余弦相似度应为 1.00。")
 `,
   },
   {
     level: 2,
     title: "8 行纯 Python 写出你的涂鸦识别 AI",
     goal: "补全 predict_doodle，找出训练样本里与 query 最相似的那张图，并返回它的标签！",
-    targetHint: "遍历 samples，调用 sim(query, s['vec'])，记录最高分对应的 s['label']。",
+    targetHint:
+      "思考方向：循环内已写好更新最高分与最佳标签的分支，只需把待测图向量与当前样本字典里的像素向量传入上方相似度辅助函数即可。",
     blankCode: `def predict_doodle(query, samples):
     def sim(a, b):
         dot = sum(x * y for x, y in zip(a, b))
@@ -202,14 +229,15 @@ if ans == "爱心":
     print("通关！短短几行 Python 就完成了从「写死规则」到「从样本学习」的跨越！")
     print("__PASS_LEVEL__")
 else:
-    print("结果不对，检查是不是传入了 sim(query, s['vec'])。")
+    print("结果不匹配：检查传入相似度函数的两个向量是否分别来自待测图 query 与当前样本。")
 `,
   },
   {
     level: 3,
     title: "用 Python 清洗左下角作弊水印",
     goal: "补全 strip_corner_stamp，把 16×16 向量里左下角 (row>=12 且 col<=3) 的像素全部清零。",
-    targetHint: "对索引 idx = r * 16 + c，当 r >= 12 and c <= 3 时将 out[idx] 设为 0。",
+    targetHint:
+      "思考方向：16×16 网格的行号从上到下为 0～15、列号从左到右为 0～15；先确定左下角 4×4 区域的行下界与列上界，再用逻辑与连接两个条件。",
     blankCode: `def strip_corner_stamp(vec):
     out = list(vec)
     for r in range(16):
@@ -237,7 +265,7 @@ if corner_sum == 0 and other_sum == 240:
     print("通关！你亲手用 Python 拆除了「雪地水印捷径陷阱」！")
     print("__PASS_LEVEL__")
 else:
-    print("范围还不准，注意行 r >= 12 且列 c <= 3。")
+    print("范围还不准：核对 0～15 坐标网格中左下角 4×4 区域的行、列边界，确保只清除这 16 个像素。")
 `,
   },
 ];
@@ -355,6 +383,91 @@ export const RuleVsMlLesson: React.FC<RuleVsMlLessonProps> = ({
 
   // Step 4 Experiment
   const [expTab, setExpTab] = useState<"shortcut" | "fairness" | "python">("shortcut");
+  const [labDataMode, setLabDataMode] = useState<"biased" | "diverse" | "custom">("biased");
+  const [labNormalize, setLabNormalize] = useState(false);
+  const [labStampCleaned, setLabStampCleaned] = useState(false);
+
+  const starterSamplesMemo = useMemo(() => buildStarterSamples(), []);
+  const diverseSupplementMemo = useMemo(() => buildDiverseSupplementSamples(), []);
+  const shortcutLabData = useMemo(() => buildShortcutLabData(), []);
+
+  const labTrainPool = useMemo(() => {
+    if (labDataMode === "diverse") return [...starterSamplesMemo, ...diverseSupplementMemo];
+    if (labDataMode === "custom") return samples.length > 0 ? samples : starterSamplesMemo;
+    return starterSamplesMemo;
+  }, [labDataMode, starterSamplesMemo, diverseSupplementMemo, samples]);
+
+  const labFairnessEval = useMemo(
+    () => evaluateDiversityFairness(labTrainPool, labNormalize),
+    [labTrainPool, labNormalize],
+  );
+
+  const labShortcutEval = useMemo(() => {
+    const trainSet = labStampCleaned ? shortcutLabData.cleanTrain : shortcutLabData.stampedTrain;
+    const pred = classifyDoodleByMl(shortcutLabData.trapBoltWithStamp, trainSet, {
+      normalizePosition: labNormalize,
+      shortcutBoost: !labStampCleaned,
+    });
+    return {
+      passed: pred.predicted === "bolt",
+      boltConf: pred.scores.bolt,
+      predicted: pred.predicted,
+    };
+  }, [shortcutLabData, labStampCleaned, labNormalize]);
+
+  const handleRecordLabLog = () => {
+    if (labDataMode === "custom" && samples.length === 0) {
+      showMessage.warning("当前自建样本库为空，请先在步骤 ② 投喂样本或切换内置对照组。");
+      return;
+    }
+    const modeLabel =
+      labDataMode === "biased"
+        ? `偏食库(${labTrainPool.length}张)`
+        : labDataMode === "diverse"
+          ? `多元库(${labTrainPool.length}张)`
+          : `自建库(${labTrainPool.length}张)`;
+    const conditionLabel = `${modeLabel} · ${labNormalize ? "居中归一化✓" : "原坐标"} · ${
+      labStampCleaned ? "已去水印✓" : "含水印"
+    }`;
+    const entry: RuleVsMlLabLog = {
+      id: `l0-log-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      conditionLabel,
+      dataMode: labDataMode,
+      normalize: labNormalize,
+      stampCleaned: labStampCleaned,
+      sampleCount: labTrainPool.length,
+      overallAcc: labFairnessEval.overallAcc,
+      majorityAcc: labFairnessEval.majorityAcc,
+      minorityAcc: labFairnessEval.minorityAcc,
+      fairnessGap: labFairnessEval.fairnessGap,
+      shortcutBoltConf: labShortcutEval.boltConf,
+      shortcutPassed: labShortcutEval.passed,
+    };
+    setState((prev) => ({
+      ...prev,
+      labLogs: [entry, ...prev.labLogs].slice(0, 12),
+    }));
+    showMessage.success(
+      `已记录对照实验：总泛化 ${entry.overallAcc}% · 少数派 ${entry.minorityAcc}% · 防骗${
+        entry.shortcutPassed ? "通过" : "被骗"
+      }`,
+    );
+  };
+
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      state.labLogs.map((log) => ({
+        id: log.id,
+        label: log.conditionLabel,
+        metrics: [
+          { label: "总体泛化准确率", value: log.overallAcc, unit: "%", decimals: 1, higherBetter: true },
+          { label: "少数派泛化", value: log.minorityAcc, unit: "%", decimals: 1, higherBetter: true },
+          { label: "群体公平差距", value: log.fairnessGap, unit: "%", decimals: 1, higherBetter: false },
+          { label: "防骗真类置信", value: log.shortcutBoltConf, unit: "%", decimals: 1, higherBetter: true },
+        ],
+      })),
+    [state.labLogs],
+  );
 
   useEffect(() => {
     setStep(initialStep);
@@ -480,7 +593,10 @@ export const RuleVsMlLesson: React.FC<RuleVsMlLessonProps> = ({
     {
       label: "④ 深度启示双徽章",
       value: `${state.shortcutCaught ? "抓捷径✓" : "抓捷径○"} · ${state.fairnessFixed ? "破偏见✓" : "破偏见○"}`,
-      sub: "热力图抓包水印捷径 + 偏食数据公平纠偏",
+      sub:
+        state.labLogs.length > 0
+          ? `已记录 ${state.labLogs.length} 组数据对照实验`
+          : "热力图抓包水印捷径 + 偏食数据公平纠偏",
       highlight: state.shortcutCaught && state.fairnessFixed,
       jumpLabel: !state.shortcutCaught || !state.fairnessFixed ? "去实验 →" : undefined,
       jumpStep: "experiment",
@@ -522,12 +638,25 @@ ${userCode}
         onSelectStep={handleSelectStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildMlLessonWorksheet("rule-vs-ml", {
           draft: state.reportDraft,
           cards: reportCards,
           passedPythonLevels: state.passedPythonLevels,
           quizQuestions: DOODLE_QUIZ_QUESTIONS,
           quizAnswers: state.quizAnswers,
+          extraRecords: [
+            {
+              label: "涂鸦样本库",
+              value: `共 ${samples.length} 张（自画 ${state.userFedCount} 张）`,
+            },
+            ...state.labLogs.slice(0, 6).map((log, idx) => ({
+              label: `对照实验 #${state.labLogs.length - idx}`,
+              value: `${log.conditionLabel} → 总准 ${log.overallAcc}% · 少数派 ${log.minorityAcc}% · 公平差距 ${log.fairnessGap}% · 防骗${
+                log.shortcutPassed ? "通过" : "被骗"
+              }(${log.shortcutBoltConf}%)`,
+            })),
+          ],
         })}
         rightSlot={
           <span className="hidden rounded-full bg-[var(--ws-color-surface-2)] px-2.5 py-1 font-mono text-xs tabular-nums text-[var(--ws-color-text-secondary)] md:inline-flex">
@@ -539,10 +668,10 @@ ${userCode}
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-6">
         {/* ================= ① 情景引入 ================= */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-[1260px] flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
             <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                01 · 情景引入（约 5 分钟 · 灵魂画手踢馆赛）
+                01 · 情景引入（约 5 分钟）
               </span>
               <h2
                 className={cn(
@@ -553,7 +682,7 @@ ${userCode}
                 你随手画一颗爱心，为什么 20 行 if-else 规则当场翻车？
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                在下方画板随便画一颗爱心、闪电或笑脸（或者点击快捷测试图把爱心画歪、画小一点），看人类程序员写死的规则程序如何崩溃！
+                自由绘制或点击偏角预设，对照右侧逐行判定记录，观察固定坐标规则为何对位移与缩放无能为力。
               </p>
             </header>
 
@@ -660,7 +789,7 @@ ${userCode}
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ws-color-border-secondary)] pt-4 text-xs">
                   <span className="text-[var(--ws-color-text-secondary)]">
-                    人眼 0.1 秒认出的小爱心，写死坐标却一偏就瞎——接下来不用写一行规则，30 秒亲手驯出你的 AI！
+                    固定坐标规则一旦偏离预设区域即触发失败——下一步改为投喂样本，观察机器学习如何识别。
                   </span>
                   <Button
                     type="button"
@@ -755,11 +884,11 @@ ${userCode}
 
         {/* ================= ② 小组探究：30 秒亲手驯出你的第一个 AI ================= */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  02 · 小组探究（约 10 分钟 · 亲手喂样本驯出你的第一个 AI）
+                  02 · 小组探究（约 10 分钟）
                 </span>
                 <h2
                   className={cn(
@@ -767,7 +896,7 @@ ${userCode}
                     projectorMode ? "text-3xl" : "text-2xl",
                   )}
                 >
-                  不用写一行代码：你来当 AI 老师，喂涂鸦、考同桌、发现 AI 的盲区！
+                  不用写规则：投喂手绘样本、实时测试并定位样本盲区
                 </h2>
               </div>
 
@@ -962,7 +1091,7 @@ ${userCode}
                             </span>
                           </div>
 
-                          <div className="flex min-h-[56px] flex-wrap gap-1.5">
+                          <div className="flex min-h-14 flex-wrap gap-1.5">
                             {clsSamples.length === 0 ? (
                               <span className="text-xs text-[var(--ws-color-text-tertiary)]">
                                 暂无样本，在左侧画完点「喂给{cls.name}」
@@ -1028,10 +1157,10 @@ ${userCode}
 
         {/* ================= ③ 理论讲解（4 页互动大屏，直接解剖学生画的图） ================= */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-[1260px] flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                03 · 理论讲解（约 8 分钟 · 拆开你刚刚驯好的 AI 黑盒）
+                03 · 理论讲解（约 8 分钟）
               </span>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
@@ -1319,12 +1448,12 @@ ${userCode}
 
         {/* ================= ④ 试验探究 ================= */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-5 pb-10">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 pb-10">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                    04 · 试验探究（约 12 分钟 · 拆穿 AI 捷径与偏见 + 真 Python 认涂鸦）
+                    04 · 试验探究（约 12 分钟）
                   </span>
                   <h2
                     className={cn(
@@ -1332,7 +1461,7 @@ ${userCode}
                       projectorMode ? "text-3xl" : "text-2xl",
                     )}
                   >
-                    亲手抓包 100 分假学霸 AI、修复偏食偏见，再用 8 行 Python 认出你的画
+                    验证水印捷径与偏食数据影响，并用 Python 接管涂鸦识别
                   </h2>
                 </div>
                 <Button
@@ -1406,7 +1535,10 @@ ${userCode}
               <ShortcutTrapLab
                 classes={classes}
                 completed={state.shortcutCaught}
-                onPass={() => setState((prev) => ({ ...prev, shortcutCaught: true }))}
+                onPass={() => {
+                  setState((prev) => ({ ...prev, shortcutCaught: true }));
+                  setLabStampCleaned(true);
+                }}
               />
             )}
 
@@ -1414,8 +1546,205 @@ ${userCode}
               <DiversityFairnessLab
                 classes={classes}
                 completed={state.fairnessFixed}
-                onPass={() => setState((prev) => ({ ...prev, fairnessFixed: true }))}
+                onPass={() => {
+                  setState((prev) => ({ ...prev, fairnessFixed: true }));
+                  setLabDataMode("diverse");
+                }}
               />
+            )}
+
+            {expTab !== "python" && (
+              <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-3">
+                  <div className="space-y-0.5">
+                    <div className="font-semibold text-sm text-[var(--ws-color-text)]">
+                      数据治理与泛化对照实验台账（已记录 {state.labLogs.length} 组）
+                    </div>
+                    <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
+                      每次只改变 1 个实验条件（数据构成 / 居中归一化 / 去水印），实时观测泛化准确率、公平差距与防骗表现并记录对比。
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {state.labLogs.length > 0 && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setState((prev) => ({ ...prev, labLogs: [] }))}
+                        className="h-8 gap-1 px-2.5 text-xs text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-error)]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        清空台账
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={handleRecordLabLog}
+                      className="h-8 gap-1.5 px-3.5 text-xs font-semibold"
+                    >
+                      <BookmarkPlus className="h-3.5 w-3.5" />
+                      <span>记录本次对照实验</span>
+                    </Button>
+                  </div>
+                </div>
+
+                {/* 条件控制条 + 实时指标预览 */}
+                <div className="grid gap-3 lg:grid-cols-12">
+                  <div className="flex flex-wrap items-center gap-2 lg:col-span-7">
+                    <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-1">
+                      {(
+                        [
+                          { key: "biased", label: "偏食基础库 (6张)" },
+                          { key: "diverse", label: "均衡多元库 (12张)" },
+                          { key: "custom", label: `自建样本库 (${samples.length}张)` },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          onClick={() => setLabDataMode(opt.key)}
+                          className={cn(
+                            "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                            labDataMode === opt.key
+                              ? "bg-[var(--ws-color-primary)] font-semibold text-white"
+                              : "text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]",
+                          )}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setLabNormalize((v) => !v)}
+                      className={cn(
+                        "rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                        labNormalize
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                          : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
+                      )}
+                    >
+                      居中归一化：{labNormalize ? "已开启 ✓" : "关闭"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setLabStampCleaned((v) => !v)}
+                      className={cn(
+                        "rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                        labStampCleaned
+                          ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-semibold text-[var(--ws-color-success)]"
+                          : "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-text)]",
+                      )}
+                    >
+                      角标水印：{labStampCleaned ? "已清洗去水印 ✓" : "保留作弊水印"}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2 font-mono tabular-nums lg:col-span-5">
+                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-2.5 py-2">
+                      <div className="font-sans text-[var(--ws-color-text-tertiary)]">总泛化</div>
+                      <div className="mt-0.5 text-sm font-bold text-[var(--ws-color-primary)]">
+                        {labFairnessEval.overallAcc}%
+                      </div>
+                    </div>
+                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-2.5 py-2">
+                      <div className="font-sans text-[var(--ws-color-text-tertiary)]">少数派</div>
+                      <div className="mt-0.5 text-sm font-bold text-[var(--ws-color-text)]">
+                        {labFairnessEval.minorityAcc}%
+                      </div>
+                    </div>
+                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-2.5 py-2">
+                      <div className="font-sans text-[var(--ws-color-text-tertiary)]">公平差距</div>
+                      <div className="mt-0.5 text-sm font-bold text-[var(--ws-color-text)]">
+                        {labFairnessEval.fairnessGap}%
+                      </div>
+                    </div>
+                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-2.5 py-2">
+                      <div className="font-sans text-[var(--ws-color-text-tertiary)]">防骗测试</div>
+                      <div
+                        className={cn(
+                          "mt-0.5 text-sm font-bold",
+                          labShortcutEval.passed
+                            ? "text-[var(--ws-color-success)]"
+                            : "text-[var(--ws-color-error)]",
+                        )}
+                      >
+                        {labShortcutEval.passed ? "通过" : "被骗"} {labShortcutEval.boltConf.toFixed(0)}%
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  emptyHint="改变 1 项数据或预处理条件后点击「记录本次对照实验」，凑满 2 组即可自动计算指标 Δ 差值。"
+                />
+
+                {state.labLogs.length > 0 && (
+                  <div className="overflow-x-auto rounded-lg border border-[var(--ws-color-border-secondary)]">
+                    <table className="w-full border-collapse text-left text-xs">
+                      <thead className="bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]">
+                        <tr className="border-b border-[var(--ws-color-border-secondary)]">
+                          <th className="px-3 py-2 font-semibold">#</th>
+                          <th className="px-3 py-2 font-semibold">实验条件（数据 / 归一化 / 水印）</th>
+                          <th className="px-3 py-2 font-semibold">总泛化</th>
+                          <th className="px-3 py-2 font-semibold">少数派</th>
+                          <th className="px-3 py-2 font-semibold">公平差距</th>
+                          <th className="px-3 py-2 font-semibold">防骗真类置信</th>
+                          <th className="px-3 py-2 text-right font-semibold">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--ws-color-border-secondary)] font-mono tabular-nums">
+                        {state.labLogs.map((log, idx) => (
+                          <tr key={log.id} className="hover:bg-[var(--ws-color-surface-2)]">
+                            <td className="px-3 py-2 text-[var(--ws-color-text-tertiary)]">
+                              #{state.labLogs.length - idx}
+                            </td>
+                            <td className="px-3 py-2 font-sans font-medium text-[var(--ws-color-text)]">
+                              {log.conditionLabel}
+                            </td>
+                            <td className="px-3 py-2 font-semibold text-[var(--ws-color-primary)]">
+                              {log.overallAcc.toFixed(1)}%
+                            </td>
+                            <td className="px-3 py-2">{log.minorityAcc.toFixed(1)}%</td>
+                            <td className="px-3 py-2">{log.fairnessGap.toFixed(1)}%</td>
+                            <td className="px-3 py-2">
+                              <span
+                                className={cn(
+                                  "rounded px-1.5 py-0.5 font-semibold",
+                                  log.shortcutPassed
+                                    ? "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
+                                    : "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
+                                )}
+                              >
+                                {log.shortcutPassed ? "通过" : "被骗"} {log.shortcutBoltConf.toFixed(1)}%
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 text-right">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setState((prev) => ({
+                                    ...prev,
+                                    labLogs: prev.labLogs.filter((x) => x.id !== log.id),
+                                  }))
+                                }
+                                aria-label={`删除对照实验 #${state.labLogs.length - idx}`}
+                                className="rounded p-1 text-[var(--ws-color-text-tertiary)] hover:text-[var(--ws-color-error)]"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
             )}
 
             {expTab === "python" && (
@@ -1452,7 +1781,7 @@ ${userCode}
 
         {/* ================= ⑤ 小组汇报 ================= */}
         {step === "report" && (
-          <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-5 pb-8">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 pb-8">
             {/* 本组亲手驯出的 AI 样本墙 */}
             <section className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -1493,29 +1822,44 @@ ${userCode}
               ]}
               draft={state.reportDraft}
               onChangeDraft={(next) => setState((prev) => ({ ...prev, reportDraft: next }))}
-              onGenerateAutoDraft={() => ({
-                groupName: state.reportDraft.groupName || "灵魂画手 AI 探究组",
-                members: state.reportDraft.members,
-                section1:
-                  state.exploreNote.trim() ||
-                  `我们亲手测试了 16×16 涂鸦画板，发现手写 if-else 规则一偏离中心立刻崩溃；而喂入 ${samples.length} 张带标签样本后，机器学习只需比对 256 维像素相似度即可实时识别，但也证实了「没喂过左上角就会认错」——AI 靠的是样本分布而非常识。`,
-                section2: [
-                  state.shortcutCaught
-                    ? "在「雪地水印」实验中，我们亲眼看到 100 分 AI 把带角标的闪电认成爱心，打开像素热力图当场抓包左下角作弊区，清洗角标后模型立刻恢复清醒"
-                    : "",
-                  state.fairnessFixed
-                    ? "在「偏食数据公平性」实验中，只喂规范居中图会让少数派随手画风识别率暴跌；通过补充多元样本与开启居中归一化特征工程，成功大幅缩小了群体公平差距"
-                    : "",
-                  state.passedPythonLevels.length > 0
-                    ? `完成了 ${state.passedPythonLevels.length}/3 关离线 Python 涂鸦相似度与去水印代码挑战`
-                    : "",
-                ]
-                  .filter(Boolean)
-                  .join("；") || "完成了画板驯 AI 与核心原理解剖实验。",
-                section3:
-                  state.reportDraft.section3.trim() ||
-                  "不是万物皆 AI：边界清晰固定的规则任务应交给确定性代码；复杂开放任务交给机器学习时，人类必须对数据多样性、可解释性审查和算法公平性负起责任。",
-              })}
+              onGenerateAutoDraft={() => {
+                const latestLogsSummary =
+                  state.labLogs.length > 0
+                    ? `对照实验台账已记录 ${state.labLogs.length} 组：${state.labLogs
+                        .slice(0, 2)
+                        .map(
+                          (l) =>
+                            `${l.conditionLabel}（总泛化 ${l.overallAcc}% / 少数派 ${l.minorityAcc}% / 差距 ${l.fairnessGap}% / 防骗${
+                              l.shortcutPassed ? "通过" : "被骗"
+                            }）`,
+                        )
+                        .join(" vs ")}`
+                    : "对照实验台账尚未记录分组数据";
+                const noteLine = state.exploreNote.trim()
+                  ? `\n【小组探究笔记】${state.exploreNote.trim()}`
+                  : "";
+                return {
+                  groupName: state.reportDraft.groupName || "灵魂画手 AI 探究组",
+                  members: state.reportDraft.members,
+                  section1: `【实测数据】规则踢馆：${
+                    state.ruleCrashWitnessed ? "已触发坐标规则翻车" : "待触发"
+                  }；选型分诊答对 ${triageCorrect}/${TRIAGE_SCENARIOS.length} 题；样本库共 ${
+                    samples.length
+                  } 张（亲手绘制 ${state.userFedCount} 张）；左上角盲区测试：${
+                    state.cornerAhaDone ? "已完成" : "待测试"
+                  }。${noteLine}\n【我们的结论】：（请结合上述数据写 1～2 句你们发现的规律：手写规则为何容易失效？AI 识别新涂鸦究竟依赖什么？）`,
+                  section2: `【实测数据】捷径热力图实验：${
+                    state.shortcutCaught ? "已完成抓包并去水印重训" : "待完成"
+                  }；偏食公平实验：${
+                    state.fairnessFixed ? "已达成纠偏目标" : "待完成"
+                  }；${latestLogsSummary}；Python 挑战通过 ${
+                    state.passedPythonLevels.length
+                  }/3 关。\n【我们的结论】：（请结合上述实测对比与 Δ 差值写 1～2 句：模型学到的是图形本身还是数据捷径？偏食样本怎样影响少数派？）`,
+                  section3:
+                    state.reportDraft.section3.trim() ||
+                    `【实测数据】分诊准确率 ${triageCorrect}/${TRIAGE_SCENARIOS.length}；已记录 ${state.labLogs.length} 组数据对照实验。\n【我们的结论】：（请结合本组数据写 1～2 句：哪些任务该交给规则、哪些该交给机器学习？上线 AI 前人类应对数据把好哪几道关？）`,
+                };
+              }}
               quizQuestions={DOODLE_QUIZ_QUESTIONS}
               quizAnswers={state.quizAnswers}
               onSelectQuizAnswer={(qid, key) =>

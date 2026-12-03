@@ -19,6 +19,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -58,6 +62,9 @@ interface MlpLessonProps {
 }
 
 const STORAGE_KEY = "dl_classroom_mlp_xor_v1";
+
+const CORE_QUESTION =
+  "单条直线无论怎么旋转平移都切不开异或棋盘——加入隐藏层后，如果把非线性激活函数删掉，网络还能折弯决策边界吗？";
 
 interface PersistedMlpState {
   introPkDone: boolean;
@@ -201,6 +208,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
   const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const logSeqRef = useRef(0);
   const [state, setState] = useState<PersistedMlpState>(() => loadState());
 
   // 全局动态数据集（全课共用，支持画点/翻转/切换模板）
@@ -304,7 +312,9 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
 
   const handleTrain = (steps: number) => {
     if (points.length < 2) {
-      showMessage.warning("请先在画布上保留至少 2 个样本点！");
+      showMessage.warning(
+        `当前画布仅有 ${points.length} 个样本，无法形成有效分类边界——请先切换预置图形或在画布补画正负两类点。`,
+      );
       return;
     }
     const res = trainMlpSteps(model, points, steps, lr);
@@ -331,8 +341,9 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
     const summary = logNote.trim()
       ? `[${logNote.trim()}] H=${hiddenSize} · ${actLabel} · LR=${lr} · ${model.epoch}轮`
       : `H=${hiddenSize} · ${actLabel} · LR=${lr} · ${model.epoch}轮`;
+    logSeqRef.current += 1;
     const entry: MlpLabLogEntry = {
-      id: `MLP-LOG-${Date.now()}`,
+      id: `MLP-LOG-${Date.now()}-${logSeqRef.current}`,
       timestamp: new Date().toLocaleTimeString("zh-CN", {
         hour: "2-digit",
         minute: "2-digit",
@@ -359,6 +370,21 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
     setLogNote("");
     showMessage.success(`已记录神经网络实验：${labEval.accuracy.toFixed(1)}%`);
   };
+
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      state.labLogs.map((l) => ({
+        id: l.id,
+        label: l.summary,
+        metrics: [
+          { label: "测试准确率", value: l.accuracy, unit: "%", decimals: 1, higherBetter: true },
+          { label: "交叉熵 Loss", value: l.loss, decimals: 3, higherBetter: false },
+          { label: "隐藏宽度 H", value: l.hiddenSize, decimals: 0 },
+          { label: "训练轮数", value: l.epoch, unit: "轮", decimals: 0 },
+        ],
+      })),
+    [state.labLogs],
+  );
 
   // Step 4 关卡 1/2 快速破局
   const [gameModel, setGameModel] = useState<MlpModel>(() => createMlpModel(1, "tanh", 7));
@@ -417,7 +443,8 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
         level: 1,
         title: "手写单个感知机神经元",
         goal: "补全加权求和公式 z = w1*x1 + w2*x2 + b，让单神经元 4/4 通过逻辑与（AND）真值表！",
-        targetHint: "填空①：w1 * x1 + w2 * x2 + b",
+        targetHint:
+          "思路①：将两个输入分别乘以各自权重后相加，再加上偏置 b，即得到神经元的线性加权总分 z。",
         blankCode: [
           "# 【挑战 1】亲手写出单个神经元的数学公式（加权求和 + 阶跃激活）",
           "def perceptron(x1, x2, w1, w2, b):",
@@ -451,7 +478,8 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
         level: 2,
         title: "2 层网络前向传播破解异或",
         goal: "补全 Sigmoid 激活函数与输出层加权求和，用 2 个隐藏神经元 100% 破解异或（XOR）！",
-        targetHint: "填空①：1.0 / (1.0 + math.exp(-z)) ；填空②：h1 * 10 - h2 * 10 - 5",
+        targetHint:
+          "思路①：Sigmoid 的分母由 1 加上自然常数 e 的 (-z) 次幂构成（可调用 math.exp）；思路②：异或要求「满足 OR (h1≈1) 且不满足 AND (h2≈0)」，给 h1 赋正权重、给 h2 赋等大负权重，再减去半格偏置即可。",
         blankCode: [
           "# 【挑战 2】2 层神经网络前向推理破解异或（OR 与 NAND 组合）",
           "import math",
@@ -464,7 +492,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
           "    # 隐藏神经元 1（近似 OR 门）与 隐藏神经元 2（近似 AND 门）",
           "    h1 = sigmoid(10 * x1 + 10 * x2 - 5)",
           "    h2 = sigmoid(10 * x1 + 10 * x2 - 15)",
-          "    # 填空②：输出层组合 h1*10 - h2*10 - 5 再过 sigmoid",
+          "    # 填空②：用正权重的 h1、负权重的 h2 与合适偏置组合“满足 OR 且排除 AND”的得分再过 sigmoid",
           "    out = sigmoid(___)",
           "    return 1 if out >= 0.5 else 0",
           "",
@@ -501,7 +529,8 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
         level: 3,
         title: "手写反向传播权重更新公式",
         goal: "补全梯度下降更新步 w -= lr * grad，让网络从随机权重出发在 400 轮内把异或 Loss 压低到 0.1 以下！",
-        targetHint: "填空①：w - lr * grad",
+        targetHint:
+          "思路①：梯度指向误差上升方向，因此参数更新应从原权重 w 中减去「学习率 × 梯度」这一步长。",
         blankCode: [
           "# 【挑战 3】手写梯度下降参数更新函数，驱动反向传播自动学会异或！",
           "def sgd_update(w, grad, lr=0.8):",
@@ -719,6 +748,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildAiLessonWorksheet("mlp-xor", {
           draft: state.reportDraft,
           cards: reportCards,
@@ -764,10 +794,10 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                 01 · 情景引入（约 4 分钟 · 一刀切极限挑战）
               </span>
               <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                只给你「1 条直线」，能把下面两张图的绿圆和橙方块完全切开吗？
+                只给 1 条直线，能切开斜线果园和异或棋盘吗？
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                先在第 1 关试试轻松 100% 切开斜线阵，再切到第 2 关「异或棋盘」，亲手转转角度看看为什么 1 条直线会彻底绝望！
+                依次挑战两关，旋转角度与平移偏置，实测单条直线在不同分布上的准确率上限。
               </p>
             </header>
 
@@ -903,8 +933,10 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
 
                   <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3 leading-relaxed text-[var(--ws-color-text-secondary)]">
                     {pkStage === 0
-                      ? "调整角度到约 135°，一刀就能 100% 切开！接着点击右上「第 2 关 · 异或棋盘」试试看。"
-                      : "无论怎么转角度、怎么平移，对角两个绿点簇总有一边被切错！1969 年这一发现曾让早期人工智能陷入第一次寒冬——直到多层神经网络登场！"}
+                      ? pkEval.accuracy >= 95
+                        ? `当前直线已达 ${pkEval.accuracy.toFixed(0)}%，成功切开线性可分点群。切换到「第 2 关 · 异或棋盘」，检验单条直线是否依然有效？`
+                        : `当前命中 ${pkEval.accuracy.toFixed(0)}%（错判 ${pkEval.misIds.length} 点）。观察红叉集中在直线哪一侧：应先调整倾角还是平移偏置？`
+                      : `当前命中 ${pkEval.accuracy.toFixed(0)}%（历史最高 ${state.introXorBestAcc.toFixed(0)}%）。观察四个象限的对角分布：无论怎样旋转和平移，为什么总有一簇点被切错？`}
                   </p>
                 </div>
 
@@ -934,10 +966,10 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                02 · 小组探究（约 8 分钟 · 动态数据与单神经元解剖台）
+                02 · 小组探究（约 8 分钟 · 单神经元解剖台）
               </span>
               <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                亲手画点、改权重 w₁ / w₂ / b，看看「一个神经元」到底在做什么
+                画点并调节 w₁ / w₂ / b，实测单个神经元的几何能力
               </h2>
             </header>
 
@@ -1102,7 +1134,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
                   { id: 0, num: "01", title: "单神经元计算" },
-                  { id: 1, num: "02", title: "非线性激活魔法" },
+                  { id: 1, num: "02", title: "非线性激活作用" },
                   { id: 2, num: "03", title: "隐藏层折弯空间" },
                   { id: 3, num: "04", title: "迈向训练实验室" },
                 ].map((s) => (
@@ -1266,7 +1298,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                     03 · 3 个隐藏神经元联手，把平面「折弯」切开异或
                   </h3>
                   <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                    每个隐藏神经元各自画出一条分界折痕（例如一条负责识别左上角、一条负责识别右下角），输出层再把它们的响应信号加权汇总——原本 1 条直线永远分不开的对角棋盘，瞬间迎刃而解！
+                    每个隐藏神经元各自画出一条分界折痕（例如分别框出不同象限区域），输出层再把它们的响应信号加权汇总——单条直线切不开的对角棋盘，由此得以用折弯边界分开。
                   </p>
                   <div className="rounded-lg bg-[var(--ws-color-primary-soft)] p-3.5 text-xs text-[var(--ws-color-primary)]">
                     <strong>核心直觉：</strong>隐藏层把原始二维坐标 (x₁, x₂) 扭曲映射成一个新的高维空间，在新空间里绿点和橙点变成了「一刀可切」！
@@ -1284,17 +1316,17 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                   {
                     no: "玩法 A",
                     title: "破局异或 & 激活函数拆弹",
-                    desc: "亲手召唤 3 个隐藏神经元 100% 破局异或，再把激活函数关掉亲历网络坍塌成直线！",
+                    desc: "对比不同隐藏神经元数量，再删掉非线性激活验证决策边界是否退回直线。",
                   },
                   {
                     no: "玩法 B",
                     title: "真实反向传播训练实验室",
-                    desc: "自由调神经元数、激活函数与学习率，实时看决策热力图变形、连线粗细跳动与 Loss 下降！",
+                    desc: "调节隐藏宽度、激活函数与学习率，记录台账并对比 Δ 指标变化。",
                   },
                   {
                     no: "玩法 C",
                     title: "真 Python 手写 MLP 与反向传播",
-                    desc: "离线 Pyodide 跑通感知机、2 层异或前向推理与梯度下降更新，并在自由场拟合你的手绘图形！",
+                    desc: "离线 Pyodide 实现感知机、2 层异或前向推理与梯度下降更新。",
                   },
                 ].map((item) => (
                   <div
@@ -1353,7 +1385,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                     04 · 试验探究（约 12 分钟 · 神经网络动态训练平台）
                   </span>
                   <h2 className={cn("mt-0.5 m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                    破局异或、亲手训练多层神经网络，再用纯 Python 接管反向传播
+                    对照隐藏宽度与激活函数对决策边界的影响，再手写 MLP 核心代码
                   </h2>
                 </div>
                 <Button type="button" size="sm" onClick={() => goStep("report")} className="h-9 gap-1.5 px-4 text-xs font-semibold">
@@ -1401,7 +1433,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                         className={cn(
                           "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
                           active
-                            ? "bg-white/15 text-white"
+                            ? "bg-[var(--ws-color-surface)]/15 text-white"
                             : "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]",
                         )}
                       >
@@ -1446,7 +1478,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                       badge: "关卡 3",
                       title: "自由造图形 & 送训练场",
                       done: state.sandboxVisited,
-                      desc: "手绘任意奇葩分布，一键送入真实 MLP 实验室",
+                      desc: "手绘自定义点集，一键送入真实 MLP 实验室",
                     },
                   ].map((item) => {
                     const Icon = item.icon;
@@ -1499,19 +1531,19 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                           </div>
                           <div className="grid gap-2">
                             <Button type="button" variant="outline" onClick={() => runGameTrain(1, "tanh", 300)} className="justify-between text-xs">
-                              <span>1 个隐藏神经元（仍等价于 1 条直线）</span>
+                              <span>1 个隐藏神经元（观察单折痕边界）</span>
                               <span className="font-mono">H=1</span>
                             </Button>
                             <Button type="button" variant="outline" onClick={() => runGameTrain(2, "tanh", 350)} className="justify-between text-xs">
-                              <span>2 个隐藏神经元（两条折痕夹出通道）</span>
+                              <span>2 个隐藏神经元（观察双折痕组合）</span>
                               <span className="font-mono">H=2</span>
                             </Button>
                             <Button type="button" variant="outline" onClick={() => runGameTrain(3, "tanh", 380)} className="justify-between text-xs">
-                              <span>3 个隐藏神经元（三条折痕围出异或区域）</span>
+                              <span>3 个隐藏神经元（观察三折痕组合）</span>
                               <span className="font-mono">H=3</span>
                             </Button>
                             <Button type="button" onClick={() => runGameTrain(4, "tanh", 400)} className="justify-between text-xs font-semibold">
-                              <span>4 个隐藏神经元（轻松 100% 破局异或！）</span>
+                              <span>4 个隐藏神经元（观察四折痕组合）</span>
                               <span className="font-mono">H=4</span>
                             </Button>
                           </div>
@@ -1554,10 +1586,10 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                         </div>
                         <p className="m-0 text-[var(--ws-color-text-secondary)]">
                           {gameModel.activation === "linear"
-                            ? "看右图！即使有 4 个隐藏神经元，去掉非线性激活后决策边界依然退化成 1 条笔直的线！"
+                            ? `当前为 Linear 无激活（H=${gameModel.hiddenSize}），准确率仅 ${gameEval.accuracy.toFixed(0)}%（错判 ${gameEval.misIds.length} 点）。观察右图：为什么明明保留了 ${gameModel.hiddenSize} 个隐藏神经元，决策边界仍退化成 1 条直线？`
                             : gameEval.accuracy >= 95
-                              ? "破局成功！隐藏层 + 非线性激活把平面成功「折弯」，四个象限全部精准分开！"
-                              : "当前网络容量或训练不足，试试增加隐藏神经元并开启非线性激活。"}
+                              ? `破局达标（${gameEval.accuracy.toFixed(0)}%，H=${gameModel.hiddenSize} · ${gameModel.activation}）。隐藏层配合非线性激活成功把平面折弯，分开四个象限！`
+                              : `当前命中 ${gameEval.accuracy.toFixed(0)}%（H=${gameModel.hiddenSize} · ${gameModel.activation}，错判 ${gameEval.misIds.length} 点）。对照右图边界：现有折痕数量或激活形式能否同时围住对角两簇点？`}
                         </p>
                       </div>
 
@@ -1581,7 +1613,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                     <div className="space-y-4 lg:col-span-5">
                       <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
                         <div className="font-semibold text-[var(--ws-color-text)]">
-                          手绘你的奇葩图形（当前 {sandboxPoints.length} 个点）
+                          手绘自定义点集（当前 {sandboxPoints.length} 个点）
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                           {(
@@ -1639,7 +1671,9 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                           type="button"
                           onClick={() => {
                             if (sandboxPoints.length < 4) {
-                              showMessage.warning("请至少画 4 个点再送入神经网络训练场！");
+                              showMessage.warning(
+                                `当前仅有 ${sandboxPoints.length} 个点，样本过少难以检验弯曲决策边界——请至少补画至 4 个正负样本点再送入训练场。`,
+                              );
                               return;
                             }
                             setPresetKey("custom");
@@ -1681,182 +1715,190 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
 
             {/* ── 舞台 B：真实反向传播训练实验室 ── */}
             {expMode === "lab" && (
-              <div className="grid gap-6 lg:grid-cols-12">
-                <aside className="space-y-4 lg:col-span-4">
-                  {/* 指标与训练按钮 */}
-                  <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="flex items-baseline justify-between">
-                      <div>
-                        <div className="text-xs text-[var(--ws-color-text-tertiary)]">
-                          当前准确率 · Epoch {model.epoch}
+              <div className="space-y-4">
+                <div className="grid gap-6 lg:grid-cols-12">
+                  <aside className="space-y-4 lg:col-span-4">
+                    {/* 指标与训练按钮 */}
+                    <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
+                      <div className="flex items-baseline justify-between">
+                        <div>
+                          <div className="text-xs text-[var(--ws-color-text-tertiary)]">
+                            当前准确率 · Epoch {model.epoch}
+                          </div>
+                          <div className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-[var(--ws-color-primary)]">
+                            {labEval.accuracy.toFixed(1)}%
+                          </div>
                         </div>
-                        <div className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-[var(--ws-color-primary)]">
-                          {labEval.accuracy.toFixed(1)}%
+                        <div className="text-right font-mono text-xs tabular-nums text-[var(--ws-color-text-secondary)]">
+                          <div>Loss {labEval.loss.toFixed(3)}</div>
+                          <div className="text-red-600">错判 {labEval.misIds.length} 点</div>
                         </div>
                       </div>
-                      <div className="text-right font-mono text-xs tabular-nums text-[var(--ws-color-text-secondary)]">
-                        <div>Loss {labEval.loss.toFixed(3)}</div>
-                        <div className="text-red-600">错判 {labEval.misIds.length} 点</div>
+
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <Button type="button" size="sm" variant="outline" onClick={() => handleTrain(25)} className="h-8 text-xs">
+                          +25 轮
+                        </Button>
+                        <Button type="button" size="sm" onClick={() => handleTrain(120)} className="h-8 gap-1 text-xs">
+                          <Play className="h-3 w-3" />
+                          +120 轮
+                        </Button>
+                        <Button type="button" size="sm" variant="outline" onClick={() => handleRebuildModel(hiddenSize, activation)} className="h-8 gap-1 text-xs">
+                          <RotateCcw className="h-3 w-3" />
+                          重置
+                        </Button>
+                      </div>
+
+                      <div className="flex gap-1.5">
+                        <input
+                          type="text"
+                          value={logNote}
+                          aria-label="实验备注"
+                          onChange={(e) => setLogNote(e.target.value)}
+                          placeholder="实验备注（如：H=4 Tanh）"
+                          className="h-8 flex-1 rounded-md border border-[var(--ws-color-border-secondary)] px-2.5 text-xs"
+                        />
+                        <Button type="button" size="sm" variant="outline" onClick={handleSaveLabLog} className="h-8 gap-1 px-2.5 text-xs">
+                          <BookmarkPlus className="h-3.5 w-3.5" />
+                          记台账
+                        </Button>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-1.5">
-                      <Button type="button" size="sm" variant="outline" onClick={() => handleTrain(25)} className="h-8 text-xs">
-                        +25 轮
-                      </Button>
-                      <Button type="button" size="sm" onClick={() => handleTrain(120)} className="h-8 gap-1 text-xs">
-                        <Play className="h-3 w-3" />
-                        +120 轮
-                      </Button>
-                      <Button type="button" size="sm" variant="outline" onClick={() => handleRebuildModel(hiddenSize, activation)} className="h-8 gap-1 text-xs">
-                        <RotateCcw className="h-3 w-3" />
-                        重置
-                      </Button>
-                    </div>
-
-                    <div className="flex gap-1.5">
-                      <input
-                        type="text"
-                        value={logNote}
-                        aria-label="实验备注"
-                        onChange={(e) => setLogNote(e.target.value)}
-                        placeholder="实验备注（如：H=4 Tanh）"
-                        className="h-8 flex-1 rounded-md border border-[var(--ws-color-border-secondary)] px-2.5 text-xs"
-                      />
-                      <Button type="button" size="sm" variant="outline" onClick={handleSaveLabLog} className="h-8 gap-1 px-2.5 text-xs">
-                        <BookmarkPlus className="h-3.5 w-3.5" />
-                        记台账
-                      </Button>
-                    </div>
-                  </div>
-
-                  {/* 超参数面板 */}
-                  <div className="space-y-3.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
-                    <div className="space-y-1">
-                      <div className="flex justify-between">
-                        <span className="font-semibold text-[var(--ws-color-text)]">隐藏层神经元数 H</span>
-                        <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
-                          H = {hiddenSize}
-                        </span>
+                    {/* 超参数面板 */}
+                    <div className="space-y-3.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
+                      <div className="space-y-1">
+                        <div className="flex justify-between">
+                          <span className="font-semibold text-[var(--ws-color-text)]">隐藏层神经元数 H</span>
+                          <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                            H = {hiddenSize}
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={1}
+                          max={8}
+                          step={1}
+                          value={hiddenSize}
+                          aria-label="隐藏层神经元数 H"
+                          onChange={(e) => handleRebuildModel(Number(e.target.value), activation)}
+                          className="w-full accent-[var(--ws-color-primary)]"
+                        />
                       </div>
-                      <input
-                        type="range"
-                        min={1}
-                        max={8}
-                        step={1}
-                        value={hiddenSize}
-                        aria-label="隐藏层神经元数 H"
-                        onChange={(e) => handleRebuildModel(Number(e.target.value), activation)}
-                        className="w-full accent-[var(--ws-color-primary)]"
-                      />
-                    </div>
 
-                    <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                      <div className="font-semibold text-[var(--ws-color-text)]">隐藏层激活函数</div>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {(
-                          [
-                            { k: "tanh", l: "Tanh（平滑）" },
-                            { k: "relu", l: "ReLU（折线）" },
-                            { k: "sigmoid", l: "Sigmoid" },
-                            { k: "linear", l: "无激活 Linear" },
-                          ] as const
-                        ).map((a) => (
-                          <button
-                            key={a.k}
-                            type="button"
-                            onClick={() => handleRebuildModel(hiddenSize, a.k)}
-                            className={cn(
-                              "rounded-md border px-2 py-1.5 font-medium",
-                              activation === a.k
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                                : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
-                            )}
-                          >
-                            {a.l}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                      <div className="flex justify-between">
-                        <span className="font-semibold text-[var(--ws-color-text)]">学习率 Learning Rate</span>
-                        <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
-                          {lr.toFixed(2)}
-                        </span>
-                      </div>
-                      <input
-                        type="range"
-                        min={0.05}
-                        max={1.2}
-                        step={0.05}
-                        value={lr}
-                        aria-label="学习率 Learning Rate"
-                        onChange={(e) => setLr(Number(e.target.value))}
-                        className="w-full accent-[var(--ws-color-primary)]"
-                      />
-                    </div>
-
-                    {state.labLogs.length > 0 && (
                       <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
-                          实验台账（{state.labLogs.length}）
-                        </div>
-                        <div className="max-h-36 space-y-1.5 overflow-y-auto">
-                          {state.labLogs.map((l) => (
-                            <div
-                              key={l.id}
-                              className="flex items-center justify-between gap-2 rounded bg-[var(--ws-color-surface-2)] px-2.5 py-1.5 text-xs"
+                        <div className="font-semibold text-[var(--ws-color-text)]">隐藏层激活函数</div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {(
+                            [
+                              { k: "tanh", l: "Tanh（平滑）" },
+                              { k: "relu", l: "ReLU（折线）" },
+                              { k: "sigmoid", l: "Sigmoid" },
+                              { k: "linear", l: "无激活 Linear" },
+                            ] as const
+                          ).map((a) => (
+                            <button
+                              key={a.k}
+                              type="button"
+                              onClick={() => handleRebuildModel(hiddenSize, a.k)}
+                              className={cn(
+                                "rounded-md border px-2 py-1.5 font-medium",
+                                activation === a.k
+                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                                  : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
+                              )}
                             >
-                              <span className="truncate text-[var(--ws-color-text-secondary)]">{l.summary}</span>
-                              <span className="flex shrink-0 items-center gap-1.5 font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
-                                {l.accuracy.toFixed(0)}%
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setState((prev) => ({
-                                      ...prev,
-                                      labLogs: prev.labLogs.filter((x) => x.id !== l.id),
-                                    }))
-                                  }
-                                  className="text-[var(--ws-color-text-tertiary)] hover:text-red-600"
-                                  aria-label="删除记录"
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                </button>
-                              </span>
-                            </div>
+                              {a.l}
+                            </button>
                           ))}
                         </div>
                       </div>
-                    )}
-                  </div>
-                </aside>
 
-                <div className="space-y-4 lg:col-span-8">
-                  <div className="grid gap-4 xl:grid-cols-12">
-                    <div className="xl:col-span-7">
-                      <MlpCanvas
-                        points={points}
-                        model={model}
-                        probePoint={probe}
-                        onChangeProbe={(x1, x2) => setProbe({ x1, x2 })}
-                        misIds={labEval.misIds}
-                        hintText={`点击测探针 (${probe.x1}, ${probe.x2}) → P(绿)=${(probeTrace.prob * 100).toFixed(0)}%`}
-                        projectorMode={projectorMode}
-                      />
-                    </div>
-                    <div className="space-y-4 xl:col-span-5">
-                      <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3.5">
-                        <MlpNetworkDiagram model={model} probe={probe} />
+                      <div className="space-y-1 border-t border-[var(--ws-color-border-secondary)] pt-3">
+                        <div className="flex justify-between">
+                          <span className="font-semibold text-[var(--ws-color-text)]">学习率 Learning Rate</span>
+                          <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                            {lr.toFixed(2)}
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0.05}
+                          max={1.2}
+                          step={0.05}
+                          value={lr}
+                          aria-label="学习率 Learning Rate"
+                          onChange={(e) => setLr(Number(e.target.value))}
+                          className="w-full accent-[var(--ws-color-primary)]"
+                        />
                       </div>
-                      <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3.5">
-                        <LossCurveSvg history={history} />
+
+                      {state.labLogs.length > 0 && (
+                        <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-3">
+                          <div className="font-semibold text-[var(--ws-color-text)]">
+                            实验台账（{state.labLogs.length}）
+                          </div>
+                          <div className="max-h-36 space-y-1.5 overflow-y-auto">
+                            {state.labLogs.map((l) => (
+                              <div
+                                key={l.id}
+                                className="flex items-center justify-between gap-2 rounded bg-[var(--ws-color-surface-2)] px-2.5 py-1.5 text-xs"
+                              >
+                                <span className="truncate text-[var(--ws-color-text-secondary)]">{l.summary}</span>
+                                <span className="flex shrink-0 items-center gap-1.5 font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                                  {l.accuracy.toFixed(0)}%
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setState((prev) => ({
+                                        ...prev,
+                                        labLogs: prev.labLogs.filter((x) => x.id !== l.id),
+                                      }))
+                                    }
+                                    className="text-[var(--ws-color-text-tertiary)] hover:text-red-600"
+                                    aria-label="删除记录"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </button>
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </aside>
+
+                  <div className="space-y-4 lg:col-span-8">
+                    <div className="grid gap-4 xl:grid-cols-12">
+                      <div className="xl:col-span-7">
+                        <MlpCanvas
+                          points={points}
+                          model={model}
+                          probePoint={probe}
+                          onChangeProbe={(x1, x2) => setProbe({ x1, x2 })}
+                          misIds={labEval.misIds}
+                          hintText={`点击测探针 (${probe.x1}, ${probe.x2}) → P(绿)=${(probeTrace.prob * 100).toFixed(0)}%`}
+                          projectorMode={projectorMode}
+                        />
+                      </div>
+                      <div className="space-y-4 xl:col-span-5">
+                        <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3.5">
+                          <MlpNetworkDiagram model={model} probe={probe} />
+                        </div>
+                        <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3.5">
+                          <LossCurveSvg history={history} />
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
+
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  title="MLP 控制变量对照（任选两组训练记录看 Δ 差值）"
+                  emptyHint="改变隐藏宽度 H、激活函数或学习率中的 1 项并再点「记台账」，即可自动计算两组实验的 Δ 指标变化。"
+                />
               </div>
             )}
 
@@ -1918,30 +1960,44 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
             ]}
             draft={state.reportDraft}
             onChangeDraft={(next) => setState((prev) => ({ ...prev, reportDraft: next }))}
-            onGenerateAutoDraft={() => ({
-              ...state.reportDraft,
-              section1: state.introPkDone
-                ? `一刀切直线挑战中，我们在异或棋盘上最高只切到 ${state.introXorBestAcc.toFixed(0)}%，亲历了单层感知机无法解决线性不可分问题的天花板。${state.exploreGuess ? `小组猜想：${state.exploreGuess}` : ""}`
-                : "通过单神经元参数探究，我们发现 1 个神经元只能画出一条直线边界，无法切开对角分布的异或棋盘。",
-              section2: (() => {
-                const segs = [
-                  state.xorBroken ? "召唤 3~4 个隐藏神经元配合 Tanh/ReLU 激活后，成功 100% 折弯空间破解异或" : "",
-                  state.actBombTested ? "验证了去掉非线性激活（Linear）会让多层网络瞬间退化成直线" : "",
-                  state.bestLabAcc !== undefined
-                    ? `真实训练实验室最高准确率达 ${state.bestLabAcc.toFixed(1)}%（${state.bestLabSummary}）`
-                    : "",
-                  state.passedPythonLevels.length > 0
-                    ? `通过了 ${state.passedPythonLevels.length}/3 关离线 Python 神经网络编程挑战`
-                    : "",
-                ].filter(Boolean);
-                return segs.length > 0
-                  ? segs.join("；") + "。"
-                  : "通过调节隐藏层宽度 H、非线性激活函数与学习率，我们观察到了非线性结构拟合异或与环形边界的规律。";
-              })(),
-              section3:
-                state.reportDraft.section3.trim() ||
-                "无论是 3 个神经元破异或，还是上千亿参数的现代大模型，本质都是通过「多层线性变换 + 非线性激活 + 梯度下降反向传播」从数据中自动学会复杂规律。",
-            })}
+            onGenerateAutoDraft={() => {
+              const sec1Data = [
+                state.introPkDone
+                  ? `步骤①异或棋盘单条直线最高准确率 ${state.introXorBestAcc.toFixed(0)}%`
+                  : "步骤①异或棋盘一刀切尚未记录",
+                `步骤②当前画布（${points.length} 点）单神经元 (w₁=${w1Single.toFixed(1)}, w₂=${w2Single.toFixed(1)}, b=${bSingle.toFixed(1)}) 命中 ${singleEval.accuracy.toFixed(0)}%（错判 ${singleEval.misIds.length} 点）`,
+                state.exploreGuess.trim() ? `小组猜想：「${state.exploreGuess.trim()}」` : "",
+              ]
+                .filter(Boolean)
+                .join("；");
+
+              const labData =
+                state.labLogs.length > 0
+                  ? `训练实验室已保存 ${state.labLogs.length} 组台账（最高 ${state.bestLabAcc?.toFixed(1)}%，${state.bestLabSummary}；最近记录：${state.labLogs
+                      .slice(0, 2)
+                      .map(
+                        (l) =>
+                          `${l.summary} → 准确率 ${l.accuracy.toFixed(1)}%、Loss ${l.loss.toFixed(3)}`,
+                      )
+                      .join("；")}）`
+                  : `尚未保存训练台账（当前配置 H=${hiddenSize} · ${activation} · LR=${lr.toFixed(2)} · ${model.epoch}轮：准确率 ${labEval.accuracy.toFixed(1)}%、Loss ${labEval.loss.toFixed(3)}）`;
+
+              const sec2Data = [
+                `破异或挑战 ${state.xorBroken ? "已通过" : "未通过"}`,
+                `激活拆弹（Linear 退化对照）${state.actBombTested ? "已实测" : "未实测"}`,
+                labData,
+                `Python 关卡已通过 ${state.passedPythonLevels.length}/3 关${state.passedPythonLevels.length > 0 ? `（第 ${state.passedPythonLevels.join("、")} 关）` : ""}`,
+              ].join("；");
+
+              const sec3Data = `异或单条直线最高 ${state.introPkDone ? `${state.introXorBestAcc.toFixed(0)}%` : "未测"}，多层网络台账共 ${state.labLogs.length} 组${state.bestLabAcc !== undefined ? `（最高 ${state.bestLabAcc.toFixed(1)}%）` : ""}，Python 通关 ${state.passedPythonLevels.length}/3 关。`;
+
+              return {
+                ...state.reportDraft,
+                section1: `【实测数据】${sec1Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section2: `【实测数据】${sec2Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section3: `【实测数据】${sec3Data}\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+              };
+            }}
             quizQuestions={MLP_QUIZ_QUESTIONS}
             quizAnswers={state.quizAnswers}
             onSelectQuizAnswer={(qid, key) =>

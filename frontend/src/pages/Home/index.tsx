@@ -1,5 +1,4 @@
 import { ArrowUpRight, Database, Rocket } from "lucide-react";
-import heroStudioUrl from "@/assets/home/hero-studio.svg";
 import useAuth from "@hooks/useAuth";
 import useAppMeta from "@hooks/useAppMeta";
 import { config } from "@services/config";
@@ -88,15 +87,10 @@ export default function HomePage() {
 
           <div className="home-hero-aside">
             <time className="home-hero-date" dateTime={editorialDate.iso}>
-              <span className="home-hero-date-dot" aria-hidden="true" />
               <span className="home-hero-date-num">{editorialDate.dateText}</span>
               <span className="home-hero-date-sep" aria-hidden="true">·</span>
               <span className="home-hero-date-day">{editorialDate.weekday}</span>
             </time>
-          </div>
-
-          <div className="home-hero-watermark" aria-hidden="true">
-            <img src={heroStudioUrl} alt="" className="home-hero-art" />
           </div>
         </header>
 

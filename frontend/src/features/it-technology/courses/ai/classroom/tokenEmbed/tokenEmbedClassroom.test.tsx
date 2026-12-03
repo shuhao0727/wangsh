@@ -59,6 +59,11 @@ describe("第 5 课《Token 分词 & 词向量》引擎与五步课堂", () => {
       </MemoryRouter>,
     );
 
+    expect(
+      screen.getByText(
+        "连「strawberry 里有几个 r」都能数错的大模型，是怎么把句子拆成 Token 并在高维词向量空间里做语义推理的？",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/为什么经常数错 strawberry/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "学生任务单" })).toBeInTheDocument();
 
@@ -72,11 +77,19 @@ describe("第 5 课《Token 分词 & 词向量》引擎与五步课堂", () => {
     fireEvent.click(screen.getByRole("button", { name: /^4\s*试验探究$/ }));
     fireEvent.click(screen.getByRole("button", { name: /B\. 词向量语义星图/ }));
     fireEvent.click(screen.getByRole("button", { name: /保存算式对照至实验台账/ }));
+    fireEvent.change(screen.getByLabelText("选择词 B"), { target: { value: "火箭" } });
+    fireEvent.click(screen.getByRole("button", { name: /保存算式对照至实验台账/ }));
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: /C\. 真 Python 代码接管/ }));
     expect(screen.getByText(/统计相邻字符对频次 most_frequent_pair/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
     expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getAllByDisplayValue(/【实测数据】/).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByDisplayValue(/【我们的结论】：/).length).toBeGreaterThanOrEqual(3);
   });
 
   it("BPE 对 unhappiness 与 ChatGPT 2025 切分准确，且 6D/2D 簇内一致性与最近邻完全对齐", () => {

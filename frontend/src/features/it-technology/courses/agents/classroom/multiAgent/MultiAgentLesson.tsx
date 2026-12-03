@@ -14,6 +14,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -49,6 +53,9 @@ interface MultiAgentLessonProps {
 }
 
 const STORAGE_KEY = "agents_classroom_multi_agent_v1";
+
+const CORE_QUESTION =
+  "把复杂策划案交给单一大模型全包，和拆成「资料员 + 策划师 + 审核官」接力或辩论，质量、幻觉风险与 Token 成本分别发生了什么变化？";
 
 interface PersistedMultiAgentState {
   introCompareSeen: boolean;
@@ -141,6 +148,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
   const [labHandoff, setLabHandoff] = useState(true);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const logSeqRef = useRef(0);
 
   useEffect(() => {
     setStep(initialStep);
@@ -249,10 +257,11 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
   );
 
   const handleRecordLabLog = () => {
+    logSeqRef.current += 1;
     const roleDesc = labMode === "solo" ? "单模型" : `${labSim.activeRoles.length}角色`;
     const contractDesc = labMode === "solo" ? "无交接" : labHandoff ? "JSON契约" : "无契约";
     const entry: MultiAgentLabLog = {
-      id: `log-${Date.now()}`,
+      id: `log-${Date.now()}-${logSeqRef.current}`,
       summary: `${labMode === "solo" ? "单人" : labMode === "pipeline_3" ? "三人流水线" : "正反辩论"} · ${roleDesc} · ${contractDesc} -> ${labSim.overallScore}分`,
       overallScore: labSim.overallScore,
       tokenCost: labSim.tokenCost,
@@ -264,6 +273,26 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
     }));
     showMessage.success("已记录本轮多智能体团队协同测试台账");
   };
+
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      state.labLogs.map((log) => {
+        const roleMatch = /(\d+)角色/.exec(log.summary);
+        const roleCount = log.summary.includes("单模型") ? 1 : roleMatch ? Number(roleMatch[1]) : 0;
+        const efficiency = log.tokenCost > 0 ? (log.overallScore / log.tokenCost) * 100 : 0;
+        return {
+          id: log.id,
+          label: log.summary.split(" -> ")[0] || log.summary,
+          metrics: [
+            { label: "综合评分", value: log.overallScore, unit: " 分", decimals: 0, higherBetter: true },
+            { label: "Token 开销", value: log.tokenCost, unit: "t", decimals: 0, higherBetter: false },
+            { label: "在岗角色", value: roleCount, unit: " 人", decimals: 0 },
+            { label: "每百t产出", value: efficiency, unit: " 分", decimals: 1, higherBetter: true },
+          ],
+        };
+      }),
+    [state.labLogs],
+  );
 
   const handleResetLesson = () => {
     setState(DEFAULT_STATE);
@@ -299,7 +328,8 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
         level: 1,
         title: "编写分工路由器 assign_role_tasks",
         goal: "根据子任务字符串中的关键词分发角色：含「查」或「天气」分配给 'researcher'，含「审」分配给 'reviewer'，其余分配给 'planner'。",
-        targetHint: '第 1 处填 "researcher"，第 2 处填 "reviewer"。',
+        targetHint:
+          "思路①：命中查询或天气类关键词时返回负责事实采集的角色代号；思路②：命中审核类关键词时返回负责质量把关的角色代号。",
         blankCode: `def assign_role_tasks(subtask):
     # 提示：含"查"或"天气"交资料员 "researcher"，含"审"交审核官 "reviewer"，其余交 "planner"
     if "查" in subtask or "天气" in subtask:
@@ -333,7 +363,8 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
         level: 2,
         title: "编写 JSON 交接契约校验器 validate_handoff_packet",
         goal: "核验上游交接字典 packet 是否同时包含 'facts'、'constraints'、'risks' 三个必填字段；全部齐全返回 True，否则返回 False。",
-        targetHint: "使用 all(k in packet for k in required) 返回布尔值。",
+        targetHint:
+          "思路①：用内置函数 all() 遍历必填字段列表 required，逐一检查每个键是否都在交接字典 packet 中。",
         blankCode: `def validate_handoff_packet(packet):
     # 提示：检查 required 列表中的全部必填字段是否都在 packet 中（防传话失真）
     required = ["facts", "constraints", "risks"]
@@ -361,7 +392,8 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
         level: 3,
         title: "编写审稿官门控汇总器 run_debate_vote",
         goal: "接收审核官检查结果 has_blocker（是否有致命漏洞）与质量分 score：若存在致命漏洞或 score < 85 则打回返工 'revise'，否则返回 'approved'。",
-        targetHint: '第 1 处填 "revise"，第 2 处填 "approved"。',
+        targetHint:
+          "思路①：若审核官发现致命漏洞或质量未达标，返回要求打回返工的状态词；思路②：全部达标时返回准予签发的状态词。",
         blankCode: `def run_debate_vote(has_blocker, score):
     # 提示：只要审核官发现 has_blocker 或 score < 85，返回 "revise"，否则返回 "approved"
     if has_blocker or score < 85:
@@ -522,6 +554,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((p) => !p)}
+        coreQuestion={CORE_QUESTION}
         worksheet={worksheet}
         rightSlot={
           <span className="hidden items-center gap-1 rounded-full border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-2.5 py-0.5 text-xs text-[var(--ws-color-text-secondary)] sm:inline-flex">
@@ -538,7 +571,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
         {/* 01 情境导入 */}
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
-            <header className="space-y-2 border-b border-[var(--ws-color-border-secondary)] pb-4">
+            <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 01 · 情境导入（约 5 分钟 · 一个人硬扛 vs 三人分工小队）
               </span>
@@ -550,10 +583,6 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
               >
                 第 7 课《一个人忙不过来？组校园三人小分队（Multi-Agent）》
               </h1>
-              <p className="m-0 max-w-3xl text-sm text-[var(--ws-color-text-secondary)]">
-                让同一个小智一次既翻气象校历、又算全校器材预算、还得自己给方案挑隐患，结果往往是顾头不顾尾（只得 <strong>64 分</strong>）；
-                把它拆成「<strong>资料员 + 策划师 + 审核官</strong>」三人小队配合后会有什么不同？
-              </p>
             </header>
 
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
@@ -642,7 +671,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                   projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
-                切换协作模式、删减队员或关闭 JSON 交接契约，观察何时出现传话失真、何时算力飙升
+                调节协作模式、队员出勤与 JSON 契约，观察评分、失真与 Token 成本变化
               </h2>
             </header>
 
@@ -787,7 +816,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                   projectorMode ? "text-3xl" : "text-2xl",
                 )}
               >
-                什么时候该拆三人小队、必须规范什么交接契约、又该何时警惕杀鸡用牛刀？
+                职责拆分、JSON 交接契约与多智能体架构成本选型
               </h2>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
@@ -1126,7 +1155,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="font-semibold text-[var(--ws-color-text)]">
-                        闯关 1 目标：启用多智能体协同、补齐 <strong>全部 3 位角色</strong> 并开启「JSON 交接契约」，让总分达到 <strong>≥ 92 分</strong>！
+                        闯关 1 目标：当前方案只有 64 分。请重新编排小队架构、出勤角色与交接规范，让综合质量突破 <strong>92 分</strong>。
                       </div>
                       <button
                         type="button"
@@ -1189,7 +1218,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                       >
                         {c1LiveWin
                           ? `闯关 1 已达成！三人协同 + JSON 契约交接拿到 ${c1Sim.overallScore} 分。`
-                          : `当前综合评分：${c1Sim.overallScore} 分（需要切换多智能体模式 + 配齐 3 位队员 + 开启 JSON 契约）`}
+                          : `当前综合评分：${c1Sim.overallScore} 分（${c1TeamMode === "solo" ? "单人架构" : `在岗 ${c1Roles.length}/3 人`} · JSON契约${c1Handoff ? "已开" : "未开"}），距 92 分还差 ${Math.max(0, 92 - c1Sim.overallScore)} 分——看右侧泳道，哪一环存在角色缺位或传话失真？`}
                       </div>
                     </div>
                     <div className="lg:col-span-7">
@@ -1233,7 +1262,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                       >
                         {c2LiveWin
                           ? `闯关 2 已达成！三人标准流水线在 ${c2Sim.tokenCost} Tokens 内拿下 ${c2Sim.overallScore} 分，避开过度编排内耗。`
-                          : `当前方案：${c2Sim.overallScore} 分 / ${c2Sim.tokenCost} Tokens（需同时满足 ≥90分 且 ≤320 Tokens）`}
+                          : `当前方案：${c2Sim.overallScore} 分 / ${c2Sim.tokenCost} Tokens —— ${c2Sim.tokenCost > 320 ? `超出 320t 预算线 ${c2Sim.tokenCost - 320}t，是否存在过度编排？` : `虽低于预算但距 90 分还差 ${90 - c2Sim.overallScore} 分，单人模式漏了哪一步校验？`}`}
                       </div>
                     </div>
                     <div className="lg:col-span-7">
@@ -1249,7 +1278,8 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
             )}
 
             {expMode === "lab" && (
-              <div className="grid gap-6 lg:grid-cols-12 text-xs">
+              <div className="space-y-4 text-xs">
+                <div className="grid gap-6 lg:grid-cols-12">
                 <aside className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
                     <div className="font-semibold text-[var(--ws-color-text)]">1. 选择参考模板或自定义校内协作任务</div>
@@ -1368,6 +1398,13 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                     offlineAnswer={labSim.finalOutput}
                   />
                 </div>
+                </div>
+
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  title="协作架构 × 角色配置 × JSON 契约控制变量对照（任选两组看 Δ 变化）"
+                  emptyHint="切换单人/流水线/辩论模式、增减队员或开关 JSON 契约后再点击「记台账」，即可自动计算评分、Token 与性价比的 Δ 差值。"
+                />
               </div>
             )}
 
@@ -1419,39 +1456,33 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
             draft={state.reportDraft}
             onChangeDraft={(next) => setState((prev) => ({ ...prev, reportDraft: next }))}
             onGenerateAutoDraft={() => {
-              const challengeSummary =
-                state.challenge1Won && state.challenge2Won
-                  ? "已通关「三人契约≥92分」与「≤320 Tokens 性价比调优」双关"
-                  : state.challenge1Won
-                    ? "已通关关卡 1（三人协同+JSON契约），关卡 2 预算调优待完成"
-                    : state.challenge2Won
-                      ? "已通关关卡 2（≤320 Tokens 性价比调优），关卡 1 组队契约待完成"
-                      : "双关编排挑战待完成";
-              const logSummary =
+              const modeName = (m: CollaborationMode) =>
+                m === "solo" ? "单人包办" : m === "pipeline_3" ? "三人流水线" : "正反辩论";
+              const recentLogs =
                 state.labLogs.length > 0
-                  ? `协同实验室实测记录 ${state.labLogs.length} 条（最新：${state.labLogs[0].summary}，历史最高 ${state.bestScoreSeen ?? state.labLogs[0].overallScore} 分）`
-                  : state.bestScoreSeen !== undefined
-                    ? `课堂实测最高团队得分 ${state.bestScoreSeen} 分`
-                    : `当前探究台配置得分 ${exploreSim.overallScore} 分（耗费 ${exploreSim.tokenCost} Tokens）`;
+                  ? `实验台账已记录 ${state.labLogs.length} 组：${state.labLogs
+                      .slice(0, 2)
+                      .map((l) => `${l.summary}（${l.tokenCost}t）`)
+                      .join("；")}`
+                  : `当前实验室配置：${modeName(labMode)} · ${labSim.activeRoles.length} 角色 · JSON 契约${labHandoff ? "开启" : "关闭"}，实测 ${labSim.overallScore} 分 / ${labSim.tokenCost} Tokens`;
+              const sec1Data = [
+                `步骤①单人 vs 三人对比${state.introCompareSeen ? "已完成" : "未完成"}`,
+                `步骤②探究台：${modeName(exploreMode)} · ${exploreSim.activeRoles.length} 角色，综合评分 ${exploreSim.overallScore} 分（准确度 ${exploreSim.accuracyScore} / 完整度 ${exploreSim.completenessScore}）`,
+              ].join("；");
+              const sec2Data = [
+                `关卡 1（三人+JSON契约≥92分）${state.challenge1Won ? "已通过" : "未通过"}`,
+                recentLogs,
+                state.exploreNote.trim() ? `探究笔记：「${state.exploreNote.trim()}」` : "",
+                `Python 关卡已通过 ${state.passedPythonLevels.length}/3 关`,
+              ]
+                .filter(Boolean)
+                .join("；");
+              const sec3Data = `关卡 2（性价比控费≤320t）${state.challenge2Won ? "已通过" : "未通过"}，当前关卡 2 选用「${modeName(c2Mode)}」得 ${c2Sim.overallScore} 分 / ${c2Sim.tokenCost} Tokens（耗时 ${c2Sim.latencySec}s）`;
               return {
                 ...state.reportDraft,
-                section1:
-                  "把庞杂大提示词拆分为资料员查事实、策划师排流程、审核官挑漏洞三个单一职责工位，每个模型专注单一边界，显著降低单通才模型顾此失彼的漏检率。",
-                section2:
-                  [
-                    challengeSummary,
-                    logSummary,
-                    "强制必填 JSON 字段（facts、constraints、risks）消除了上下游「传话筒失真」",
-                    state.exploreNote.trim() ? `探究记录：${state.exploreNote.trim()}` : "",
-                    state.passedPythonLevels.length > 0
-                      ? `已完成 ${state.passedPythonLevels.length}/3 关分工路由与契约门控 Python 编程`
-                      : "",
-                  ]
-                    .filter(Boolean)
-                    .join("；") + "。",
-                section3:
-                  state.reportDraft.section3.trim() ||
-                  "简单问答坚持单智能体直出（约 140 Tokens）；日常复合策划优先选三人顺序流水线（310 Tokens 拿 94 分）；仅在涉及校规红线或重大安全决策时启用多轮正反辩论复核（420 Tokens）。",
+                section1: `【实测数据】${sec1Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section2: `【实测数据】${sec2Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section3: `【实测数据】${sec3Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
               };
             }}
             quizQuestions={MULTI_AGENT_QUIZ_QUESTIONS}

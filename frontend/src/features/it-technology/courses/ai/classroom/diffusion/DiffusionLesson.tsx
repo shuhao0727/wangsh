@@ -14,6 +14,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -28,6 +32,7 @@ import type {
   ReportMetricCard,
 } from "../../../../classroom/types";
 import { buildAiLessonWorksheet } from "../aiWorksheets";
+import { DiffusionCinemaCard } from "./DiffusionCinemaCard";
 import {
   DenoiseFilmstripSvg,
   NoiseScheduleSvg,
@@ -59,6 +64,8 @@ interface DiffusionLabLog {
   summary: string;
   psnr: number;
   promptMatchPct: number;
+  steps?: number;
+  cfg?: number;
 }
 
 interface PersistedDiffusionState {
@@ -73,6 +80,9 @@ interface PersistedDiffusionState {
 }
 
 const STORAGE_KEY = "wangsh_ai_diffusion_classroom_v1";
+
+const CORE_QUESTION =
+  "文生图模型不是一笔一笔画出来的，而是从一团纯雪花噪点逐步去噪「雕」出来的——步数太少和 CFG 引导太强分别会让画面出什么问题？";
 
 const DEFAULT_STATE: PersistedDiffusionState = {
   introCompareDone: false,
@@ -112,27 +122,27 @@ function loadState(): PersistedDiffusionState {
 const THEORY_SLIDES = [
   {
     badge: "原理 1 · 破坏再重建（前向制造教材）",
-    title: "不会画画怎么办？先把真画一点点撒盐毁成雪花，再学「往回撤一步」",
-    desc: "前向扩散不需要任何神经网络：只需按照混合权重 √ᾱ_t 与 √(1-ᾱ_t) 把原图混入纯随机噪声，就能免费制造出几十亿张带有「精确答案噪声 ε」的训练题目！",
-    keyTakeaway: "训练时模型不需要一次凭空背出整张高清图，只需专心学会猜出当下画面里混进了哪一份噪声。",
+    title: "不会画画怎么办？先把真画逐级加噪成雪花，再学「往回撤一步」",
+    desc: "前向扩散不需神经网络：按 √ᾱ_t 与 √(1-ᾱ_t) 将原图与随机噪声混合，即可低成本生成海量带有精确标准噪声 ε 的训练样本。",
+    keyTakeaway: "训练时模型不必一次背出整张高清图，只需学会预测当前画面混入了哪一份噪声。",
   },
   {
     badge: "原理 2 · 多步逆向迭代雕刻",
-    title: "3 步仓促去噪像隔纱看雾，16 步耐心雕刻出锐利纹理",
-    desc: "反向推理从一片纯粹高斯白噪声（Seed 控制）出发，先定大体色彩构图，中间勾出边界轮廓，最后几步精修细小光影。",
-    keyTakeaway: "每一步只修正一点误差才能保持轨迹稳定；把步数压太低会残留浓重麻点。",
+    title: "3 步仓促去噪残留麻点，16 步渐进雕刻出清晰轮廓",
+    desc: "反向推理从纯高斯噪声（由 Seed 决定）出发，先定构图与色块，再勾勒边界轮廓，最后几步精修细节。",
+    keyTakeaway: "每一步只修正少量误差才能保持去噪轨迹稳定；步数过少会残留明显噪点。",
   },
   {
-    badge: "原理 3 · CFG 提示词引导的「双刃剑」",
-    title: "无条件想象 + CFG 倍数 ×（文字引导差异）：适度听话，过高过曝",
-    desc: "Classifier-Free Guidance 会同时跑「有提示词」和「空提示词」两次预测，并把差值乘以 CFG 强度。6～9 最稳妥；一旦飙到 ≥14，颜色就会爆表发糊！",
-    keyTakeaway: "好比老师在耳边提醒画风：轻声指导画得传神，扯着嗓子死命吼反而把颜色全涂爆。",
+    badge: "原理 3 · CFG 提示词引导的双刃剑",
+    title: "无条件预测 + CFG ×（条件差值）：适度贴题，过高过曝",
+    desc: "Classifier-Free Guidance 同时计算有提示词与空提示词两次预测，并把差值放大 CFG 倍；强度过高会把像素推向色阶极限导致色斑过曝。",
+    keyTakeaway: "提示词引导需要在「贴合文字」与「色彩自然」之间取平衡，并非越大越好。",
   },
   {
     badge: "原理 4 · Seed 复现与潜空间加速",
-    title: "Seed 管随机出发点，潜空间（Latent Space）让普通电脑也跑得动",
-    desc: "真实商业图像动辄百万像素，直接加减噪显存会炸裂；现代模型先压到长宽缩小 8 倍的潜空间完成 20 步去噪，再高清解码复原。",
-    keyTakeaway: "固定 Prompt + Steps + CFG + Seed 可精确复现画面，换 Seed 就能无限抽盲盒改构图。",
+    title: "Seed 决定随机起点，潜空间（Latent Space）大幅压缩显存算力",
+    desc: "百万像素原图直接加减噪显存开销极大；现代扩散模型先压缩到潜空间完成多步去噪，再经解码器还原高清画面。",
+    keyTakeaway: "固定 Prompt + Steps + CFG + Seed 可精确复现画面，换 Seed 则得到构图变体。",
   },
 ] as const;
 
@@ -178,6 +188,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
   const [labSeed, setLabSeed] = useState(42);
   const [labSchedule, setLabSchedule] = useState<DiffusionSchedule>("cosine");
   const [labSelectedFrame, setLabSelectedFrame] = useState<number>(16);
+  const logSeqRef = useRef(0);
 
   useEffect(() => {
     setStep(initialStep);
@@ -316,10 +327,65 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
   const labActiveFrameIdx = Math.min(labSelectedFrame, labSim.frames.length - 1);
   const labShownFrame = labSim.frames[labActiveFrameIdx] ?? labSim.finalFrame;
 
+  const labCompareItems: LabCompareItem[] = useMemo(() => {
+    const hasParams = state.labLogs.every(
+      (x) => typeof x.steps === "number" && typeof x.cfg === "number",
+    );
+    return state.labLogs.map((l) => ({
+      id: l.id,
+      label: l.summary,
+      metrics: hasParams
+        ? [
+            {
+              label: "清晰度 PSNR",
+              value: l.psnr,
+              unit: " dB",
+              decimals: 1,
+              higherBetter: true,
+            },
+            {
+              label: "提示词吻合",
+              value: l.promptMatchPct,
+              unit: "%",
+              decimals: 0,
+              higherBetter: true,
+            },
+            {
+              label: "推理步数",
+              value: l.steps ?? 0,
+              unit: " 步",
+              decimals: 0,
+            },
+            {
+              label: "引导强度 CFG",
+              value: l.cfg ?? 0,
+              decimals: 1,
+            },
+          ]
+        : [
+            {
+              label: "清晰度 PSNR",
+              value: l.psnr,
+              unit: " dB",
+              decimals: 1,
+              higherBetter: true,
+            },
+            {
+              label: "提示词吻合",
+              value: l.promptMatchPct,
+              unit: "%",
+              decimals: 0,
+              higherBetter: true,
+            },
+          ],
+    }));
+  }, [state.labLogs]);
+
   const handleSaveLabLog = () => {
     const promptMeta = DIFFUSION_PROMPTS.find((p) => p.id === labPrompt);
+    logSeqRef.current += 1;
     const entry: DiffusionLabLog = {
-      id: `DIFF-LOG-${Date.now()}`,
+      id: `DIFF-LOG-${Date.now()}-${logSeqRef.current}`,
       timestamp: new Date().toLocaleTimeString("zh-CN", {
         hour: "2-digit",
         minute: "2-digit",
@@ -328,6 +394,8 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
       summary: `${promptMeta?.label ?? labPrompt} · ${labSteps}步 · CFG=${labCfg.toFixed(1)} · Seed=${labSeed}`,
       psnr: labSim.finalFrame.psnr,
       promptMatchPct: labSim.finalFrame.promptMatchPct,
+      steps: labSteps,
+      cfg: labCfg,
     };
     setState((prev) => ({
       ...prev,
@@ -343,7 +411,8 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
         level: 1,
         title: "手写 DDPM 前向加噪混合 add_noise",
         goal: "根据保留率 √ᾱ_t 与噪声强度 √(1-ᾱ_t)，按公式混合原图信号与随机噪声。",
-        targetHint: "填空①：sig_w * x0 + noise_w * eps",
+        targetHint:
+          "思路：将已算出的原图保留权重 sig_w 与原图信号 x0 相乘，再加上噪声权重 noise_w 与随机噪声 eps 的乘积。",
         blankCode: [
           "# 【挑战 1】实现扩散前向加噪过程：x_t = sqrt(alpha_bar)*x0 + sqrt(1-alpha_bar)*eps",
           "import math",
@@ -377,7 +446,8 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
         level: 2,
         title: "根据预测噪声还原单步画面 denoise_step",
         goal: "从含噪信号 x_t 中按比例减除模型猜出的噪声 eps_pred，估算干净画面 x0_est。",
-        targetHint: "填空①：(x_t - noise_w * eps_pred) / sig_w",
+        targetHint:
+          "思路：由前向混合等式反解原图 x0——先从含噪图 x_t 中扣除噪声项（noise_w 乘以 eps_pred），再整体除以原图权重 sig_w。",
         blankCode: [
           "# 【挑战 2】反向已知预测噪声 eps_pred，由 x_t 反推出纯净图近似 x0_est",
           "import math",
@@ -410,8 +480,9 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
       {
         level: 3,
         title: "实现 Classifier-Free Guidance 提示词加权合成",
-        goal: "组合无条件预测 eps_uncond 与有条件预测 eps_cond：eps_uncond + cfg * (eps_cond - eps_uncond)。",
-        targetHint: "填空①：eps_uncond + cfg_scale * (eps_cond - eps_uncond)",
+        goal: "组合无条件预测 eps_uncond 与有条件预测 eps_cond：沿条件差值方向按 cfg_scale 倍外推。",
+        targetHint:
+          "思路：先算出「有条件预测减去无条件预测」的语义引导差值，再乘以引导强度 cfg_scale 并叠加回无条件预测 eps_uncond。",
         blankCode: [
           "# 【挑战 3】补全 CFG 文本引导强度合成公式",
           "def cfg_combine(eps_uncond, eps_cond, cfg_scale):",
@@ -522,32 +593,51 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
   ];
 
   const handleGenerateAutoDraft = (): ClassroomReportDraft => {
-    const bullets: string[] = [];
-    if (state.sharpChallengeWon) bullets.push("成功将步数调至 ≥12 步使碧海帆船 PSNR ≥ 22 dB 且清晰还原");
-    if (state.cfgFixWon) bullets.push("将过曝 CFG=16.0 回调至合理区间并更换 Seed 观察到构图微调多样性");
-    if (state.labLogs.length > 0) {
-      bullets.push(
-        `已记录 ${state.labLogs.length} 组生图参数台账，最新一组：${state.labLogs[0].summary}（PSNR ${state.labLogs[0].psnr.toFixed(1)} dB，吻合度 ${state.labLogs[0].promptMatchPct}%）`,
-      );
-    }
-    if (state.passedPythonLevels.length > 0) bullets.push(`完成 Python 关卡 ${state.passedPythonLevels.join("、")}`);
-    const sec2 =
-      bullets.length > 0
-        ? bullets.join("；")
-        : `在当前参数（${labSteps} 步 / CFG=${labCfg.toFixed(1)}）下最终画面 PSNR 为 ${labSim.finalFrame.psnr.toFixed(1)} dB`;
-
     const noteTrim = state.exploreNote.trim();
     const introStatus = state.introCompareDone
-      ? "已完成 3 步废片与 16 步清晰还原对照"
-      : "当前尚未完成 16 步清晰对照";
+      ? `已完成 ≥16 步对照（当前 ${introSteps} 步 PSNR=${introSim.finalFrame.psnr.toFixed(1)} dB）`
+      : `当前 ${introSteps} 步 PSNR=${introSim.finalFrame.psnr.toFixed(1)} dB（尚未拉高至 16 步对照）`;
+    const forwardData = `前向加噪 t=${expT}/20（${expSchedule} 调度）时 √ᾱ_t=${Math.sqrt(expAlphaBar).toFixed(3)}、√(1-ᾱ_t)=${Math.sqrt(1 - expAlphaBar).toFixed(3)}`;
+
+    const expRecords: string[] = [
+      `清晰复原关：${state.sharpChallengeWon ? "已通关" : "未通关"}（当前 ${c1Steps} 步 / CFG=${c1Cfg.toFixed(1)} → PSNR ${c1Sim.finalFrame.psnr.toFixed(1)} dB、吻合 ${c1Sim.finalFrame.promptMatchPct}%）`,
+      `CFG 过曝纠偏关：${state.cfgFixWon ? "已通关" : "未通关"}（当前 CFG=${c2Cfg.toFixed(1)} / Seed=${c2Seed} → PSNR ${c2Sim.finalFrame.psnr.toFixed(1)} dB${c2Sim.finalFrame.overSaturated ? "，仍过曝" : "，已解除过曝"}）`,
+    ];
+    if (state.labLogs.length >= 2) {
+      const latest = state.labLogs[0];
+      const oldest = state.labLogs[state.labLogs.length - 1];
+      expRecords.push(
+        `实验台账共 ${state.labLogs.length} 组（首组「${oldest.summary}」PSNR ${oldest.psnr.toFixed(1)} dB/吻合 ${oldest.promptMatchPct}%；最新「${latest.summary}」PSNR ${latest.psnr.toFixed(1)} dB/吻合 ${latest.promptMatchPct}%）`,
+      );
+    } else if (state.labLogs.length === 1) {
+      const only = state.labLogs[0];
+      expRecords.push(
+        `实验台账已记录 1 组：${only.summary}（PSNR ${only.psnr.toFixed(1)} dB，吻合度 ${only.promptMatchPct}%）`,
+      );
+    } else {
+      expRecords.push(
+        `实验室当前配置：${labSteps} 步 / CFG=${labCfg.toFixed(1)} / Seed=${labSeed} → PSNR ${labSim.finalFrame.psnr.toFixed(1)} dB、吻合度 ${labSim.finalFrame.promptMatchPct}%`,
+      );
+    }
+    expRecords.push(`Python 挑战：已通过 ${state.passedPythonLevels.length}/3 关`);
+
+    const labPromptLabel = DIFFUSION_PROMPTS.find((p) => p.id === labPrompt)?.label ?? labPrompt;
 
     return {
       groupName: state.reportDraft.groupName || "扩散生成探究组",
       members: state.reportDraft.members,
-      section1: `扩散模型通过给真图逐级加高斯雪花免费造出海量带答案噪声题目（${introStatus}）；去噪时步数过少（如 3 步）残留浓重杂点，耐心分 16 步渐进减噪才清晰稳定。${noteTrim ? `小组探究笔记：「${noteTrim}」` : ""}`,
-      section2: sec2,
-      section3:
-        `工程使用 AIGC 时应固定 Seed（如当前实验 Seed=${labSeed}）以备复现，控制 CFG 在 6～9 防色彩过曝失真，并依靠潜空间压缩大幅节约计算耗时；发布生成图需自觉标注 AI 生成。`,
+      section1: [
+        `【实测数据】${introStatus}；${forwardData}${noteTrim ? `；小组探究笔记：「${noteTrim}」` : ""}。`,
+        "【我们的结论】：（请结合上述数据，用 1～2 句话写出前向加噪造题与逐步去噪雕刻的规律）",
+      ].join("\n"),
+      section2: [
+        `【实测数据】${expRecords.join("；")}。`,
+        "【我们的结论】：（请结合上述数据，用 1～2 句话写出步数太少和 CFG 引导太强分别导致的画面问题与调参规律）",
+      ].join("\n"),
+      section3: [
+        `【实测数据】实验室当前复现参数：主题「${labPromptLabel}」、Steps=${labSteps}、CFG=${labCfg.toFixed(1)}、Seed=${labSeed}、调度=${labSchedule}，已保存 ${state.labLogs.length} 组对照台账。`,
+        "【我们的结论】：（请结合上述数据，用 1～2 句话写出固定 Seed 复现与校园 AIGC 署名规范建议）",
+      ].join("\n"),
     };
   };
 
@@ -558,6 +648,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildAiLessonWorksheet("diffusion", {
           draft: state.reportDraft,
           cards: reportCards,
@@ -593,7 +684,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                 电视没信号的满屏雪花，怎么一步一步「画」出清晰风景？
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                当前默认只给了 3 步仓促去噪，画面几乎被麻点淹没；试试把去噪步数推到 16 步，看看 AI 如何耐心把噪点擦净！
+                先看默认 3 步去噪的残噪画面，再对比 16 步逐帧胶片，观察噪点如何一步步让位于清晰图像。
               </p>
             </header>
 
@@ -1032,7 +1123,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
                       <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-                        任务目标：调高「碧海帆船」推理步数并维持合理 CFG，使清晰度 PSNR ≥ 22 dB！
+                        任务目标：调节「碧海帆船」的去噪步数与 CFG，使清晰度 PSNR ≥ 22 dB、吻合度 ≥ 80% 且不过曝。
                       </h3>
                       <label className="block space-y-1">
                         <div className="flex justify-between">
@@ -1073,10 +1164,14 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                         )}
                       >
                         {c1Sim.diagnosisText}
-                        {c1PassingNow && (
+                        {c1PassingNow ? (
                           <div className="mt-1 inline-flex items-center gap-1 font-bold">
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>通关！画面噪点成功清零。</span>
+                          </div>
+                        ) : (
+                          <div className="mt-1">
+                            当前 {c1Steps} 步 / CFG={c1Cfg.toFixed(1)} → PSNR {c1Sim.finalFrame.psnr.toFixed(1)} dB、吻合度 {c1Sim.finalFrame.promptMatchPct}%：画面问题是由步数不足、还是 CFG 偏离合理区间引起的？
                           </div>
                         )}
                       </div>
@@ -1139,15 +1234,22 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                         )}
                       >
                         {c2Sim.diagnosisText}
-                        {c2PassingNow && (
+                        {c2PassingNow ? (
                           <div className="mt-1 inline-flex items-center gap-1 font-bold">
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>通关！已回调 CFG 并对比新 Seed。</span>
                           </div>
-                        )}
-                        {!c2PassingNow && !c2Sim.finalFrame.overSaturated && c2Seed === 11 && (
+                        ) : c2Sim.finalFrame.overSaturated ? (
+                          <div className="mt-1">
+                            当前 CFG={c2Cfg.toFixed(1)} 仍触发色斑过曝：对照 CFG 引导公式，倍数过大为何会把像素推向色阶两端？
+                          </div>
+                        ) : c2Seed === 11 ? (
                           <div className="mt-1 text-[var(--ws-color-text-tertiary)]">
-                            提示：再点选一个新 Seed（2025 或 777）对比不同构图氛围即可过关。
+                            过曝已消除（PSNR {c2Sim.finalFrame.psnr.toFixed(1)} dB），但仍在初始 Seed=11：换一个 Seed 对照，画面哪些细节变了、主题是否仍稳定？
+                          </div>
+                        ) : (
+                          <div className="mt-1 text-[var(--ws-color-text-tertiary)]">
+                            当前 PSNR {c2Sim.finalFrame.psnr.toFixed(1)} dB（目标 ≥ 22 dB）：CFG 过低或过高分别会影响哪项指标？
                           </div>
                         )}
                       </div>
@@ -1166,7 +1268,8 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
             )}
 
             {expTab === "lab" && (
-              <div className="grid gap-5 lg:grid-cols-12">
+              <div className="space-y-4">
+                <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                   <div className="grid grid-cols-2 gap-1.5">
                     {DIFFUSION_PROMPTS.map((p) => (
@@ -1304,6 +1407,27 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                   />
                 </div>
               </div>
+
+              <DiffusionCinemaCard
+                totalSteps={labSteps}
+                selectedFrame={labSelectedFrame}
+                seed={labSeed}
+                onSelectFrame={setLabSelectedFrame}
+                onChangeSeed={setLabSeed}
+                onApplyStyle={(st) => {
+                  setLabSteps(st.steps);
+                  setLabCfg(st.cfgScale);
+                  setLabSchedule(st.schedule);
+                  setLabSelectedFrame(st.steps);
+                }}
+              />
+
+              <LabLogCompareStrip
+                items={labCompareItems}
+                title="文生图参数控制变量对照（任选两组实验看 Δ 差值）"
+                emptyHint="只改 1 个参数（如固定 CFG 只改步数，或固定步数只改 CFG）再保存 1 组实验，即可自动计算两组实验的 Δ 指标差值。"
+              />
+            </div>
             )}
 
             {expTab === "python" && (

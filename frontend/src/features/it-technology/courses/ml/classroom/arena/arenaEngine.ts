@@ -812,6 +812,262 @@ export function crossValidateArena(
   };
 }
 
+/* ────────────────────────────── 自由造题压力测试台 ────────────────────────────── */
+
+export type ArenaStressShape = "moons" | "linear" | "circles";
+
+export interface ArenaStressConfig {
+  baseShape: ArenaStressShape;
+  noiseLevel: number;
+  sampleSize: number;
+  extremeImbalance: boolean;
+  scaleStretchX: boolean;
+}
+
+export const DEFAULT_STRESS_CONFIG: ArenaStressConfig = {
+  baseShape: "moons",
+  noiseLevel: 0.3,
+  sampleSize: 140,
+  extremeImbalance: false,
+  scaleStretchX: false,
+};
+
+export interface ArenaStressAlgorithmScore {
+  algorithm: ArenaAlgorithmKey;
+  label: string;
+  short: string;
+  f1: number;
+  accuracy: number;
+  recall: number;
+  trainAccuracy: number;
+  overfitGap: number;
+  baselineF1: number;
+  deltaF1: number;
+  rank: number;
+}
+
+export interface ArenaStressRunResult {
+  config: ArenaStressConfig;
+  dataset: ArenaDataset;
+  scores: ArenaStressAlgorithmScore[];
+  winner: ArenaStressAlgorithmScore;
+  mostResilient: ArenaStressAlgorithmScore;
+  summaryLabel: string;
+}
+
+export function buildStressDataset(config: ArenaStressConfig): ArenaDataset {
+  const safeSize = Math.max(60, Math.min(240, Math.round(config.sampleSize)));
+  const safeNoise = Math.max(0.05, Math.min(0.8, config.noiseLevel));
+  const posCount = config.extremeImbalance
+    ? Math.max(15, Math.round(safeSize * 0.15))
+    : Math.round(safeSize * 0.5);
+  const negCount = Math.max(20, safeSize - posCount);
+
+  const shapeSeed =
+    config.baseShape === "linear" ? 701 : config.baseShape === "moons" ? 733 : 769;
+  const seed =
+    shapeSeed +
+    safeSize * 7 +
+    Math.round(safeNoise * 100) * 13 +
+    (config.extremeImbalance ? 97 : 0) +
+    (config.scaleStretchX ? 193 : 0);
+  const rng = mulberry32(seed);
+  const rawPoints: Array<Omit<ArenaPoint, "split">> = [];
+  let idx = 0;
+  const pushPt = (x: number, y: number, label: 0 | 1) => {
+    const scaledX = config.scaleStretchX ? x * 15 : x;
+    rawPoints.push({ id: `stress-${idx}`, x: scaledX, y, label });
+    idx += 1;
+  };
+
+  if (config.baseShape === "linear") {
+    for (let i = 0; i < negCount; i += 1) {
+      pushPt(-0.85 + gaussian(rng) * (0.4 + safeNoise), -0.45 + gaussian(rng) * (0.4 + safeNoise), 0);
+    }
+    for (let i = 0; i < posCount; i += 1) {
+      pushPt(0.85 + gaussian(rng) * (0.4 + safeNoise), 0.45 + gaussian(rng) * (0.4 + safeNoise), 1);
+    }
+  } else if (config.baseShape === "moons") {
+    for (let i = 0; i < negCount; i += 1) {
+      const t = (i / Math.max(1, negCount - 1)) * Math.PI;
+      pushPt(Math.cos(t) + gaussian(rng) * safeNoise, Math.sin(t) + gaussian(rng) * safeNoise, 0);
+    }
+    for (let i = 0; i < posCount; i += 1) {
+      const t = (i / Math.max(1, posCount - 1)) * Math.PI;
+      pushPt(
+        1 - Math.cos(t) + gaussian(rng) * safeNoise,
+        0.5 - Math.sin(t) + gaussian(rng) * safeNoise,
+        1,
+      );
+    }
+  } else {
+    for (let i = 0; i < negCount; i += 1) {
+      const angle = rng() * Math.PI * 2;
+      const radius = 0.48 + gaussian(rng) * (safeNoise * 0.55);
+      pushPt(Math.cos(angle) * radius, Math.sin(angle) * radius, 0);
+    }
+    for (let i = 0; i < posCount; i += 1) {
+      const angle = rng() * Math.PI * 2;
+      const radius = 1.15 + gaussian(rng) * (safeNoise * 0.55);
+      pushPt(Math.cos(angle) * radius, Math.sin(angle) * radius, 1);
+    }
+  }
+
+  const points = buildSplit(rawPoints, seed + 503);
+  const positives = points.filter((p) => p.label === 1).length;
+  const shapeLabel = ARENA_DATASET_META[config.baseShape].short;
+  const tags: string[] = [
+    shapeLabel,
+    `噪${safeNoise.toFixed(2)}`,
+    `N=${points.length}`,
+  ];
+  if (config.extremeImbalance) tags.push("不平衡15%");
+  if (config.scaleStretchX) tags.push("X量纲×15");
+
+  return {
+    key: config.baseShape,
+    name: `压力自造题（${tags.join(" · ")}）`,
+    shortName: tags.join("·"),
+    desc: "由学生自由组合噪声强度、样本规模、极端不平衡与量纲畸变生成的压力测试集。",
+    story: "同一套默认参数在恶劣数据条件下如何分化，最能暴露各算法的真实短板。",
+    points,
+    bounds: computeBounds(points),
+    positiveRatioPct: (positives / Math.max(1, points.length)) * 100,
+    trainCount: points.filter((p) => p.split === "train").length,
+    testCount: points.filter((p) => p.split === "test").length,
+  };
+}
+
+export function crossValidateCustomDataset(
+  dataset: ArenaDataset,
+  algorithm: ArenaAlgorithmKey,
+  params: ArenaParams = ARENA_DEFAULT_PARAMS,
+  folds = 5,
+): ArenaCrossValidation {
+  const foldSets = buildFolds(dataset, folds);
+  const rows: { fold: number; accuracy: number; f1: number }[] = [];
+  let trainAccuracySum = 0;
+  for (let fold = 0; fold < folds; fold += 1) {
+    const testPoints = foldSets[fold];
+    const testIds = new Set(testPoints.map((point) => point.id));
+    const trainPoints = dataset.points
+      .filter((point) => !testIds.has(point.id))
+      .map((point) => ({ ...point, split: "train" as const }));
+    const combined = [
+      ...trainPoints,
+      ...testPoints.map((point) => ({ ...point, split: "test" as const })),
+    ];
+    const foldDataset: ArenaDataset = {
+      ...dataset,
+      points: combined,
+      trainCount: trainPoints.length,
+      testCount: testPoints.length,
+    };
+    const classifier = trainClassifier(foldDataset, algorithm, params);
+    const testMetrics = evaluateClassifier(combined, classifier.predict, "test");
+    const trainMetrics = evaluateClassifier(combined, classifier.predict, "train");
+    rows.push({
+      fold: fold + 1,
+      accuracy: testMetrics.accuracy,
+      f1: testMetrics.f1,
+    });
+    trainAccuracySum += trainMetrics.accuracy;
+  }
+  const mean = (values: number[]) =>
+    values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
+  const meanAccuracy = mean(rows.map((row) => row.accuracy));
+  const variance =
+    rows.reduce((sum, row) => sum + (row.accuracy - meanAccuracy) ** 2, 0) /
+    Math.max(1, rows.length);
+  return {
+    datasetKey: dataset.key,
+    algorithm,
+    folds: rows,
+    meanAccuracy,
+    stdAccuracy: Math.sqrt(variance),
+    meanF1: mean(rows.map((row) => row.f1)),
+    meanTrainAccuracy: trainAccuracySum / folds,
+    overfitGap: trainAccuracySum / folds - meanAccuracy,
+  };
+}
+
+const STRESS_BASELINE_CACHE = new Map<string, Record<ArenaAlgorithmKey, number>>();
+
+function getStressBaselineF1(
+  baseShape: ArenaStressShape,
+  sampleSize: number,
+  params: ArenaParams,
+): Record<ArenaAlgorithmKey, number> {
+  const cacheKey = `${baseShape}-${sampleSize}-${params.knnK}-${params.treeDepth}-${params.svmGamma}`;
+  const cached = STRESS_BASELINE_CACHE.get(cacheKey);
+  if (cached) return cached;
+  const cleanDataset = buildStressDataset({
+    baseShape,
+    noiseLevel: 0.12,
+    sampleSize,
+    extremeImbalance: false,
+    scaleStretchX: false,
+  });
+  const map = {} as Record<ArenaAlgorithmKey, number>;
+  for (const algorithm of ARENA_ALGORITHM_KEYS) {
+    const clf = trainClassifier(cleanDataset, algorithm, params);
+    const testMetrics = evaluateClassifier(cleanDataset.points, clf.predict, "test");
+    map[algorithm] = testMetrics.f1;
+  }
+  STRESS_BASELINE_CACHE.set(cacheKey, map);
+  return map;
+}
+
+export function runStressArena(
+  config: ArenaStressConfig,
+  params: ArenaParams = ARENA_DEFAULT_PARAMS,
+): ArenaStressRunResult {
+  const dataset = buildStressDataset(config);
+  const baselineMap = getStressBaselineF1(config.baseShape, config.sampleSize, params);
+
+  const rawScores = ARENA_ALGORITHM_KEYS.map((algorithm) => {
+    const clf = trainClassifier(dataset, algorithm, params);
+    const testMetrics = evaluateClassifier(dataset.points, clf.predict, "test");
+    const trainMetrics = evaluateClassifier(dataset.points, clf.predict, "train");
+    const metrics = addTrainMetrics(testMetrics, trainMetrics);
+    const baselineF1 = baselineMap[algorithm];
+    return {
+      algorithm,
+      label: ARENA_ALGORITHM_META[algorithm].label,
+      short: ARENA_ALGORITHM_META[algorithm].short,
+      f1: Number(metrics.f1.toFixed(1)),
+      accuracy: Number(metrics.accuracy.toFixed(1)),
+      recall: Number(metrics.recall.toFixed(1)),
+      trainAccuracy: Number(metrics.trainAccuracy.toFixed(1)),
+      overfitGap: Number(metrics.overfitGap.toFixed(1)),
+      baselineF1: Number(baselineF1.toFixed(1)),
+      deltaF1: Number((metrics.f1 - baselineF1).toFixed(1)),
+      rank: 0,
+    };
+  });
+
+  const sorted = [...rawScores]
+    .sort((a, b) => {
+      if (b.f1 !== a.f1) return b.f1 - a.f1;
+      return b.accuracy - a.accuracy;
+    })
+    .map((item, idx) => ({ ...item, rank: idx + 1 }));
+
+  const mostResilient = [...sorted].sort((a, b) => {
+    if (b.deltaF1 !== a.deltaF1) return b.deltaF1 - a.deltaF1;
+    return b.f1 - a.f1;
+  })[0];
+
+  return {
+    config,
+    dataset,
+    scores: sorted,
+    winner: sorted[0],
+    mostResilient,
+    summaryLabel: dataset.shortName,
+  };
+}
+
 /* ────────────────────────────── 赛程预设 ────────────────────────────── */
 
 export interface ArenaMatchup {

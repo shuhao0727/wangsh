@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -21,6 +21,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -62,6 +66,9 @@ interface RegressionLessonProps {
 }
 
 const STORAGE_KEY = "wangsh_ml_regression_classroom_v1";
+
+const REGRESSION_CORE_QUESTION =
+  "预测食堂排队时间时，模型怎样靠「误差正方形」一步步找准最佳拟合线？为什么盲目升阶反而会预测失真？";
 
 interface PersistedRegressionState {
   pkPlayed: boolean;
@@ -114,7 +121,8 @@ const PY_LEVELS: PythonChallengeLevel[] = [
     level: 1,
     title: "计算均方误差 MSE",
     goal: "补全 calc_mse 函数，用平方误差的平均值衡量预测直线好坏。",
-    targetHint: "公式：对每对 (y_true, y_pred) 求 (y_pred - y_true) ** 2 再除以样本数。",
+    targetHint:
+      "思路：循环已经配对好真实值 yt 与预测值 yp，填空处只需算出单点的预测偏差再取平方并累加，函数末尾已统一除以样本数。",
     blankCode: `def calc_mse(y_true, y_pred):
     # 任务：返回均方误差 MSE（浮点数）
     total = 0.0
@@ -145,7 +153,8 @@ else:
     level: 2,
     title: "写出一步梯度下降更新",
     goal: "沿负梯度方向更新斜率 w 与截距 b，让误差朝碗底滑落。",
-    targetHint: "更新公式：w = w - lr * grad_w，b = b - lr * grad_b。",
+    targetHint:
+      "思路：梯度指向误差上升最快的方向，要让误差下降需沿相反方向迈出「学习率 × 对应梯度」的步长，分别更新斜率与截距。",
     blankCode: `def gd_step(w, b, grad_w, grad_b, lr):
     # 任务：按梯度下降公式返回更新后的 (new_w, new_b)
     new_w = ___
@@ -172,7 +181,8 @@ else:
     level: 3,
     title: "驯服学习率：收敛食堂回归模型",
     goal: "选择合适的学习率 lr 与迭代步数 steps，使训练后的 MSE 小于 0.25。",
-    targetHint: "原始 lr=2.5 会直接炸飞！试着把 lr 调到 0.2~0.5 之间并跑 40~80 步。",
+    targetHint:
+      "思路：初始步长过大导致每次更新越过碗底并不断放大；先大幅减小学习率观察 MSE 是否单调下降，再适当增加迭代步数让损失稳步逼近谷底。",
     blankCode: `# 原始参数会让损失函数发散炸飞，请修改它们：
 LR = 2.5
 STEPS = 10
@@ -263,6 +273,7 @@ export const RegressionLesson: React.FC<RegressionLessonProps> = ({
   const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
   const [persisted, setPersisted] = useState<PersistedRegressionState>(() => loadState());
+  const logSeqRef = useRef(0);
 
   // Step 1 Intro PK
   const [pkIdx, setPkIdx] = useState(0);
@@ -532,9 +543,13 @@ export const RegressionLesson: React.FC<RegressionLessonProps> = ({
       setPersisted((prev) => ({ ...prev, lrTamed: true }));
       showMessage.success(`驯服成功！LR=${g1Lr} 稳步下山，MSE 降至 ${g1Res.finalMse}`);
     } else if (g1Res.exploded) {
-      showMessage.warning("学习率太大，小球直接冲出碗沿炸飞了！试试把 LR 调小到 0.1～0.5。");
+      showMessage.warning(
+        `当前 LR=${g1Lr}（${g1Steps} 步）下轨迹冲出碗沿发生发散。对照左侧 U 型碗落点：每次跨步是不是越过了碗底？该把步长往哪个方向调才能稳步滑落？`,
+      );
     } else {
-      showMessage.info(`当前 MSE=${g1Res.finalMse}，还在慢爬，调大一点 LR 或增加步数！`);
+      showMessage.warning(
+        `当前 LR=${g1Lr} 跑完 ${g1Steps} 步后终点 MSE=${g1Res.finalMse}（目标 ≤ 1.2），小球仍停在半山腰。是单步跨度偏小，还是迭代步数还不够？`,
+      );
     }
   };
 
@@ -544,18 +559,19 @@ export const RegressionLesson: React.FC<RegressionLessonProps> = ({
       showMessage.success(`压平成功！测试集 MSE 降至 ${g2Poly.testMse}，成功消除过拟合波浪！`);
     } else {
       showMessage.warning(
-        `当前测试集 MSE=${g2Poly.testMse}（目标 ≤ 2.2），试试调高 L2 正则化 λ 或降低多项式次数！`,
+        `当前 ${g2Deg} 次多项式（λ=${g2Lambda}）下训练 MSE=${g2Poly.trainMse}，未见测试集 MSE=${g2Poly.testMse}（目标 ≤ 2.2）。观察曲线在测试点附近为何剧烈抖动：模型自由度偏高，还是缺少对大权重的约束？`,
       );
     }
   };
 
   const handleLogLab = () => {
+    logSeqRef.current += 1;
     const summary =
       labMode === "gd"
         ? `${CANTEEN_PRESET_META[labPreset].label} · GD(LR=${labLr}, ${labSteps}步)`
         : `${CANTEEN_PRESET_META[labPreset].label} · ${labDeg}次多项式(λ=${labLambda})`;
     const entry: RegressionLabLog = {
-      id: `log-${Date.now()}`,
+      id: `log-${Date.now()}-${logSeqRef.current}`,
       preset: labPreset,
       mode: labMode,
       summary,
@@ -622,15 +638,58 @@ export const RegressionLesson: React.FC<RegressionLessonProps> = ({
     },
   ];
 
-  const generateAutoDraft = (): ClassroomReportDraft => ({
-    groupName: persisted.reportDraft.groupName || "食堂预测探究小组",
-    members: persisted.reportDraft.members,
-    section1:
-      persisted.exploreGuess ||
-      `我们通过「误差正方形」直观看到：一旦混入打包大户离群点，平方误差面积会急剧膨胀并把最优直线狠狠往上拉偏；清理异常样本后最小二乘直线可将训练 MSE 压到 ${exploreOls.mse}。`,
-    section2: `在梯度下降三车竞速与攻防闯关中，我们当前设置的学习率为 LR=${g1Lr}：学习率过小会龟速慢爬，过大则可能跨过碗底弹射炸飞；当前多项式为 ${g2Deg} 次、L2 正则化 λ=${g2Lambda}，次数越高越容易在测试点与区间外失控，λ 能压平过拟合曲线。${persisted.bestSummary ? `实验室最佳方案为：${persisted.bestSummary}（测试 MSE=${persisted.bestTestMse}）。` : ""}`,
-    section3: `本节课我们完成了 ${persisted.passedPythonLevels.length}/3 关真 Python 代码接管，既掌握了「损失函数 → 负梯度下山 → 正则化防过拟合」通用训练范式，也牢记统计回归模型绝不可在样本区间外盲目外推。`,
-  });
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      persisted.labLogs.map((log) => ({
+        id: log.id,
+        label: log.summary,
+        metrics: [
+          { label: "训练集 MSE", value: log.trainMse, decimals: 2, higherBetter: false },
+          { label: "测试集 MSE", value: log.testMse, decimals: 2, higherBetter: false },
+          {
+            label: "泛化落差 |测-训|",
+            value: Number(Math.abs(log.testMse - log.trainMse).toFixed(2)),
+            decimals: 2,
+            higherBetter: false,
+          },
+        ],
+      })),
+    [persisted.labLogs],
+  );
+
+  const generateAutoDraft = (): ClassroomReportDraft => {
+    const noteBlock = persisted.exploreGuess.trim()
+      ? `【小组探究笔记】${persisted.exploreGuess.trim()}\n`
+      : "";
+    const labLines =
+      persisted.labLogs.length > 0
+        ? persisted.labLogs
+            .slice(0, 3)
+            .map((log) => `${log.summary}（训 MSE ${log.trainMse} / 测 MSE ${log.testMse}）`)
+            .join("；")
+        : "尚未在回归实验室记录数据";
+    return {
+      groupName: persisted.reportDraft.groupName || "食堂预测探究小组",
+      members: persisted.reportDraft.members,
+      section1: `${noteBlock}【实测数据】情景预测 PK：${
+        persisted.pkPlayed
+          ? `人工平均误差 ${persisted.pkHumanMae} 分钟 vs 回归直线 ${persisted.pkAiMae} 分钟`
+          : "尚未完成 5 轮 PK"
+      }；当前工作台「${CANTEEN_PRESET_META[explorePreset].label}」：手调直线（w=${manualW.toFixed(2)}, b=${manualB.toFixed(1)}）MSE=${exploreManualMse}（MAE=${exploreManualMae} 分），理论最优 OLS（w=${exploreOls.w.toFixed(2)}, b=${exploreOls.b.toFixed(1)}）MSE=${exploreOls.mse}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+      section2: `【实测数据】关卡 1 驯服学习率：${
+        persisted.lrTamed ? "已通关" : "待通关"
+      }（当前 LR=${g1Lr}, ${g1Steps} 步, ${
+        g1Res.exploded ? "发散" : `MSE=${g1Res.finalMse}`
+      }）；关卡 2 压平过拟合：${
+        persisted.overfitDefused ? "已通关" : "待通关"
+      }（当前 ${g2Deg} 次, λ=${g2Lambda}, 训 MSE=${g2Poly.trainMse} / 测 MSE=${g2Poly.testMse}）；实验台账（${persisted.labLogs.length} 组）：${labLines}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+      section3: `【实测数据】真 Python 实操已通关 ${persisted.passedPythonLevels.length}/3 关；回归实验室共记录 ${persisted.labLogs.length} 组对照${
+        persisted.bestSummary
+          ? `（最低测试集 MSE=${persisted.bestTestMse}，对应 ${persisted.bestSummary}）`
+          : ""
+      }。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们对梯度下降调参、过拟合与区间外外推风险的思考）`,
+    };
+  };
 
   const buildSandboxScript = (userCode: string) => {
     const activeTrain = exploreTrain.length >= 3 ? exploreTrain : standardTrain;
@@ -655,6 +714,7 @@ ${userCode}
         onSelectStep={handleSelectStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={REGRESSION_CORE_QUESTION}
         worksheet={buildMlLessonWorksheet("regression-gd", {
           draft: persisted.reportDraft,
           cards: reportCards,
@@ -672,7 +732,7 @@ ${userCode}
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6">
         {/* ================= ① 情景引入 ================= */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
             <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟）
@@ -681,7 +741,7 @@ ${userCode}
                 中午食堂还要排几分钟？人机直觉预测 PK
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                分类任务预测「是哪一类」，而今天要预测一个连续数字——等待分钟数。看看你的生活直觉能否击败回归模型！
+                先凭直觉预测 5 轮食堂排队时长，再和回归直线逐轮对比误差，感受连续值预测。
               </p>
             </header>
 
@@ -794,11 +854,11 @@ ${userCode}
                       </div>
                     </div>
                     <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                      回归模型只用一条极其简单的直线{" "}
+                      回归模型用直线{" "}
                       <code className="rounded bg-[var(--ws-color-surface)] px-1.5 py-0.5 font-mono text-xs">
                         wait = {standardOls.w.toFixed(2)} × people + {standardOls.b.toFixed(2)}
                       </code>
-                      ，就能稳稳预测任何排队人数。它怎么自动找到这条最准的线？去 ② 小组探究亲手拖一拖！
+                      预测任意排队人数。它怎样靠「误差正方形」找准这条线？进入 ② 小组探究亲手验证。
                     </p>
                   </div>
                 )}
@@ -849,7 +909,7 @@ ${userCode}
 
         {/* ================= ② 小组探究 ================= */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
@@ -1069,7 +1129,7 @@ ${userCode}
                   onClick={() => handleSelectStep("theory")}
                   className="h-9 w-full gap-1.5 text-xs"
                 >
-                  <span>进入 ③ 理论讲解：看懂梯度下降与过拟合</span>
+                  <span>进入 ③ 理论讲解</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -1079,7 +1139,7 @@ ${userCode}
 
         {/* ================= ③ 理论讲解 ================= */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
@@ -1289,7 +1349,7 @@ ${userCode}
                         学习率 η 三车同屏竞速：龟速慢爬 vs 丝滑冲线 vs 弹射炸飞
                       </h3>
                       <p className="m-0 mt-1 text-sm text-[var(--ws-color-text-secondary)]">
-                        三辆小车站在同一起跑线，只改学习率 η 一个数字，按下发令枪看看谁先稳稳停在碗底！
+                        同一起跑线仅改学习率 η，发令对比慢爬、收敛与发散轨迹。
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1400,7 +1460,7 @@ ${userCode}
                         弯曲队列的陷阱：9 次多项式过拟合 vs L2 正则化压平
                       </h3>
                       <p className="m-0 mt-1 text-sm text-[var(--ws-color-text-secondary)]">
-                        观察紫色菱形「未见测试点」：训练误差越低，不代表新考题考得越好！
+                        对照训练集与紫色菱形「未见测试点」MSE，看清盲目升阶如何导致预测失真。
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -1539,7 +1599,7 @@ ${userCode}
                     onClick={() => handleSelectStep("experiment")}
                     className="h-8 gap-1 text-xs"
                   >
-                    进入 ④ 试验探究：攻防闯关 + 实验室 + Python
+                    进入 ④ 试验探究
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
                 )}
@@ -1550,14 +1610,14 @@ ${userCode}
 
         {/* ================= ④ 试验探究 ================= */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-5 pb-8">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
                   04 · 试验探究（约 12 分钟）
                 </span>
                 <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-                  梯度下降驯服赛 · 双误差回归实验室 · 离线 Python 真代码
+                  双关卡攻防 · 双误差回归实验室 · Python 接管
                 </h2>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -1685,7 +1745,7 @@ ${userCode}
                             ? persisted.lrTamed
                               ? "关卡 1 已通关！可继续调整 LR 感受收敛节奏，或切到关卡 2。"
                               : "参数已进入安全收敛区间，点击下方「运行梯度下降验枪」即可确认通关！"
-                            : "步长太小或步数不够，试着把 LR 调到 0.2～0.5 并适当增加步数，再点击「运行梯度下降验枪」。"}
+                            : "步长偏小或步数不足，终点仍停在半山腰。对照左侧 U 型碗落点调整 LR 与步数，再点击「运行梯度下降验枪」。"}
                       </div>
 
                       <label className="block space-y-1 text-xs">
@@ -1865,7 +1925,8 @@ ${userCode}
             )}
 
             {expTab === "lab" && (
-              <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
+              <div className="space-y-4">
+                <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                 <div className="space-y-4 lg:col-span-7">
                   <CanteenScatterCanvas
                     points={labData}
@@ -1989,6 +2050,7 @@ ${userCode}
                         </div>
                         <input
                           type="range"
+                          aria-label="实验室多项式次数滑块"
                           min="1"
                           max="9"
                           step="1"
@@ -2072,6 +2134,11 @@ ${userCode}
                   )}
                 </div>
               </div>
+              <LabLogCompareStrip
+                items={labCompareItems}
+                emptyHint="调整数据集、多项式次数、L2 正则化 λ 或切换梯度下降后再记入 1 组实验，即可自动对比训练集 MSE、测试集 MSE 与泛化落差的 Δ 变化。"
+              />
+            </div>
             )}
 
             {expTab === "python" && (

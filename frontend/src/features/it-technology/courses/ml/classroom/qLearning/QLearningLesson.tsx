@@ -8,7 +8,7 @@
  * ⑤ 小组汇报：战绩汇总、自动草稿与 5 题微检验
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -27,6 +27,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -133,6 +137,9 @@ interface PersistedQLearningState {
 
 const STORAGE_KEY = "wangsh_ml_qlearning_classroom_v1";
 const LEGACY_STORAGE_KEY = "qlearn_v1";
+
+const Q_LEARNING_CORE_QUESTION =
+  "迷宫里没有任何老师示范路线，智能体怎样靠试错更新 Q 表走出捷径？探索率 ε、折扣因子 γ 或奖励设偏了会发生什么？";
 
 const DEFAULT_STATE: PersistedQLearningState = {
   introAttempts: 0,
@@ -285,7 +292,7 @@ function createPyLevels(injection: PyInjection): PythonChallengeLevel[] {
     title: "ε-greedy 动作选择",
     goal: "补全 choose_action：当随机数 roll 小于 ε 时随机探索，否则选择 Q 值最大的动作。",
     targetHint:
-      "探索分支判断 roll < epsilon；利用分支返回 max(range(len(q_values)), key=lambda i: q_values[i])。",
+      "思路：先比较随机数 roll 与探索率 epsilon 的大小以决定是否随机探索；利用分支则遍历所有动作索引，选出 Q 值最高的动作下标（argmax）。",
     blankCode: `def choose_action(q_values, epsilon, roll, random_action):
     # roll 是 0~1 的随机数，epsilon 是探索概率
     if ___:
@@ -323,11 +330,11 @@ else:
     title: "手算时序差分更新",
     goal: "补全 q_update：目标 = 即时奖励 + γ × 下一状态最大 Q；新 Q = 旧 Q + α × (目标 − 旧 Q)。",
     targetHint:
-      "第 1 空填 reward + gamma * max_next_q；第 2 空填增量 alpha * (target - current_q)（代码里已经写了前面的 current_q +）。",
+      "思路：第 1 空把「即时奖励」与「折扣后的下一状态最优 Q 值」相加得到 TD 目标；第 2 空用学习率缩放「目标与当前旧 Q 值的差（TD 误差）」，作为本步更新增量。",
     blankCode: `def q_update(current_q, reward, max_next_q, alpha, gamma):
     # 1. 计算时序差分目标：即时奖励 + 折扣 * 下一状态最大 Q
     target = ___
-    # 2. 计算增量 α * (target - current_q) 并加回 current_q
+    # 2. 用学习率 α 缩放 TD 误差作为本步增量
     return current_q + ___
 `,
     solutionCode: `def q_update(current_q, reward, max_next_q, alpha, gamma):
@@ -359,7 +366,7 @@ else:
     title: "从 Q 表提取贪心路径",
     goal: "补全 greedy_path：在每个状态选择 Q 值最大的动作，直到抵达终点；验证它恰好走出最短路径。",
     targetHint:
-      "到达终点判断 state == goal；动作选择 max(range(4), key=lambda a: q[state][a])。",
+      "思路：每步先判断当前状态是否已到达终点状态以跳出循环；若未到达，则在当前状态的 4 个动作估值里挑出分值最高的动作索引。",
     blankCode: `def greedy_path(q, next_state, start, goal, max_steps=64):
     state = start
     path = [state]
@@ -606,6 +613,7 @@ export const QLearningLesson: React.FC<QLearningLessonProps> = ({
   const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
   const [persisted, setPersisted] = useState<PersistedQLearningState>(() => loadState());
+  const logSeqRef = useRef(0);
 
   useEffect(() => {
     setStep(initialStep);
@@ -729,11 +737,11 @@ export const QLearningLesson: React.FC<QLearningLessonProps> = ({
     setPersisted((prev) => ({ ...prev, introChoice: choice }));
     if (choice === "B") {
       showMessage.success(
-        "直觉命中！智能体没有地图，只能靠每一步的奖励反馈不断修正 Q 表。",
+        "判断准确！智能体没有地图，只能靠每步奖励反馈持续修正 Q 表估值。",
       );
     } else {
       showMessage.info(
-        "再想想：迷宫里没有人告诉 AI 哪条路最短，它只有「这一步拿到多少奖励」这一条线索。",
+        "再想一想：迷宫里没有老师示范路线，智能体每走一步真正能收到的唯一外部反馈是什么？",
       );
     }
   };
@@ -946,11 +954,15 @@ export const QLearningLesson: React.FC<QLearningLessonProps> = ({
       );
     } else if (result.successRatePct < 90) {
       showMessage.warning(
-        `成功率只有 ${result.successRatePct.toFixed(0)}%。深巷迷宫路径很长，试着增加训练回合或提高探索率 ε。`,
+        `当前贪心成功率 ${result.successRatePct.toFixed(0)}%（首次抵达宝藏：${
+          result.firstSuccessEpisode === null
+            ? "尚未出现"
+            : `第 ${result.firstSuccessEpisode} 回合`
+        }）。在 ${result.optimalSteps} 步长的稀疏奖励迷宫里，为什么终点价值还没回传到起点？是探索机会太少，还是迭代回合数不足？`,
       );
     } else {
       showMessage.warning(
-        `能到终点但平均 ${result.successStepsAvg?.toFixed(0)} 步，超过验收线 ${result.optimalSteps + 4} 步，继续训练让 Q 值分清远近。`,
+        `当前成功率 ${result.successRatePct.toFixed(0)}%，但平均需 ${result.successStepsAvg?.toFixed(0)} 步（目标 ≤ ${result.optimalSteps + 4} 步）。看策略箭头与回报曲线：怎样让 Q 表更充分地区分捷径与绕路？`,
       );
     }
   };
@@ -985,7 +997,9 @@ export const QLearningLesson: React.FC<QLearningLessonProps> = ({
       );
     } else {
       showMessage.warning(
-        `智能体还在绕圈/没学会：成功率 ${result.successRatePct.toFixed(0)}%。检查金币是否能无限刷、每步成本是否高于刷币收益、宝藏奖励是否足够大。`,
+        `当前成功率 ${result.successRatePct.toFixed(0)}%、平均回报 ${result.avgReward.toFixed(1)}（金币${
+          level2CoinMode === "repeat" ? "可无限刷" : "仅一次"
+        } · 每步 ${level2StepCost.toFixed(1)} · 宝藏 +${level2GoalReward}）。对比「来回刷币」与「直奔宝藏」的累计收益：智能体为什么宁愿原地绕圈？`,
       );
     }
   };
@@ -1022,8 +1036,9 @@ export const QLearningLesson: React.FC<QLearningLessonProps> = ({
   };
 
   const handleLogLab = () => {
+    logSeqRef.current += 1;
     const log: QLabLog = {
-      id: `q-${Date.now()}`,
+      id: `q-${Date.now()}-${logSeqRef.current}`,
       mazeKey: labRun.mazeKey,
       alpha: labRun.alpha,
       gamma: labRun.gamma,
@@ -1156,23 +1171,62 @@ ${userCode}`;
     },
   ];
 
-  const generateAutoDraft = (): ClassroomReportDraft => ({
-    groupName: persisted.reportDraft.groupName || "第 1 探究小组",
-    members: persisted.reportDraft.members,
-    section1:
-      persisted.exploreGuess.trim() ||
-      `盲走时我们在迷雾里只能看到身边一格，靠撞墙和踩陷阱才慢慢摸到宝藏。AI 也一样：训练时若完全不探索，就只能重复当前最优动作；而一旦 Q 表把金币老路学成高分策略，贪心智能体也会一直绕圈，再也不去尝试通往宝藏的新路。${
-        activePresetMeta
-          ? `当前对照实验（${activePresetMeta.label}）使用 ε=${(activePresetMeta.config.epsilon ?? 0.1).toFixed(2)}、γ=${(activePresetMeta.config.gamma ?? 0.9).toFixed(2)}，贪心成功率 ${exploreResult.successRatePct.toFixed(0)}%。`
-          : `当前贪心成功率 ${exploreResult.successRatePct.toFixed(0)}%。`
-      }`,
-    section2: `折扣因子决定看得多远：γ=0 时终点奖励传不回起点，对照实验的贪心策略成功率只有 ${presetResults.find((item) => item.preset.key === "myopic")?.result.successRatePct.toFixed(0) ?? 0}%；当前实验 γ=${exploreResult.config.gamma.toFixed(2)}。奖励设计同样关键：金币可无限刷且没有步数成本时，智能体会一直绕圈；把金币改成只领一次并保留轻微步数成本，或让每步成本 -1.5 并把宝藏提高到 100，它才愿意去拿宝藏。`,
-    section3: `我们亲手用 Python 实现了 ε-greedy 选择、时序差分更新和贪心路径提取（${persisted.passedPythonLevels.length}/3 关）${
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      persisted.labLogs.map((log) => ({
+        id: log.id,
+        label: log.summary,
+        metrics: [
+          { label: "贪心成功率", value: log.successPct, unit: "%", decimals: 0, higherBetter: true },
+          { label: "平均回报", value: log.reward, decimals: 1, higherBetter: true },
+          { label: "探索率 ε", value: log.epsilon, decimals: 2 },
+          { label: "训练回合", value: log.episodes, decimals: 0 },
+        ],
+      })),
+    [persisted.labLogs],
+  );
+
+  const generateAutoDraft = (): ClassroomReportDraft => {
+    const labLines =
       persisted.labLogs.length > 0
-        ? `，并在对照台账记录了 ${persisted.labLogs.length} 组参数`
-        : ""
-    }。强化学习不是「教 AI 规则」，而是设计好状态、动作和奖励，让它在试错中自己学会策略。`,
-  });
+        ? persisted.labLogs
+            .slice(0, 3)
+            .map(
+              (log) =>
+                `${log.summary}（成功率 ${log.successPct}% / 步数 ${log.steps ?? "未抵达"} / 均奖 ${log.reward}）`,
+            )
+            .join("；")
+        : "尚未在对照实验台记录数据";
+    const noteBlock = persisted.exploreGuess.trim()
+      ? `【小组探究笔记】${persisted.exploreGuess.trim()}\n`
+      : "";
+
+    return {
+      groupName: persisted.reportDraft.groupName || "第 1 探究小组",
+      members: persisted.reportDraft.members,
+      section1: `${noteBlock}【实测数据】迷雾盲走尝试 ${persisted.introAttempts} 次（${
+        persisted.introWon
+          ? `已找到宝藏，最佳 ${persisted.introBestSteps ?? "—"} 步`
+          : "尚未走通"
+      }，AI 回放${persisted.aiRevealSeen ? "已查看" : "未查看"}）；当前探究视图（${
+        activePresetMeta?.label ?? exploreResult.maze.shortName
+      }，ε=${exploreResult.config.epsilon.toFixed(2)}，γ=${exploreResult.config.gamma.toFixed(2)}，${exploreResult.config.episodes} 回合）：贪心成功率 ${exploreResult.successRatePct.toFixed(0)}%，成功步数 ${
+        exploreResult.successStepsAvg === null
+          ? "未抵达"
+          : `${exploreResult.successStepsAvg.toFixed(0)} / 最短 ${exploreResult.optimalSteps}`
+      }。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+      section2: `【实测数据】闯关 1（深巷迷宫）：${
+        persisted.level1Best
+          ? `已通关（${persisted.level1Best.episodes} 回合 · ε=${persisted.level1Best.epsilon.toFixed(2)} → 成功率 ${persisted.level1Best.successPct.toFixed(0)}%，平均 ${persisted.level1Best.steps?.toFixed(0) ?? "—"} 步）`
+          : "待通关"
+      }；闯关 2（金币迷阵）：${
+        persisted.level2Best
+          ? `已通关（金币${persisted.level2Best.coinMode === "repeat" ? "可刷" : "仅一次"} · 每步 ${persisted.level2Best.stepCost.toFixed(1)} · 宝藏 +${persisted.level2Best.goalReward} → 成功率 ${persisted.level2Best.successPct.toFixed(0)}%）`
+          : "待通关"
+      }；对照台账（${persisted.labLogs.length} 组）：${labLines}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+      section3: `【实测数据】Python 实操已通关 ${persisted.passedPythonLevels.length}/3 关；对照台账已记录 ${persisted.labLogs.length} 组超参数实验。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们对强化学习奖励与策略设计的思考）`,
+    };
+  };
 
   /* ── 渲染 ── */
   return (
@@ -1182,6 +1236,7 @@ ${userCode}`;
         onSelectStep={handleSelectStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((prev) => !prev)}
+        coreQuestion={Q_LEARNING_CORE_QUESTION}
         worksheet={buildMlLessonWorksheet("q-learning", {
           draft: persisted.reportDraft,
           cards: reportCards,
@@ -1214,8 +1269,7 @@ ${userCode}`;
                   迷雾盲走挑战：没有地图，你能找到宝藏吗？
                 </h2>
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                  你只能看到身边一格的墙壁与陷阱，必须靠不断试错摸到右下角宝藏。
-                  先亲手走一局，再让 Q-Learning 智能体在同一座迷宫里学 200 回合，看看它如何从乱撞变成走捷径。
+                  你只能看见身边一格，先亲手试错摸到宝藏，再对比 Q-Learning 智能体训练 200 回合后如何学会捷径。
                 </p>
               </header>
 
@@ -1415,8 +1469,7 @@ ${userCode}`;
                       <span>让 AI 通过试错自己学</span>
                     </div>
                     <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      AI 没有地图，也不知道宝藏在哪。它每走一步只能看到「这一步得到多少奖励」，
-                      然后用 Q 表记下「在某个格子做某个动作，长期来看值不值」。
+                      AI 同样没有地图，每步只收到即时奖励，靠反复更新 Q 表估计每个动作的长期价值。
                     </p>
                     {introTraining ? (
                       <div className="grid grid-cols-3 gap-2 font-mono tabular-nums">
@@ -1798,7 +1851,7 @@ ${userCode}`;
                   onClick={() => handleSelectStep("theory")}
                   className="h-9 gap-1.5 text-xs"
                 >
-                  <span>带着小组发现进入 ③ 理论讲解</span>
+                  <span>进入 ③ 理论讲解</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -2328,7 +2381,7 @@ ${userCode}`;
                   onClick={() => handleSelectStep("experiment")}
                   className="h-9 gap-1.5 text-xs"
                 >
-                  <span>进入 ④ 试验探究（双关卡 + 对照台 + Python）</span>
+                  <span>进入 ④ 试验探究</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -2344,7 +2397,7 @@ ${userCode}`;
                     04 · 试验探究（约 12 分钟）
                   </span>
                   <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-                    深巷训练与奖励修复 · Q-Learning 对照实验台 · 离线 Python 接管
+                    双关卡挑战 · Q-Learning 对照实验台 · Python 接管
                   </h2>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -2438,9 +2491,8 @@ ${userCode}`;
                       </div>
                       <div className="space-y-3.5 lg:col-span-5">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>贪心策略成功率 ≥ 90%，且成功时平均步数 ≤ 32 步
-                          （最短 {bfsOptimalPath(sparseMaze).steps} 步 + 4）。训练太少或探索不足，
-                          Q 值传不回起点，策略会在岔路里打转。
+                          <strong>通关条件：</strong>贪心策略成功率 ≥ 90%，且成功平均步数 ≤ 32 步
+                          （最短 {bfsOptimalPath(sparseMaze).steps} 步 + 4）。调节训练回合数与探索率 ε，让远端宝藏价值回传到起点。
                         </div>
                         <label className="block space-y-1 text-xs">
                           <div className="flex justify-between">
@@ -2571,9 +2623,8 @@ ${userCode}`;
                       </div>
                       <div className="space-y-3.5 lg:col-span-5">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>贪心策略成功率 ≥ 90%，成功时 ≤ 14 步（训练 400 回合）。
-                          默认的「金币无限刷 + 无步数成本」会让智能体绕圈；试着改变金币规则、步数成本或宝藏奖励，
-                          让它愿意去拿宝藏。提示：金币只领一次并保留轻微时间成本，或让重度时间成本高于刷币收益。
+                          <strong>通关条件：</strong>贪心策略成功率 ≥ 90%，且成功步数 ≤ 14 步（固定训练 400 回合）。
+                          重新设计金币规则、每步成本与宝藏奖励，让智能体放弃刷币循环并找到宝藏。
                         </div>
 
                         <div className="space-y-2 text-xs">
@@ -2701,6 +2752,7 @@ ${userCode}`;
               )}
 
               {expTab === "lab" && (
+                <div className="space-y-4">
                 <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                   <div className="space-y-3 lg:col-span-7">
                     <MazePolicySvg
@@ -2920,6 +2972,11 @@ ${userCode}`;
                       </div>
                     )}
                   </div>
+                </div>
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  emptyHint="改变 α、γ、ε、回合数或迷宫中的 1 个条件并重新训练、再记入 1 组实验，即可直观对比成功率与回报的 Δ 变化。"
+                />
                 </div>
               )}
 

@@ -251,7 +251,12 @@ describe("第 10 课五步动态课堂完整交互流", () => {
         <RecommenderLesson completed={false} onMarkComplete={onMarkComplete} />,
       );
 
-      // ① 猜评分：选 4 星并提交，真实评分 4 星
+      // ① 核心问题常驻锚定 + 猜评分：选 4 星并提交，真实评分 4 星
+      expect(
+        screen.getByText(
+          "仅凭大家的打分记录就能算出「猜你喜欢」——不同相似度度量、邻居数 K 与冷启动/热榜偏置，怎样塑造你的推荐列表？",
+        ),
+      ).toBeInTheDocument();
       expect(
         screen.getByText(/只看你的 5 个评分/),
       ).toBeInTheDocument();
@@ -350,12 +355,19 @@ describe("第 10 课五步动态课堂完整交互流", () => {
       fireEvent.click(screen.getByRole("button", { name: /提交三例会诊/ }));
       expect(screen.getByText(/冷启动急诊室已通关/)).toBeInTheDocument();
 
-      // 评估台与台账
+      // 评估台与台账 + 控制变量对照
       fireEvent.click(screen.getByRole("button", { name: /推荐系统评估台/ }));
       expect(screen.getByText(/离线评估：留一法/)).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: /按当前参数评估/ }));
       fireEvent.click(screen.getByRole("button", { name: /记入对照台账/ }));
       expect(screen.getByText(/推荐台账（1）/)).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText("实验台邻居数 K 滑块"), {
+        target: { value: "5" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /按当前参数评估/ }));
+      fireEvent.click(screen.getByRole("button", { name: /记入对照台账/ }));
+      expect(screen.getByText(/推荐台账（2）/)).toBeInTheDocument();
+      expect(screen.getByText(/控制变量对照/)).toBeInTheDocument();
 
       // Python
       fireEvent.click(
@@ -374,8 +386,14 @@ describe("第 10 课五步动态课堂完整交互流", () => {
       // ⑤ 汇报
       expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
       fireEvent.click(
-        screen.getByRole("button", { name: /根据课堂战绩一键生成草稿/ }),
+        screen.getByRole("button", { name: /回填实测数据框架/ }),
       );
+      expect(
+        screen.getAllByDisplayValue(/【实测数据】/).length,
+      ).toBeGreaterThanOrEqual(3);
+      expect(
+        screen.getAllByDisplayValue(/【我们的结论】/).length,
+      ).toBeGreaterThanOrEqual(3);
       const answeredQuestions = new Set<string>();
       for (const option of Array.from(
         document.querySelectorAll<HTMLButtonElement>("[data-quiz-option]"),

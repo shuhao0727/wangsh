@@ -83,6 +83,11 @@ describe("机器学习第 2 课：回归与梯度下降引擎与五步课堂", (
       </MemoryRouter>,
     );
 
+    expect(
+      screen.getByText(
+        "预测食堂排队时间时，模型怎样靠「误差正方形」一步步找准最佳拟合线？为什么盲目升阶反而会预测失真？",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/中午食堂还要排几分钟？人机直觉预测 PK/)).toBeInTheDocument();
 
     // Step 1 -> Step 2 (Error Squares + Outlier cleanup)
@@ -116,19 +121,29 @@ describe("机器学习第 2 课：回归与梯度下降引擎与五步课堂", (
     fireEvent.click(screen.getByRole("button", { name: /一键套上 L2 紧箍咒/ }));
     fireEvent.click(screen.getByRole("button", { name: /压平过拟合验枪/ }));
 
-    // Lab log
+    // Lab log + 控制变量对照
     fireEvent.click(screen.getByRole("button", { name: /双误差回归实验室/ }));
     fireEvent.click(screen.getByRole("button", { name: /记入回归对照台账/ }));
+    expect(screen.getByText(/实验对照台账（1）/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("实验室多项式次数滑块"), {
+      target: { value: "9" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /记入回归对照台账/ }));
+    expect(screen.getByText(/实验对照台账（2）/)).toBeInTheDocument();
+    expect(screen.getByText(/控制变量对照/)).toBeInTheDocument();
 
     // Python arena + Sandbox
     fireEvent.click(screen.getByRole("button", { name: /真 Python 代码接管/ }));
     fireEvent.click(screen.getByRole("button", { name: /自由 Python 试验场/ }));
     expect(screen.getByRole("button", { name: /运行我的 Python 实验/ })).toBeInTheDocument();
 
-    // Step 5 Report + jumpSubTab
+    // Step 5 Report + 回填实测数据框架 + jumpSubTab
     fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
     expect(screen.getByText(/驯LR✓/)).toBeInTheDocument();
     expect(screen.getByText(/压过拟合✓/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getAllByDisplayValue(/【实测数据】/).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(3);
 
     fireEvent.click(screen.getByRole("button", { name: "去编程" }));
     expect(screen.getByRole("button", { name: /运行并验证我的回归代码/ })).toBeInTheDocument();

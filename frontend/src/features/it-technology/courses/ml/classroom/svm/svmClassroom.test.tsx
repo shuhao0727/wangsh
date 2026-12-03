@@ -184,6 +184,11 @@ describe("第 6 课五步动态课堂完整交互流", () => {
     );
 
     // Step 1: 交互手调分界线 vs SVM 最大间隔 PK
+    expect(
+      screen.getByText(
+        "同样能把两类样本分开的无数条直线中，为什么 SVM 偏要找最宽的隔离带？面对线性切不开的同心圆，它靠什么破局？",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/最宽安全隔离带挑战：3 条 100% 全对的直线/)).toBeInTheDocument();
     const angleSlider = screen.getByLabelText("手调分界线角度");
     const offsetSlider = screen.getByLabelText("手调分界线截距");
@@ -245,6 +250,10 @@ describe("第 6 课五步动态课堂完整交互流", () => {
     fireEvent.click(screen.getByRole("button", { name: /SVM 核与参数实验室/ }));
     fireEvent.click(screen.getByRole("button", { name: /记入 SVM 对照台账/ }));
     expect(screen.getByText(/SVM 对照台账（1）/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "RBF 核" }));
+    fireEvent.click(screen.getByRole("button", { name: /记入 SVM 对照台账/ }));
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /真 Python 代码接管/ }));
     expect(screen.getByText(/手写合页损失 hinge_loss/)).toBeInTheDocument();
@@ -255,11 +264,15 @@ describe("第 6 课五步动态课堂完整交互流", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
 
-    // Step 5: 总结汇报与微检验 + 子页跳转
+    // Step 5: 总结汇报与微检验 + 回填实测数据框架 + 子页跳转
     expect(screen.getByText(/追平最大间隔✓/)).toBeInTheDocument();
     expect(screen.getByText(/软间隔控宽✓/)).toBeInTheDocument();
     expect(screen.getByText(/升维破圆✓/)).toBeInTheDocument();
     expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getAllByDisplayValue(/【实测数据】/).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByDisplayValue(/【我们的结论】：/).length).toBeGreaterThanOrEqual(3);
 
     fireEvent.click(screen.getByRole("button", { name: "去编程" }));
     expect(screen.getByRole("button", { name: /自由 Python 试验场/ })).toBeInTheDocument();

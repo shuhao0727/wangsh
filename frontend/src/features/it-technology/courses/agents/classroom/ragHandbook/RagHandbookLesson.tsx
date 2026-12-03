@@ -15,6 +15,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -51,6 +55,15 @@ interface RagHandbookLessonProps {
 }
 
 const STORAGE_KEY = "agents_classroom_rag_handbook_v1";
+
+const CORE_QUESTION =
+  "学校刚更新了借书上限与场馆时间，不重新训练模型，RAG 如何靠切块、Top-K 检索与拒答阈值让回答有据可查、超纲不编造？";
+
+const CHUNK_SIZE_LABEL: Record<ChunkSizePreset, string> = {
+  small: "过碎 (28字)",
+  balanced: "适中 (120字)",
+  huge: "过大 (320字)",
+};
 
 interface PersistedRagState {
   introComparedOpen: boolean;
@@ -107,6 +120,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
   const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const logSeqRef = useRef(0);
   const [state, setState] = useState<PersistedRagState>(() => loadState());
 
   // Step 1 闭卷 vs 开卷状态
@@ -327,9 +341,10 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
   };
 
   const handleSaveLabLog = () => {
+    logSeqRef.current += 1;
     const scorePct = Math.round(labSim.topScore * 100);
     const entry: RagLabLog = {
-      id: `l3-log-${Date.now()}`,
+      id: `l3-log-${Date.now()}-${logSeqRef.current}`,
       summary: `${labChunkSize} · K=${labTopK} · 阈值=${Math.round(labMinScore * 100)}%（${labSim.abstained ? "触发拒答" : `命中 ${scorePct}%`}）`,
       topScorePct: scorePct,
       grounded: !labSim.abstained && labTopK > 0,
@@ -343,6 +358,25 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
     showMessage.success(`已记入 RAG 台账：${entry.summary}`);
   };
 
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      state.labLogs.map((l) => {
+        const kMatch = /K=(\d+)/.exec(l.summary);
+        const threshMatch = /阈值=(\d+)%/.exec(l.summary);
+        return {
+          id: l.id,
+          label: l.summary.split("（")[0] || l.summary,
+          metrics: [
+            { label: "最高相似度", value: l.topScorePct, unit: "%", decimals: 0, higherBetter: true },
+            { label: "检索条数 K", value: kMatch ? Number(kMatch[1]) : 0, decimals: 0 },
+            { label: "拒答阈值", value: threshMatch ? Number(threshMatch[1]) : 30, unit: "%", decimals: 0 },
+            { label: "有据放行", value: l.grounded ? 100 : 0, unit: "%", decimals: 0 },
+          ],
+        };
+      }),
+    [state.labLogs],
+  );
+
   // Python 3 关 + 自由场
   const pythonLevels: PythonChallengeLevel[] = useMemo(
     () => [
@@ -350,7 +384,8 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
         level: 1,
         title: "实现定长重叠文档切块 chunk_text",
         goal: "补全滑动窗口步长 step（防止 overlap >= size 时步长小于 1），按固定窗口大小与重叠度切片《校园手册》。",
-        targetHint: "填空①：max(1, size - overlap)",
+        targetHint:
+          "思路①：滑动步长等于窗口大小减去重叠字数，并用下界保护确保当 overlap ≥ size 时步长至少为 1，防止死循环。",
         blankCode: [
           "# 【挑战 1】给长手册编写支持上下文重叠的滑动切块函数",
           "def chunk_text(text, size=20, overlap=5):",
@@ -392,7 +427,8 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
         level: 2,
         title: "按关键词重叠度检索 Top-K 片段 retrieve_top_k",
         goal: "按得分从高到低排序后，从 scored 列表里抽出排在最前面的 top_k 个原文文本切片。",
-        targetHint: "填空①：[c for _, c in scored[:top_k]]",
+        targetHint:
+          "思路①：scored 已按相关度从高到低排好，先截取前 top_k 个 (score, text) 元组，再只提取其中的文本切片组成列表返回。",
         blankCode: [
           "# 【挑战 2】从切块列表里捞出与提问最相似的 Top-K 个原文片段",
           "def retrieve_top_k(query, chunks, top_k=2):",
@@ -432,7 +468,8 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
         level: 3,
         title: "组装带出处与拒答规则的 RAG 提示词 build_rag_prompt",
         goal: "补全阈值门禁判断：没有检索片段或最高相关度低于 min_score 时直接返回拒答保护标记，绝不拼凑胡编！",
-        targetHint: "填空①：not hits or max_score < min_score",
+        targetHint:
+          "思路①：用逻辑或组合两个拒答条件——检索结果列表为空，或者最高相似度得分低于阈值 min_score。",
         blankCode: [
           "# 【挑战 3】守住「不知则拒编」底线的 RAG 提示词拼装器",
           "def build_rag_prompt(query, hits, max_score, min_score=0.3):",
@@ -555,6 +592,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildAgentsLessonWorksheet("rag-handbook", {
           draft: state.reportDraft,
           cards: reportCards,
@@ -584,7 +622,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                 01 · 情景引入（约 4 分钟 · 闭卷背书 vs 发一本《校园手册》开卷查）
               </span>
               <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                学校新改了借书上限和体育馆开放时间——不重新训练模型，怎么让小智立刻答准？
+                不重训模型，对比闭卷盲猜与开卷查手册的回答差异
               </h2>
             </header>
 
@@ -698,7 +736,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                 02 · 小组探究（约 7 分钟 · Chunk Size × TOP_K × 门槛工作台）
               </span>
               <h2 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
-                亲手切换「切太碎 vs 适中 vs 混杂大块」，观察知识库检索命中度与引用完整性
+                调节切块大小、TOP_K 与相似度门槛，观察检索命中度与引用完整性
               </h2>
             </header>
 
@@ -1051,7 +1089,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="font-semibold text-[var(--ws-color-text)]">
-                        任务目标：选择恰当的切块粒度（适中）与 TOP_K ≥ 2，让 4 个校规问题全部精准捞出对应条款！
+                        任务目标：调节切块粒度与检索条数 TOP_K，让 4 个校规问题全部精准命中对应条款且保持语义完整。
                       </div>
                       <div className="grid grid-cols-3 gap-1.5">
                         {[
@@ -1097,7 +1135,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                         </div>
                       ) : (
                         <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-3 text-[var(--ws-color-text)]">
-                          当前命中 {c1MatchedCount}/4 项（切块大小：{c1ChunkSize}，TOP_K：{c1TopK}）。提示：选「适中」并保持 TOP_K ≥ 2。
+                          当前命中 {c1MatchedCount}/4 项（切块：{CHUNK_SIZE_LABEL[c1ChunkSize]}，TOP_K={c1TopK}）。观察右侧未命中或混杂的条目：过碎或过大各会带来什么失真？检索条数太少是否容易漏掉目标条款？
                         </div>
                       )}
                     </div>
@@ -1157,8 +1195,8 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                       ) : (
                         <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-3 text-[var(--ws-color-text)]">
                           {c2RumorSim.abstained
-                            ? "门槛设得过高了，把正常校规问题也拦截拒答啦！请适度调低 minScore。"
-                            : "当前门槛过低，楼顶泳池谣言混入回答了！请抬高 minScore。"}
+                            ? `当前门槛 ${Math.round(c2MinScore * 100)}% 虽已拦下谣言，但手册内真问题（最低分 ${Math.round(Math.min(c2ValidSim1.topScore, c2ValidSim2.topScore) * 100)}%）也被误伤拒答。对照右侧三组得分，安全门槛应落在哪一段区间？`
+                            : `当前门槛 ${Math.round(c2MinScore * 100)}% 下，手册外谣言（最高分 ${Math.round(c2RumorSim.topScore * 100)}%）仍被放行引用。对照右侧真问题与谣言的得分差，该如何调整拒答门禁？`}
                         </div>
                       )}
                     </div>
@@ -1198,151 +1236,159 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
             )}
 
             {expMode === "lab" && (
-              <div className="grid gap-6 lg:grid-cols-12 text-xs">
-                <aside className="space-y-4 lg:col-span-4">
-                  <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">1. 往校园知识库新增一条班规</div>
-                    <input
-                      type="text"
-                      value={newRuleTitle}
-                      onChange={(e) => setNewRuleTitle(e.target.value)}
-                      placeholder="新条款标题"
-                      aria-label="新条款标题"
-                      className="h-8 w-full rounded-md border border-[var(--ws-color-border-secondary)] px-2.5 text-xs"
-                    />
-                    <textarea
-                      rows={2}
-                      value={newRuleContent}
-                      onChange={(e) => setNewRuleContent(e.target.value)}
-                      aria-label="新条款正文"
-                      className="w-full rounded-md border border-[var(--ws-color-border-secondary)] p-2 text-xs"
-                    />
-                    <Button type="button" size="sm" onClick={handleAddCustomClause} className="h-8 w-full gap-1 text-xs">
-                      <Plus className="h-3.5 w-3.5" />
-                      写入知识库并即时提问检验
-                    </Button>
+              <div className="space-y-4 text-xs">
+                <div className="grid gap-6 lg:grid-cols-12">
+                  <aside className="space-y-4 lg:col-span-4">
+                    <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
+                      <div className="font-semibold text-[var(--ws-color-text)]">1. 往校园知识库新增一条班规</div>
+                      <input
+                        type="text"
+                        value={newRuleTitle}
+                        onChange={(e) => setNewRuleTitle(e.target.value)}
+                        placeholder="新条款标题"
+                        aria-label="新条款标题"
+                        className="h-8 w-full rounded-md border border-[var(--ws-color-border-secondary)] px-2.5 text-xs"
+                      />
+                      <textarea
+                        rows={2}
+                        value={newRuleContent}
+                        onChange={(e) => setNewRuleContent(e.target.value)}
+                        aria-label="新条款正文"
+                        className="w-full rounded-md border border-[var(--ws-color-border-secondary)] p-2 text-xs"
+                      />
+                      <Button type="button" size="sm" onClick={handleAddCustomClause} className="h-8 w-full gap-1 text-xs">
+                        <Plus className="h-3.5 w-3.5" />
+                        写入知识库并即时提问检验
+                      </Button>
 
-                    {state.customClauses.length > 0 && (
-                      <div className="space-y-1 pt-1">
-                        {state.customClauses.map((c) => (
-                          <div key={c.id} className="flex items-center justify-between rounded bg-[var(--ws-color-surface-2)] px-2 py-1">
-                            <span className="truncate text-[var(--ws-color-primary)] font-medium">{c.title}</span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setState((prev) => ({
-                                  ...prev,
-                                  customClauses: prev.customClauses.filter((x) => x.id !== c.id),
-                                }))
-                              }
-                              aria-label="删除自录条款"
-                              className="text-[var(--ws-color-text-tertiary)] hover:text-[var(--ws-color-error)]"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
+                      {state.customClauses.length > 0 && (
+                        <div className="space-y-1 pt-1">
+                          {state.customClauses.map((c) => (
+                            <div key={c.id} className="flex items-center justify-between rounded bg-[var(--ws-color-surface-2)] px-2 py-1">
+                              <span className="truncate text-[var(--ws-color-primary)] font-medium">{c.title}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setState((prev) => ({
+                                    ...prev,
+                                    customClauses: prev.customClauses.filter((x) => x.id !== c.id),
+                                  }))
+                                }
+                                aria-label="删除自录条款"
+                                className="text-[var(--ws-color-text-tertiary)] hover:text-[var(--ws-color-error)]"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
+                      <div className="font-semibold text-[var(--ws-color-text)]">2. 输入任意校园提问与调参</div>
+                      <textarea
+                        rows={2}
+                        value={labQuery}
+                        onChange={(e) => setLabQuery(e.target.value)}
+                        aria-label="实验室检索提问"
+                        className="w-full rounded-md border border-[var(--ws-color-border-secondary)] p-2 text-xs"
+                      />
+                      <div className="grid grid-cols-3 gap-1">
+                        {[
+                          { k: "small" as const, label: "过碎" },
+                          { k: "balanced" as const, label: "适中" },
+                          { k: "huge" as const, label: "过大" },
+                        ].map((p) => (
+                          <button
+                            key={p.k}
+                            type="button"
+                            onClick={() => setLabChunkSize(p.k)}
+                            className={cn(
+                              "rounded border px-2 py-1",
+                              labChunkSize === p.k
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                                : "border-[var(--ws-color-border-secondary)]",
+                            )}
+                          >
+                            {p.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex justify-between">
+                        <span>TOP_K：{labTopK}</span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={5}
+                          step={1}
+                          value={labTopK}
+                          onChange={(e) => setLabTopK(Number(e.target.value))}
+                          className="w-32 accent-[var(--ws-color-primary)]"
+                          aria-label="实验室 TOP_K"
+                        />
+                      </div>
+                      <div className="flex justify-between">
+                        <span>minScore：{Math.round(labMinScore * 100)}%</span>
+                        <input
+                          type="range"
+                          min={10}
+                          max={75}
+                          step={5}
+                          value={Math.round(labMinScore * 100)}
+                          onChange={(e) => setLabMinScore(Number(e.target.value) / 100)}
+                          className="w-32 accent-[var(--ws-color-warning)]"
+                          aria-label="实验室 minScore"
+                        />
+                      </div>
+                      <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-8 w-full gap-1.5 text-xs font-semibold">
+                        <BookmarkPlus className="h-3.5 w-3.5" />
+                        记台账（命中 {Math.round(labSim.topScore * 100)}%）
+                      </Button>
+                    </div>
+
+                    {state.labLogs.length > 0 && (
+                      <div className="space-y-1 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
+                        <div className="font-semibold">实验台账（{state.labLogs.length}）</div>
+                        {state.labLogs.map((l) => (
+                          <div key={l.id} className="flex items-center justify-between rounded bg-[var(--ws-color-surface-2)] px-2 py-1">
+                            <span className="truncate">{l.summary}</span>
+                            <span className="font-mono font-bold text-[var(--ws-color-primary)]">{l.topScorePct}%</span>
                           </div>
                         ))}
                       </div>
                     )}
-                  </div>
+                  </aside>
 
-                  <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">2. 输入任意校园提问与调参</div>
-                    <textarea
-                      rows={2}
-                      value={labQuery}
-                      onChange={(e) => setLabQuery(e.target.value)}
-                      aria-label="实验室检索提问"
-                      className="w-full rounded-md border border-[var(--ws-color-border-secondary)] p-2 text-xs"
+                  <div className="space-y-4 lg:col-span-8">
+                    <RagPipelineSvg topK={labTopK} abstained={labSim.abstained} />
+                    <ChunkSimilaritySvg hits={labSim.hits} minScore={labMinScore} topK={labTopK} />
+                    <div
+                      className={cn(
+                        "rounded-xl border p-4 space-y-1.5",
+                        labTopK === 0
+                          ? "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)]"
+                          : labSim.abstained
+                            ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)]"
+                            : "border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)]",
+                      )}
+                    >
+                      <div className="font-semibold text-[var(--ws-color-text)]">RAG 最终应答预览</div>
+                      <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">{labSim.answerText}</p>
+                    </div>
+                    <AgentDualEngineBar
+                      lessonLabel="第 3 课 · RAG 知识库"
+                      defaultPrompt={labQuery}
+                      offlineAnswer={labSim.answerText}
                     />
-                    <div className="grid grid-cols-3 gap-1">
-                      {[
-                        { k: "small" as const, label: "过碎" },
-                        { k: "balanced" as const, label: "适中" },
-                        { k: "huge" as const, label: "过大" },
-                      ].map((p) => (
-                        <button
-                          key={p.k}
-                          type="button"
-                          onClick={() => setLabChunkSize(p.k)}
-                          className={cn(
-                            "rounded border px-2 py-1",
-                            labChunkSize === p.k
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                              : "border-[var(--ws-color-border-secondary)]",
-                          )}
-                        >
-                          {p.label}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="flex justify-between">
-                      <span>TOP_K：{labTopK}</span>
-                      <input
-                        type="range"
-                        min={0}
-                        max={5}
-                        step={1}
-                        value={labTopK}
-                        onChange={(e) => setLabTopK(Number(e.target.value))}
-                        className="w-32 accent-[var(--ws-color-primary)]"
-                        aria-label="实验室 TOP_K"
-                      />
-                    </div>
-                    <div className="flex justify-between">
-                      <span>minScore：{Math.round(labMinScore * 100)}%</span>
-                      <input
-                        type="range"
-                        min={10}
-                        max={75}
-                        step={5}
-                        value={Math.round(labMinScore * 100)}
-                        onChange={(e) => setLabMinScore(Number(e.target.value) / 100)}
-                        className="w-32 accent-[var(--ws-color-warning)]"
-                        aria-label="实验室 minScore"
-                      />
-                    </div>
-                    <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-8 w-full gap-1.5 text-xs font-semibold">
-                      <BookmarkPlus className="h-3.5 w-3.5" />
-                      记台账（命中 {Math.round(labSim.topScore * 100)}%）
-                    </Button>
                   </div>
-
-                  {state.labLogs.length > 0 && (
-                    <div className="space-y-1 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                      <div className="font-semibold">实验台账（{state.labLogs.length}）</div>
-                      {state.labLogs.map((l) => (
-                        <div key={l.id} className="flex items-center justify-between rounded bg-[var(--ws-color-surface-2)] px-2 py-1">
-                          <span className="truncate">{l.summary}</span>
-                          <span className="font-mono font-bold text-[var(--ws-color-primary)]">{l.topScorePct}%</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </aside>
-
-                <div className="space-y-4 lg:col-span-8">
-                  <RagPipelineSvg topK={labTopK} abstained={labSim.abstained} />
-                  <ChunkSimilaritySvg hits={labSim.hits} minScore={labMinScore} topK={labTopK} />
-                  <div
-                    className={cn(
-                      "rounded-xl border p-4 space-y-1.5",
-                      labTopK === 0
-                        ? "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)]"
-                        : labSim.abstained
-                          ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)]"
-                          : "border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)]",
-                    )}
-                  >
-                    <div className="font-semibold text-[var(--ws-color-text)]">RAG 最终应答预览</div>
-                    <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">{labSim.answerText}</p>
-                  </div>
-                  <AgentDualEngineBar
-                    lessonLabel="第 3 课 · RAG 知识库"
-                    defaultPrompt={labQuery}
-                    offlineAnswer={labSim.answerText}
-                  />
                 </div>
+
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  title="RAG 切块 × TOP_K × 阈值控制变量对照（任选两组实验看 Δ 变化）"
+                  emptyHint="改变 1 项切块粒度、TOP_K 或拒答阈值 minScore 并再点击「记台账」，即可自动计算相似度与放行状态的 Δ 差值。"
+                />
               </div>
             )}
 
@@ -1401,29 +1447,34 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
             draft={state.reportDraft}
             onChangeDraft={(next) => setState((prev) => ({ ...prev, reportDraft: next }))}
             onGenerateAutoDraft={() => {
-              const logSummary =
+              const recentLogs =
                 state.labLogs.length > 0
-                  ? `知识库实验共留存 ${state.labLogs.length} 条测试记录（最高相似分 ${state.bestTopScorePct ?? Math.round(labSim.topScore * 100)}%）`
-                  : "适中 120 字切块搭配 TOP_K=3 可 100% 召回全部校规原文并消除噪音";
+                  ? `实验台账已记录 ${state.labLogs.length} 组：${state.labLogs
+                      .slice(0, 2)
+                      .map((l) => l.summary)
+                      .join("；")}`
+                  : `当前实验室配置：切块 ${CHUNK_SIZE_LABEL[labChunkSize]}、TOP_K=${labTopK}、minScore=${Math.round(labMinScore * 100)}%，最高相似度 ${Math.round(labSim.topScore * 100)}%（${labSim.abstained ? "触发拒答" : "放行引用"}）`;
+              const sec1Data = [
+                `步骤①开闭卷对照${state.introComparedOpen ? "已完成" : "未完成"}`,
+                `步骤②工作台参数：切块 ${CHUNK_SIZE_LABEL[exploreChunkSize]}、TOP_K=${exploreTopK}、minScore=${Math.round(exploreMinScore * 100)}%，最高命中 ${Math.round(exploreSim.topScore * 100)}%`,
+              ].join("；");
+              const sec2Data = [
+                `关卡 1（4 问检索）${state.challenge1Won ? "已通过" : "未通过"}`,
+                recentLogs,
+                state.customClauses.length > 0
+                  ? `自录新规 ${state.customClauses.length} 条（${state.customClauses.map((c) => c.title).join("、")}）`
+                  : "",
+                state.exploreNote.trim() ? `探究笔记：「${state.exploreNote.trim()}」` : "",
+                `Python 关卡已通过 ${state.passedPythonLevels.length}/3 关`,
+              ]
+                .filter(Boolean)
+                .join("；");
+              const sec3Data = `关卡 2（阈值拒答）${state.challenge2Won ? "已通过" : "未通过"}，当前门槛 minScore=${Math.round(c2MinScore * 100)}%（真问题最低分 ${Math.round(Math.min(c2ValidSim1.topScore, c2ValidSim2.topScore) * 100)}%，谣言最高分 ${Math.round(c2RumorSim.topScore * 100)}%）。`;
               return {
                 ...state.reportDraft,
-                section1:
-                  "通过对比闭卷（TOP_K=0）与开卷（TOP_K=3），RAG 不改动大模型权重，而是现查现用最新校园文本并标出原文出处，彻底避免编造过时信息。",
-                section2: [
-                  logSummary,
-                  state.customClauses.length > 0
-                    ? `还向知识库新增了 ${state.customClauses.length} 条自建班规并成功实时检索`
-                    : "",
-                  state.exploreNote.trim() ? `探究记录：${state.exploreNote.trim()}` : "",
-                  state.passedPythonLevels.length > 0
-                    ? `完成了 ${state.passedPythonLevels.length}/3 关重叠切块、Top-K 排序与拒答门禁 Python 编程`
-                    : "",
-                ]
-                  .filter(Boolean)
-                  .join("；") + "。",
-                section3:
-                  state.reportDraft.section3.trim() ||
-                  "将最低相似度门槛 minScore 设为 30%～50%，可使手册内校规稳定放行引用，同时对手册之外的无依据传闻安全触发拒答。",
+                section1: `【实测数据】${sec1Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section2: `【实测数据】${sec2Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section3: `【实测数据】${sec3Data}\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
               };
             }}
             quizQuestions={RAG_HANDBOOK_QUIZ_QUESTIONS}

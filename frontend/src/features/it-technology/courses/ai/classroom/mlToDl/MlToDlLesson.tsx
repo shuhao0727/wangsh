@@ -14,6 +14,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -28,6 +32,7 @@ import type {
   ReportMetricCard,
 } from "../../../../classroom/types";
 import { buildAiLessonWorksheet } from "../aiWorksheets";
+import { MlToDlPerturbBenchCard } from "./MlToDlPerturbBenchCard";
 import {
   MlVsDlCurveSvg,
   ParadigmPipelineSvg,
@@ -109,6 +114,9 @@ function loadState(): PersistedMlToDlState {
   }
 }
 
+const CORE_QUESTION =
+  "人工设计的几何特征在标准图上准确率很高，为什么图片一平移加噪就瞬间破防？端到端深度学习到底省掉了什么、又多学了什么？";
+
 const REGIME_LABELS: Record<DataRegimeId, string> = {
   clean: "标准居中图形",
   shifted: "整体平移 1 格",
@@ -119,26 +127,26 @@ const THEORY_SLIDES = [
   {
     badge: "原理 1 · 两条技术路线的本质分水岭",
     title: "传统机器学习「人写特征公式」 vs 深度学习「端到端自己学特征」",
-    desc: "传统机器学习要求人类先绞尽脑汁定义几何/统计特征再送给分类器；深度学习则把原始像素直接喂入多层网络，让提特征与决策联合反向优化。",
-    keyTakeaway: "人眼能写清楚 5 条规则时，手工特征很够用；面对千变万化的现实图像、语音与文字，端到端表示学习更占优势。",
+    desc: "传统机器学习先由人类定义几何或统计特征，再把特征表送进分类器；深度学习直接输入原始像素，由多层网络把提特征与分类联合反向优化。",
+    keyTakeaway: "规则清晰、字段稳定时手工特征高效可控；面对位移、噪声与复杂视觉变化时，端到端表示学习更具优势。",
   },
   {
     badge: "原理 2 · 固定局部卷积基元 + 端到端自动加权",
     title: "局部卷积基元扫描边缘与角点 → 多隐层端到端自动加权组合分类",
-    desc: "点击左侧切换「路线 B」，下方展示固定多方向局部卷积基元提取的边缘/斜线响应通道；无论目标偏到哪一角，局部扫描响应都能保留，再交给双隐层网络反向传播自动学习组合权重。",
-    keyTakeaway: "固定局部卷积基元提供平移稳健的局部信号，端到端双隐层则自动学会如何把这些局部线索组合为最终类别。",
+    desc: "切换「路线 B」查看固定多方向局部卷积基元的边缘与斜线响应：目标无论移到画面何处，局部扫描响应都能保留，再由双隐层反向传播自动学出组合权重。",
+    keyTakeaway: "局部卷积基元提供平移稳健的局部线索，端到端双隐层则省去手工写组合规则，自动学习如何汇总为类别。",
   },
   {
     badge: "原理 3 · 深度学习为什么直到近十年才爆发",
     title: "概念早已提出，真正引爆浪潮靠的是数据、GPU 算力与算法三角共振",
-    desc: "1980 年代反向传播就已问世，但早期缺乏百万级标注数据集、并行算力以及 ReLU 等抗梯度消失结构，多层网络根本训不动。",
-    keyTakeaway: "没有「大数据 + 强算力」喂养，多层深度网络反而更容易过拟合；两代技术并不是谁取代谁，而是各有舞台。",
+    desc: "1980 年代反向传播已提出，但早期缺少百万级标注数据、并行算力与 ReLU 等抗梯度消失结构，深层网络难以有效训练。",
+    keyTakeaway: "缺乏足量数据与算力时，深层网络反而更易过拟合；传统 ML 与深度学习各有适用边界。",
   },
   {
     badge: "原理 4 · 不盲目迷信深度学习的工程选型尺",
     title: "几百行清晰校园成绩表格选传统 ML，海量非结构化像素/文本上深度学习",
-    desc: "传统树模型/逻辑回归训练秒级完成、每个特征权重直观可解释；深度学习参数动辄上百万到千亿，需要更大样本量与算力支撑。",
-    keyTakeaway: "真正厉害的工程师不是永远堆深网络，而是先判断数据结构再挑选最恰当的范式。",
+    desc: "传统树模型与逻辑回归训练快、权重可解释；深度学习参数量大，适合从高维图像、语音、文本中自动提取分层特征。",
+    keyTakeaway: "工程选型先看数据结构与样本规模，再决定用人工特征 ML 还是端到端深度学习。",
   },
 ] as const;
 
@@ -151,6 +159,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
   const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const logSeqRef = useRef(0);
   const [state, setState] = useState<PersistedMlToDlState>(() => loadState());
 
   // Step 1：特征工程师破防战
@@ -280,8 +289,9 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
   );
 
   const handleSaveLabLog = () => {
+    logSeqRef.current += 1;
     const entry: MlToDlLabLog = {
-      id: `MLDL-LOG-${Date.now()}`,
+      id: `MLDL-LOG-${Date.now()}-${logSeqRef.current}`,
       timestamp: new Date().toLocaleTimeString("zh-CN", {
         hour: "2-digit",
         minute: "2-digit",
@@ -299,6 +309,26 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
     showMessage.success(`已记录对照：手工特征 ${entry.handAcc.toFixed(1)}% vs 端到端 ${entry.dlAcc.toFixed(1)}%`);
   };
 
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      state.labLogs.map((l) => ({
+        id: l.id,
+        label: l.summary,
+        metrics: [
+          { label: "手工 ML 准确率", value: l.handAcc, unit: "%", decimals: 1, higherBetter: true },
+          { label: "端到端 DL 准确率", value: l.dlAcc, unit: "%", decimals: 1, higherBetter: true },
+          {
+            label: "DL 领先幅度",
+            value: l.dlAcc - l.handAcc,
+            unit: "%",
+            decimals: 1,
+            higherBetter: true,
+          },
+        ],
+      })),
+    [state.labLogs],
+  );
+
   // Step 4 Python 3 关 + 3 套沙箱
   const pythonLevels: PythonChallengeLevel[] = useMemo(
     () => [
@@ -306,7 +336,8 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
         level: 1,
         title: "手写人工几何特征提取 extract_hand_features",
         goal: "编写传统机器学习的手工特征公式，从 8×8 网格算出总墨水量比例和上下差。",
-        targetHint: "填空①：total / 64.0；填空②：(top_sum - bot_sum) / 32.0",
+        targetHint:
+          "思路①：全图平均墨水量 = 墨水总和 ÷ 网格总像素数（注意使用浮点除法）；思路②：先求上半区与下半区墨水总和之差，再除以半图格数完成归一化。",
         blankCode: [
           "# 【挑战 1】实现传统机器学习「手工规则特征提取函数」",
           "def extract_hand_features(grid):",
@@ -346,7 +377,8 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
         level: 2,
         title: "实现端到端 ReLU 隐层自动表示",
         goal: "补全神经网络第一层对多路视觉信号做加权求和后再经 ReLU 激活的核心公式。",
-        targetHint: "填空①：max(0.0, total)",
+        targetHint:
+          "思路①：比较 0.0 与加权和 total，正值原样输出、负值截断为 0（可用内置最大值函数或条件表达式实现）。",
         blankCode: [
           "# 【挑战 2】实现自动特征抽取的 ReLU 隐藏神经元输出",
           "def hidden_layer_relu(inputs, weights, biases):",
@@ -382,7 +414,8 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
         level: 3,
         title: "实现 4 分类端到端最终预测输出",
         goal: "根据最后一层网络对圆形/矩形/三角/十字 4 个类别的概率分选出最大置信度类别。",
-        targetHint: "填空①：scores.index(max(scores))",
+        targetHint:
+          "思路①：先找到得分列表中最大的数值，再定位该最大值在列表中的下标索引（或遍历索引比较得分大小）。",
         blankCode: [
           "# 【挑战 3】完成端到端分类器从得分向量到类别编号的最终判别",
           "def predict_top_class(scores):",
@@ -514,23 +547,41 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
   const handleGenerateAutoDraft = (): ClassroomReportDraft => {
     const cleanHand = evaluateHandMlModel("clean", enabledFeats);
     const noisyHand = evaluateHandMlModel("noisy", enabledFeats);
-    const noisyDl = trainEndToEndNet("noisy", labLayers, Math.max(labEpochs, 60));
-    const bullets: string[] = [];
-    if (state.cleanChallengeWon) bullets.push("用 3 项以内精简人工特征在标准居中图形测试集拿到了 ≥85% 的准确率");
-    if (state.shiftBreakthroughWon) bullets.push("在平移与噪点集上通过端到端多层训练大幅反超手工特征 ≥20%");
-    if (state.passedPythonLevels.length > 0) bullets.push(`通过 Python 关卡 ${state.passedPythonLevels.join("、")}`);
-    const sec2Summary =
-      bullets.length > 0
-        ? bullets.join("；")
-        : `目前启用的 ${enabledFeats.length} 项手工特征在标准集可达 ${cleanHand.testAccuracy.toFixed(1)}%，面对平移加噪时端到端网络可达 ${noisyDl.finalTestAcc.toFixed(1)}%`;
+    const gapDelta = noisyHand.testAccuracy - cleanHand.testAccuracy;
+    const recentLogsText =
+      state.labLogs.length > 0
+        ? `实验台账已记录 ${state.labLogs.length} 组，最近记录：${state.labLogs
+            .slice(0, 2)
+            .map(
+              (l) =>
+                `${l.summary}（ML ${l.handAcc.toFixed(1)}% vs DL ${l.dlAcc.toFixed(1)}%，差值 ${l.dlAcc - l.handAcc >= 0 ? "+" : ""}${(l.dlAcc - l.handAcc).toFixed(1)}%）`,
+            )
+            .join("；")}`
+        : `实验室当前配置（${REGIME_LABELS[labRegime]} · ${labLayers}隐层 · ${labEpochs}轮）：手工 ML ${labHandRes.testAccuracy.toFixed(1)}% vs 端到端 DL ${labDlRes.finalTestAcc.toFixed(1)}%`;
+
+    const sec1Data = [
+      `步骤①偏移对照${state.introShiftedTested ? "已完成" : "未完成"}`,
+      `当前启用 ${enabledFeats.length} 项手工特征：标准居中集 ${cleanHand.testAccuracy.toFixed(1)}%（${cleanHand.correctCount}/16）→ 平移加噪集 ${noisyHand.testAccuracy.toFixed(1)}%（${noisyHand.correctCount}/16），变化 ${gapDelta >= 0 ? "+" : ""}${gapDelta.toFixed(1)}%`,
+      state.exploreNote.trim() ? `探究笔记：「${state.exploreNote.trim()}」` : "",
+    ]
+      .filter(Boolean)
+      .join("；");
+
+    const sec2Data = [
+      `关卡 1（≤3 手工特征标准集 ≥85%）${state.cleanChallengeWon ? "已通过" : "未通过"}`,
+      `关卡 2（平移加噪集端到端反超 ≥20%）${state.shiftBreakthroughWon ? "已通过" : "未通过"}`,
+      recentLogsText,
+      `Python 关卡已通过 ${state.passedPythonLevels.length}/3 关${state.passedPythonLevels.length > 0 ? `（第 ${state.passedPythonLevels.join("、")} 关）` : ""}`,
+    ].join("；");
+
+    const sec3Data = `标准集手工特征 ${cleanHand.testAccuracy.toFixed(1)}%，平移加噪集手工特征 ${noisyHand.testAccuracy.toFixed(1)}% vs 端到端 ${labDlRes.finalTestAcc.toFixed(1)}%，实验台账共 ${state.labLogs.length} 组。`;
 
     return {
-      groupName: state.reportDraft.groupName || "深度学习探究组",
+      groupName: state.reportDraft.groupName,
       members: state.reportDraft.members,
-      section1: `标准洁净集上手工规则准确率可达 ${cleanHand.testAccuracy.toFixed(1)}%；一旦图形整体平移加雪花噪点，因绝对中心/对称假设失效，准确率会掉到 ${noisyHand.testAccuracy.toFixed(1)}%。`,
-      section2: sec2Summary,
-      section3:
-        "小规模字段清晰表格优先采用逻辑回归/决策树（快且可解释）；面对位移敏感的高维像素、语音或长文本，应把「提特征+决策」交给深度学习端到端联合学。",
+      section1: `【实测数据】${sec1Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+      section2: `【实测数据】${sec2Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+      section3: `【实测数据】${sec3Data}\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
     };
   };
 
@@ -541,6 +592,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildAiLessonWorksheet("ml-to-dl", {
           draft: state.reportDraft,
           cards: reportCards,
@@ -564,10 +616,10 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                 01 · 情景引入（约 4 分钟 · 特征工程师破防瞬间）
               </span>
               <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                人手写的规则已经拿 100% 满分了，为什么图片偏 1 格或加噪点就惨败？
+                标准图能拿高分的人工规则，平移加噪后为什么瞬间失灵？
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                先在「标准居中图」感受传统机器学习的高效，再切到现实「平移+噪点」数据集看看手工特征怎么突然崩掉，最后请出「固定多方向局部卷积基元 + 端到端自动加权分类层」看它如何抵抗偏移！
+                切换 3 种测试图片分布并对比路线 A / B，观察红框误判在何时集中出现。
               </p>
             </header>
 
@@ -635,9 +687,9 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                 <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 leading-relaxed text-[var(--ws-color-text-secondary)]">
                   {introMode === "hand"
                     ? introRegime === "clean"
-                      ? "在标准居中图上，人手算出的对称度与中心密度已经达到满分！"
-                      : "痛点暴露：人写死的中心框和对称轴规则，一旦图形偏出正中央或加上雪花干扰，立刻把圆当矩形、把十字判成三角！"
-                    : "本演示由固定多方向局部卷积基元先捕获边缘/斜线/十字信号，再交给双隐层端到端自动加权分类层联合学习，天然抵抗位置偏移！"}
+                      ? `当前在标准居中图上命中 ${introHandRes.correctCount}/16。试着切换到「整体平移 1 格」或「平移 + 雪花噪点」，观察固定坐标规则是否依然有效？`
+                      : `当前仅命中 ${introHandRes.correctCount}/16。对照右图红框样本：目标移出正中央或出现噪点后，依赖绝对位置与对称轴的手工规则为何大批误判？`
+                    : `当前命中 ${introDlRes.correctCount}/16。局部卷积基元在整图滑动扫描边缘与角点，再由双隐层反向传播自动学组合权重——对比看看它为何能扛住位置偏移。`}
                 </div>
 
                 <Button type="button" onClick={() => goStep("explore")} className="h-10 w-full gap-1.5 text-xs font-semibold">
@@ -670,7 +722,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                   02 · 小组探究（约 8 分钟 · 手工特征诊断台）
                 </span>
                 <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                  勾选 6 项人工特征，亲眼揪出是哪几条「脆皮规则」拖垮了准确率
+                  勾选 6 项人工特征，定位平移加噪后最先失效的规则
                 </h2>
               </div>
               <Button type="button" onClick={() => goStep("theory")} className="h-9 gap-1.5 text-xs font-semibold">
@@ -886,10 +938,10 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  04 · 试验探究（约 12 分钟 · 精简规则挑战 + 端到端反超 + Python 真代码）
+                  04 · 试验探究（约 12 分钟 · 精简特征 + 平移反超 + Python）
                 </span>
                 <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                  攻下双关卡，同场实测手工特征 vs 端到端网络，再用 Python 写核心函数
+                  双关实测人工特征与端到端上限，再手写核心 Python 函数
                 </h2>
               </div>
               <Button type="button" onClick={() => goStep("report")} className="h-9 gap-1.5 text-xs font-semibold">
@@ -1000,10 +1052,10 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                         {c1CurrentPass
                           ? " · 当前配置达标通关！精简手工规则确实擅长洁净标准集。"
                           : c1Feats.length === 0
-                            ? " · 请至少选择 1 个手工特征。"
+                            ? " · 请至少勾选 1 项人工特征再观察判别结果。"
                             : c1Feats.length > 3
-                              ? " · 当前已超过 3 个特征上限，请精简至 ≤3 个。"
-                              : " · 准确率尚未达到 85%，请改选区分度更高的特征组合。"}
+                              ? ` · 当前已超过 3 个特征上限（已选 ${c1Feats.length} 个），对照右图看看哪项特征与其余特征作用重复可以删去？`
+                              : ` · 当前仅命中 ${c1Res.correctCount}/16（未达 85%）。看右图红框是哪两类图形混淆了，哪项几何特征最能拉开它们的差异？`}
                       </div>
                     </div>
                     <div className="lg:col-span-7">
@@ -1065,7 +1117,8 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                           </div>
                         ) : (
                           <div className="mt-1">
-                            尚未领先手工基线 ≥20%，请尝试升级到 2 隐藏层并提高训练轮数。
+                            尚未领先手工基线 ≥20%（当前 {c2Layers} 隐藏层 · {c2Epochs} 轮，领先{" "}
+                            {(c2DlShifted.finalTestAcc - c2HandShifted.testAccuracy).toFixed(1)}%）。观察右图曲线：曲线仍在爬升，还是浅层容量已经触顶？试着控制变量调整隐层数或轮数验证。
                           </div>
                         )}
                       </div>
@@ -1082,105 +1135,115 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
             )}
 
             {expTab === "lab" && (
-              <div className="grid gap-5 lg:grid-cols-12">
-                <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
-                  <div className="font-semibold text-[var(--ws-color-text)]">选择数据与深度网络超参</div>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {(["clean", "shifted", "noisy"] as const).map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => setLabRegime(r)}
-                        className={cn(
-                          "rounded border py-1.5 font-medium",
-                          labRegime === r
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                            : "border-[var(--ws-color-border-secondary)]",
-                        )}
-                      >
-                        {REGIME_LABELS[r]}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {([1, 2] as const).map((ly) => (
-                      <button
-                        key={ly}
-                        type="button"
-                        onClick={() => setLabLayers(ly)}
-                        className={cn(
-                          "rounded border py-1.5 font-medium",
-                          labLayers === ly
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                            : "border-[var(--ws-color-border-secondary)]",
-                        )}
-                      >
-                        {ly === 1 ? "1 隐藏层 (18→6→4)" : "2 隐藏层 (18→12→8→4)"}
-                      </button>
-                    ))}
-                  </div>
-                  <label className="block space-y-1">
-                    <div className="flex justify-between">
-                      <span>训练轮数 Epochs</span>
-                      <span className="font-mono font-bold">{labEpochs}</span>
+              <div className="space-y-4">
+                <div className="grid gap-5 lg:grid-cols-12">
+                  <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
+                    <div className="font-semibold text-[var(--ws-color-text)]">选择数据与深度网络超参</div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(["clean", "shifted", "noisy"] as const).map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => setLabRegime(r)}
+                          className={cn(
+                            "rounded border py-1.5 font-medium",
+                            labRegime === r
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                              : "border-[var(--ws-color-border-secondary)]",
+                          )}
+                        >
+                          {REGIME_LABELS[r]}
+                        </button>
+                      ))}
                     </div>
-                    <input
-                      type="range"
-                      min={10}
-                      max={100}
-                      step={5}
-                      value={labEpochs}
-                      onChange={(e) => setLabEpochs(Number(e.target.value))}
-                      className="w-full accent-[var(--ws-color-primary)]"
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {([1, 2] as const).map((ly) => (
+                        <button
+                          key={ly}
+                          type="button"
+                          onClick={() => setLabLayers(ly)}
+                          className={cn(
+                            "rounded border py-1.5 font-medium",
+                            labLayers === ly
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                              : "border-[var(--ws-color-border-secondary)]",
+                          )}
+                        >
+                          {ly === 1 ? "1 隐藏层 (18→6→4)" : "2 隐藏层 (18→12→8→4)"}
+                        </button>
+                      ))}
+                    </div>
+                    <label className="block space-y-1">
+                      <div className="flex justify-between">
+                        <span>训练轮数 Epochs</span>
+                        <span className="font-mono font-bold">{labEpochs}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={10}
+                        max={100}
+                        step={5}
+                        value={labEpochs}
+                        onChange={(e) => setLabEpochs(Number(e.target.value))}
+                        className="w-full accent-[var(--ws-color-primary)]"
+                      />
+                    </label>
+                    <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-9 w-full gap-1.5 text-xs font-semibold">
+                      <BookmarkPlus className="h-3.5 w-3.5" />
+                      <span>保存本组对照结果到实验台账</span>
+                    </Button>
+
+                    {state.labLogs.length > 0 && (
+                      <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-2">
+                        <div className="font-semibold text-[var(--ws-color-text)]">
+                          实验台账（{state.labLogs.length}）
+                        </div>
+                        <div className="max-h-32 space-y-1 overflow-y-auto">
+                          {state.labLogs.map((l) => (
+                            <div
+                              key={l.id}
+                              className="flex items-center justify-between gap-2 rounded bg-[var(--ws-color-surface-2)] px-2.5 py-1"
+                            >
+                              <span className="truncate text-[var(--ws-color-text-secondary)]">{l.summary}</span>
+                              <span className="flex shrink-0 items-center gap-1.5 font-mono font-bold text-[var(--ws-color-primary)]">
+                                ML {l.handAcc.toFixed(0)}% / DL {l.dlAcc.toFixed(0)}%
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setState((prev) => ({
+                                      ...prev,
+                                      labLogs: prev.labLogs.filter((x) => x.id !== l.id),
+                                    }))
+                                  }
+                                  className="text-[var(--ws-color-text-tertiary)] hover:text-red-600"
+                                  aria-label="删除此条台账"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
+                    <MlVsDlCurveSvg
+                      handAcc={labHandRes.testAccuracy}
+                      dlHistory={labDlRes.history}
                     />
-                  </label>
-                  <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-9 w-full gap-1.5 text-xs font-semibold">
-                    <BookmarkPlus className="h-3.5 w-3.5" />
-                    <span>保存本组对照结果到实验台账</span>
-                  </Button>
-
-                  {state.labLogs.length > 0 && (
-                    <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-2">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
-                        实验台账（{state.labLogs.length}）
-                      </div>
-                      <div className="max-h-32 space-y-1 overflow-y-auto">
-                        {state.labLogs.map((l) => (
-                          <div
-                            key={l.id}
-                            className="flex items-center justify-between gap-2 rounded bg-[var(--ws-color-surface-2)] px-2.5 py-1"
-                          >
-                            <span className="truncate text-[var(--ws-color-text-secondary)]">{l.summary}</span>
-                            <span className="flex shrink-0 items-center gap-1.5 font-mono font-bold text-[var(--ws-color-primary)]">
-                              ML {l.handAcc.toFixed(0)}% / DL {l.dlAcc.toFixed(0)}%
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setState((prev) => ({
-                                    ...prev,
-                                    labLogs: prev.labLogs.filter((x) => x.id !== l.id),
-                                  }))
-                                }
-                                className="text-[var(--ws-color-text-tertiary)] hover:text-red-600"
-                                aria-label="删除此条台账"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </button>
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                    <ShapeSampleGridSvg items={labDlRes.predictions} />
+                  </div>
                 </div>
 
-                <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
-                  <MlVsDlCurveSvg
-                    handAcc={labHandRes.testAccuracy}
-                    dlHistory={labDlRes.history}
-                  />
-                  <ShapeSampleGridSvg items={labDlRes.predictions} />
-                </div>
+                <MlToDlPerturbBenchCard />
+
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  title="ML vs DL 控制变量对照（任选两组实验看 Δ 差值）"
+                  emptyHint="切换 1 项数据分布、隐层数或训练轮数并再保存 1 组实验，即可直接查看两组实验的 Δ 指标差值。"
+                />
               </div>
             )}
 

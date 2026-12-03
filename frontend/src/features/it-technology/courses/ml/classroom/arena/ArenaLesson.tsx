@@ -8,7 +8,7 @@
  * ⑤ 小组汇报：战绩汇总、自动草稿与 5 题微检验
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -24,6 +24,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -52,15 +56,20 @@ import {
   ARENA_DATASET_META,
   ARENA_DEFAULT_PARAMS,
   ARENA_QUIZ_QUESTIONS,
+  DEFAULT_STRESS_CONFIG,
   crossValidateArena,
+  crossValidateCustomDataset,
   getArenaDataset,
   majorityBaseline,
   runArena,
+  runStressArena,
   trainArenaModel,
   type ArenaAlgorithmKey,
   type ArenaDatasetKey,
   type ArenaMetrics,
   type ArenaParams,
+  type ArenaStressConfig,
+  type ArenaStressShape,
 } from "./arenaEngine";
 
 interface ArenaLessonProps {
@@ -102,6 +111,9 @@ interface PersistedArenaState {
 }
 
 const STORAGE_KEY = "wangsh_ml_arena_classroom_v1";
+
+const ARENA_CORE_QUESTION =
+  "面对线性、同心圆、高噪和不平衡等截然不同的数据分布，真的存在「永远第一」的万能算法吗？选型时最该盯住什么证据？";
 
 const DEFAULT_STATE: PersistedArenaState = {
   introPick: "",
@@ -175,7 +187,7 @@ const PY_LEVELS: PythonChallengeLevel[] = [
     title: "手算 Precision / Recall / F1",
     goal: "补全 metrics：由 TP/FP/TN/FN 计算准确率、精确率、召回率与 F1（返回 0~1 小数）。",
     targetHint:
-      "precision = tp/(tp+fp)，recall = tp/(tp+fn)，f1 = 2pr/(p+r)，accuracy=(tp+tn)/总数；分母为 0 时返回 0。",
+      "思路：精确率看「预测为正中真为正的比例」，召回率看「真实为正中被抓出的比例」，F1 是两者的调和平均，准确率看全部预测正确占比；前三项分母可能为 0，需先做防零除判断。",
     blankCode: `def metrics(tp, fp, tn, fn):
     precision = ___
     recall = ___
@@ -215,7 +227,7 @@ else:
     title: "KNN 邻居投票",
     goal: "补全 knn_predict：计算查询点到训练点的距离，取最近的 K 个邻居，按多数票预测类别。",
     targetHint:
-      "distances 按距离升序排序；nearest = distances[:k]；票数 >= k/2 返回 1，否则 0。",
+      "思路：第 1 空算出每个训练点到查询点的距离平方并与标签组成元组、按距离升序排列；第 2 空截取最近的 k 个邻居；第 3 空判断 1 类得票是否过半来返回 1 或 0。",
     blankCode: `def knn_predict(train, point, k):
     # train = [(x, y, label), ...]
     px, py = point
@@ -262,11 +274,11 @@ else:
     title: "按 F1 选模型",
     goal: "补全 best_model：从多个模型的 (名称, F1) 结果中选出 F1 最高的模型名称。",
     targetHint:
-      "先用 max(results, key=lambda item: item[1]) 找出 F1（元组第 2 项）最高的一组，再返回其中的模型名称 best_pair[0]。",
+      "思路：第 1 空借助内置 max() 并指定按每个元组的 F1 分数（第二项）比较，找出得分最高的候选对；第 2 空从该候选对里取出模型名称。",
     blankCode: `def best_model(results):
     # results = [("KNN", 0.86), ("逻辑回归", 0.72), ...]
-    best_pair = ___  # 填空：用 max(..., key=...) 找出 F1 最高的 (名称, F1)
-    return ___  # 填空：返回该元组的第 0 项模型名称
+    best_pair = ___  # 填空：按 F1 分数找出得分最高的 (名称, F1) 候选
+    return ___  # 填空：从最佳候选中取出模型名称
 `,
     solutionCode: `def best_model(results):
     # results = [("KNN", 0.86), ("逻辑回归", 0.72), ...]
@@ -358,6 +370,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
   const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
   const [persisted, setPersisted] = useState<PersistedArenaState>(() => loadState());
+  const logSeqRef = useRef(0);
 
   useEffect(() => {
     setStep(initialStep);
@@ -528,9 +541,10 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
     setGame1Answers((prev) => ({ ...prev, [caseKey]: optionKey }));
   };
   const handleSubmitCases = () => {
-    const allCorrect = ARENA_CASES.every(
+    const correctCount = ARENA_CASES.filter(
       (caseItem) => game1Answers[caseItem.datasetKey] === caseItem.answerKey,
-    );
+    ).length;
+    const allCorrect = correctCount === ARENA_CASES.length;
     setPersisted((prev) => ({
       ...prev,
       game1Won: prev.game1Won || allCorrect,
@@ -539,7 +553,9 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
     if (allCorrect) {
       showMessage.success("三位客户的方案全部命中！");
     } else {
-      showMessage.warning("还有客户的方案不对，看看每个选项的解释再试一次。");
+      showMessage.warning(
+        `当前 3 位客户命中 ${correctCount}/${ARENA_CASES.length}。对照未通过客户的散点形状与正负比例：边界是线性还是弯曲？评估指标该盯 Accuracy 还是 Recall/F1？`,
+      );
     }
   };
 
@@ -569,7 +585,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
       );
     } else {
       showMessage.warning(
-        "还没达到验收线：需要 F1 ≥ 60% 且训练-测试准确率差 ≤ 10%。",
+        `当前 K=${gameK} 下 F1=${gameKResult.metrics.f1.toFixed(1)}%（目标 ≥ 60%）、训练-测试差=${gameKResult.metrics.overfitGap.toFixed(1)}%（目标 ≤ 10%）。看左侧边界上的碎岛与红圈：是邻居太少记住了噪声，还是 K 太大把真实结构抹平了？`,
       );
     }
   };
@@ -604,6 +620,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
   };
 
   const handleLogLab = () => {
+    logSeqRef.current += 1;
     const paramTag =
       labRun.algorithm === "knn"
         ? `K=${labRun.params.knnK}`
@@ -613,7 +630,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
             ? `γ=${labRun.params.svmGamma}`
             : "默认参数";
     const log: ArenaLabLog = {
-      id: `arena-${Date.now()}`,
+      id: `arena-${Date.now()}-${logSeqRef.current}`,
       datasetKey: labRun.datasetKey,
       algorithm: labRun.algorithm,
       params: { ...labRun.params },
@@ -635,6 +652,66 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
       return { ...prev, labLogs: logs, bestLab: best ?? undefined };
     });
     showMessage.success("已记入算法竞技场台账。");
+  };
+
+  /* ── ④-B2 自由造题压力测试台（考 5 大算法） ── */
+  const [stressDraft, setStressDraft] = useState<ArenaStressConfig>({
+    ...DEFAULT_STRESS_CONFIG,
+  });
+  const [stressApplied, setStressApplied] = useState<ArenaStressConfig>({
+    ...DEFAULT_STRESS_CONFIG,
+  });
+  const stressResult = useMemo(
+    () => runStressArena(stressApplied, ARENA_DEFAULT_PARAMS),
+    [stressApplied],
+  );
+  const stressDirty =
+    stressDraft.baseShape !== stressApplied.baseShape ||
+    stressDraft.noiseLevel !== stressApplied.noiseLevel ||
+    stressDraft.sampleSize !== stressApplied.sampleSize ||
+    stressDraft.extremeImbalance !== stressApplied.extremeImbalance ||
+    stressDraft.scaleStretchX !== stressApplied.scaleStretchX;
+
+  const handleRunStress = () => {
+    setStressApplied({ ...stressDraft });
+    showMessage.success("5 大算法压力测试已完成，可查看抗压排名与 F1 跌落幅度。");
+  };
+
+  const handleLogStressAlgorithm = (algorithm: ArenaAlgorithmKey) => {
+    const score =
+      stressResult.scores.find((s) => s.algorithm === algorithm) ?? stressResult.winner;
+    const cv = crossValidateCustomDataset(
+      stressResult.dataset,
+      score.algorithm,
+      ARENA_DEFAULT_PARAMS,
+      5,
+    );
+    logSeqRef.current += 1;
+    const log: ArenaLabLog = {
+      id: `arena-stress-${Date.now()}-${logSeqRef.current}`,
+      datasetKey: stressResult.config.baseShape,
+      algorithm: score.algorithm,
+      params: { ...ARENA_DEFAULT_PARAMS },
+      accuracy: score.accuracy,
+      f1: score.f1,
+      trainAccuracy: score.trainAccuracy,
+      overfitGap: score.overfitGap,
+      cvMean: Number(cv.meanAccuracy.toFixed(1)),
+      cvStd: Number(cv.stdAccuracy.toFixed(1)),
+      summary: `压测(${stressResult.summaryLabel}) · ${score.short}`,
+    };
+    setPersisted((prev) => {
+      const logs = [log, ...prev.labLogs].slice(0, 10);
+      const best = logs.reduce((bestLog, item) => {
+        if (!bestLog) return item;
+        if (item.f1 !== bestLog.f1) return item.f1 > bestLog.f1 ? item : bestLog;
+        return item.cvStd < bestLog.cvStd ? item : bestLog;
+      }, null as ArenaLabLog | null);
+      return { ...prev, labLogs: logs, bestLab: best ?? undefined };
+    });
+    showMessage.success(
+      `已将压测记录（${score.short} · F1 ${score.f1}%）记入台账，可在下方对比 Δ。`,
+    );
   };
 
   /* ── ⑤ 小组汇报 ── */
@@ -689,24 +766,62 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
     },
   ];
 
-  const generateAutoDraft = (): ClassroomReportDraft => ({
-    groupName: persisted.reportDraft.groupName || "第 1 探究小组",
-    members: persisted.reportDraft.members,
-    section1:
-      persisted.exploreGuess.trim() ||
-      `我们在「${ARENA_DATASET_META[exploreDataset].label}」上让 ${exploreRun.results.length} 个算法同场 PK，冠军是 ${exploreRun.leader.label}（Acc ${exploreRun.leader.metrics.accuracy.toFixed(1)}%，F1 ${exploreRun.leader.metrics.f1.toFixed(1)}%）。换成别的数据后冠军会变，这正说明没有永远第一的算法。`,
-    section2: (() => {
-      const moonRun = previewRuns.find((run) => run.dataset.key === "moons")!;
-      const f1Of = (algorithm: string) =>
-        moonRun.results.find((result) => result.algorithm === algorithm)?.metrics.f1 ?? 0;
-      return `双月牙上逻辑回归 F1 只有 ${f1Of("logistic").toFixed(1)}%，KNN 为 ${f1Of("knn").toFixed(1)}%，RBF-SVM 为 ${f1Of("svm").toFixed(1)}%；不平衡数据中「全猜多数类」Accuracy 高达 ${majorityBaseline(getArenaDataset("imbalanced")).accuracy.toFixed(0)}% 但 F1 为 0。KNN 的 K 从 1 增到 45，训练-测试差从 ${complexitySamples[0].metrics.overfitGap.toFixed(0)}% 降到 ${complexitySamples[2].metrics.overfitGap.toFixed(0)}%。`;
-    })(),
-    section3: `我们用 Python 实现了指标公式、KNN 邻居投票与按 F1 选型（${persisted.passedPythonLevels.length}/3 关）${
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      persisted.labLogs.map((log) => ({
+        id: log.id,
+        label: log.summary,
+        metrics: [
+          { label: "测试集 F1", value: log.f1, unit: "%", decimals: 1, higherBetter: true },
+          { label: "5 折 CV 均值", value: log.cvMean, unit: "%", decimals: 1, higherBetter: true },
+          { label: "CV 波动 σ", value: log.cvStd, unit: "%", decimals: 1, higherBetter: false },
+          { label: "过拟合差", value: log.overfitGap, unit: "%", decimals: 1, higherBetter: false },
+        ],
+      })),
+    [persisted.labLogs],
+  );
+
+  const generateAutoDraft = (): ClassroomReportDraft => {
+    const moonRun = previewRuns.find((run) => run.dataset.key === "moons")!;
+    const f1Of = (algorithm: string) =>
+      moonRun.results.find((result) => result.algorithm === algorithm)?.metrics.f1 ?? 0;
+    const noteBlock = persisted.exploreGuess.trim()
+      ? `【小组探究笔记】${persisted.exploreGuess.trim()}\n`
+      : "";
+    const labLines =
       persisted.labLogs.length > 0
-        ? `，并在评估台记录了 ${persisted.labLogs.length} 组配置`
-        : ""
-    }。选型要同时看数据分布、任务代价、Accuracy/Recall/F1、训练-测试差与交叉验证波动，不能迷信单一「最强算法」。`,
-  });
+        ? persisted.labLogs
+            .slice(0, 3)
+            .map(
+              (log) =>
+                `${log.summary}（F1 ${log.f1}% / CV ${log.cvMean}%±${log.cvStd}% / 差 ${log.overfitGap}%）`,
+            )
+            .join("；")
+        : "尚未在竞技场评估台记录数据";
+    return {
+      groupName: persisted.reportDraft.groupName || "第 1 探究小组",
+      members: persisted.reportDraft.members,
+      section1: `${noteBlock}【实测数据】引入押注：${
+        persisted.introSubmitted
+          ? `双月牙最低 F1 为 ${introLoser.label}（${introLoser.metrics.f1.toFixed(1)}%），${
+              persisted.introWon ? "已押中" : "已揭晓"
+            }`
+          : "尚未提交押注"
+      }；当前探究赛场「${ARENA_DATASET_META[exploreDataset].label}」（${exploreRun.results.length} 个算法）：冠军为 ${exploreRun.leader.label}（Acc ${exploreRun.leader.metrics.accuracy.toFixed(1)}% / F1 ${exploreRun.leader.metrics.f1.toFixed(1)}% / 训练-测试差 ${exploreRun.leader.metrics.overfitGap.toFixed(1)}%）；双月牙对照：逻辑回归 F1 ${f1Of("logistic").toFixed(1)}% vs KNN F1 ${f1Of("knn").toFixed(1)}% vs RBF-SVM F1 ${f1Of("svm").toFixed(1)}%。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+      section2: `【实测数据】不平衡数据多数类基线：Acc ${majorityBaseline(getArenaDataset("imbalanced")).accuracy.toFixed(0)}% / F1 0%；高噪 KNN 复杂度对照：K=1 过拟合差 ${complexitySamples[0].metrics.overfitGap.toFixed(1)}% → K=45 过拟合差 ${complexitySamples[2].metrics.overfitGap.toFixed(1)}%；闯关 1 算法经纪人：${
+        persisted.game1Won ? "3 客户已通关" : "待通关"
+      }；闯关 2 高噪调参：${
+        persisted.game2Best
+          ? `已通关（K=${persisted.game2Best.k}, F1 ${persisted.game2Best.f1.toFixed(1)}%, 差 ${persisted.game2Best.gap.toFixed(1)}%）`
+          : "待通关"
+      }；评估台账（${persisted.labLogs.length} 组）：${labLines}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+      section3: `【实测数据】Python 编程已通关 ${persisted.passedPythonLevels.length}/3 关；竞技场评估台累计记录 ${persisted.labLogs.length} 组对照${
+        persisted.bestLab
+          ? `（最高 F1 ${persisted.bestLab.f1}% · CV ${persisted.bestLab.cvMean}%±${persisted.bestLab.cvStd}%，对应 ${persisted.bestLab.summary}）`
+          : ""
+      }。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们总结的算法选型依据与避坑要点）`,
+    };
+  };
 
   /* ── 渲染 ── */
   return (
@@ -716,6 +831,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
         onSelectStep={handleSelectStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((prev) => !prev)}
+        coreQuestion={ARENA_CORE_QUESTION}
         worksheet={buildMlLessonWorksheet("arena", {
           draft: persisted.reportDraft,
           cards: reportCards,
@@ -748,8 +864,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                   算法世界杯：押一个会在双月牙上翻车的模型
                 </h2>
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                  同一份数据，不同算法的命运可能完全不同。先看这弯月牙，猜猜四个模型里谁会翻车；
-                  提交后揭晓真实 F1 排行榜，再看看换数据后冠军是不是又变了。
+                  先押注这弯双月牙上哪个模型会翻车，提交后揭晓真实 F1 榜并对照换数据后的冠军变化。
                 </p>
               </header>
 
@@ -849,17 +964,6 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                       同一个算法不可能场场夺冠；数据分布、噪声、类别比例都会改变结果。
                     </p>
                   </div>
-
-                  <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
-                      这一课要带走的三个问题
-                    </div>
-                    <ul className="m-0 list-disc space-y-1 pl-4 text-[var(--ws-color-text-secondary)]">
-                      <li>什么形状的数据需要弯曲边界？</li>
-                      <li>不平衡数据为什么不能只看 Accuracy？</li>
-                      <li>怎样用交叉验证和测试集做负责任的选型？</li>
-                    </ul>
-                  </div>
                 </div>
               </div>
 
@@ -869,7 +973,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                   onClick={() => handleSelectStep("explore")}
                   className="h-10 gap-2 px-5 text-sm"
                 >
-                  <span>进入 ② 小组探究（五算法同场 PK）</span>
+                  <span>进入 ② 小组探究</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -1166,7 +1270,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                   onClick={() => handleSelectStep("theory")}
                   className="h-9 gap-1.5 text-xs"
                 >
-                  <span>带着成绩单进入 ③ 理论讲解</span>
+                  <span>进入 ③ 理论讲解</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -1630,7 +1734,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                   onClick={() => handleSelectStep("experiment")}
                   className="h-9 gap-1.5 text-xs"
                 >
-                  <span>进入 ④ 试验探究（经纪人 + 调参 + 评估台）</span>
+                  <span>进入 ④ 试验探究</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -1646,7 +1750,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                     04 · 试验探究（约 12 分钟）
                   </span>
                   <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-                    算法经纪人 · 高噪调参急救 · 竞技场评估台 · 离线 Python
+                    双关卡挑战 · 竞技场评估台 · Python 接管
                   </h2>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -1754,8 +1858,9 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                                       : "bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-text)]",
                                   )}
                                 >
-                                  {correct ? "方案正确。" : "再想想。"}
-                                  {caseItem.explanation}
+                                  {correct
+                                    ? `方案正确。${caseItem.explanation}`
+                                    : "方向再想想：对照上方散点形状与类别比例，这个方案的边界假设或核心指标是否对路？"}
                                 </p>
                               )}
                             </div>
@@ -1865,7 +1970,8 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
               )}
 
               {expTab === "lab" && (
-                <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
+                <div className="space-y-4">
+                  <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                   <div className="space-y-3 lg:col-span-7">
                     <ArenaBoundarySvg
                       dataset={getArenaDataset(labRun.datasetKey)}
@@ -2068,6 +2174,286 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                     )}
                   </div>
                 </div>
+                {/* 自由造题压力测试台（考 5 大算法） */}
+                <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-3">
+                    <div className="space-y-1">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-primary-soft)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                        <Sparkles className="h-3 w-3" />
+                        <span>自由造题压力测试台（考 5 大算法）</span>
+                      </span>
+                      <h3 className="m-0 text-base font-semibold text-[var(--ws-color-text)]">
+                        自定义高噪、小样本、极端不平衡与量纲畸变，拷打 5 大算法的真实抗压榜
+                      </h3>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={handleRunStress}
+                        className="h-9 gap-1.5 text-xs font-semibold"
+                      >
+                        <Trophy className="h-3.5 w-3.5" />
+                        <span>5 大算法同场压力开跑</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleLogStressAlgorithm(stressResult.winner.algorithm)}
+                        className="h-9 gap-1.5 text-xs"
+                      >
+                        <BookmarkPlus className="h-3.5 w-3.5" />
+                        <span>将冠军成绩记入台账对比 Δ</span>
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-5 lg:grid-cols-12">
+                    <div className="space-y-3.5 text-xs lg:col-span-5">
+                      <div className="space-y-1.5">
+                        <div className="font-semibold text-[var(--ws-color-text)]">1. 基础几何形状</div>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {(
+                            [
+                              { key: "moons" as ArenaStressShape, label: "双月牙压测" },
+                              { key: "linear" as ArenaStressShape, label: "线性双峰压测" },
+                              { key: "circles" as ArenaStressShape, label: "同心圆压测" },
+                            ]
+                          ).map((opt) => (
+                            <button
+                              key={`stress-shape-${opt.key}`}
+                              type="button"
+                              onClick={() =>
+                                setStressDraft((prev) => ({ ...prev, baseShape: opt.key }))
+                              }
+                              className={cn(
+                                "rounded-md border px-2 py-1.5 font-medium transition-colors",
+                                stressDraft.baseShape === opt.key
+                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                  : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
+                              )}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <label className="block space-y-1">
+                        <div className="flex justify-between">
+                          <span className="font-semibold text-[var(--ws-color-text)]">
+                            2. 噪声强度 σ
+                          </span>
+                          <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                            {stressDraft.noiseLevel.toFixed(2)}
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          aria-label="压测噪声强度滑块"
+                          min="0.1"
+                          max="0.65"
+                          step="0.05"
+                          value={stressDraft.noiseLevel}
+                          onChange={(event) =>
+                            setStressDraft((prev) => ({
+                              ...prev,
+                              noiseLevel: Number(event.target.value),
+                            }))
+                          }
+                          className="w-full accent-[var(--ws-color-primary)]"
+                        />
+                      </label>
+
+                      <div className="space-y-1.5">
+                        <div className="font-semibold text-[var(--ws-color-text)]">3. 样本规模 N</div>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {[80, 140, 200].map((size) => (
+                            <button
+                              key={`stress-size-${size}`}
+                              type="button"
+                              onClick={() =>
+                                setStressDraft((prev) => ({ ...prev, sampleSize: size }))
+                              }
+                              className={cn(
+                                "rounded-md border px-2 py-1.5 font-mono font-medium",
+                                stressDraft.sampleSize === size
+                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                  : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
+                              )}
+                            >
+                              {size} 样本
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="font-semibold text-[var(--ws-color-text)]">
+                          4. 恶劣工况开关（可叠加）
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStressDraft((prev) => ({
+                                ...prev,
+                                extremeImbalance: !prev.extremeImbalance,
+                              }))
+                            }
+                            className={cn(
+                              "rounded-lg border px-3 py-2 text-left transition-colors",
+                              stressDraft.extremeImbalance
+                                ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] font-semibold text-[var(--ws-color-text)]"
+                                : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
+                            )}
+                          >
+                            <div>极端不平衡（15% 正类）</div>
+                            <div className="mt-0.5 font-mono text-[var(--ws-color-text-tertiary)]">
+                              {stressDraft.extremeImbalance ? "已开启" : "已关闭"}
+                            </div>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStressDraft((prev) => ({
+                                ...prev,
+                                scaleStretchX: !prev.scaleStretchX,
+                              }))
+                            }
+                            className={cn(
+                              "rounded-lg border px-3 py-2 text-left transition-colors",
+                              stressDraft.scaleStretchX
+                                ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] font-semibold text-[var(--ws-color-text)]"
+                                : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
+                            )}
+                          >
+                            <div>量纲放大（X 轴 ×15）</div>
+                            <div className="mt-0.5 font-mono text-[var(--ws-color-text-tertiary)]">
+                              {stressDraft.scaleStretchX ? "已开启" : "已关闭"}
+                            </div>
+                          </button>
+                        </div>
+                      </div>
+
+                      {stressDirty && (
+                        <p className="m-0 rounded-md bg-[var(--ws-color-warning-soft)] px-2.5 py-1.5 text-xs text-[var(--ws-color-text-secondary)]">
+                          出题条件已修改，点击右上角「5 大算法同场压力开跑」刷新右侧抗压榜。
+                        </p>
+                      )}
+
+                      <DatasetMiniSvg
+                        dataset={stressResult.dataset}
+                        title={`当前压测题：${stressResult.summaryLabel}`}
+                      />
+                    </div>
+
+                    <div className="space-y-3 text-xs lg:col-span-7">
+                      <div className="grid gap-2.5 sm:grid-cols-2">
+                        <div className="rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-3">
+                          <div className="text-[var(--ws-color-text-secondary)]">本场压测 F1 冠军</div>
+                          <div className="mt-1 font-mono text-lg font-bold text-[var(--ws-color-primary)]">
+                            {stressResult.winner.short} · F1 {stressResult.winner.f1.toFixed(1)}%
+                          </div>
+                          <div className="mt-0.5 text-[var(--ws-color-text-secondary)]">
+                            Acc {stressResult.winner.accuracy.toFixed(1)}% · 过拟合差{" "}
+                            {stressResult.winner.overfitGap.toFixed(1)}%
+                          </div>
+                        </div>
+                        <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3">
+                          <div className="text-[var(--ws-color-text-secondary)]">
+                            最抗压算法（相对洁净基线 ΔF1）
+                          </div>
+                          <div className="mt-1 font-mono text-lg font-bold text-[var(--ws-color-text)]">
+                            {stressResult.mostResilient.short} ·{" "}
+                            {stressResult.mostResilient.deltaF1 >= 0 ? "+" : ""}
+                            {stressResult.mostResilient.deltaF1.toFixed(1)}%
+                          </div>
+                          <div className="mt-0.5 text-[var(--ws-color-text-secondary)]">
+                            洁净基线 {stressResult.mostResilient.baselineF1.toFixed(1)}% → 压测{" "}
+                            {stressResult.mostResilient.f1.toFixed(1)}%
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="overflow-x-auto rounded-lg border border-[var(--ws-color-border-secondary)]">
+                        <table className="w-full border-collapse text-left font-mono text-xs tabular-nums">
+                          <thead>
+                            <tr className="border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-sans text-[var(--ws-color-text-tertiary)]">
+                              <th className="px-2.5 py-2">抗压排名</th>
+                              <th className="px-2.5 py-2">算法</th>
+                              <th className="px-2.5 py-2 text-right">压测 F1</th>
+                              <th className="px-2.5 py-2 text-right">相对基线 Δ</th>
+                              <th className="px-2.5 py-2 text-right">Acc / Recall</th>
+                              <th className="px-2.5 py-2 text-right">过拟合差</th>
+                              <th className="px-2.5 py-2 text-right">台账</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {stressResult.scores.map((row) => (
+                              <tr
+                                key={`stress-row-${row.algorithm}`}
+                                className={cn(
+                                  "border-t border-[var(--ws-color-border-secondary)]",
+                                  row.rank === 1 && "bg-[var(--ws-color-primary-soft)] font-semibold",
+                                )}
+                              >
+                                <td className="px-2.5 py-2 font-bold">#{row.rank}</td>
+                                <td className="px-2.5 py-2 font-sans text-[var(--ws-color-text)]">
+                                  {row.short}
+                                </td>
+                                <td className="px-2.5 py-2 text-right font-bold text-[var(--ws-color-primary)]">
+                                  {row.f1.toFixed(1)}%
+                                </td>
+                                <td
+                                  className={cn(
+                                    "px-2.5 py-2 text-right font-semibold",
+                                    row.deltaF1 >= -5
+                                      ? "text-[var(--ws-color-success)]"
+                                      : row.deltaF1 <= -15
+                                        ? "text-[var(--ws-color-error)]"
+                                        : "text-[var(--ws-color-warning)]",
+                                  )}
+                                >
+                                  {row.deltaF1 >= 0 ? "+" : ""}
+                                  {row.deltaF1.toFixed(1)}%
+                                </td>
+                                <td className="px-2.5 py-2 text-right text-[var(--ws-color-text-secondary)]">
+                                  {row.accuracy.toFixed(0)}% / {row.recall.toFixed(0)}%
+                                </td>
+                                <td className="px-2.5 py-2 text-right text-[var(--ws-color-text-secondary)]">
+                                  {row.overfitGap.toFixed(1)}%
+                                </td>
+                                <td className="px-2.5 py-2 text-right">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleLogStressAlgorithm(row.algorithm)}
+                                    className="rounded border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-2 py-0.5 font-sans text-xs text-[var(--ws-color-primary)] hover:border-[var(--ws-color-primary)]"
+                                    aria-label={`记录压测 ${row.short} 到台账`}
+                                  >
+                                    记入
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 leading-relaxed text-[var(--ws-color-text-secondary)]">
+                        <strong>探究提示：</strong>
+                        试试单独打开「量纲放大（X 轴 ×15）」再开跑——观察依赖欧氏距离的 KNN 与 RBF-SVM 如何骤降，而带特征标准化的逻辑回归、轴对齐切分的决策树与高斯朴素贝叶斯为何依然稳健；点击任意行的「记入」后，即可在下方对照条直接计算 Δ！
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  emptyHint="切换数据集、算法或调整超参数，点击「重新训练 + 5 折」后再记入 1 组实验，即可自动对比测试集 F1、5 折 CV 均值、CV 波动与过拟合差的 Δ 变化。"
+                />
+              </div>
               )}
 
               {expTab === "python" && (

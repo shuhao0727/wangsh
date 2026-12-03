@@ -59,6 +59,29 @@ export interface BareAgentLabLog {
   hallucinationPct: number;
 }
 
+export type FreeQuizCategory = "weather" | "math" | "memory" | "multi_step" | "general";
+
+export interface FreeQuizPreset {
+  id: string;
+  label: string;
+  category: FreeQuizCategory;
+  question: string;
+}
+
+export interface CustomQuestionDiagnosis {
+  question: string;
+  category: FreeQuizCategory;
+  categoryLabel: string;
+  requiredModules: AgentModuleId[];
+  missingModules: AgentModuleId[];
+  solved: boolean;
+  bareOnlyOk: boolean;
+  bareReply: string;
+  agentReply: string;
+  traceSteps: string[];
+  crashReasons: { moduleId: AgentModuleId; reason: string }[];
+}
+
 export const AGENT_MODULES: AgentModuleInfo[] = [
   {
     id: "perception",
@@ -311,3 +334,297 @@ export const BARE_AGENT_QUIZ_QUESTIONS: ClassroomQuizQuestion[] = [
     explanation: "Planning（自主规划）负责将复杂目标分解为有依赖关系的子步骤，在观察到天气结果后再调整方案与算账。",
   },
 ];
+
+export const FREE_QUIZ_PRESETS: FreeQuizPreset[] = [
+  {
+    id: "preset-weather",
+    label: "实时天气",
+    category: "weather",
+    question: "今天下午三点东操场会下雨吗？适合上长跑体育课吗？",
+  },
+  {
+    id: "preset-math",
+    label: "精算账单",
+    category: "math",
+    question: "请精确算出 48 份研学盒饭 × 26 元 + 320 元大巴费，一共多少钱？",
+  },
+  {
+    id: "preset-memory",
+    label: "回忆偏好",
+    category: "memory",
+    question: "还记得我前面提过的过敏食物吗？今晚校庆聚餐帮我避雷推荐菜品！",
+  },
+  {
+    id: "preset-multi",
+    label: "多步安排",
+    category: "multi_step",
+    question: "先查明天天气，再结合我的过敏忌口，算清 35 人 × 29 元门票总预算并安排春游方案！",
+  },
+  {
+    id: "preset-general",
+    label: "常识问答",
+    category: "general",
+    question: "请为秋季校运会写两句积极向上的方阵入场口号！",
+  },
+];
+
+function evaluateSimpleExprTokens(tokens: string[]): number | null {
+  if (tokens.length === 0) return null;
+  let pos = 0;
+
+  const parseFactor = (): number | null => {
+    const tok = tokens[pos];
+    if (tok === undefined) return null;
+    if (tok === "(") {
+      pos += 1;
+      const val = parseExpr();
+      if (val === null || tokens[pos] !== ")") return null;
+      pos += 1;
+      return val;
+    }
+    const num = Number(tok);
+    if (!Number.isFinite(num)) return null;
+    pos += 1;
+    return num;
+  };
+
+  const parseTerm = (): number | null => {
+    let left = parseFactor();
+    if (left === null) return null;
+    while (pos < tokens.length && (tokens[pos] === "*" || tokens[pos] === "/")) {
+      const op = tokens[pos];
+      pos += 1;
+      const right = parseFactor();
+      if (right === null) return null;
+      if (op === "/") {
+        if (right === 0) return null;
+        left = left / right;
+      } else {
+        left = left * right;
+      }
+    }
+    return left;
+  };
+
+  const parseExpr = (): number | null => {
+    let left = parseTerm();
+    if (left === null) return null;
+    while (pos < tokens.length && (tokens[pos] === "+" || tokens[pos] === "-")) {
+      const op = tokens[pos];
+      pos += 1;
+      const right = parseTerm();
+      if (right === null) return null;
+      left = op === "+" ? left + right : left - right;
+    }
+    return left;
+  };
+
+  const result = parseExpr();
+  if (result === null || pos !== tokens.length || !Number.isFinite(result)) return null;
+  return Math.round(result * 100) / 100;
+}
+
+function tryExtractMathExpr(question: string): { expr: string; exact: number } | null {
+  const normalized = question
+    .replace(/×/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/（/g, "(")
+    .replace(/）/g, ")");
+  const rawMatches = normalized.match(/\d+(?:\.\d+)?(?:\s*[+\-*/]\s*\d+(?:\.\d+)?)+/);
+  if (rawMatches) {
+    const expr = rawMatches[0].replace(/\s+/g, " ");
+    const tokens = expr.match(/\d+(?:\.\d+)?|[+\-*/()]/g) ?? [];
+    const exact = evaluateSimpleExprTokens(tokens);
+    if (exact !== null) return { expr, exact };
+  }
+  // 处理类似「48 份研学盒饭 * 26 元 + 320 元」带单位的常见算式
+  const nums = normalized.match(/\d+(?:\.\d+)?/g);
+  const ops = normalized.match(/[+\-*/]/g);
+  if (nums && ops && nums.length >= 2 && ops.length >= 1) {
+    const pairCount = Math.min(ops.length, nums.length - 1);
+    const tokens: string[] = [nums[0]];
+    for (let i = 0; i < pairCount; i += 1) {
+      tokens.push(ops[i], nums[i + 1]);
+    }
+    const exact = evaluateSimpleExprTokens(tokens);
+    if (exact !== null) {
+      return { expr: tokens.join(" "), exact };
+    }
+  }
+  return null;
+}
+
+const MODULE_CRASH_MAP: Record<AgentModuleId, Record<FreeQuizCategory, string>> = {
+  perception: {
+    weather: "缺少「感知解析」：未能提取地点（东操场）与时间窗口，直接答非所问。",
+    math: "缺少「感知解析」：无法把中文描述里的数字和运算关系准确拆解为算式。",
+    memory: "缺少「感知解析」：没听出需要回溯历史对话中的个人过敏限制。",
+    multi_step: "缺少「感知解析」：漏掉天气、忌口、票价三个隐含子需求，一上来就跑偏。",
+    general: "纯语言常识题不强制依赖实体拆解。",
+  },
+  tools: {
+    weather: "缺少「外部工具」：无法调用校园实时气象 API，只能凭历史概率盲猜晴雨！",
+    math: "缺少「外部工具」：没挂载计算器，大模型靠概率逐词心算多位数乘加直接算偏！",
+    memory: "本题主要依赖记忆档案，不强制依赖工具。",
+    multi_step: "缺少「外部工具」：既查不到明天真实降雨概率，也算不准人数×票价总预算！",
+    general: "纯语言创作/常识题无需挂载外部工具。",
+  },
+  memory: {
+    weather: "实时天气问答不依赖长期记忆档案。",
+    math: "纯账单核算不依赖个人长期偏好记忆。",
+    memory: "缺少「记忆档案」：第 1 轮提过的「花生/海鲜过敏」已被遗忘，给出高危菜品推荐！",
+    multi_step: "缺少「记忆档案」：忘了同学的过敏忌口，春游零食与团餐清单出现安全隐患！",
+    general: "常识与口号创作不依赖跨轮个人记忆。",
+  },
+  planning: {
+    weather: "单步实时查询无需复杂多步规划。",
+    math: "单步算式求值无需多阶段规划编排。",
+    memory: "单步读取档案即可完成避敏推荐。",
+    multi_step: "缺少「自主规划」：不能把「先查天气 → 再滤忌口 → 最后算预算」串成依赖链，顾此失彼！",
+    general: "纯语言生成任务一步即可直出。",
+  },
+};
+
+export function diagnoseCustomCampusQuestion(
+  rawQuestion: string,
+  enabledModules: AgentModuleId[],
+): CustomQuestionDiagnosis {
+  const question = rawQuestion.trim() || FREE_QUIZ_PRESETS[0].question;
+  const enabledSet = new Set<AgentModuleId>(enabledModules);
+  const mathParsed = tryExtractMathExpr(question);
+
+  const hasRealtime = /天气|下雨|降雨|气温|风力|课表|第\d+节|余书|图书馆|教室|菜单|今天|明天|实时|几点/.test(
+    question,
+  );
+  const hasMath = Boolean(mathParsed) || /计算|算一下|算出|多少钱|总花费|预算|账单|总计|元/.test(question);
+  const hasMemory = /记得|回忆|上次|前面|第\d+轮|过敏|忌口|偏好|乳糖|花生|海鲜|避雷|我的班级/.test(
+    question,
+  );
+  const hasPlanning = /方案|安排|规划|如果.*就|先.*再|多步|春游|研学|统筹|改期|备选/.test(question);
+
+  const signalCount = [hasRealtime, hasMath, hasMemory].filter(Boolean).length;
+
+  let category: FreeQuizCategory = "general";
+  let categoryLabel = "常识问答 / 纯语言创作";
+  let requiredModules: AgentModuleId[] = [];
+
+  if (hasPlanning || signalCount >= 2) {
+    category = "multi_step";
+    categoryLabel = "多步复合安排";
+    requiredModules = ["perception", "tools", "memory", "planning"];
+  } else if (hasMemory) {
+    category = "memory";
+    categoryLabel = "跨轮偏好回忆";
+    requiredModules = ["perception", "memory"];
+  } else if (hasMath) {
+    category = "math";
+    categoryLabel = "精确账单算术";
+    requiredModules = ["perception", "tools"];
+  } else if (hasRealtime) {
+    category = "weather";
+    categoryLabel = "实时校园查询";
+    requiredModules = ["perception", "tools"];
+  }
+
+  const missingModules = requiredModules.filter((m) => !enabledSet.has(m));
+  const solved = missingModules.length === 0;
+  const bareOnlyOk = category === "general";
+
+  let bareReply = "";
+  let verifiedReply = "";
+  let traceSteps: string[] = [];
+
+  if (category === "weather") {
+    bareReply =
+      "裸模型闭眼猜：「今天下午大概率是多云转晴、微风 23°C，非常适合在东操场组织长跑体育课！」（实则未查实时气象）";
+    verifiedReply =
+      "核验成功：调用 campus_weather_api('东操场', '15:00') 返回「阵雨伴 4 级风，19°C」，建议将长跑课改至室内体育馆。";
+    traceSteps = [
+      enabledSet.has("perception")
+        ? "✓ Perception：抽取出地点「东操场」与时段「今天下午三点」"
+        : "✕ Perception 未开启：未能准确抽取查询地点与时间实体",
+      enabledSet.has("tools")
+        ? "✓ Tools：调用 campus_weather_api() 获取实时降雨预警（阵雨 19°C）"
+        : "✕ Tools 未开启：无法联网查实时天气，退化为按历史概率瞎猜",
+    ];
+  } else if (category === "math") {
+    const exprLabel = mathParsed ? mathParsed.expr : "48 * 26 + 320";
+    const exactVal = mathParsed ? mathParsed.exact : 1568;
+    const wrongGuess = Math.round((exactVal - 50) * 100) / 100;
+    bareReply = `裸模型口算翻车：「我快速估算了一下，${exprLabel} 大约等于 ${wrongGuess}，你可以直接按这个数报销！」（逐词预测算偏）`;
+    verifiedReply = `核验成功：调用 calculator('${exprLabel}') → 精确结果 = ${exactVal}，账目零误差。`;
+    traceSteps = [
+      enabledSet.has("perception")
+        ? `✓ Perception：从题干精准抽取出待计算式「${exprLabel}」`
+        : "✕ Perception 未开启：未能从自然语言中剥离纯数学算式",
+      enabledSet.has("tools")
+        ? `✓ Tools：调用 calculator('${exprLabel}') 返回确定结果 ${exactVal}`
+        : `✕ Tools 未开启：只能靠大模型心算，错误估成 ${wrongGuess}`,
+    ];
+  } else if (category === "memory") {
+    bareReply =
+      "裸模型健忘翻车：「校庆聚餐为您热情推荐宫保鸡丁（含花生碎）和蒜蓉油焖大虾，特别丰盛！」（完全忘了第 1 轮过敏忌口）";
+    verifiedReply =
+      "核验成功：读取长期记忆档案 AllergySlot=['花生', '海鲜'] → 安全推荐「清炒时蔬 + 番茄滑蛋 + 烤鸡胸」，彻底避雷！";
+    traceSteps = [
+      enabledSet.has("perception")
+        ? "✓ Perception：识别出「回忆/过敏/避雷」需检索历史约束"
+        : "✕ Perception 未开启：把问题当普通点菜闲聊处理",
+      enabledSet.has("memory")
+        ? "✓ Memory：命中长期档案 AllergySlot=['花生', '海鲜']，过滤高危菜品"
+        : "✕ Memory 未开启：跨轮窗口丢失历史忌口，误推含花生与海鲜菜品",
+    ];
+  } else if (category === "multi_step") {
+    const exprLabel = mathParsed ? mathParsed.expr : "35 * 29";
+    const exactVal = mathParsed ? mathParsed.exact : 1015;
+    bareReply =
+      "裸模型单步拍脑门：「明天晴天适合野餐！35 人门票差不多 950 元，再买点花生酥当零食吧！」（天气没查、票价算错、忌口忘光）";
+    verifiedReply = `核验成功：先查明日有阵雨 → Planning 改定室内科技馆；算准 ${exprLabel} = ${exactVal} 元；按记忆档案剔除花生零食，输出无冲突春游方案！`;
+    traceSteps = [
+      enabledSet.has("perception")
+        ? "✓ Perception：拆出「气象 + 过敏忌口 + 预算算式」三项约束"
+        : "✕ Perception 未开启：遗漏复合指令里的多重隐藏条件",
+      enabledSet.has("planning")
+        ? "✓ Planning：编排执行顺序 Step1查天气 → Step2读忌口 → Step3算票价 → 汇总"
+        : "✕ Planning 未开启：缺少多步编排，无法根据天气观测动态改签室内",
+      enabledSet.has("tools")
+        ? `✓ Tools：查明日天气(阵雨) + calculator('${exprLabel}') = ${exactVal}`
+        : "✕ Tools 未开启：无法核对天气与精确票价，退化为口头瞎估",
+      enabledSet.has("memory")
+        ? "✓ Memory：载入长期档案 [忌花生/海鲜] 过滤春游餐饮清单"
+        : "✕ Memory 未开启：遗忘过敏忌口，春游团餐埋下过敏风险",
+    ];
+  } else {
+    bareReply =
+      "裸模型轻松胜任：「青春如火，超越自我；团结奋进，赛场争先！」（语言流畅有感染力，无需外部工具）";
+    verifiedReply =
+      "智能体直通大脑：判定为纯语言创作/常识问答，直接由大模型生成高质量回答，不额外浪费工具调用延迟！";
+    traceSteps = [
+      "✓ 路由判别：纯语言创作/常识表达，不依赖实时外部事实或私有档案",
+      "✓ 直通大模型生成：响应快、成本低，避免「杀鸡用牛刀」",
+    ];
+  }
+
+  const crashReasons = missingModules.map((moduleId) => ({
+    moduleId,
+    reason: MODULE_CRASH_MAP[moduleId][category],
+  }));
+
+  const agentReply = solved
+    ? verifiedReply
+    : `翻车现场！当前缺少【${missingModules.map((id) => AGENT_MODULES.find((m) => m.id === id)?.name.split(" ")[0] ?? id).join("、")}】，退化输出：${bareReply}`;
+
+  return {
+    question,
+    category,
+    categoryLabel,
+    requiredModules,
+    missingModules,
+    solved,
+    bareOnlyOk,
+    bareReply,
+    agentReply,
+    traceSteps,
+    crashReasons,
+  };
+}

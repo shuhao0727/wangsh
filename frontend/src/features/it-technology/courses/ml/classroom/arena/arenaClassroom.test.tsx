@@ -204,7 +204,12 @@ describe("第 11 课五步动态课堂完整交互流", () => {
       const onMarkComplete = vi.fn();
       render(<ArenaLesson completed={false} onMarkComplete={onMarkComplete} />);
 
-      // ① 押逻辑回归翻车
+      // ① 核心问题常驻锚定 + 押逻辑回归翻车
+      expect(
+        screen.getByText(
+          "面对线性、同心圆、高噪和不平衡等截然不同的数据分布，真的存在「永远第一」的万能算法吗？选型时最该盯住什么证据？",
+        ),
+      ).toBeInTheDocument();
       expect(
         screen.getByText(/算法世界杯：押一个会在双月牙上翻车的模型/),
       ).toBeInTheDocument();
@@ -282,11 +287,16 @@ describe("第 11 课五步动态课堂完整交互流", () => {
       fireEvent.click(screen.getByRole("button", { name: /提交调参方案/ }));
       expect(screen.getByText(/已通关：K=45/)).toBeInTheDocument();
 
-      // 评估台
+      // 评估台 + 控制变量对照
       fireEvent.click(screen.getByRole("button", { name: /竞技场评估台/ }));
       fireEvent.click(screen.getByRole("button", { name: /重新训练 \+ 5 折/ }));
       fireEvent.click(screen.getByRole("button", { name: /记入竞技台账/ }));
       expect(screen.getByText(/竞技台账（1）/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "逻辑回归" }));
+      fireEvent.click(screen.getByRole("button", { name: /重新训练 \+ 5 折/ }));
+      fireEvent.click(screen.getByRole("button", { name: /记入竞技台账/ }));
+      expect(screen.getByText(/竞技台账（2）/)).toBeInTheDocument();
+      expect(screen.getByText(/控制变量对照/)).toBeInTheDocument();
 
       // Python
       fireEvent.click(
@@ -307,8 +317,14 @@ describe("第 11 课五步动态课堂完整交互流", () => {
       // ⑤ 汇报
       expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
       fireEvent.click(
-        screen.getByRole("button", { name: /根据课堂战绩一键生成草稿/ }),
+        screen.getByRole("button", { name: /回填实测数据框架/ }),
       );
+      expect(
+        screen.getAllByDisplayValue(/【实测数据】/).length,
+      ).toBeGreaterThanOrEqual(3);
+      expect(
+        screen.getAllByDisplayValue(/【我们的结论】/).length,
+      ).toBeGreaterThanOrEqual(3);
       const answeredQuestions = new Set<string>();
       for (const option of Array.from(
         document.querySelectorAll<HTMLButtonElement>("[data-quiz-option]"),

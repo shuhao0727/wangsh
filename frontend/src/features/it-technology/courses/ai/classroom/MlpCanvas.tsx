@@ -151,7 +151,7 @@ export const MlpCanvas: React.FC<MlpCanvasProps> = ({
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
         onPointerDown={handlePointerDown}
-        className="block h-auto w-full select-none rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] cursor-crosshair"
+        className="block h-auto w-full touch-none select-none rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] cursor-crosshair"
       >
         <rect x={PAD_L} y={PAD_T} width={PW} height={PH} fill="#FAFCFC" stroke="#DDE7E5" />
 

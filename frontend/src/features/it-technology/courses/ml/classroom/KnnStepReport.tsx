@@ -3,6 +3,7 @@ import { Award, CheckCircle2, Copy, Maximize2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { showMessage } from "@/lib/toast";
+import { copyTextSafe } from "../../../classroom/clipboard";
 import { cn } from "@/lib/utils";
 import { KNN_QUIZ_QUESTIONS, MYSTERY_STUDENTS } from "./knnData";
 import { countStep4Achievements } from "./knnProgress";
@@ -62,38 +63,41 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
 
   const handleAutoDraft = () => {
     const pkLine = progress.pk.played
-      ? `开场人机盲测 PK 赛打成 人类 ${progress.pk.humanScore} : ${progress.pk.aiScore} AI；`
+      ? `人机盲测 PK 人类 ${progress.pk.humanScore} : ${progress.pk.aiScore} AI；`
+      : "尚未完成热身 PK；";
+    const axisLine = exploreState.bestAxisPair
+      ? `探索到最佳二维特征轴「${exploreState.bestAxisPair}」（分群清晰度 ${exploreState.bestAxisScore} 分）；`
+      : "尚未记录最佳二维特征轴；";
+    const ruleLine = exploreState.ruleIdea.trim()
+      ? `\n【小组探究记录】${exploreState.ruleIdea.trim()}`
       : "";
-    const exploreLine = exploreState.bestAxisPair
-      ? `小组探究发现「${exploreState.bestAxisPair}」分群清晰度最高（${exploreState.bestAxisScore}分），${outlierPhrase}并猜中 ${guessCorrect}/3 位转学生。`
-      : `翻看班级档案和分布图后，我们${outlierPhrase}猜中了 ${guessCorrect}/3 位转学生。`;
 
-    const expParts: string[] = [];
-    if (progress.spyAttackWon && progress.spyDefenseWon) {
-      expParts.push(`攻防游戏里用 ${progress.spyAttackCount ?? "若干"} 颗卧底骗翻了 K=1，增大到 K=${progress.spyDefenseK ?? 5} 成功挡住偷袭`);
-    }
-    if (progress.scaleBombWon && progress.scaleDefenseWon) {
-      expParts.push("验证了耐力改按米计会炸穿准确率，且只有特征归一化能真正修复");
-    }
-    if (progress.bestLabAcc !== undefined) {
-      expParts.push(`真实实验室最高留一法准确率达到 ${progress.bestLabAcc.toFixed(1)}%（${progress.bestLabSummary}）`);
-    }
-    if (progress.passedPythonLevels.length > 0) {
-      expParts.push(`并通过了 ${progress.passedPythonLevels.length}/3 关纯 Python 全班评测挑战`);
-    }
+    const expParts: string[] = [
+      progress.spyAttackWon || progress.spyDefenseWon
+        ? `卧底攻防：投放 ${progress.spyAttackCount ?? "若干"} 名卧底${
+            progress.spyAttackWon ? "（已攻破 K=1）" : ""
+          }，防线 ${progress.spyDefenseWon ? `K=${progress.spyDefenseK ?? 5} 守住` : "待防守"}`
+        : "卧底攻防待完成",
+      progress.scaleBombWon || progress.scaleDefenseWon
+        ? `量纲炸弹：${progress.scaleBombWon ? "已触发准确率骤降" : "未触发"} / ${
+            progress.scaleDefenseWon ? "已通过归一化恢复" : "待拆弹"
+          }`
+        : "量纲攻防待完成",
+      progress.bestLabAcc !== undefined
+        ? `真实实验室已记录 ${progress.labLogs.length} 组对照，最高 LOOCV ${progress.bestLabAcc.toFixed(1)}%（${progress.bestLabSummary}）`
+        : `真实实验室已记录 ${progress.labLogs.length} 组对照`,
+      `离线 Python 挑战通过 ${progress.passedPythonLevels.length}/3 关`,
+    ];
 
     onChangeReportDraft({
       ...reportDraft,
-      guessReflection: pkLine + exploreLine,
-      experimentFinding:
-        expParts.length > 0
-          ? expParts.join("；") + "。"
-          : "通过攻防游戏和误差实验室，我们掌握了 K 值抗噪、量纲归一化与多维特征组合的核心规律。",
+      guessReflection: `【实测数据】数据源：${sourceLabel}；${pkLine}${axisLine}${outlierPhrase}转学生猜中 ${guessCorrect}/3 人。${ruleLine}\n【我们的结论】：（请结合上述数据写 1～2 句你们发现的规律：哪些特征最有助于区分运动类型？异常样本带来了什么干扰？）`,
+      experimentFinding: `【实测数据】${expParts.join("；")}。\n【我们的结论】：（请结合上述攻防与台账 Δ 对比写 1～2 句：邻居数 K、特征选择与单位量纲里，哪一项最容易让 KNN 翻车？为什么？）`,
       realWorldAdvice:
         reportDraft.realWorldAdvice.trim() ||
-        "在真实校园数据上使用 KNN 时，要先清理异常脏数据、注意单位量纲统一，并根据混淆矩阵分析错判原因。",
+        `【实测数据】数据源：${sourceLabel}；已保存 ${progress.labLogs.length} 组对照台账，完成 ${achievedCount}/5 项探究成就。\n【我们的结论】：（请结合本课实测写 1～2 句：如果将 KNN 用在校园社团或生活问卷分类，数据预处理与参数校验最应优先守住哪两条底线？）`,
     });
-    showMessage.success("已根据最新 PK 战绩、攻防与实验数据刷新汇报草稿！");
+    showMessage.success("已回填最新实测数据框架，请结合数据独立写出你们小组的结论！");
   };
 
   const handleCopyMarkdown = () => {
@@ -111,27 +115,26 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
       "## 3. 真实校园应用避坑建议",
       reportDraft.realWorldAdvice || "（待补充）",
     ].join("\n");
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard
-        .writeText(md)
-        .then(() => showMessage.success("已复制 Markdown 格式小组汇报稿"))
-        .catch(() => showMessage.warning("浏览器拦截了剪贴板权限，请手动全选复制"));
-    } else {
-      showMessage.warning("当前浏览器环境不支持自动复制，请使用大屏展示或手动复制");
-    }
+    void copyTextSafe(md).then((ok) => {
+      if (ok) {
+        showMessage.success("已复制 Markdown 格式小组汇报稿");
+      } else {
+        showMessage.warning("当前浏览器限制自动复制，请使用大屏展示或手动复制");
+      }
+    });
   };
 
   const canComplete = quizAllAnswered;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-9 pb-10">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-9 pb-10">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-5">
         <div className="space-y-1">
           <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
             05 · 小组汇报（约 8 分钟）
           </span>
           <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-            自动汇总你们的战绩与实验证据，一键大屏上台展示
+            整理本课实测数据，独立写出小组结论并上台汇报
           </h2>
         </div>
 
@@ -235,10 +238,15 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
       {/* 小组发言提纲 */}
       <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-3">
-          <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">小组汇报发言提纲</h3>
-          <Button type="button" size="sm" variant="outline" onClick={handleAutoDraft} className="h-7 gap-1 px-2.5 text-xs">
+          <div className="space-y-0.5">
+            <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">小组实证汇报提纲</h3>
+            <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
+              只回填你们真实跑出的数据框架，核心规律与结论请用自己的话写清。
+            </p>
+          </div>
+          <Button type="button" size="sm" variant="outline" onClick={handleAutoDraft} className="h-8 gap-1.5 px-3 text-xs">
             <Wand2 className="h-3.5 w-3.5" />
-            <span>根据课堂战绩一键生成草稿</span>
+            <span>回填实测数据框架</span>
           </Button>
         </div>
 

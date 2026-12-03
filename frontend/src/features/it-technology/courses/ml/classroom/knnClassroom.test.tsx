@@ -295,7 +295,12 @@ describe("左分类目录 + 右游戏化五步课堂完整体验", () => {
     expect(screen.getByText("强化学习")).toBeInTheDocument();
     expect(screen.getByText(/典型算法竞技场/)).toBeInTheDocument();
 
-    // 1. 情景引入：人机盲测 PK 赛打第 1 题
+    // 1. 情景引入：核心问题常驻 + 人机盲测 PK 赛打第 1 题
+    expect(
+      screen.getByText(
+        "只看身边最近的几位同学就能预测新同学的运动类型——邻居数 K、特征选择和单位量纲里，哪一项最容易让 KNN 翻车？",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/人机盲测热身赛/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /键 1.*球类对抗/ }));
     expect(screen.getByRole("button", { name: /下一位同学/ })).toBeInTheDocument();
@@ -334,17 +339,26 @@ describe("左分类目录 + 右游戏化五步课堂完整体验", () => {
     fireEvent.click(screen.getByRole("button", { name: /4×4 混淆矩阵与错判解剖/ }));
     expect(screen.getByText(/4×4 混淆矩阵（行 = 真实类别/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /记入台账/ }));
+    fireEvent.click(screen.getByRole("button", { name: /距离加权/ }));
+    fireEvent.click(screen.getByRole("button", { name: /记入台账/ }));
+    fireEvent.click(screen.getByRole("button", { name: /实验台账 \(2\)/ }));
+    expect(screen.getByText(/控制变量对照（选任意两组实验看 Δ 变化）/)).toBeInTheDocument();
 
-    // 切到真 Python 代码接管 + 自由试验场
+    // 切到真 Python 代码接管（折叠思路提示 + 查看参考写法）+ 自由试验场
     fireEvent.click(screen.getByRole("button", { name: /真 Python 代码接管/ }));
     expect(screen.getByText(/挑战 1 · 手写欧氏距离/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /需要思路提示？先自己想想再点/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /查看参考写法/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /自由 Python 试验场/ }));
     expect(screen.getByRole("button", { name: /运行我的 Python 实验/ })).toBeInTheDocument();
 
-    // 5. 小组汇报：自动汇总刚才的攻防通关与实验室最高分 + 5题微检验提示准确
+    // 5. 小组汇报：自动汇总刚才的攻防通关与实验室最高分 + 回填实测数据框架 + 5题微检验提示准确
     fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
     expect(screen.getByText(/量纲战✓/)).toBeInTheDocument();
     expect(screen.getByText(/造世界✓/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getByDisplayValue(/真实实验室已记录 2 组对照/)).toBeInTheDocument();
+    expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText(/完成上方 2 道检验题/)).not.toBeInTheDocument();
     expect(screen.getByText(/完成上方全部 5 道微检验/)).toBeInTheDocument();
   });

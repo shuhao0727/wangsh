@@ -194,20 +194,20 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
   ).length;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-10 pb-10">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 pb-10">
       <header className="space-y-2 border-b border-[var(--ws-color-border-secondary)] pb-5">
         <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-          02 · 小组探究（约 8 分钟 · 动态数据平台）
+          02 · 小组探究（约 8 分钟）
         </span>
         <h2
           className={`m-0 font-semibold text-[var(--ws-color-text)] ${
             projectorMode ? "text-3xl" : "text-2xl"
           }`}
         >
-          亲手翻改班级数据、把「你自己」放进坐标图，看看人群是怎么分开的
+          排查异常样本、切换特征轴，观察各类同学在坐标系中如何分群
         </h2>
         <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-          这不是静态展示表——你可以<strong>直接修改表格里的数值或类别、添加自己进训练集、或者动态输入自己的 6 项运动天数</strong>，改动会实时联动整节课的所有实验和 Python 代码！
+          表格数值、类别与个人 6 维画像均可直接编辑，改动实时同步到分布图、实验室与 Python 代码。
         </p>
       </header>
 
@@ -216,10 +216,10 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <h3 className="m-0 text-base font-semibold text-[var(--ws-color-text)]">
-              探究 2.1 · 动态班级档案工作台（可直接增删改数据，全课实时同步）
+              探究 2.1 · 班级档案工作台（支持增删改与异常标疑）
             </h3>
             <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
-              点击任意同学的类别或天数可直接修改；找到自相矛盾的乱填卷可点「标疑」或直接修正/删除，看看数据清洗怎么立刻影响分布！
+              点击类别或天数可直接编辑，定位自相矛盾的异常问卷并标疑或删除，对比数据清洗前后的分布变化。
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -342,7 +342,7 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
         </div>
 
         {/* 可直接编辑的班级样本表 */}
-        <div className="max-h-[340px] overflow-auto rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
+        <div className="max-h-80 overflow-auto rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
           <table className="w-full border-collapse text-left text-xs">
             <thead className="sticky top-0 z-10 bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]">
               <tr className="border-b border-[var(--ws-color-border-secondary)]">

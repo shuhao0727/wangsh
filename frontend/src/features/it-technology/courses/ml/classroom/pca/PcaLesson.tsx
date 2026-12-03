@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -19,6 +19,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -62,6 +66,9 @@ interface PcaLessonProps {
 }
 
 const STORAGE_KEY = "wangsh_ml_pca_classroom_v1";
+
+const PCA_CORE_QUESTION =
+  "把 6 维班级运动档案压进一张 2D 图时，怎样挑投影视角才能保留最多信息？为什么一个单位放大 60 倍就能绑架整张主成分图？";
 
 interface PersistedPcaState {
   introPlayed: boolean;
@@ -114,7 +121,8 @@ const PY_LEVELS: PythonChallengeLevel[] = [
     level: 1,
     title: "均值中心化与 1D 投影方差",
     goal: "补全 center_and_project_var(points, theta_deg)，先把散点移到重心原点，再计算沿角度 θ 投影后的方差。",
-    targetHint: "先求均值 (mx, my)，再令 t = (x - mx)*ux + (y - my)*uy，最后返回 sum(t*t) / len(points)。",
+    targetHint:
+      "思路分两步：① 先把当前点坐标减去均值中心 (mx, my) 得到相对位移向量；② 把该位移向量与单位方向向量 (ux, uy) 做内积，得到沿角度 θ 的一维投影坐标。",
     blankCode: `import math
 
 def center_and_project_var(points, theta_deg):
@@ -160,7 +168,8 @@ else:
     level: 2,
     title: "手算 2×2 协方差矩阵",
     goal: "补全 calc_cov_2x2(points)，计算中心化后的方差 cxx、cyy 与协方差 cxy。",
-    targetHint: "cxy = sum((p[0]-mx)*(p[1]-my) for p in points) / n；协方差矩阵关于主对角线对称。",
+    targetHint:
+      "思路：参照上方 cxx 的写法——把两个维度各自减去均值后的偏差相乘，再对全部 n 个样本求平均；协方差反映两特征同增同减的协同程度。",
     blankCode: `def calc_cov_2x2(points):
     n = len(points)
     mx = sum(p[0] for p in points) / n
@@ -195,7 +204,8 @@ else:
     level: 3,
     title: "幂迭代 1 步找主成分 PC1",
     goal: "补全 power_step(cov, vec)：用协方差矩阵乘以当前方向向量并做单位归一化，循环几步就能自动收敛到 PC1！",
-    targetHint: "代码中已算出 w0、w1 与向量长度 norm，只需返回归一化后的二维方向向量 [w0 / norm, w1 / norm]。",
+    targetHint:
+      "思路：代码中已算好变换后的二维分量 (w0, w1) 及其欧氏长度 norm；要保持方向不变且长度归一，只需将两个分量同时除以自身长度并打包成二维列表返回。",
     blankCode: `import math
 
 def power_step(cov, vec):
@@ -203,7 +213,7 @@ def power_step(cov, vec):
     w0 = cov[0][0] * vec[0] + cov[0][1] * vec[1]
     w1 = cov[1][0] * vec[0] + cov[1][1] * vec[1]
     norm = math.hypot(w0, w1)
-    return ___  # 填空：返回 [w0 / norm, w1 / norm]
+    return ___  # 填空：将 (w0, w1) 按模长 norm 归一化后返回二维列表
 `,
     solutionCode: `import math
 
@@ -225,7 +235,7 @@ if abs(math.hypot(v[0], v[1]) - 1.0) < 1e-5 and 40.0 < angle < 43.0:
     print("通关！协方差矩阵反复左乘把随机方向拉伸吸附到了最大方差主轴 PC1。")
     print("__PASS_LEVEL__")
 else:
-    print("归一化方向尚未收敛到 ~41.4°，请检查 [w0 / norm, w1 / norm]。")
+    print("归一化方向尚未收敛到主轴，请检查两个分量是否均已按模长归一化。")
 `,
   },
 ];
@@ -350,6 +360,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
   const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
   const [persisted, setPersisted] = useState<PersistedPcaState>(() => loadState());
+  const logSeqRef = useRef(0);
 
   // Step 1 Intro
   const introData = useMemo(() => buildIntro2dDataset(), []);
@@ -566,9 +577,9 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
       introWon: prev.introWon || won,
     }));
     if (won) {
-      showMessage.success("直觉满分！沿散点拉得最开的方向看（约 41°），影子完全不重影！");
+      showMessage.success("判断准确！沿点群延伸最长的斜主轴投影，影子分散度最大、重影最少。");
     } else {
-      showMessage.info("拖动左侧角度滑块对比 131° 与 41°，你会发现斜向主轴才能把所有人拉开！");
+      showMessage.info("拖动左侧 θ 滑块对比蓝色影子宽度与红色垂线长度：沿着哪个方向，A/B 拉得最开且红线最短？");
     }
   };
 
@@ -639,7 +650,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
       );
     } else {
       showMessage.warning(
-        `当前角度 ${g1Theta}° 仅保留 ${g1Projection.retainedPct.toFixed(1)}%（需 ≥ 92%），试着向 ${Math.round(introData.optimalThetaDeg)}° 附近转动！`,
+        `当前 θ=${g1Theta}° 仅保留 ${g1Projection.retainedPct.toFixed(1)}% 方差（垂线损失 ${g1Projection.errorPct.toFixed(1)}%，目标 ≥ 92%）。观察红色垂线与散点主延伸方向：朝哪一侧旋转能让红线同步缩短？`,
       );
     }
   };
@@ -651,12 +662,13 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
         `量纲排雷与压缩通关！Z-Score 消除了 ×60 绑架，前 ${g2SafeK} 维累计保留 ${g2CumPct.toFixed(1)}% 信息！`,
       );
     } else if (!g2Std) {
+      const pc1Pct = (g2Result.model.explainedVarianceRatio[0] * 100).toFixed(1);
       showMessage.warning(
-        `踩中量纲炸弹！未标准化时第 6 维（×60）虚占 99.7%，其余特征平均还原度仅 ${g2AvgDimR2.toFixed(1)}%。请先开启 Z-Score 标准化！`,
+        `当前 PC1 表面占 ${pc1Pct}%，但 6 项运动平均还原 R² 仅 ${g2AvgDimR2.toFixed(1)}%——为什么单维单位放大 60 倍会把其余 5 维淹没？怎样让 6 个特征回到同一尺度？`,
       );
     } else {
       showMessage.warning(
-        `当前保留 k=${g2SafeK} 维（累计 ${g2CumPct.toFixed(1)}%），需同时满足 k ≤ 3 且累计保留率 ≥ 85%！`,
+        `当前保留 k=${g2SafeK} 维，累计保留方差 ${g2CumPct.toFixed(1)}%（目标：k ≤ 3 且累计 ≥ 85%）。看碎石图的累计折线：增减 k 会怎样改变保留率与维度成本？`,
       );
     }
   };
@@ -674,8 +686,9 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
             ? "2D挑战"
             : "同心圆";
     const summary = `${dsShort} · ${labStd ? "Z-Score" : "未标准化"}${labResult.is6d && labExcludeOutliers ? " · 去异常" : ""} · k=${labSafeK}`;
+    logSeqRef.current += 1;
     const entry: PcaLabLog = {
-      id: `pca-${Date.now()}`,
+      id: `pca-${Date.now()}-${logSeqRef.current}`,
       summary,
       dataset: labDataset,
       standardized: labStd,
@@ -771,19 +784,64 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
     },
   ];
 
-  const generateAutoDraft = (): ClassroomReportDraft => ({
-    groupName: persisted.reportDraft.groupName || "第 1 探究小组",
-    members: persisted.reportDraft.members,
-    section1:
-      persisted.exploreGuess.trim() ||
-      `我们在 2D 拍照实验里发现：当角度 θ ≈ ${Math.round(introData.optimalThetaDeg)}° 时，投影方差达到 ${introData.optimalRetainedPct.toFixed(1)}%，红色垂线误差最小且对比生 A/B 彻底拉开；而转到垂直方向 ${Math.round(introData.worstThetaDeg)}° 时只剩 ${introData.worstRetainedPct.toFixed(1)}%，A/B 几乎叠成重影。`,
-    section2: `把第 1 课 32 名同学的 6 维运动数据压进 2D：硬选前 2 维仅保留 ${classStdAll.rawFirst2RetainedPct.toFixed(1)}%，而标准化 PCA 2D 星图保留 ${classStdAll.pc2RetainedPct.toFixed(1)}%（剔除 3 名异常问卷生后升至 70.6%，k=3 达 94.8%）。遇到「日常活动×60」量纲炸弹时，未标准化会导致 PC1 被单维绑架到 ${(classBombRaw.model.explainedVarianceRatio[0] * 100).toFixed(1)}%，开启 Z-Score 后完美恢复平衡！`,
-    section3: `Python 实操通关 ${persisted.passedPythonLevels.length}/3 关${
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      persisted.labLogs.map((log) => ({
+        id: log.id,
+        label: log.summary,
+        metrics: [
+          { label: "保留方差率", value: log.retainedPct, unit: "%", decimals: 1, higherBetter: true },
+          { label: "丢失方差率", value: log.lossPct, unit: "%", decimals: 1, higherBetter: false },
+          { label: "重建 MSE", value: log.mse, decimals: 3, higherBetter: false },
+          { label: "保留主成分 k", value: log.k, decimals: 0 },
+        ],
+      })),
+    [persisted.labLogs],
+  );
+
+  const generateAutoDraft = (): ClassroomReportDraft => {
+    const labLines =
       persisted.labLogs.length > 0
-        ? `，已记录 ${persisted.labLogs.length} 条 PCA 对照台账（最高保留 ${persisted.bestLabRetained}%）`
-        : ""
-    }。同时我们看到同心圆非线性分布下线性 PCA 无能为力，理解了无监督降维的边界。`,
-  });
+        ? persisted.labLogs
+            .slice(0, 3)
+            .map(
+              (log) =>
+                `${log.summary}（保留 ${log.retainedPct}% / 丢失 ${log.lossPct}% / MSE ${log.mse}）`,
+            )
+            .join("；")
+        : "尚未在对照实验台记录数据";
+    const noteBlock = persisted.exploreGuess.trim()
+      ? `【小组探究笔记】${persisted.exploreGuess.trim()}\n`
+      : "";
+    const exploreRetained =
+      exploreMode === "raw2d"
+        ? exploreResult.rawFirst2RetainedPct
+        : exploreResult.pc2RetainedPct;
+    const exploreBalancedR2 =
+      exploreMode === "raw2d" ? 33.3 : exploreResult.balancedFeatureCoverage2DPct;
+    const exploreLabel =
+      exploreMode === "raw2d"
+        ? "硬选前 2 维"
+        : `PCA 2D · ${exploreScaleBomb ? "×60量纲" : "原始单位"} · ${exploreStd ? "Z-Score" : "未标准化"}${exploreExcludeOutliers ? " · 去异常生" : ""}`;
+
+    return {
+      groupName: persisted.reportDraft.groupName || "第 1 探究小组",
+      members: persisted.reportDraft.members,
+      section1: `${noteBlock}【实测数据】2D 拍照热身：${
+        persisted.introPlayed
+          ? persisted.introWon
+            ? "直觉检测已命中"
+            : `已作答（选项 ${persisted.introChoice}）`
+          : "尚未完成检测"
+      }；当前视角 θ=${introTheta}° 时，保留方差 ${introProjection.retainedPct.toFixed(1)}%、垂线误差 ${introProjection.errorPct.toFixed(1)}%；闯关 1（最佳视角）：${
+        persisted.bestAngleWon ? "已通关（≥92%）" : "待通关"
+      }。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+      section2: `【实测数据】当前探究视图（${exploreLabel}）：2D 保留方差 ${exploreRetained.toFixed(1)}%，6 项运动平均还原 R² ${exploreBalancedR2.toFixed(1)}%；闯关 2（量纲排雷与压缩）：${
+        persisted.scaleCompressWon ? "已通关" : "待通关"
+      }；PCA 对照台账（${persisted.labLogs.length} 组）：${labLines}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+      section3: `【实测数据】Python 实操通关 ${persisted.passedPythonLevels.length}/3 关；同心圆反例当前投影角 ${ringsTheta}°（线性 PC1 仅解释 ${(ringsData.pca.explainedVarianceRatio[0] * 100).toFixed(1)}% 方差）。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们对 PCA 适用边界的思考）`,
+    };
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--ws-color-bg)]">
@@ -792,6 +850,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
         onSelectStep={handleSelectStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((p) => !p)}
+        coreQuestion={PCA_CORE_QUESTION}
         worksheet={buildMlLessonWorksheet("pca", {
           draft: persisted.reportDraft,
           cards: reportCards,
@@ -824,7 +883,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                   最佳拍照角度挑战：找一条最不「重影」的 1D 合影轴
                 </h2>
                 <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                  要把 2D 散点压扁进 1 根数轴，就像站成队列拍剪影照。拖动拍照角度 θ，观察<strong>蓝色影子条</strong>什么时候把「对比生 A 和 B」拉得最开、<strong>红色垂线损失</strong>降到最低！
+                  拖动拍照视角 θ，观察<strong>蓝色影子条</strong>何时把对比生 A/B 拉得最开、<strong>红色垂线损失</strong>最小。
                 </p>
               </header>
 
@@ -954,13 +1013,13 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                       热身直觉检测：怎样找「最不重影」的 1 根拍照轴？
                     </div>
                     <p className="m-0 text-[var(--ws-color-text-secondary)] leading-relaxed">
-                      观察上面 2D 散点与 A/B 两位对比生：如果要让降维后大家彼此分开得最清楚，投影方向应该满足什么规律？
+                      要让投影后点群彼此分得最开，投影轴应满足什么规律？
                     </p>
                     <div className="space-y-1.5">
                       {[
-                        { key: "A", text: "随便挑 0° 水平扔掉体能轴，越省事越好" },
-                        { key: "B", text: "顺着点群分布拉得最长的斜主轴（约 41°），让影子分散度（方差）最大" },
-                        { key: "C", text: "正对着点群侧面拍（约 131°），把所有点挤进一个小团里" },
+                        { key: "A", text: "固定取 0° 水平投影，直接忽略体能维度" },
+                        { key: "B", text: "顺着点群分布拉得最长的斜主轴，让影子分散度（方差）最大" },
+                        { key: "C", text: "正对着点群侧面投影，把所有点压进一个窄区间里" },
                       ].map((opt) => {
                         const selected = persisted.introChoice === opt.key;
                         return (
@@ -1183,24 +1242,24 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                     <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
                       {exploreMode === "raw2d" ? (
                         <span>
-                          对比 <strong>PCA 2D（{classStdAll.pc2RetainedPct.toFixed(1)}%）</strong>，硬选前 2 维只保留 <strong>{exploreResult.rawFirst2RetainedPct.toFixed(1)}%</strong>，耐力与技巧同学几乎重叠在一起。
+                          对比 <strong>PCA 2D（{classStdAll.pc2RetainedPct.toFixed(1)}%）</strong>，硬选前 2 维仅保留 <strong>{exploreResult.rawFirst2RetainedPct.toFixed(1)}%</strong>，耐力与技巧同学大量重叠。
                         </span>
                       ) : exploreScaleBomb && !exploreStd ? (
                         <span className="font-medium text-[var(--ws-color-error-dark)]">
-                          量纲翻车！虽然 PC1 表面显示 {(exploreResult.model.explainedVarianceRatio[0] * 100).toFixed(1)}%，但 6 项运动均衡还原 R² 被压低；点击「Z-Score标准化修复」立即对比前后还原度！
+                          PC1 表面占比 {(exploreResult.model.explainedVarianceRatio[0] * 100).toFixed(1)}%，但 6 项运动均衡还原 R² 明显偏低；切换「Z-Score标准化修复」对比前后变化。
                         </span>
                       ) : exploreScaleBomb && exploreStd ? (
                         <span className="font-medium text-[var(--ws-color-success)]">
-                          Z-Score 标准化生效！即便日常活动乘以 60，2D 星图仍严格恢复{" "}
+                          Z-Score 标准化后，即使日常活动乘以 60，2D 保留率仍恢复为{" "}
                           {exploreResult.pc2RetainedPct.toFixed(1)}%
                           {exploreExcludeOutliers
-                            ? "（已剔除异常生：较 32 人 65.5% 进一步提升）"
-                            : "（剔除 3 名异常生后可进一步升至 70.6%）"}
-                          ，彻底摆脱单位绑架！
+                            ? "（已剔除 3 名异常生）"
+                            : "（可叠加「剔除3名异常问卷生」观察变化）"}
+                          。
                         </span>
                       ) : (
                         <span>
-                          注意星图里的 3 个红圈异常生：<strong>08号</strong>（标成球类却混在耐力区）、<strong>16号</strong>（标成力量却混在球类区）、<strong>24号</strong>（全选 7 飞出主群顶部）。点击上方「剔除3名异常问卷生」可对比保留率变化！
+                          观察星图中的 3 个红圈异常生：<strong>08号</strong>（标球类却落在耐力区）、<strong>16号</strong>（标力量却落在球类区）、<strong>24号</strong>（全选 7 偏离主群）。可切换「剔除3名异常问卷生」对比保留率。
                         </span>
                       )}
                     </div>
@@ -1238,7 +1297,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                   onClick={() => handleSelectStep("theory")}
                   className="h-9 gap-1.5 text-xs"
                 >
-                  <span>带着小组发现进入 ③ 理论讲解</span>
+                  <span>进入 ③ 理论讲解</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -1317,7 +1376,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                         </span>
                       </div>
                       <div className="font-sans text-xs text-[var(--ws-color-text-tertiary)]">
-                        因此「让影子分散度最大」与「让投影损失最小」其实是同一件事！
+                        由能量守恒可知：最大化投影方差与最小化垂线误差等价。
                       </div>
                     </div>
 
@@ -1705,7 +1764,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                   onClick={() => handleSelectStep("experiment")}
                   className="h-9 gap-1.5 text-xs"
                 >
-                  <span>进入 ④ 试验探究（双关卡 + 对照台 + Python）</span>
+                  <span>进入 ④ 试验探究</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -1721,7 +1780,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                     04 · 试验探究（约 12 分钟）
                   </span>
                   <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-                    最佳拍照大师与量纲排雷 · PCA 对照实验台 · 离线 Python 接管
+                    双关卡挑战 · PCA 对照实验台 · Python 接管
                   </h2>
                 </div>
 
@@ -1796,7 +1855,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                       </div>
                       <div className="space-y-4 lg:col-span-5">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>当前起点处于正交翻车角（{Math.round(introData.worstThetaDeg)}°），几乎全部信息都丢失在红垂线上。拖动角度滑块 <strong>θ</strong>，使 <strong>保留方差 ≥ 92%</strong>！
+                          <strong>通关条件：</strong>当前起点处于高损失视角，拖动拍照视角 <strong>θ</strong>，使<strong>保留方差 ≥ 92%</strong>。
                         </div>
 
                         <div className="grid grid-cols-2 gap-3 font-mono text-xs tabular-nums">
@@ -1850,7 +1909,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                             onClick={() => setG1Theta(Math.round(introData.optimalThetaDeg))}
                             className="h-9 text-xs"
                           >
-                            设为参考最优角 ({Math.round(introData.optimalThetaDeg)}°)
+                            设为参考最优角
                           </Button>
                           <Button
                             type="button"
@@ -1876,7 +1935,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                       </div>
                       <div className="space-y-4 lg:col-span-5">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>数据集已被「日常活动 ×60 分钟」污染！请先开启 <strong>Z-Score 标准化</strong> 排雷，再用 <strong>k ≤ 3</strong> 个主成分实现 <strong>累计保留方差 ≥ 85%</strong>。
+                          <strong>通关条件：</strong>数据集混入了「日常活动 ×60 分钟」量纲偏差。消除单维绑架，并用 <strong>k ≤ 3</strong> 个主成分使<strong>累计保留方差 ≥ 85%</strong>。
                         </div>
 
                         <div className="flex flex-wrap gap-2 text-xs">
@@ -1985,6 +2044,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
               )}
 
               {expTab === "lab" && (
+                <div className="space-y-4">
                 <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                   <div className="space-y-4 lg:col-span-7">
                     {labResult.is6d && labResult.classResult ? (
@@ -2159,6 +2219,11 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                       </div>
                     )}
                   </div>
+                </div>
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  emptyHint="切换标准化开关、异常生清洗或调整主成分数 k 后再记入 1 组实验，即可自动对比两组实验的 Δ 变化。"
+                />
                 </div>
               )}
 

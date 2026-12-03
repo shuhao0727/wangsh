@@ -17,6 +17,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -124,14 +128,18 @@ function candidateToAngleOffset(w1: number, w2: number, b: number): { angleDeg: 
   return { angleDeg, offset };
 }
 
+const CORE_QUESTION =
+  "同样能把两类样本分开的无数条直线中，为什么 SVM 偏要找最宽的隔离带？面对线性切不开的同心圆，它靠什么破局？";
+
 const PY_LEVELS: PythonChallengeLevel[] = [
   {
     level: 1,
     title: "手写合页损失 hinge_loss（软间隔越界代价）",
-    goal: "补全 hinge_loss(y, score)，计算单样本的合页松弛代价 max(0.0, 1.0 - y * score)。",
-    targetHint: "安全达标区 (y*score >= 1) 返回 0.0；否则返回 1.0 - y * score。",
+    goal: "补全 hinge_loss(y, score)，根据函数间隔 margin = y * score 计算单样本的合页松弛代价。",
+    targetHint:
+      "当函数间隔 margin 达到 1 及以上时样本位于安全达标区，损失归零；不足 1 时惩罚随缺口（1 与 margin 之差）线性增大，可用内置取最大值函数截断负值。",
     blankCode: `def hinge_loss(y, score):
-    # 任务：计算单个样本的合页损失 ξ = max(0.0, 1.0 - y * score)
+    # 任务：根据函数间隔 margin 计算单样本合页松弛代价（安全区为 0，越界线性受罚）
     margin = y * score
     return ___
 `,
@@ -150,18 +158,19 @@ if abs(l_safe) < 1e-6 and abs(l_edge) < 1e-6 and abs(l_margin - 0.7) < 1e-5 and 
     print("通关！合页损失只在安全带外（y*f >= 1）为零，越界越深惩罚线性增长。")
     print("__PASS_LEVEL__")
 else:
-    print("公式不对，记得返回 max(0.0, 1.0 - margin)。")
+    print("结果尚未匹配：请检查安全达标区（margin >= 1）是否归零，以及走廊内与错分样本的惩罚是否随缺口线性增长。")
 `,
   },
   {
     level: 2,
     title: "实现 RBF 高斯核相似度 rbf_kernel",
-    goal: "补全 rbf_kernel(p1, p2, gamma)，计算两点间的高斯核相似度 exp(-gamma * ||p1 - p2||²)。",
-    targetHint: "公式：math.exp(-gamma * dist_sq)，距离越近值越接近 1，γ 越大衰减越快。",
+    goal: "补全 rbf_kernel(p1, p2, gamma)，根据两点欧氏距离平方 dist_sq 与带宽 gamma 计算高斯核相似度。",
+    targetHint:
+      "两点距离平方 dist_sq 已算好：将带宽 gamma 与距离平方的乘积取负号后送入指数函数，保证同点相似度为 1、距离越远衰减越快。",
     blankCode: `import math
 
 def rbf_kernel(p1, p2, gamma=2.5):
-    # 任务：返回高斯核相似度 exp(-gamma * ||p1 - p2||^2)
+    # 任务：基于 dist_sq 与 gamma 返回高斯核相似度（同点为 1，距离越远指数衰减）
     dist_sq = (p1[0] - p2[0]) ** 2 + (p1[1] - p2[1]) ** 2
     return ___
 `,
@@ -181,16 +190,17 @@ if abs(s_same - 1.0) < 1e-6 and abs(s_mid - math.exp(-0.625)) < 1e-5 and s_narro
     print("通关！γ 过大时，距离 0.5 的邻居相似度瞬间跌近 0，模型退化成孤岛过拟合。")
     print("__PASS_LEVEL__")
 else:
-    print("公式不对，试试 return math.exp(-gamma * dist_sq)。")
+    print("结果尚未匹配：请检查指数衰减项是否同时包含负号、带宽 gamma 与距离平方 dist_sq。")
 `,
   },
   {
     level: 3,
     title: "用 x²+y² 升维实现同心圆分类",
-    goal: "补全 classify_ring(x, y, cutoff=0.32)，用 1 行 z = x² + y² 升维并将内圈判定为 +1、外环判定为 -1。",
-    targetHint: "第三维 z = x * x + y * y（到圆心距离平方），内圈 z <= cutoff 返回 1，否则 -1。",
+    goal: "补全 classify_ring(x, y, cutoff=0.32)，构造径向高度特征 z，将内圈判定为 +1、外环判定为 -1。",
+    targetHint:
+      "思考内圈与外环最本质的几何差异——到原点的半径距离：用坐标 x、y 构造一个与圆心距离平方成正比的第三维高度特征 z。",
     blankCode: `def classify_ring(x, y, cutoff=0.32):
-    # 任务：用 1 行特征升维 z = x*x + y*y 区分内圈(+1)与外环(-1)
+    # 任务：构造径向高度特征 z（与到圆心距离平方相关），区分内圈(+1)与外环(-1)
     z = ___
     return 1 if z <= cutoff else -1
 `,
@@ -207,10 +217,10 @@ samples = [
 acc = sum(1 for x, y, lbl in samples if classify_ring(x, y) == lbl) / len(samples) * 100
 print(f"同心圆升维测试准确率={acc:.1f}% | (0.3,0.3)->{classify_ring(0.3,0.3)} | (0.5,0.5)->{classify_ring(0.5,0.5)}")
 if acc == 100.0 and classify_ring(0.3, 0.3, 0.32) == 1 and classify_ring(0.5, 0.5, 0.32) == -1:
-    print("通关！仅靠 1 行 z = x*x + y*y 升维，同心圆在三维空间一刀水平劈开！")
+    print("通关！仅靠 1 行径向升维，同心圆在三维空间一刀水平劈开！")
     print("__PASS_LEVEL__")
 else:
-    print("升维公式不对，试试 z = x * x + y * y。")
+    print("分类结果尚未匹配：思考怎样用 x 和 y 表达每个点到圆心距离的平方作为高度 z。")
 `,
   },
 ];
@@ -627,7 +637,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
       );
     } else {
       showMessage.info(
-        `当前测试率 ${userPkStats.testAcc}%（撞线 ${userPkStats.testErrors} 点），试着微调角度接近 45°、截距接近 0 来扩宽安全带！`,
+        `当前训练率 ${userPkStats.trainAcc}%、漂移测试率 ${userPkStats.testAcc}%（撞线 ${userPkStats.testErrors} 点），安全带宽度 ${userPkStats.corridorWidth.toFixed(3)}（SVM 最优 ${lgOptModel.marginWidth.toFixed(3)}）。对照左右两图：怎样调整倾角与平移，让两类最近点同时离分界线更远？`,
       );
     }
   };
@@ -673,7 +683,9 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
       );
     } else {
       showMessage.warning(
-        `当前宽度 ${g1Model.marginWidth.toFixed(3)}、测试率 ${g1Model.testAcc}%（越界 ${g1Model.objective.slackCount} 点、SV 占比 ${svPct}%），需宽度 ≥ 0.400 且测试率 ≥ 90%！`,
+        g1Model.marginWidth < 0.4
+          ? `当前隔离带宽度 ${g1Model.marginWidth.toFixed(3)}、测试率 ${g1Model.testAcc}%（越界 ${g1Model.objective.slackCount} 点，SV 占比 ${svPct}%）。在目标函数 ½||w||² + C·Σξ_i 中，惩罚 C 偏大为何会把走廊越挤越窄？观察放宽越界容忍后的变化。`
+          : `当前隔离带宽度 ${g1Model.marginWidth.toFixed(3)}，但测试率仅 ${g1Model.testAcc}%（越界 ${g1Model.objective.slackCount} 点）。是否对越界惩罚过轻，导致正常样本也被放过？`,
       );
     }
   };
@@ -687,11 +699,15 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
       );
     } else if (g2Model.testAcc >= 95 && g2Model.svRatio >= 0.78) {
       showMessage.warning(
-        `测试率虽达 ${g2Model.testAcc}%，但支持向量占比高达 ${svPct}%（γ 过大导致孤岛倾向），试试调小 γ 到 2.5 或启用 x²+y² 升维！`,
+        `当前测试率虽达 ${g2Model.testAcc}%，但支持向量占比高达 ${svPct}%（${g2Model.svCount}/${g2Model.trainCount} 个训练点都成了支撑点）。画布边界是否出现了紧贴样本的孤岛？怎样调整核函数或带宽来降低复杂度？`,
+      );
+    } else if (g2Kernel === "linear") {
+      showMessage.warning(
+        `当前 2D 直线测试率仅 ${g2Model.testAcc}%（越界 ${g2Model.objective.slackCount} 点）。回想核心问题：内外嵌套的同心圆在二维平面为何切不开？试试切换映射或核函数视角。`,
       );
     } else {
       showMessage.warning(
-        `当前测试率 ${g2Model.testAcc}%、落差 ${g2Model.overfitGap}%（SV 占比 ${svPct}%，越界 ${g2Model.objective.slackCount} 点），需测试 ≥ 95% 且落差 ≤ 8%！`,
+        `当前测试率 ${g2Model.testAcc}%、落差 ${g2Model.overfitGap}%（SV 占比 ${svPct}%，越界 ${g2Model.objective.slackCount} 点），尚未同时满足高泛化与低复杂度。观察画布边界，带宽是否过宽导致欠拟合，或过窄导致孤岛化？`,
       );
     }
   };
@@ -700,7 +716,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
     const svPct = Math.round(labModel.svRatio * 100);
     const summary = `${SVM_PRESET_META[labPreset].label.slice(0, 4)} · ${labKernel} · C=${labC}${labKernel === "rbf" ? ` · γ=${labGamma}` : ""} · SV ${svPct}%`;
     const entry: SvmLabLog = {
-      id: `svm-${Date.now()}`,
+      id: `svm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       summary,
       preset: labPreset,
       kernel: labKernel,
@@ -775,19 +791,58 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
     },
   ];
 
-  const generateAutoDraft = (): ClassroomReportDraft => ({
-    groupName: persisted.reportDraft.groupName || "第 1 探究小组",
-    members: persisted.reportDraft.members,
-    section1:
-      persisted.exploreGuess.trim() ||
-      `我们通过删除普通内部点与观察 α_i 稀疏柱状图发现：约 ${((1 - exploreModel.svRatio) * 100).toFixed(0)}% 的样本拉格朗日乘子 α_i≈0，边界只由 ${exploreModel.svCount} 个支持向量撑起；当前探索 C=${exploreModel.C}，模型测试准确率为 ${exploreModel.testAcc}%，未标准化量纲（X₁×10）会扭曲边界并压扁 RBF 核。`,
-    section2: `针对 2D 直线无解的同心圆靶场（仅 ${crLinearRef.testAcc}%），增加 z = x² + y² 后外环腾空升起，水平面实现 ${crLiftRef.testAcc}% 完美分离；核技巧 K(x,z)=φ(x)·φ(z) 无需显式构造高维坐标即可原地完成内积；在 (C, γ) 网格中，适中参数处于低 SV 占比的黄金区，而 γ 过大则触发孤岛过拟合。`,
-    section3: `Python 实操通关 ${persisted.passedPythonLevels.length}/3 关（合页损失、RBF 核函数、x²+y² 升维分类）${
-      persisted.bestTestAcc !== undefined
-        ? `，实验台账最高测试率 ${persisted.bestTestAcc}%（${persisted.bestSummary}）`
-        : ""
-    }。`,
-  });
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      persisted.labLogs.map((log) => ({
+        id: log.id,
+        label: log.summary,
+        metrics: [
+          { label: "测试准确率", value: log.testAcc, unit: "%", decimals: 1, higherBetter: true },
+          { label: "隔离带宽度", value: log.marginWidth, decimals: 3, higherBetter: true },
+          {
+            label: "SV 占比",
+            value: Math.round((log.svRatio ?? 0) * 100),
+            unit: "%",
+            decimals: 0,
+            higherBetter: false,
+          },
+          {
+            label: "越界松弛点数",
+            value: log.slackCount ?? 0,
+            unit: " 点",
+            decimals: 0,
+            higherBetter: false,
+          },
+        ],
+      })),
+    [persisted.labLogs],
+  );
+
+  const generateAutoDraft = (): ClassroomReportDraft => {
+    const pkData = persisted.pkPlayed
+      ? `手绘 PK：${persisted.pkWon ? "追平最大间隔✓" : "体验贴边撞车"}（当前宽度 ${userPkStats.corridorWidth.toFixed(3)} / 漂移测 ${userPkStats.testAcc}% vs SVM 最优宽度 ${lgOptModel.marginWidth.toFixed(3)} / 漂移测 ${lgOptModel.testAcc}%）`
+      : "手绘 PK：尚未验阵";
+    const bestLabData = persisted.bestSummary
+      ? `实验室已记 ${persisted.labLogs.length} 组，最高测试率 ${persisted.bestTestAcc}%（${persisted.bestSummary}）`
+      : `实验室已记 ${persisted.labLogs.length} 组实验`;
+    const guessNote = persisted.exploreGuess.trim();
+    return {
+      groupName: persisted.reportDraft.groupName || "第 1 探究小组",
+      members: persisted.reportDraft.members,
+      section1: [
+        `【实测数据】${pkData}；工作台（${SVM_PRESET_META[explorePreset].label} · ${exploreKernel} · C=${exploreC}${scaleBomb ? (scaleNormalized ? " · 量纲已标准化" : " · X₁×10 未标准化") : ""}）：测试率 ${exploreModel.testAcc}%、隔离带宽度 ${exploreModel.marginWidth.toFixed(3)}、支持向量 ${exploreModel.svCount} 个（占比 ${Math.round(exploreModel.svRatio * 100)}%）。`,
+        `【我们的结论】：${guessNote || "（请结合上述数据，用 1～2 句话写出你们发现的规律）"}`,
+      ].join("\n"),
+      section2: [
+        `【实测数据】双关卡状态：${persisted.softMarginWon ? "软间隔控宽✓" : `关卡1当前 C=${g1C} → 宽 ${g1Model.marginWidth.toFixed(3)} / 测 ${g1Model.testAcc}%`} · ${persisted.liftWon ? "升维破圆✓" : `关卡2当前 ${g2Kernel} → 测 ${g2Model.testAcc}% / SV ${Math.round(g2Model.svRatio * 100)}%`}；同心圆对照：2D 直线测试 ${crLinearRef.testAcc}% vs x²+y² 升维测试 ${crLiftRef.testAcc}%。`,
+        "【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）",
+      ].join("\n"),
+      section3: [
+        `【实测数据】Python 实操通关 ${persisted.passedPythonLevels.length}/3 关；${bestLabData}。`,
+        "【我们的结论】：（请结合上述数据与核心问题，用 1～2 句话写出 SVM 调参或核函数选型的思考）",
+      ].join("\n"),
+    };
+  };
 
   // Objective bar percentages for Explore & Theory
   const exploreTotalObj = Math.max(1e-4, exploreModel.objective.total);
@@ -805,6 +860,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
         onSelectStep={handleSelectStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((p) => !p)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildMlLessonWorksheet("svm", {
           draft: persisted.reportDraft,
           cards: reportCards,
@@ -837,7 +893,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                   最宽安全隔离带挑战：3 条 100% 全对的直线，谁能顶住测试点漂移？
                 </h2>
                 <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                  先点选备选直线或亲手拖动「角度 θ + 截距 b」画一条你的分界线，与右侧「SVM 最优最大间隔」同屏 PK，看看谁的最小安全间距更宽、最能扛住 20 个漂移测试点！
+                  点选候选直线或拖动角度 θ 与截距 b，与右侧 SVM 最大间隔同屏对比漂移测试点的抗噪表现。
                 </p>
               </header>
 
@@ -1005,14 +1061,14 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                 </div>
               </div>
 
-              {/* 下方剧透：同心圆 1 行升维对比 */}
+              {/* 观察思考 + 同心圆预告对比 */}
               <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
                   <div className="text-xs font-semibold text-[var(--ws-color-primary)]">
-                    为什么最大间隔赢在未来？
+                    观察思考：三条线在训练集上都 100% 全对，差距藏在哪里？
                   </div>
                   <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                    当训练集 100% 可分时，贴边线虽然眼前零失误，但留给新样本的「安全缓冲带（min-margin）」极窄，现实测量稍微抖动就会撞线；SVM 坚持在两阵营正中辟出最宽走廊，泛化容错率天然最高。
+                    对照不同候选线的最小安全间距（min-margin）与漂移测试率：当分界线紧贴某一方样本时，新样本稍有测量抖动会发生什么？
                   </p>
                 </div>
 
@@ -1431,7 +1487,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
 
                   <label className="block space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
                     <span className="font-semibold text-[var(--ws-color-text)]">
-                      小组发现与猜想记录：
+                      小组观察与猜想（支持向量、惩罚 C 与升维如何共同决定边界？）：
                     </span>
                     <textarea
                       rows={2}
@@ -1439,7 +1495,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       onChange={(e) =>
                         setPersisted((prev) => ({ ...prev, exploreGuess: e.target.value }))
                       }
-                      placeholder="记录你们删掉内部点、对比目标天平 ½||w||² vs C·Σξ_i、或开启量纲 ×10 炸弹后的发现……"
+                      placeholder="记录你们删内部点、调节 C 与量纲 ×10 炸弹后的观察……"
                       className="w-full rounded-md border border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] p-2.5 text-xs focus:border-[var(--ws-color-primary)] focus:bg-[var(--ws-color-surface)] focus:outline-none"
                     />
                   </label>
@@ -1461,7 +1517,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                   onClick={() => handleSelectStep("theory")}
                   className="h-9 gap-1.5 text-xs"
                 >
-                  <span>带着小组发现进入 ③ 理论讲解</span>
+                  <span>进入 ③ 理论讲解</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -2134,9 +2190,8 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       </div>
                       <div className="space-y-4 lg:col-span-5">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>当前起点 C=50 把马路挤得又窄又歪。请调小惩罚{" "}
-                          <strong>C</strong>，允许适量越界松弛 ξ，实现 <strong>测试率 ≥ 90%</strong> 且{" "}
-                          <strong>安全带宽度 ≥ 0.400</strong>。
+                          <strong>通关条件：</strong>调节惩罚系数 <strong>C</strong>，在隔离带宽度与越界松弛 ξ 之间取得平衡，实现{" "}
+                          <strong>测试率 ≥ 90%</strong> 且 <strong>安全带宽度 ≥ 0.400</strong>。
                         </div>
 
                         <div className="grid grid-cols-2 gap-3 font-mono text-xs tabular-nums">
@@ -2222,9 +2277,9 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       </div>
                       <div className="space-y-4 lg:col-span-5">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>从失败的 2D 直线切换至升维核或适中 RBF 核，达成{" "}
+                          <strong>通关条件：</strong>为同心圆靶场选择合适的核函数与带宽，达成{" "}
                           <strong>测试率 ≥ 95%</strong>、<strong>落差 ≤ 8%</strong> 且{" "}
-                          <strong>SV 占比 &lt; 78%</strong>（避免孤岛过拟合）。
+                          <strong>SV 占比 &lt; 78%</strong>。
                         </div>
 
                         <div className="grid grid-cols-3 gap-1.5 text-xs">
@@ -2326,137 +2381,146 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
               )}
 
               {expTab === "lab" && (
-                <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
-                  <div className="space-y-5 lg:col-span-7">
-                    <SvmMarginCanvasSvg
-                      points={labPoints}
-                      model={labModel}
-                      title="SVM 核函数与惩罚参数对照舞台"
-                    />
-                    <CSweepCurveSvg
-                      sweep={labCSweep}
-                      currentC={labC}
-                      onSelectC={setLabC}
-                    />
-                  </div>
-
-                  <div className="space-y-4 lg:col-span-5">
-                    <div className="flex flex-wrap gap-1.5">
-                      {(Object.keys(SVM_PRESET_META) as SvmPresetKey[]).map((key) => (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => setLabPreset(key)}
-                          className={cn(
-                            "rounded-md border px-2.5 py-1 text-xs font-medium",
-                            labPreset === key
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
-                              : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
-                          )}
-                        >
-                          {SVM_PRESET_META[key].label}
-                        </button>
-                      ))}
+                <div className="space-y-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
+                  <div className="grid gap-5 lg:grid-cols-12">
+                    <div className="space-y-5 lg:col-span-7">
+                      <SvmMarginCanvasSvg
+                        points={labPoints}
+                        model={labModel}
+                        title="SVM 核函数与惩罚参数对照舞台"
+                      />
+                      <CSweepCurveSvg
+                        sweep={labCSweep}
+                        currentC={labC}
+                        onSelectC={setLabC}
+                      />
                     </div>
 
-                    <div className="grid grid-cols-3 gap-1.5 text-xs">
-                      {[
-                        { key: "linear" as const, label: "Linear 直线" },
-                        { key: "lift_r2" as const, label: "x²+y² 升维" },
-                        { key: "rbf" as const, label: "RBF 核" },
-                      ].map((k) => (
-                        <button
-                          key={k.key}
-                          type="button"
-                          onClick={() => setLabKernel(k.key)}
-                          className={cn(
-                            "rounded-md border py-1.5 font-medium",
-                            labKernel === k.key
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
-                              : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
-                          )}
-                        >
-                          {k.label}
-                        </button>
-                      ))}
-                    </div>
+                    <div className="space-y-4 lg:col-span-5">
+                      <div className="flex flex-wrap gap-1.5">
+                        {(Object.keys(SVM_PRESET_META) as SvmPresetKey[]).map((key) => (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => setLabPreset(key)}
+                            className={cn(
+                              "rounded-md border px-2.5 py-1 text-xs font-medium",
+                              labPreset === key
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
+                            )}
+                          >
+                            {SVM_PRESET_META[key].label}
+                          </button>
+                        ))}
+                      </div>
 
-                    <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] p-3.5 text-xs">
-                      <label className="block space-y-1">
-                        <div className="flex justify-between">
-                          <span>惩罚系数 C</span>
-                          <span className="font-mono tabular-nums">{labC}</span>
-                        </div>
-                        <input
-                          type="range"
-                          min="0.05"
-                          max="50"
-                          step="0.05"
-                          value={labC}
-                          onChange={(e) => setLabC(Number(e.target.value))}
-                          className="w-full accent-[var(--ws-color-primary)]"
-                        />
-                      </label>
-                      {labKernel === "rbf" && (
+                      <div className="grid grid-cols-3 gap-1.5 text-xs">
+                        {[
+                          { key: "linear" as const, label: "Linear 直线" },
+                          { key: "lift_r2" as const, label: "x²+y² 升维" },
+                          { key: "rbf" as const, label: "RBF 核" },
+                        ].map((k) => (
+                          <button
+                            key={k.key}
+                            type="button"
+                            onClick={() => setLabKernel(k.key)}
+                            className={cn(
+                              "rounded-md border py-1.5 font-medium",
+                              labKernel === k.key
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
+                            )}
+                          >
+                            {k.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] p-3.5 text-xs">
                         <label className="block space-y-1">
                           <div className="flex justify-between">
-                            <span>RBF 带宽 γ</span>
-                            <span className="font-mono tabular-nums">{labGamma}</span>
+                            <span>惩罚系数 C</span>
+                            <span className="font-mono tabular-nums">{labC}</span>
                           </div>
                           <input
                             type="range"
-                            min="0.3"
-                            max="25"
-                            step="0.2"
-                            value={labGamma}
-                            onChange={(e) => setLabGamma(Number(e.target.value))}
-                            className="w-full accent-[var(--ws-color-indigo)]"
+                            min="0.05"
+                            max="50"
+                            step="0.05"
+                            value={labC}
+                            onChange={(e) => setLabC(Number(e.target.value))}
+                            className="w-full accent-[var(--ws-color-primary)]"
                           />
                         </label>
-                      )}
-                    </div>
+                        {labKernel === "rbf" && (
+                          <label className="block space-y-1">
+                            <div className="flex justify-between">
+                              <span>RBF 带宽 γ</span>
+                              <span className="font-mono tabular-nums">{labGamma}</span>
+                            </div>
+                            <input
+                              type="range"
+                              min="0.3"
+                              max="25"
+                              step="0.2"
+                              value={labGamma}
+                              onChange={(e) => setLabGamma(Number(e.target.value))}
+                              className="w-full accent-[var(--ws-color-indigo)]"
+                            />
+                          </label>
+                        )}
+                      </div>
 
-                    <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
-                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
-                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">训练 / 测试</div>
-                        <div className="mt-1 text-base font-bold">
-                          {labModel.trainAcc}% /{" "}
-                          <span className="text-[var(--ws-color-primary)]">{labModel.testAcc}%</span>
+                      <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
+                        <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
+                          <div className="font-sans text-[var(--ws-color-text-tertiary)]">训练 / 测试</div>
+                          <div className="mt-1 text-base font-bold">
+                            {labModel.trainAcc}% /{" "}
+                            <span className="text-[var(--ws-color-primary)]">{labModel.testAcc}%</span>
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
+                          <div className="font-sans text-[var(--ws-color-text-tertiary)]">
+                            支持向量 (SV 占比)
+                          </div>
+                          <div className="mt-1 text-base font-bold text-[var(--ws-color-indigo)]">
+                            {labModel.svCount} ({Math.round(labModel.svRatio * 100)}%)
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
+                          <div className="font-sans text-[var(--ws-color-text-tertiary)]">
+                            越界松弛点数 (Σξ)
+                          </div>
+                          <div className="mt-1 text-base font-bold text-[var(--ws-color-error)]">
+                            {labModel.objective.slackCount} 点 ({labModel.objective.sumSlack.toFixed(2)})
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
+                          <div className="font-sans text-[var(--ws-color-text-tertiary)]">
+                            隔离带宽度
+                          </div>
+                          <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
+                            {labModel.marginWidth.toFixed(3)}
+                          </div>
                         </div>
                       </div>
-                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
-                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                          支持向量 (SV 占比)
-                        </div>
-                        <div className="mt-1 text-base font-bold text-[var(--ws-color-indigo)]">
-                          {labModel.svCount} ({Math.round(labModel.svRatio * 100)}%)
-                        </div>
-                      </div>
-                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
-                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                          越界松弛点数 (Σξ)
-                        </div>
-                        <div className="mt-1 text-base font-bold text-[var(--ws-color-error)]">
-                          {labModel.objective.slackCount} 点 ({labModel.objective.sumSlack.toFixed(2)})
-                        </div>
-                      </div>
-                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
-                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                          隔离带宽度
-                        </div>
-                        <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
-                          {labModel.marginWidth.toFixed(3)}
-                        </div>
-                      </div>
-                    </div>
 
-                    <Button type="button" onClick={handleLogLab} className="h-9 w-full gap-1.5 text-xs">
-                      <BookmarkPlus className="h-3.5 w-3.5" />
-                      <span>记入 SVM 对照台账</span>
-                    </Button>
+                      <Button type="button" onClick={handleLogLab} className="h-9 w-full gap-1.5 text-xs">
+                        <BookmarkPlus className="h-3.5 w-3.5" />
+                        <span>记入 SVM 对照台账</span>
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 border-t border-[var(--ws-color-border-secondary)] pt-4">
+                    <LabLogCompareStrip
+                      items={labCompareItems}
+                      emptyHint="调整惩罚 C、核函数或带宽 γ 中的 1 项并再记录 1 组实验，即可直观对比测试率、隔离带宽度与 SV 占比的 Δ 变化。"
+                    />
 
                     {persisted.labLogs.length > 0 && (
-                      <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
+                      <div className="space-y-2">
                         <div className="flex items-center justify-between text-xs font-semibold">
                           <span>SVM 对照台账（{persisted.labLogs.length}）</span>
                           <button

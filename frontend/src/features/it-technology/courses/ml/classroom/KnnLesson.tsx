@@ -37,6 +37,8 @@ interface KnnLessonProps {
 }
 
 const STORAGE_KEY = "ml_classroom_knn_state_v2";
+const CORE_QUESTION =
+  "只看身边最近的几位同学就能预测新同学的运动类型——邻居数 K、特征选择和单位量纲里，哪一项最容易让 KNN 翻车？";
 const DEFAULT_MY_PROFILE: [number, number, number, number, number, number] = [4, 2, 3, 2, 3, 2];
 
 interface PersistedLessonState {
@@ -391,7 +393,13 @@ export const KnnLesson: React.FC<KnnLessonProps> = ({
       passedPythonLevels: p.passedPythonLevels,
       quizQuestions: KNN_QUIZ_QUESTIONS,
       quizAnswers: persisted.quizAnswers,
-      extraRecords: [{ label: "班级数据源", value: `${sourceLabel}（${samples.length} 人）` }],
+      extraRecords: [
+        { label: "班级数据源", value: `${sourceLabel}（${samples.length} 人）` },
+        ...p.labLogs.slice(0, 6).map((log, idx) => ({
+          label: `实验台账 #${p.labLogs.length - idx}`,
+          value: `${log.summary} → LOOCV ${log.accuracy.toFixed(1)}% (${log.correctCount}/${log.totalCount})`,
+        })),
+      ],
     });
   }, [persisted, samples.length, sourceLabel]);
 
@@ -403,6 +411,7 @@ export const KnnLesson: React.FC<KnnLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={CORE_QUESTION}
         worksheet={knnWorksheet}
         rightSlot={
           <div className="hidden items-center gap-1.5 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-2 py-1 text-xs lg:inline-flex">
@@ -412,7 +421,7 @@ export const KnnLesson: React.FC<KnnLessonProps> = ({
               disabled={loadingBatch}
               onChange={(e) => void handleSelectBatch(e.target.value)}
               aria-label="切换班级数据源"
-              className="max-w-[140px] bg-transparent text-xs text-[var(--ws-color-text)] focus:outline-none"
+              className="max-w-36 bg-transparent text-xs text-[var(--ws-color-text)] focus:outline-none"
             >
               <option value="builtin">高一(3)班样本</option>
               {batches.map((b) => (

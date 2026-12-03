@@ -17,6 +17,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+  LabLogCompareStrip,
+  type LabCompareItem,
+} from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
 import {
   PythonArenaShell,
@@ -32,6 +36,7 @@ import type {
 } from "../../../../classroom/types";
 import { AgentDualEngineBar } from "../AgentDualEngineBar";
 import { buildAgentsLessonWorksheet } from "../agentsWorksheets";
+import { PersonaNoticeWorkshopCard } from "./PersonaNoticeWorkshopCard";
 import { ParseReliabilitySvg, SchemaPipelineSvg } from "./PersonaJsonCanvas";
 import {
   evaluateBatchExtraction,
@@ -51,6 +56,9 @@ interface PersonaJsonLessonProps {
 }
 
 const STORAGE_KEY = "agents_classroom_persona_json_v1";
+
+const CORE_QUESTION =
+  "只靠口头叮嘱大模型，输出仍是散漫闲聊导致程序解析崩溃——怎样用 System Prompt 与 JSON Schema 契约，配合缺字段重试把回答变成可靠数据？";
 
 interface PersistedPersonaState {
   introTestedCrash: boolean;
@@ -106,6 +114,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
   const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const logSeqRef = useRef(0);
   const [state, setState] = useState<PersistedPersonaState>(() => loadState());
 
   // Step 1 状态
@@ -289,8 +298,9 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
     labBatch.results.find((r) => r.notice.id === labNoticeId) ?? labBatch.results[0];
 
   const handleSaveLabLog = () => {
+    logSeqRef.current += 1;
     const entry: PersonaJsonLabLog = {
-      id: `l1-log-${Date.now()}`,
+      id: `l1-log-${Date.now()}-${logSeqRef.current}`,
       summary: `${labBlocks.length}块约束 · T=${labTemp.toFixed(1)} · ${labRetryOn ? "开重试" : "关重试"}（最终成功 ${labBatch.finalSuccessPct}%）`,
       finalSuccessPct: labBatch.finalSuccessPct,
       parsePassPct: labBatch.parsePassPct,
@@ -304,6 +314,24 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
     showMessage.success(`已记录实验台账：最终入库成功率 ${labBatch.finalSuccessPct}%`);
   };
 
+  const labCompareItems: LabCompareItem[] = useMemo(
+    () =>
+      state.labLogs.map((l) => {
+        const tempMatch = /T=(\d+(?:\.\d+)?)/.exec(l.summary);
+        const tempVal = tempMatch ? Number(tempMatch[1]) : 0.2;
+        return {
+          id: l.id,
+          label: l.summary.split("（")[0] || l.summary,
+          metrics: [
+            { label: "最终入库率", value: l.finalSuccessPct, unit: "%", decimals: 0, higherBetter: true },
+            { label: "首轮解析率", value: l.parsePassPct, unit: "%", decimals: 0, higherBetter: true },
+            { label: "采样温度 T", value: tempVal, decimals: 1 },
+          ],
+        };
+      }),
+    [state.labLogs],
+  );
+
   // Python 3 关 + 自由场
   const pythonLevels: PythonChallengeLevel[] = useMemo(
     () => [
@@ -311,7 +339,8 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
         level: 1,
         title: "校对日程卡必填字段 validate_schedule_card",
         goal: "补全列表推导式，找齐 REQUIRED 中缺失、为 None 或为空白字符串的键名，保证日程卡片组件永不拿到空值。",
-        targetHint: "填空①：card.get(k) is None or not str(card[k]).strip()",
+        targetHint:
+          "思路①：逐个检查必填键 k，同时拦截两类非法情况——字典中缺失或值为 None，或者转成字符串去除首尾空白后为空。",
         blankCode: [
           "# 【挑战 1】编写日程卡字段契约校验器",
           'REQUIRED = ["title", "date", "location", "owner", "priority"]',
@@ -348,7 +377,8 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
         level: 2,
         title: "从混乱文本提取 JSON 块 extract_json_block",
         goal: "模型有时会在 JSON 前后加上「好的」或 Markdown 代码围栏，用边界查找提取最外层 {...} 并解析为字典。",
-        targetHint: '填空①：text.rfind("}")',
+        targetHint:
+          '思路①：左括号已从左侧定位，右括号需从字符串末尾反向查找最后一个 "}" 的位置，避免嵌套对象被提前截断。',
         blankCode: [
           "# 【挑战 2】从夹带寒暄或 ```json 的回复里安全剥出 JSON 对象",
           "import json",
@@ -394,7 +424,8 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
         level: 3,
         title: "缺字段自动追问重试 repair_missing_fields",
         goal: "循环调用大模型并校验必填键：当 missing 为空时立即返回合法卡片，否则把缺失字段清单喂回下一轮提示词重试！",
-        targetHint: "填空①：not missing",
+        targetHint:
+          "思路①：判断缺失字段列表 missing 是否为空；若没有任何缺失键，说明卡片已符合 Schema 契约，可直接返回。",
         blankCode: [
           "# 【挑战 3】实现「Schema 校验失败 → 回传缺失字段重试」自愈闭环",
           'REQUIRED = ["title", "date", "location", "owner", "priority"]',
@@ -542,6 +573,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
         onSelectStep={goStep}
         projectorMode={projectorMode}
         onToggleProjector={() => setProjectorMode((v) => !v)}
+        coreQuestion={CORE_QUESTION}
         worksheet={buildAgentsLessonWorksheet("persona-json", {
           draft: state.reportDraft,
           cards: reportCards,
@@ -571,7 +603,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                 01 · 情景引入（约 4 分钟 · 为什么自由聊天会把程序搞崩溃？）
               </span>
               <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                人能看懂「好呀，周五 16:40 别迟到哦🎉」，但校园日程卡片程序为什么一读就报错？
+                自由聊天回复为何会让日程卡片组件崩溃？对比两种输出模式
               </h2>
             </header>
 
@@ -680,7 +712,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                 02 · 小组探究（约 7 分钟 · 四块 System Prompt 积木拼装台）
               </span>
               <h2 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
-                逐块拼装系统指令积木，观察大模型如何从「自由散文」进化为「5 字段标准卡片」
+                逐块叠加 System Prompt 积木，观察散文输出如何收敛为 5 字段标准 JSON
               </h2>
             </header>
 
@@ -1086,7 +1118,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                         </div>
                       ) : (
                         <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-3 text-[var(--ws-color-text)]">
-                          当前首次完整率 {c1Batch.schemaValidPct}%：请补齐全部 4 块积木并将 Temperature 调至 ≤ 0.7。
+                          当前 JSON 解析率 {c1Batch.parsePassPct}%、首次 5 字段完整率 {c1Batch.schemaValidPct}%（已启 {c1Blocks.length}/4 块积木，T={c1Temp.toFixed(1)}）。观察右图卡在哪一步：是寒暄打断解析、字段契约未约定，还是过高温度带来了随机漂移？
                         </div>
                       )}
                     </div>
@@ -1131,8 +1163,8 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                       ) : (
                         <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-3 text-[var(--ws-color-text)]">
                           {c2InjectFault
-                            ? `当前最终成功率为 ${c2Batch.finalSuccessPct}%（首轮缺 location 被卡住），请开启自愈重试！`
-                            : "请保持勾选故障注入，亲眼观察开启重试后的自愈过程。"}
+                            ? `当前最终入库率 ${c2Batch.finalSuccessPct}%（首轮缺少必填键 location 被校验拦截）。查看右侧日志：当首轮输出残缺时，代码侧还缺哪一步闭环才能把错误回传给模型补齐？`
+                            : "当前已关闭故障注入，无法验证偶发漏项的容错能力；请先保留漏项故障，再检验系统的自愈表现。"}
                         </div>
                       )}
                     </div>
@@ -1158,134 +1190,149 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
             )}
 
             {expMode === "lab" && (
-              <div className="grid gap-6 lg:grid-cols-12 text-xs">
-                <aside className="space-y-4 lg:col-span-4">
-                  <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">自由组合约束条件与重试参数</div>
-                    <div className="space-y-1.5">
-                      {PROMPT_BLOCKS.map((blk) => {
-                        const on = labBlocks.includes(blk.id);
-                        return (
-                          <button
-                            key={blk.id}
-                            type="button"
-                            onClick={() => toggleBlockInList(setLabBlocks, blk.id)}
-                            className={cn(
-                              "flex w-full items-center justify-between rounded-md border px-2.5 py-1.5 text-left",
-                              on
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
-                                : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
-                            )}
-                          >
-                            <span>{blk.label}</span>
-                            <span>{on ? "开" : "关"}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="space-y-1 border-t border-[var(--ws-color-border-secondary)] pt-2">
-                      <div className="flex justify-between">
-                        <span>Temperature</span>
-                        <span className="font-mono font-bold text-[var(--ws-color-primary)]">{labTemp.toFixed(1)}</span>
+              <div className="space-y-4 text-xs">
+                <div className="grid gap-6 lg:grid-cols-12">
+                  <aside className="space-y-4 lg:col-span-4">
+                    <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
+                      <div className="font-semibold text-[var(--ws-color-text)]">自由组合约束条件与重试参数</div>
+                      <div className="space-y-1.5">
+                        {PROMPT_BLOCKS.map((blk) => {
+                          const on = labBlocks.includes(blk.id);
+                          return (
+                            <button
+                              key={blk.id}
+                              type="button"
+                              onClick={() => toggleBlockInList(setLabBlocks, blk.id)}
+                              className={cn(
+                                "flex w-full items-center justify-between rounded-md border px-2.5 py-1.5 text-left",
+                                on
+                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                  : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
+                              )}
+                            >
+                              <span>{blk.label}</span>
+                              <span>{on ? "开" : "关"}</span>
+                            </button>
+                          );
+                        })}
                       </div>
-                      <input
-                        type="range"
-                        min={0.1}
-                        max={1.1}
-                        step={0.1}
-                        value={labTemp}
-                        onChange={(e) => setLabTemp(Number(e.target.value))}
-                        className="w-full accent-[var(--ws-color-primary)]"
-                        aria-label="实验室采样温度"
-                      />
+
+                      <div className="space-y-1 border-t border-[var(--ws-color-border-secondary)] pt-2">
+                        <div className="flex justify-between">
+                          <span>Temperature</span>
+                          <span className="font-mono font-bold text-[var(--ws-color-primary)]">{labTemp.toFixed(1)}</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0.1}
+                          max={1.1}
+                          step={0.1}
+                          value={labTemp}
+                          onChange={(e) => setLabTemp(Number(e.target.value))}
+                          className="w-full accent-[var(--ws-color-primary)]"
+                          aria-label="实验室采样温度"
+                        />
+                      </div>
+
+                      <label className="flex items-center justify-between rounded border border-[var(--ws-color-border-secondary)] px-2.5 py-1.5">
+                        <span>自愈重试 Retry</span>
+                        <input
+                          type="checkbox"
+                          checked={labRetryOn}
+                          onChange={(e) => setLabRetryOn(e.target.checked)}
+                          className="accent-[var(--ws-color-primary)]"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between rounded border border-[var(--ws-color-border-secondary)] px-2.5 py-1.5">
+                        <span>模拟漏字段 Fault</span>
+                        <input
+                          type="checkbox"
+                          checked={labInjectFault}
+                          onChange={(e) => setLabInjectFault(e.target.checked)}
+                          className="accent-[var(--ws-color-primary)]"
+                        />
+                      </label>
+
+                      <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-8 w-full gap-1.5 text-xs font-semibold">
+                        <BookmarkPlus className="h-3.5 w-3.5" />
+                        记台账（入库成功率 {labBatch.finalSuccessPct}%）
+                      </Button>
                     </div>
 
-                    <label className="flex items-center justify-between rounded border border-[var(--ws-color-border-secondary)] px-2.5 py-1.5">
-                      <span>自愈重试 Retry</span>
-                      <input
-                        type="checkbox"
-                        checked={labRetryOn}
-                        onChange={(e) => setLabRetryOn(e.target.checked)}
-                        className="accent-[var(--ws-color-primary)]"
-                      />
-                    </label>
-                    <label className="flex items-center justify-between rounded border border-[var(--ws-color-border-secondary)] px-2.5 py-1.5">
-                      <span>模拟漏字段 Fault</span>
-                      <input
-                        type="checkbox"
-                        checked={labInjectFault}
-                        onChange={(e) => setLabInjectFault(e.target.checked)}
-                        className="accent-[var(--ws-color-primary)]"
-                      />
-                    </label>
+                    {state.labLogs.length > 0 && (
+                      <div className="space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
+                        <div className="font-semibold">实验台账（{state.labLogs.length}）</div>
+                        <div className="space-y-1">
+                          {state.labLogs.map((l) => (
+                            <div key={l.id} className="flex items-center justify-between rounded bg-[var(--ws-color-surface-2)] px-2 py-1">
+                              <span className="truncate">{l.summary}</span>
+                              <span className="font-mono font-bold text-[var(--ws-color-primary)]">{l.finalSuccessPct}%</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </aside>
 
-                    <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-8 w-full gap-1.5 text-xs font-semibold">
-                      <BookmarkPlus className="h-3.5 w-3.5" />
-                      记台账（入库成功率 {labBatch.finalSuccessPct}%）
-                    </Button>
+                  <div className="space-y-4 lg:col-span-8">
+                    <ParseReliabilitySvg
+                      parsePassPct={labBatch.parsePassPct}
+                      schemaValidPct={labBatch.schemaValidPct}
+                      finalSuccessPct={labBatch.finalSuccessPct}
+                    />
+
+                    <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-[var(--ws-color-text)]">查看单条通知执行明细：</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {MESSY_CAMPUS_NOTICES.map((n) => (
+                            <button
+                              key={n.id}
+                              type="button"
+                              onClick={() => setLabNoticeId(n.id)}
+                              className={cn(
+                                "rounded border px-2 py-0.5 text-xs",
+                                labNoticeId === n.id
+                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                                  : "border-[var(--ws-color-border-secondary)]",
+                              )}
+                            >
+                              {n.tag}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <pre className="m-0 rounded bg-[var(--ws-color-surface-2)] p-3 font-mono text-xs text-[var(--ws-color-text)]">
+                        {activeLabResult.finalCard
+                          ? JSON.stringify(activeLabResult.finalCard, null, 2)
+                          : activeLabResult.firstRawText}
+                      </pre>
+                    </div>
+
+                    <AgentDualEngineBar
+                      lessonLabel="第 1 课 · 人设与 JSON 输出"
+                      defaultPrompt={`请仅输出严格 JSON（键名 title, date, location, owner, priority），不要任何前后说明，整理通知：${activeLabResult.notice.rawNotice}`}
+                      offlineAnswer={
+                        activeLabResult.finalCard
+                          ? JSON.stringify(activeLabResult.finalCard)
+                          : activeLabResult.firstRawText
+                      }
+                    />
                   </div>
-
-                  {state.labLogs.length > 0 && (
-                    <div className="space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                      <div className="font-semibold">实验台账（{state.labLogs.length}）</div>
-                      <div className="space-y-1">
-                        {state.labLogs.map((l) => (
-                          <div key={l.id} className="flex items-center justify-between rounded bg-[var(--ws-color-surface-2)] px-2 py-1">
-                            <span className="truncate">{l.summary}</span>
-                            <span className="font-mono font-bold text-[var(--ws-color-primary)]">{l.finalSuccessPct}%</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </aside>
-
-                <div className="space-y-4 lg:col-span-8">
-                  <ParseReliabilitySvg
-                    parsePassPct={labBatch.parsePassPct}
-                    schemaValidPct={labBatch.schemaValidPct}
-                    finalSuccessPct={labBatch.finalSuccessPct}
-                  />
-
-                  <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-[var(--ws-color-text)]">查看单条通知执行明细：</span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {MESSY_CAMPUS_NOTICES.map((n) => (
-                          <button
-                            key={n.id}
-                            type="button"
-                            onClick={() => setLabNoticeId(n.id)}
-                            className={cn(
-                              "rounded border px-2 py-0.5 text-xs",
-                              labNoticeId === n.id
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                                : "border-[var(--ws-color-border-secondary)]",
-                            )}
-                          >
-                            {n.tag}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <pre className="m-0 rounded bg-[var(--ws-color-surface-2)] p-3 font-mono text-xs text-[var(--ws-color-text)]">
-                      {activeLabResult.finalCard
-                        ? JSON.stringify(activeLabResult.finalCard, null, 2)
-                        : activeLabResult.firstRawText}
-                    </pre>
-                  </div>
-
-                  <AgentDualEngineBar
-                    lessonLabel="第 1 课 · 人设与 JSON 输出"
-                    defaultPrompt={`请仅输出严格 JSON（键名 title, date, location, owner, priority），不要任何前后说明，整理通知：${activeLabResult.notice.rawNotice}`}
-                    offlineAnswer={
-                      activeLabResult.finalCard
-                        ? JSON.stringify(activeLabResult.finalCard)
-                        : activeLabResult.firstRawText
-                    }
-                  />
                 </div>
+
+                <PersonaNoticeWorkshopCard
+                  enabledBlocks={labBlocks}
+                  temperature={labTemp}
+                  retryOnError={labRetryOn}
+                  onToggleRetry={setLabRetryOn}
+                />
+
+                <LabLogCompareStrip
+                  items={labCompareItems}
+                  title="契约 × 温度 × 重试控制变量对照（任选两组实验看 Δ 变化）"
+                  emptyHint="改变 1 项提示词积木、采样温度或重试开关并再点击「记台账」，即可自动计算首轮解析率与最终入库率的 Δ 差值。"
+                />
               </div>
             )}
 
@@ -1345,26 +1392,32 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
             draft={state.reportDraft}
             onChangeDraft={(next) => setState((prev) => ({ ...prev, reportDraft: next }))}
             onGenerateAutoDraft={() => {
-              const logSummary =
+              const recentLogs =
                 state.labLogs.length > 0
-                  ? `在实验室对比了 ${state.labLogs.length} 组契约配置，最高入库成功率 ${state.bestFinalPct ?? labBatch.finalSuccessPct}%`
-                  : "补全四块系统提示词积木并打开 Schema 自愈重试后，4 份通知入库率提升到 100%";
+                  ? `实验台账已记录 ${state.labLogs.length} 组：${state.labLogs
+                      .slice(0, 2)
+                      .map((l) => l.summary)
+                      .join("；")}`
+                  : `当前实验室配置：${labBlocks.length}/4 块积木、T=${labTemp.toFixed(1)}、${labRetryOn ? "开启" : "关闭"}重试，首轮解析率 ${labBatch.parsePassPct}%、最终入库率 ${labBatch.finalSuccessPct}%`;
+              const sec1Data = [
+                `步骤①闲聊崩溃复现${state.introTestedCrash ? "已完成" : "未完成"}，严格 JSON 入库对照${state.introTestedJson ? "已完成" : "未完成"}`,
+                `步骤②当前开启 ${exploreBlocks.length}/4 块积木（首次解析${exploreEval.firstParseOk ? "通过" : "失败"}，5 字段校验${exploreEval.finalValid ? "合规" : "存在缺口"}）`,
+              ].join("；");
+              const sec2Data = [
+                `关卡 1（契约 100%）${state.challenge1Won ? "已通过" : "未通过"}`,
+                `关卡 2（缺字段自愈重试）${state.challenge2Won ? "已通过" : "未通过"}`,
+                recentLogs,
+                state.exploreNote.trim() ? `探究笔记：「${state.exploreNote.trim()}」` : "",
+                `Python 关卡已通过 ${state.passedPythonLevels.length}/3 关`,
+              ]
+                .filter(Boolean)
+                .join("；");
+              const sec3Data = `实验室当前采样温度 T=${labTemp.toFixed(1)}，台账累计 ${state.labLogs.length} 组（最高入库率 ${state.bestFinalPct ?? labBatch.finalSuccessPct}%）。`;
               return {
                 ...state.reportDraft,
-                section1:
-                  "自由文本夹带寒暄与表情时，JSON.parse 会直接抛出语法错误导致卡片组件崩溃；即使语法合法，缺少字段清单也容易写出错名键。",
-                section2: [
-                  logSummary,
-                  state.exploreNote.trim() ? `探究记录：${state.exploreNote.trim()}` : "",
-                  state.passedPythonLevels.length > 0
-                    ? `完成 ${state.passedPythonLevels.length}/3 关字段校验、JSON 提取与自动重试 Python 挑战`
-                    : "",
-                ]
-                  .filter(Boolean)
-                  .join("；") + "。",
-                section3:
-                  state.reportDraft.section3.trim() ||
-                  "结构化提取必须使用低采样温度（0.1～0.3）、System Prompt 明确 Schema 5 键，并在代码侧做必填键校验与报错回传自动重试。",
+                section1: `【实测数据】${sec1Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section2: `【实测数据】${sec2Data}。\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
+                section3: `【实测数据】${sec3Data}\n【我们的结论】：（请结合上述数据，用 1～2 句话写出你们发现的规律）`,
               };
             }}
             quizQuestions={PERSONA_JSON_QUIZ_QUESTIONS}

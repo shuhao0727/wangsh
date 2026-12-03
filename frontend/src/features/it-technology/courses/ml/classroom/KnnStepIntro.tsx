@@ -172,7 +172,7 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
   }));
 
   return (
-    <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-8 pb-10">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 pb-10">
       {/* 1. 开篇引导 */}
       <section className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -197,14 +197,14 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
             projectorMode ? "text-3xl leading-snug" : "text-2xl leading-snug"
           }`}
         >
-          先来打一局 60 秒人机盲测 PK：你能只看 6 个数字，猜得比神秘 AI 更准吗？
+          60 秒人机盲测 PK：只看 6 项运动天数，你能猜得比 KNN 模型更准吗？
         </h2>
         <p
           className={`m-0 leading-relaxed text-[var(--ws-color-text-secondary)] ${
-            projectorMode ? "text-lg" : "text-[15px]"
+            projectorMode ? "text-lg" : "text-sm"
           }`}
         >
-          下面随机抽出 5 位匿名同学过去 7 天的 6 项运动天数。你和旁边的「神秘 AI」同时猜他们属于哪类运动达人——打完 5 题，我们今天就来拆穿它的底层秘密，再亲手设陷阱把它骗翻！
+          下面随机抽取 5 位匿名同学过去 7 天的 6 项运动天数。与右侧 KNN 模型同题盲测，留意你最依赖哪两项特征做判断。
         </p>
 
         {/* 数据源概况 */}
@@ -462,7 +462,7 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
                       : `神秘 AI 获胜（${aiScore} : ${humanScore}）——它 0.1 毫秒就算完了全班数据！`}
                 </h3>
                 <p className="m-0 max-w-2xl text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                  悬念来了：这个 AI 根本不认识你们班任何一个人，也没写过一行死板的 <code className="font-mono">if-else</code> 规则，它是怎么仅靠 6 个数字猜得这么准的？
+                  这个模型没有手写 <code className="font-mono">if-else</code> 规则，仅依据 6 维距离找出最近邻投票——下一步进入小组探究，看看样本异常与特征轴选择如何改变预测结果。
                 </p>
               </div>
 

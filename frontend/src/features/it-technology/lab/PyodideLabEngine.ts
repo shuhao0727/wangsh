@@ -6,6 +6,7 @@ import type { LabRunPayload, LabRunResult } from "./types";
 const PYODIDE_BASE_URL = "/pyodide/";
 const LAB_JSON_MARKER = "__WANGSH_LAB_JSON__:";
 const RUN_TIMEOUT_MS = 10_000;
+const BOOT_TIMEOUT_MS = 35_000;
 
 export const LAB_HELPER_SOURCES = {
   ml_lab: ML_LAB_PYTHON_SOURCE,
@@ -123,6 +124,18 @@ export class PyodideLabEngine {
 
     this.setStatus("booting");
     this.bootPromise = new Promise<void>((resolve, reject) => {
+      if (typeof Worker === "undefined") {
+        this.setStatus("error");
+        reject(new Error("当前浏览器不支持 Web Worker，无法运行离线 Python 沙箱，请换用新版 Chrome / Edge / Safari。"));
+        return;
+      }
+      let bootTimer = 0;
+      const clearBootTimer = () => {
+        if (bootTimer) {
+          window.clearTimeout(bootTimer);
+          bootTimer = 0;
+        }
+      };
       try {
         const worker = this.createWorker();
         this.worker = worker;
@@ -132,6 +145,7 @@ export class PyodideLabEngine {
         const onInitMessage = (event: MessageEvent<WorkerMessage>) => {
           const msg = event.data || {};
           if (msg.type !== "ready") return;
+          clearBootTimer();
           worker.removeEventListener("message", onInitMessage);
           worker.removeEventListener("error", onInitError);
           if (msg.ok) {
@@ -146,6 +160,7 @@ export class PyodideLabEngine {
         };
 
         const onInitError = (err: ErrorEvent) => {
+          clearBootTimer();
           worker.removeEventListener("message", onInitMessage);
           worker.removeEventListener("error", onInitError);
           this.terminate();
@@ -153,10 +168,19 @@ export class PyodideLabEngine {
           reject(new Error(err.message || "Python Worker 启动异常"));
         };
 
+        bootTimer = window.setTimeout(() => {
+          worker.removeEventListener("message", onInitMessage);
+          worker.removeEventListener("error", onInitError);
+          this.terminate();
+          this.setStatus("error");
+          reject(new Error("离线 Python 运行时初始化超时，请点击运行重试或检查本地静态资源加载。"));
+        }, BOOT_TIMEOUT_MS);
+
         worker.addEventListener("message", onInitMessage);
         worker.addEventListener("error", onInitError);
         worker.postMessage({ type: "init", pyodideBaseUrl: PYODIDE_BASE_URL });
       } catch (err) {
+        clearBootTimer();
         this.terminate();
         this.setStatus("error");
         reject(err instanceof Error ? err : new Error(String(err)));

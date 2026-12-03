@@ -74,6 +74,12 @@ describe("第 9 课《组装我的专属智能体》引擎与五步课堂", () =
       </MemoryRouter>,
     );
 
+    expect(
+      screen.getByText(
+        "把所有能力插件全勾上真的是最优秀的校园智能体吗？在准确率、延迟、成本与安全护栏的四维博弈里，怎样按场景裁剪出最优架构？",
+      ),
+    ).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: /开启 8 插件全能平衡架构/ }));
     expect(screen.getByText(/通过题数：10 \/ 10/)).toBeInTheDocument();
 
@@ -116,10 +122,18 @@ describe("第 9 课《组装我的专属智能体》引擎与五步课堂", () =
     expect(screen.getByLabelText("总装台 MAX_STEPS")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
     expect(screen.getByText(/实验台账（1）/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /载入轻量预设/ }));
+    fireEvent.click(screen.getByRole("button", { name: /记台账/ }));
+    expect(screen.getByText(/实验台账（2）/)).toBeInTheDocument();
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^5\s*小组汇报$/ }));
     expect(screen.getByText(/当堂微检验/)).toBeInTheDocument();
     expect(screen.getByText(/① 裸机与旗舰对照/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getByDisplayValue(/实验台账已记录 2 组/)).toBeInTheDocument();
+    expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(2);
 
     fireEvent.click(screen.getByRole("button", { name: /重置本课状态/ }));
     expect(screen.getByText(/通过题数：0 \/ 10/)).toBeInTheDocument();

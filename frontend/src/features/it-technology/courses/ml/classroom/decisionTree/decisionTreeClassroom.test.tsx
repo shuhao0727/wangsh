@@ -82,6 +82,11 @@ describe("机器学习第 5 课：决策树与集成学习引擎", () => {
     );
 
     // Step 1
+    expect(
+      screen.getByText(
+        "单棵决策树越深越容易死背噪点，把许多棵「各有短板」的树组队成森林或接力提升，为什么反倒能提高泛化能力？",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/挑一颗好西瓜：人机盲测挑瓜/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /进入 ② 小组探究/ }));
 
@@ -117,17 +122,25 @@ describe("机器学习第 5 课：决策树与集成学习引擎", () => {
     fireEvent.click(screen.getByRole("button", { name: /单树 \/ 森林 \/ 接力实验室/ }));
     fireEvent.click(screen.getByRole("button", { name: /记入挑瓜对照台账/ }));
     expect(screen.getByText(/挑瓜对照台账（1）/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "随机森林" }));
+    fireEvent.click(screen.getByRole("button", { name: /记入挑瓜对照台账/ }));
+    expect(screen.getByLabelText("基准实验 A")).toBeInTheDocument();
+    expect(screen.getByLabelText("对比实验 B")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /真 Python 代码接管/ }));
     expect(screen.getByText(/手写基尼不纯度 calc_gini/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /自由 Python 试验场/ }));
     expect(screen.getByRole("button", { name: /运行我的 Python 实验/ })).toBeInTheDocument();
 
-    // Step 5: 小组汇报 + 子页跳转
+    // Step 5: 小组汇报 + 回填实测数据框架 + 子页跳转
     fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
     expect(screen.getByText(/剪枝防过拟合✓/)).toBeInTheDocument();
     expect(screen.getByText(/集成逆转✓/)).toBeInTheDocument();
     expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /回填实测数据框架/ }));
+    expect(screen.getAllByDisplayValue(/【实测数据】/).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByDisplayValue(/【我们的结论】：/).length).toBeGreaterThanOrEqual(3);
 
     fireEvent.click(screen.getByRole("button", { name: "去编程" }));
     expect(screen.getByRole("button", { name: /自由 Python 试验场/ })).toBeInTheDocument();
