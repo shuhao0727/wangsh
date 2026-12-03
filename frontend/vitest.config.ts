@@ -22,6 +22,9 @@ export default defineConfig({
     globals: true,
     setupFiles: "./src/test/setup.ts",
     css: false,
+    // GitHub Actions 2-vCPU 运行器并发执行 195 个 jsdom 测试文件时，
+    // 交互课堂全流程集成测试偶尔超过默认 5000ms，留足稳定裕量。
+    testTimeout: 20000,
     // PythonLab 是核心交互模块，纳入默认门禁防止流程图/调试/终端能力回归。
     // Query hooks 和 service 层覆盖键值稳定性与 API 形状。
     include: [
