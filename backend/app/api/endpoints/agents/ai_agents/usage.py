@@ -169,12 +169,20 @@ async def read_filter_options(
 ):
     try:
         class_result = await db.execute(
-            text("SELECT DISTINCT class_name FROM sys_users WHERE class_name IS NOT NULL AND class_name != '' ORDER BY class_name")
+            text(
+                "SELECT DISTINCT class_name FROM sys_users "
+                "WHERE is_deleted = false AND role_code = 'student' "
+                "AND class_name IS NOT NULL AND class_name != '' ORDER BY class_name"
+            )
         )
         class_names = [row[0] for row in class_result if row[0]]
 
         grade_result = await db.execute(
-            text("SELECT DISTINCT study_year FROM sys_users WHERE study_year IS NOT NULL AND study_year != '' ORDER BY study_year")
+            text(
+                "SELECT DISTINCT study_year FROM sys_users "
+                "WHERE is_deleted = false AND role_code = 'student' "
+                "AND study_year IS NOT NULL AND study_year != '' ORDER BY study_year DESC"
+            )
         )
         grades = [row[0] for row in grade_result if row[0]]
 

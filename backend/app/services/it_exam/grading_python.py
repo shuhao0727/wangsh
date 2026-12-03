@@ -292,7 +292,7 @@ async def _call_ai_grading_agent(
     try:
         from app.services.agents.chat_blocking import run_agent_chat_blocking
 
-        raw = await run_agent_chat_blocking(db, agent_id=agent_id, message=prompt)
+        raw = await run_agent_chat_blocking(db, agent_id=agent_id, message=prompt, allow_inactive=True)
         return _extract_json_dict_from_text(raw or "")
     except Exception as exc:
         logger.warning(f"IT Exam AI grading fallback triggered: {exc}")

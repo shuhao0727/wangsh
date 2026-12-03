@@ -69,8 +69,11 @@ async def run_agent_chat_blocking(
     user: Optional[str] = None,
     inputs: Optional[Dict[str, Any]] = None,
     history: Optional[list] = None,
+    allow_inactive: bool = False,
 ) -> str:
-    ctx = await prepare_chat_context(db, agent_id, message, history, use_cache=False)
+    ctx = await prepare_chat_context(
+        db, agent_id, message, history, use_cache=False, allow_inactive=allow_inactive
+    )
 
     if not ctx.api_endpoint or not ctx.api_key:
         raise ValueError(f"智能体(id={agent_id})未配置API地址或密钥")

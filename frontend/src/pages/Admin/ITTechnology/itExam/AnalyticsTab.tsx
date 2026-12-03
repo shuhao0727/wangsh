@@ -13,7 +13,7 @@ import {
 } from "@/services/it/exam";
 import AttemptReviewDialog from "@/pages/ITTechnology/itExam/AttemptReviewDialog";
 import ExamImageLightbox from "@/pages/ITTechnology/itExam/ExamImageLightbox";
-import { extractErrorMessage, formatDurationLabel } from "@/pages/ITTechnology/itExam/utils";
+import { extractErrorMessage, formatDurationLabel, formatExamTimestamp } from "@/pages/ITTechnology/itExam/utils";
 
 export const RECORD_PAGE_SIZE = 20;
 export const UNSET_STUDY_YEAR_TOKEN = "__UNSET__";
@@ -490,6 +490,7 @@ const AnalyticsTab: React.FC = () => {
                         <th className="px-2.5 py-2.5 font-semibold">试卷</th>
                         <th className="px-2.5 py-2.5 font-semibold">得分</th>
                         <th className="px-2.5 py-2.5 font-semibold">用时</th>
+                        <th className="px-2.5 py-2.5 font-semibold">交卷时间</th>
                         <th className="px-2.5 py-2.5 text-right font-semibold">复盘</th>
                       </tr>
                     </thead>
@@ -500,17 +501,20 @@ const AnalyticsTab: React.FC = () => {
                             <div className="font-medium text-text-base">{r.full_name}</div>
                             <div className="font-mono text-xs text-text-tertiary tabular-nums">{r.student_id}</div>
                           </td>
-                          <td className="px-2.5 py-2.5 text-xs text-text-secondary">{r.class_name}</td>
+                          <td className="px-2.5 py-2.5 text-xs text-text-secondary whitespace-nowrap">{r.class_name}</td>
                           <td className="max-w-xs truncate px-2.5 py-2.5 text-xs text-text-secondary" title={r.title}>
                             {r.title}
                           </td>
-                          <td className="px-2.5 py-2.5 font-mono text-xs font-semibold tabular-nums">
+                          <td className="px-2.5 py-2.5 font-mono text-xs font-semibold tabular-nums whitespace-nowrap">
                             <span className={r.score_percent >= 60 ? "text-success" : "text-destructive"}>
                               {r.earned_score}/{r.total_score} ({r.score_percent}%)
                             </span>
                           </td>
-                          <td className="px-2.5 py-2.5 font-mono text-xs text-text-tertiary tabular-nums">
+                          <td className="px-2.5 py-2.5 font-mono text-xs text-text-tertiary tabular-nums whitespace-nowrap">
                             {formatDurationLabel(r.duration_seconds)}
+                          </td>
+                          <td className="px-2.5 py-2.5 font-mono text-xs text-text-tertiary tabular-nums whitespace-nowrap">
+                            {formatExamTimestamp(r.submitted_at)}
                           </td>
                           <td className="px-2.5 py-2.5 text-right">
                             <Button
@@ -530,7 +534,7 @@ const AnalyticsTab: React.FC = () => {
                   {(() => {
                     const totalRecords =
                       data.total_records ?? data.summary.total_submissions ?? data.student_records.length;
-                    if (totalRecords <= recordPageSize && recordPage <= 1 && recordPageSize === RECORD_PAGE_SIZE) {
+                    if (totalRecords <= 0) {
                       return null;
                     }
                     const totalPages = Math.max(1, Math.ceil(totalRecords / recordPageSize));

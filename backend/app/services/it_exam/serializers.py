@@ -1,6 +1,7 @@
 """信息技术会考 — 题目序列化、开关检查与 AI 阅卷配置"""
 
 import copy
+import re
 from types import SimpleNamespace
 from typing import Any, Optional
 
@@ -305,8 +306,48 @@ async def ensure_exam_enabled(db: AsyncSession) -> None:
         raise HTTPException(status_code=403, detail="信息技术会考模块暂未开放")
 
 
+def natural_class_sort_key(item: dict[str, str]) -> tuple:
+    """按学年倒序 + 班级中的数字自然排序（高一(2)班 排在 高一(11)班 之前）。"""
+    year = item.get("study_year") or ""
+    year_num = int(year) if year.isdigit() else -1
+    parts = [
+        (0, int(tok)) if tok.isdigit() else (1, tok)
+        for tok in re.split(r"(\d+)", item.get("class_name") or "")
+        if tok
+    ]
+    return (-year_num, year == "", parts)
+
+
+async def load_student_class_filters(db: AsyncSession) -> tuple[list[dict], list[str]]:
+    """仅读取「用户管理」中可见（未删除）学生的真实学年与班级，并按学年倒序 + 班级数字自然排序。"""
+    from app.models.core import User
+
+    rows = (
+        await db.execute(
+            select(User.study_year, User.class_name)
+            .where(
+                User.class_name.is_not(None),
+                User.class_name != "",
+                User.role_code == "student",
+                User.is_deleted.is_(False),
+            )
+            .distinct()
+        )
+    ).all()
+    classes = sorted(
+        [
+            {"study_year": (r[0] or "").strip(), "class_name": (r[1] or "").strip()}
+            for r in rows
+            if (r[1] or "").strip()
+        ],
+        key=natural_class_sort_key,
+    )
+    years = sorted({c["study_year"] for c in classes if c["study_year"]}, reverse=True)
+    return classes, years
+
+
 async def get_exam_config(db: AsyncSession) -> dict:
-    """获取信息技术会考的 AI 阅卷智能体配置与可用智能体列表"""
+    """获取信息技术会考的 AI 阅卷智能体配置与可用智能体列表（含前台隐藏的后台专用智能体）。"""
     flag = await db.scalar(select(FeatureFlag).where(FeatureFlag.key == EXAM_CONFIG_FLAG_KEY))
     val = (flag.value if flag and isinstance(flag.value, dict) else {}) or {}
     agent_id = val.get("agent_id")
@@ -316,11 +357,10 @@ async def get_exam_config(db: AsyncSession) -> dict:
         await db.scalars(
             select(AIAgent)
             .where(
-                AIAgent.is_active.is_(True),
                 AIAgent.is_deleted.is_(False),
                 AIAgent.deleted_at.is_(None),
             )
-            .order_by(AIAgent.id.asc())
+            .order_by(AIAgent.is_active.desc(), AIAgent.id.asc())
         )
     ).all()
 
@@ -330,6 +370,7 @@ async def get_exam_config(db: AsyncSession) -> dict:
             "name": a.name,
             "agent_type": a.agent_type,
             "model_name": a.model_name,
+            "is_active": bool(a.is_active),
         }
         for a in agents
     ]

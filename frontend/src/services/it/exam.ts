@@ -232,6 +232,7 @@ export interface AttemptDetailResponse {
   duration_seconds: number;
   ai_summary?: string | null;
   section_breakdown: Record<string, { earned: number; total: number }>;
+  started_at?: string | null;
   submitted_at?: string | null;
   items: Array<{
     order: number;
@@ -276,8 +277,8 @@ export interface StudentRecordsResponse {
 export interface AdminExamConfigResponse {
   agent_id: number | null;
   enable_ai_grading: boolean;
-  bound_agent: { id: number; name: string; agent_type: string; model_name?: string } | null;
-  available_agents: Array<{ id: number; name: string; agent_type: string; model_name?: string }>;
+  bound_agent: { id: number; name: string; agent_type: string; model_name?: string; is_active?: boolean } | null;
+  available_agents: Array<{ id: number; name: string; agent_type: string; model_name?: string; is_active?: boolean }>;
 }
 
 export interface AdminAnalyticsResponse {

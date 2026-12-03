@@ -29,6 +29,7 @@ from app.services.it_exam.seed_sync import (
 )
 from app.services.it_exam.serializers import (
     compute_kp_question_counts,
+    load_student_class_filters,
     strip_internal_rubric_meta,
     to_admin_question,
 )
@@ -403,17 +404,7 @@ async def append_accepted_answer(db: AsyncSession, question_id: int, req: Accept
 
 
 async def _load_analytics_filters(db: AsyncSession) -> tuple[list[dict], list[str]]:
-    rows = (
-        await db.execute(
-            select(User.study_year, User.class_name)
-            .where(User.class_name.is_not(None))
-            .distinct()
-            .order_by(User.study_year.desc(), User.class_name.asc())
-        )
-    ).all()
-    classes = [{"study_year": r[0] or "", "class_name": r[1] or ""} for r in rows if r[1]]
-    years = sorted({c["study_year"] for c in classes if c["study_year"]}, reverse=True)
-    return classes, years
+    return await load_student_class_filters(db)
 
 
 UNSET_STUDY_YEAR_TOKEN = "__UNSET__"
@@ -431,6 +422,7 @@ def _apply_study_year_filter(stmt: Any, study_year: Optional[str]) -> Any:
 def _apply_attempt_scope_filters(
     stmt: Any, class_name: Optional[str], study_year: Optional[str], mode: Optional[str]
 ) -> Any:
+    stmt = stmt.where(User.is_deleted.is_(False))
     if class_name:
         stmt = stmt.where(User.class_name == class_name)
     stmt = _apply_study_year_filter(stmt, study_year)
@@ -552,7 +544,7 @@ async def _load_class_mastery_and_wrong(
         )
         .join(ItExamQuestion, ItExamStudentMastery.question_id == ItExamQuestion.id)
         .join(User, ItExamStudentMastery.user_id == User.id)
-        .where(ItExamStudentMastery.wrong_count > 0)
+        .where(ItExamStudentMastery.wrong_count > 0, User.is_deleted.is_(False))
     )
     mod_stmt = (
         select(
@@ -562,6 +554,7 @@ async def _load_class_mastery_and_wrong(
         )
         .join(ItExamQuestion, ItExamStudentMastery.question_id == ItExamQuestion.id)
         .join(User, ItExamStudentMastery.user_id == User.id)
+        .where(User.is_deleted.is_(False))
     )
     if class_name:
         wrong_stmt = wrong_stmt.where(User.class_name == class_name)

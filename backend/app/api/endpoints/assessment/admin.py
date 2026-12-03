@@ -375,9 +375,8 @@ async def api_get_class_names(
         result = await db.execute(
             select(User.class_name)
             .join(Sess, Sess.user_id == User.id)
-            .where(Sess.config_id == config_id)
-            .where(User.class_name.isnot(None))
-            .where(User.class_name != "")
+            .where(Sess.config_id == config_id, User.is_deleted.is_(False))
+            .where(User.class_name.isnot(None), User.class_name != "")
             .distinct()
             .order_by(User.class_name)
         )

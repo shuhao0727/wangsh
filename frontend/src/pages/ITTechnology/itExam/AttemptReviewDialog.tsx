@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Button } from "@/components/ui/button";
 import type { AttemptDetailResponse } from "@/services/it/exam";
 import ExamStemView from "./ExamStemView";
-import { formatDurationLabel, getChoiceOptions, getSectionLabel, renderSafeHtml } from "./utils";
+import { formatDurationLabel, formatExamTimestamp, getChoiceOptions, getSectionLabel, renderSafeHtml } from "./utils";
 
 interface AttemptReviewDialogProps {
   open: boolean;
@@ -101,6 +101,18 @@ const AttemptReviewDialog: React.FC<AttemptReviewDialogProps> = ({
                   <span className="font-mono tabular-nums text-text-secondary">
                     用时 {formatDurationLabel(detail.duration_seconds)}
                   </span>
+                  {detail.submitted_at && (
+                    <span
+                      className="font-mono tabular-nums text-text-secondary"
+                      title={
+                        detail.started_at
+                          ? `开考：${formatExamTimestamp(detail.started_at)} / 交卷：${formatExamTimestamp(detail.submitted_at)}`
+                          : undefined
+                      }
+                    >
+                      交卷 {formatExamTimestamp(detail.submitted_at)}
+                    </span>
+                  )}
                   <span className="font-mono tabular-nums text-text-tertiary">
                     共 {allItems.length} 题 · 失分 {wrongCount} 题
                   </span>

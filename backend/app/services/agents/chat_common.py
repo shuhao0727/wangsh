@@ -31,6 +31,7 @@ async def prepare_chat_context(
     history: Optional[list] = None,
     *,
     use_cache: bool = True,
+    allow_inactive: bool = False,
 ) -> PreparedChatContext:
     """统一的对话准备逻辑
 
@@ -40,6 +41,7 @@ async def prepare_chat_context(
         message: 用户消息
         history: 对话历史
         use_cache: 是否使用缓存（chat_blocking 传 False）
+        allow_inactive: 是否允许后台专用调用已对前台隐藏（is_active=False）的未删除智能体
 
     Returns:
         PreparedChatContext: 准备好的上下文
@@ -50,7 +52,7 @@ async def prepare_chat_context(
     agent = await get_agent(db, agent_id, use_cache=use_cache)
     if not agent:
         raise ValueError(f"智能体(id={agent_id})不存在或已删除")
-    if not getattr(agent, "is_active", True):
+    if not allow_inactive and not getattr(agent, "is_active", True):
         raise ValueError(f"agent_inactive: 智能体(id={agent_id})已停用")
 
     try:

@@ -121,11 +121,15 @@ const AiConfigTab: React.FC = () => {
                 <SelectItem value={UNBOUND_AGENT_VALUE}>不绑定（仅使用第一层确定性规则引擎）</SelectItem>
                 {(config?.available_agents || []).map((a) => (
                   <SelectItem key={a.id} value={String(a.id)}>
-                    {a.name}（{a.model_name || a.agent_type}）
+                    {a.name}（{a.model_name || a.agent_type}
+                    {a.is_active === false ? " · 前台已隐藏" : ""}）
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+            <p className="text-xs leading-relaxed text-text-tertiary">
+              支持选择在「AI 智能体」中关闭前台展示的隐藏智能体——学生在前台不可见，但仍可专供后台会考阅卷调用。
+            </p>
           </div>
 
           <div className="flex justify-end pt-1">

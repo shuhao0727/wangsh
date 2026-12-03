@@ -75,6 +75,14 @@ export function formatTimer(totalSeconds: number): string {
   return mm + ":" + ss;
 }
 
+export function formatExamTimestamp(iso?: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export function formatDurationLabel(totalSeconds: number): string {
   const sec = Math.max(0, Math.floor(totalSeconds));
   const mins = Math.floor(sec / 60);

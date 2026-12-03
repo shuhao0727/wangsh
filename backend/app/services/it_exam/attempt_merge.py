@@ -306,6 +306,7 @@ def build_attempt_detail_payload(
         "duration_seconds": attempt.duration_seconds,
         "ai_summary": attempt.ai_summary,
         "section_breakdown": ans_data.get("section_breakdown") or {},
+        "started_at": attempt.started_at,
         "submitted_at": attempt.submitted_at,
         "items": items,
     }
