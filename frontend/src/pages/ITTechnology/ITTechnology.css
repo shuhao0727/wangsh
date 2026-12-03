@@ -1065,6 +1065,200 @@
   background: var(--ws-color-primary-soft);
 }
 
+/* ── 公开课专属分类视图（/it-technology?category=lessons） ── */
+.it-lesson-cat-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--ws-space-unit) * 2.5);
+  margin-bottom: calc(var(--ws-space-unit) * 5);
+  padding-bottom: calc(var(--ws-space-unit) * 3.5);
+  border-bottom: var(--it-divider);
+}
+
+.it-lesson-cat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--ws-space-unit) * 1.75);
+}
+
+.it-lesson-cat-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--ws-space-unit) * 1.5);
+  height: calc(var(--ws-space-unit) * 7.5);
+  padding-inline: calc(var(--ws-space-unit) * 3);
+  border-radius: var(--ws-radius-pill);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  background: var(--ws-color-surface);
+  color: var(--ws-color-text-secondary);
+  font-size: var(--ws-text-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.it-lesson-cat-pill:hover {
+  background: var(--ws-color-hover-bg);
+  color: var(--ws-color-text);
+}
+
+.it-lesson-cat-pill[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--ws-color-primary) 34%, transparent);
+  background: var(--ws-color-primary-soft);
+  color: var(--ws-color-primary);
+  font-weight: 600;
+}
+
+.it-lesson-cat-pill[data-empty="true"]:not([aria-pressed="true"]) {
+  opacity: 0.72;
+}
+
+.it-lesson-cat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--ws-radius-pill);
+  flex: none;
+}
+
+.it-lesson-cat-count {
+  font-family: var(--ws-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--ws-text-xs);
+  opacity: 0.78;
+}
+
+.it-lesson-cat-desc {
+  margin: 0;
+  font-size: var(--ws-text-xs);
+  color: var(--ws-color-text-tertiary);
+}
+
+.it-lesson-groups {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ws-space-unit) * 6);
+}
+
+.it-lesson-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--ws-space-unit) * 3);
+}
+
+@media (max-width: 720px) {
+  .it-lesson-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.it-lesson-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ws-space-unit) * 3.25);
+  min-width: 0;
+  padding: calc(var(--ws-space-unit) * 3.75) calc(var(--ws-space-unit) * 4);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-radius: var(--ws-radius-md);
+  background: var(--ws-color-surface);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.it-lesson-card:hover {
+  border-color: color-mix(in srgb, var(--lesson-fg, var(--ws-color-primary)) 34%, var(--ws-color-border));
+  background: var(--ws-table-row-hover);
+}
+
+.it-lesson-card-icon {
+  flex: none;
+  width: calc(var(--ws-space-unit) * 10);
+  height: calc(var(--ws-space-unit) * 10);
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--ws-radius-sm);
+  color: var(--lesson-fg, var(--ws-color-primary));
+  background: var(--lesson-bg, var(--ws-color-primary-soft));
+  box-shadow: inset 0 0 0 var(--ws-border-width)
+    color-mix(in srgb, var(--lesson-fg, var(--ws-color-primary)) 18%, transparent);
+}
+
+.it-lesson-card-icon svg {
+  width: calc(var(--ws-space-unit) * 4.5);
+  height: calc(var(--ws-space-unit) * 4.5);
+}
+
+.it-lesson-card-body {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ws-space-unit) * 1);
+}
+
+.it-lesson-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ws-space-unit) * 2);
+  min-width: 0;
+}
+
+.it-lesson-card-title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ws-text-md);
+  font-weight: 600;
+  color: var(--ws-color-text);
+  transition: color 0.16s ease;
+}
+
+.it-lesson-card:hover .it-lesson-card-title {
+  color: var(--ws-color-primary);
+}
+
+.it-lesson-card-meta {
+  margin: 0;
+  font-size: var(--ws-text-sm);
+  color: var(--ws-color-text-secondary);
+  line-height: 1.45;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.it-lesson-cat-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--ws-space-unit) * 1.25);
+  padding: 2px calc(var(--ws-space-unit) * 2);
+  border-radius: var(--ws-radius-pill);
+  font-size: var(--ws-text-xs);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.it-lesson-card:hover .it-lesson-arrow-pill,
+.it-lesson-card:focus-visible .it-lesson-arrow-pill {
+  border-color: color-mix(in srgb, var(--ws-color-primary) 28%, transparent);
+  background: var(--ws-color-primary-soft);
+}
+
+.it-lesson-card:hover .it-entry-ext-badge,
+.it-lesson-card:focus-visible .it-entry-ext-badge {
+  border-color: color-mix(in srgb, var(--ws-color-primary) 22%, transparent);
+  background: var(--ws-color-primary-soft);
+  color: var(--ws-color-primary);
+}
+
 /* ── 分组 4：会考练习（2×2 轻量结构网格，与左侧公开课底边 0px 齐平） ── */
 .it-directory-exams {
   flex: 1;

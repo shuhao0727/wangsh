@@ -7,6 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import EmptyState from '@components/Common/EmptyState';
+import { getOpenLessonCategoryTone } from '@/services/it/openLessons';
 
 const GROUPS = [
   { key: 'courses', label: 'AI 课程', icon: BookOpen },
@@ -28,6 +29,15 @@ export interface DirectoryResource {
   newTab?: boolean;
   available?: boolean;
   book?: { englishTitle: string; art: CoverArt };
+  lessonCategorySlug?: string;
+  lessonCategoryName?: string;
+}
+
+export interface DirectoryLessonCategory {
+  slug: string;
+  name: string;
+  description?: string | null;
+  lesson_count: number;
 }
 
 export interface CourseProgress {
@@ -120,6 +130,17 @@ function ResourceEntry({ item, progress, groupLabel, asResult, onRollCall }: Ent
         </>
       ) : item.group === 'lessons' ? (
         <span className="it-lesson-trailing" aria-hidden="true">
+          {item.lessonCategoryName && item.lessonCategoryName !== '未分类' && (
+            <span
+              className="it-lesson-cat-chip"
+              style={{
+                color: getOpenLessonCategoryTone(item.lessonCategorySlug).fg,
+                background: getOpenLessonCategoryTone(item.lessonCategorySlug).bg,
+              }}
+            >
+              {item.lessonCategoryName}
+            </span>
+          )}
           {item.newTab && <span className="it-entry-ext-badge">新窗口</span>}
           <span className="it-lesson-arrow-pill">
             <ArrowUpRight className="it-entry-arrow" aria-hidden="true" />
@@ -151,6 +172,19 @@ function ResourceEntry({ item, progress, groupLabel, asResult, onRollCall }: Ent
       </button>
     );
   }
+  const isExternalUrl = /^https?:\/\//i.test(item.href);
+  if (isExternalUrl) {
+    return (
+      <a
+        {...props}
+        href={item.href}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {content}
+      </a>
+    );
+  }
   return (
     <Link
       {...props}
@@ -165,31 +199,140 @@ function ResourceEntry({ item, progress, groupLabel, asResult, onRollCall }: Ent
 
 interface DirectoryProps {
   resources: DirectoryResource[];
+  lessonCategories?: DirectoryLessonCategory[];
   progress: Record<string, CourseProgress>;
   onRollCall: () => void;
   onManage?: () => void;
+  onManageLessons?: () => void;
   incomplete?: boolean;
 }
 
-export default function ITResourceDirectory({ resources, progress, onRollCall, onManage, incomplete }: DirectoryProps) {
+function LessonCard({ item, showCategory }: { item: DirectoryResource; showCategory: boolean }) {
+  const Icon = item.icon;
+  const tone = getOpenLessonCategoryTone(item.lessonCategorySlug);
+  const metaId = `it-meta-${item.id}`;
+  const isExternalUrl = Boolean(item.href && /^https?:\/\//i.test(item.href));
+  const style = {
+    '--lesson-fg': tone.fg,
+    '--lesson-bg': tone.bg,
+  } as React.CSSProperties;
+
+  const inner = (
+    <>
+      <span className="it-lesson-card-icon" aria-hidden="true">
+        <Icon />
+      </span>
+      <span className="it-lesson-card-body">
+        <span className="it-lesson-card-title-row">
+          <strong className="it-lesson-card-title">{item.title}</strong>
+          {showCategory && item.lessonCategoryName && (
+            <span
+              className="it-lesson-cat-chip"
+              style={{ color: tone.fg, background: tone.bg }}
+            >
+              <span className="it-lesson-cat-dot" style={{ background: tone.fg }} aria-hidden="true" />
+              {item.lessonCategoryName}
+            </span>
+          )}
+        </span>
+        <small id={metaId} className="it-lesson-card-meta">
+          {item.meta}
+        </small>
+      </span>
+      <span className="it-lesson-trailing" aria-hidden="true">
+        {(item.newTab || isExternalUrl) && (
+          <span className="it-entry-ext-badge">{isExternalUrl ? '外链' : '新窗口'}</span>
+        )}
+        <span className="it-lesson-arrow-pill">
+          <ArrowUpRight className="it-entry-arrow" aria-hidden="true" />
+        </span>
+      </span>
+    </>
+  );
+
+  if (!item.href) return null;
+  if (isExternalUrl) {
+    return (
+      <a
+        href={item.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="it-lesson-card"
+        style={style}
+        aria-label={item.title}
+        aria-describedby={metaId}
+      >
+        {inner}
+      </a>
+    );
+  }
+  return (
+    <Link
+      to={item.href}
+      target={item.newTab ? '_blank' : undefined}
+      rel={item.newTab ? 'noopener noreferrer' : undefined}
+      className="it-lesson-card"
+      style={style}
+      aria-label={item.title}
+      aria-describedby={metaId}
+    >
+      {inner}
+    </Link>
+  );
+}
+
+export default function ITResourceDirectory({
+  resources,
+  lessonCategories = [],
+  progress,
+  onRollCall,
+  onManage,
+  onManageLessons,
+  incomplete,
+}: DirectoryProps) {
   const [params, setParams] = useSearchParams();
   const searchRef = useRef<HTMLInputElement>(null);
   const activeGroup = GROUPS.find(group => group.key === params.get('category'));
+  const activeLessonCategory = activeGroup?.key === 'lessons' ? (params.get('lessonCategory') || 'all') : 'all';
   const search = params.get('q') ?? '';
   const needle = search.trim().toLowerCase();
   const groups = GROUPS.map(group => ({ ...group, items: resources.filter(item => item.group === group.key) }));
+  const lessonItems = groups.find(group => group.key === 'lessons')?.items ?? [];
+  const hasUncategorizedLessons = lessonItems.some(item => !item.lessonCategorySlug || item.lessonCategorySlug === '__uncategorized__');
+  const effectiveLessonCategories = lessonCategories;
+  const activeLessonCategoryMeta = effectiveLessonCategories.find(cat => cat.slug === activeLessonCategory);
+  const showLessonCategoryBar =
+    activeGroup?.key === 'lessons' && (effectiveLessonCategories.length > 0 || hasUncategorizedLessons);
+  const manageAction = activeGroup?.key === 'lessons' && onManageLessons ? onManageLessons : onManage;
+
   const results = groups.flatMap(group => {
     if (activeGroup && group.key !== activeGroup.key) return [];
-    return group.items.filter(item =>
-      [item.title, item.meta, item.book?.englishTitle, group.label].join(' ').toLowerCase().includes(needle),
-    ).map(item => ({ item, groupLabel: group.label }));
+    return group.items.filter(item => {
+      if (group.key === 'lessons' && activeLessonCategory !== 'all') {
+        const slug = item.lessonCategorySlug || '__uncategorized__';
+        if (slug !== activeLessonCategory) return false;
+      }
+      return [item.title, item.meta, item.book?.englishTitle, item.lessonCategoryName, group.label]
+        .join(' ')
+        .toLowerCase()
+        .includes(needle);
+    }).map(item => ({ item, groupLabel: item.lessonCategoryName || group.label }));
   });
 
   function selectCategory(category?: Group) {
     const next = new URLSearchParams(params);
     if (category) next.set('category', category);
     else next.delete('category');
+    if (category !== 'lessons') next.delete('lessonCategory');
     next.delete('q');
+    setParams(next, { replace: true });
+  }
+
+  function selectLessonCategory(slug?: string) {
+    const next = new URLSearchParams(params);
+    next.set('category', 'lessons');
+    if (slug && slug !== 'all') next.set('lessonCategory', slug);
+    else next.delete('lessonCategory');
     setParams(next, { replace: true });
   }
 
@@ -300,15 +443,64 @@ export default function ITResourceDirectory({ resources, progress, onRollCall, o
                 </button>
               )}
             </div>
-            {onManage && resources.length > 0 && (
-              <Button variant="outline" className="shrink-0" onClick={onManage}>
+            {manageAction && resources.length > 0 && (
+              <Button variant="outline" className="shrink-0" onClick={manageAction}>
                 <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
-                前往管理
+                {activeGroup?.key === 'lessons' && onManageLessons ? '管理公开课' : '前往管理'}
               </Button>
             )}
           </div>
         </div>
         <div className="it-directory-scroll">
+          {showLessonCategoryBar && (
+            <div className="it-lesson-cat-bar">
+              <div className="it-lesson-cat-pills" role="group" aria-label="公开课分类筛选">
+                <button
+                  type="button"
+                  className="it-lesson-cat-pill"
+                  aria-pressed={activeLessonCategory === 'all'}
+                  onClick={() => selectLessonCategory('all')}
+                >
+                  <span>全部</span>
+                  <span className="it-lesson-cat-count">{lessonItems.length}</span>
+                </button>
+                {effectiveLessonCategories.map(cat => {
+                  const count = lessonItems.filter(item => item.lessonCategorySlug === cat.slug).length;
+                  const tone = getOpenLessonCategoryTone(cat.slug);
+                  return (
+                    <button
+                      key={cat.slug}
+                      type="button"
+                      className="it-lesson-cat-pill"
+                      data-empty={count === 0 ? 'true' : undefined}
+                      aria-pressed={activeLessonCategory === cat.slug}
+                      onClick={() => selectLessonCategory(cat.slug)}
+                    >
+                      <span className="it-lesson-cat-dot" style={{ background: tone.fg }} aria-hidden="true" />
+                      <span>{cat.name}</span>
+                      <span className="it-lesson-cat-count">{count}</span>
+                    </button>
+                  );
+                })}
+                {hasUncategorizedLessons && (
+                  <button
+                    type="button"
+                    className="it-lesson-cat-pill"
+                    aria-pressed={activeLessonCategory === '__uncategorized__'}
+                    onClick={() => selectLessonCategory('__uncategorized__')}
+                  >
+                    <span>未分类</span>
+                    <span className="it-lesson-cat-count">
+                      {lessonItems.filter(item => !item.lessonCategorySlug || item.lessonCategorySlug === '__uncategorized__').length}
+                    </span>
+                  </button>
+                )}
+              </div>
+              {activeLessonCategoryMeta?.description && (
+                <p className="it-lesson-cat-desc">{activeLessonCategoryMeta.description}</p>
+              )}
+            </div>
+          )}
           {resources.length === 0 ? (
             <div className="it-directory-empty-wrap">
               <EmptyState
@@ -326,15 +518,31 @@ export default function ITResourceDirectory({ resources, progress, onRollCall, o
             <div className="it-directory-empty-wrap">
               <EmptyState
                 variant="no-results"
-                title={needle ? '没有匹配的资源' : '该分类暂无已启用的资源'}
-                description={needle ? '可以更换关键词，或查看全部资源。' : '可以查看其他分类的资源。'}
-                actionLabel="查看全部资源"
-                onAction={() => { selectCategory(); searchRef.current?.focus(); }}
+                title={
+                  needle
+                    ? '没有匹配的资源'
+                    : activeGroup?.key === 'lessons' && activeLessonCategory !== 'all'
+                      ? '该公开课分类暂未上架课程'
+                      : '该分类暂无已启用的资源'
+                }
+                description={
+                  needle
+                    ? '可以更换关键词，或查看全部资源。'
+                    : activeGroup?.key === 'lessons' && activeLessonCategory !== 'all'
+                      ? '可切换其他公开课分类，或在后台新增课程到该分类。'
+                      : '可以查看其他分类的资源。'
+                }
+                actionLabel={activeGroup?.key === 'lessons' && activeLessonCategory !== 'all' ? '查看全部公开课' : '查看全部资源'}
+                onAction={() => {
+                  if (activeGroup?.key === 'lessons' && activeLessonCategory !== 'all') selectLessonCategory('all');
+                  else selectCategory();
+                  searchRef.current?.focus();
+                }}
                 action={!needle ? (
-                  onManage ? (
-                    <Button variant="ghost" size="sm" onClick={onManage}>
+                  manageAction ? (
+                    <Button variant="ghost" size="sm" onClick={manageAction}>
                       <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      前往后台配置开关
+                      {activeGroup?.key === 'lessons' && onManageLessons ? '前往管理公开课' : '前往后台配置开关'}
                     </Button>
                   ) : !incomplete ? (
                     <p className="text-[length:var(--ws-text-xs)] text-[var(--ws-color-text-tertiary)]">
@@ -343,6 +551,59 @@ export default function ITResourceDirectory({ resources, progress, onRollCall, o
                   ) : undefined
                 ) : undefined}
               />
+            </div>
+          ) : activeGroup?.key === 'lessons' && activeLessonCategory === 'all' && !needle && effectiveLessonCategories.length > 0 ? (
+            <div className="it-lesson-groups">
+              {effectiveLessonCategories.map(cat => {
+                const items = lessonItems.filter(item => item.lessonCategorySlug === cat.slug);
+                if (!items.length) return null;
+                const tone = getOpenLessonCategoryTone(cat.slug);
+                return (
+                  <section key={cat.slug} className="it-directory-section it-section-lessons" aria-labelledby={`it-lesson-cat-${cat.slug}`}>
+                    <header className="it-directory-section-head">
+                      <div className="it-section-title-wrap">
+                        <span className="it-section-accent-bar" style={{ background: tone.fg }} aria-hidden="true" />
+                        <h3 id={`it-lesson-cat-${cat.slug}`}>{cat.name}</h3>
+                        {cat.description && (
+                          <span className="text-xs text-text-tertiary">{cat.description}</span>
+                        )}
+                      </div>
+                      <small className="it-section-count">{items.length} 项</small>
+                    </header>
+                    <div className="it-lesson-grid">
+                      {items.map(item => (
+                        <LessonCard key={item.id} item={item} showCategory={false} />
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
+              {hasUncategorizedLessons && (
+                <section className="it-directory-section it-section-lessons" aria-labelledby="it-lesson-cat-uncategorized">
+                  <header className="it-directory-section-head">
+                    <div className="it-section-title-wrap">
+                      <span className="it-section-accent-bar" aria-hidden="true" />
+                      <h3 id="it-lesson-cat-uncategorized">未分类</h3>
+                    </div>
+                    <small className="it-section-count">
+                      {lessonItems.filter(item => !item.lessonCategorySlug || item.lessonCategorySlug === '__uncategorized__').length} 项
+                    </small>
+                  </header>
+                  <div className="it-lesson-grid">
+                    {lessonItems
+                      .filter(item => !item.lessonCategorySlug || item.lessonCategorySlug === '__uncategorized__')
+                      .map(item => (
+                        <LessonCard key={item.id} item={item} showCategory={false} />
+                      ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          ) : activeGroup?.key === 'lessons' ? (
+            <div className="it-lesson-grid">
+              {results.map(({ item }) => (
+                <LessonCard key={item.id} item={item} showCategory={activeLessonCategory === 'all'} />
+              ))}
             </div>
           ) : activeGroup || needle ? (
             <div className="it-directory-results">

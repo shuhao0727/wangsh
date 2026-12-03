@@ -19,9 +19,9 @@ it('does not offer an unknown or disabled module in entry search and recovers af
   fireEvent.click(screen.getByRole('button', { name: '搜索入口' }));
   const dialog = await screen.findByRole('dialog');
   const retry = await within(dialog).findByRole('button', { name: '重试加载导航' });
-  expect(within(dialog).queryByRole('link', { name: '信息技术' })).toBeNull();
+  expect(within(dialog).queryByRole('link', { name: '信息科技' })).toBeNull();
   expect(within(dialog).queryByRole('link', { name: '管理后台' })).toBeNull();
   ready = true; fireEvent.click(retry);
-  expect(await within(dialog).findByRole('link', { name: '信息技术' })).toHaveAttribute('href', '/it-technology');
+  expect(await within(dialog).findByRole('link', { name: '信息科技' })).toHaveAttribute('href', '/it-technology');
   expect(within(dialog).queryByRole('link', { name: '文章' })).toBeNull();
 });

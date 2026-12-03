@@ -70,6 +70,7 @@ const GamesRepoPage = lazy(() => import("./pages/ITTechnology/GamesRepo"));
 const AdminGroupDiscussionPage = lazy(() => import("./pages/Admin/GroupDiscussion"));
 const AdminInformaticsPage = lazy(() => import("./pages/Admin/Informatics"));
 const AdminITTechnologyPage = lazy(() => import("./pages/Admin/ITTechnology"));
+const AdminOpenLessonsPage = lazy(() => import("./pages/Admin/ITTechnology/OpenLessonsManager"));
 const AdminGamesManagerPage = lazy(() => import("./pages/Admin/ITTechnology/GamesManager"));
 const AdminPersonalProgramsPage = lazy(
   () => import("./pages/Admin/PersonalPrograms"),
@@ -186,6 +187,7 @@ function App() {
               <Route path="/admin/group-discussion" element={<PageErrorBoundary pageName="admin-group-discussion"><AdminGroupDiscussionPage /></PageErrorBoundary>} />
               <Route path="/admin/informatics" element={guarded(STAFF_ROLES, <PageErrorBoundary pageName="admin-informatics"><AdminInformaticsPage /></PageErrorBoundary>)} />
               <Route path="/admin/it-technology" element={<ITTechnologyGuard><PageErrorBoundary pageName="admin-it-technology"><AdminITTechnologyPage /></PageErrorBoundary></ITTechnologyGuard>} />
+              <Route path="/admin/it-technology/open-lessons" element={guarded(IT_TECHNOLOGY_MANAGEMENT_ROLES, <PageErrorBoundary pageName="admin-open-lessons"><AdminOpenLessonsPage /></PageErrorBoundary>)} />
               <Route
                 path="/admin/it-technology/games"
                 element={

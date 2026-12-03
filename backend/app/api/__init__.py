@@ -26,6 +26,10 @@ from app.api.endpoints.ml import router as ml_router
 from app.api.endpoints.it import router as it_games_router, admin_router as it_games_admin_router
 from app.api.endpoints.it.knn import router as knn_router, admin_router as knn_admin_router
 from app.api.endpoints.it.exam import router as it_exam_router, admin_router as it_exam_admin_router
+from app.api.endpoints.it.open_lessons import (
+    router as open_lessons_router,
+    admin_router as open_lessons_admin_router,
+)
 
 api_router = APIRouter()
 
@@ -56,5 +60,7 @@ api_router.include_router(knn_router, tags=["knn"])
 api_router.include_router(knn_admin_router, tags=["admin-knn"])
 api_router.include_router(it_exam_router, tags=["it-exam"])
 api_router.include_router(it_exam_admin_router, tags=["admin-it-exam"])
+api_router.include_router(open_lessons_router, tags=["it-open-lessons"])
+api_router.include_router(open_lessons_admin_router, tags=["admin-it-open-lessons"])
 
 api_router.include_router(ai_partner_router, tags=["ai-partner"], prefix="/ai-partner")

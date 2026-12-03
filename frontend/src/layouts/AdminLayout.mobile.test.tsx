@@ -111,14 +111,14 @@ describe("AdminLayout mobile sidebar", () => {
     viewport.md = true;
     viewport.role = "super_admin";
     const view = render(<Harness />);
-    for (const label of ["状态概览", "AI智能体", "用户管理", "智能体数据", "小组讨论", "自适应测评", "课堂互动", "课堂计划", "信息学竞赛", "信息技术", "个人程序", "文章管理", "系统设置"]) {
+    for (const label of ["状态概览", "AI智能体", "用户管理", "智能体数据", "小组讨论", "自适应测评", "课堂互动", "课堂计划", "信息科技", "信息学竞赛", "个人程序", "文章管理", "系统设置"]) {
       expect(within(sidebar()).getByRole("button", { name: label })).toBeInTheDocument();
     }
     fireEvent.click(within(sidebar()).getByRole("button", { name: "智能体" }));
     expect(within(sidebar()).queryByRole("button", { name: "用户管理" })).not.toBeInTheDocument();
     viewport.role = "teacher";
     view.rerender(<Harness />);
-    fireEvent.click(within(sidebar()).getByRole("button", { name: "信息技术" }));
+    fireEvent.click(within(sidebar()).getByRole("button", { name: "信息科技" }));
     expect(routeProbe()).toHaveTextContent("/admin/it-technology?view=knn");
     expect(screen.queryByRole("button", { name: "文章管理" })).not.toBeInTheDocument();
   });

@@ -70,6 +70,8 @@ from .it import (
     ItExamPaper,
     ItExamAttempt,
     ItExamStudentMastery,
+    ItOpenLessonCategory,
+    ItOpenLesson,
 )
 from .it.knn import KnnBatch, KnnRosterEntry, KnnSubmission
 
@@ -126,4 +128,6 @@ __all__ = [
     "ItExamPaper",
     "ItExamAttempt",
     "ItExamStudentMastery",
+    "ItOpenLessonCategory",
+    "ItOpenLesson",
 ]

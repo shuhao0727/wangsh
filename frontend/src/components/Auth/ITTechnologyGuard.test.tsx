@@ -84,7 +84,7 @@ describe("IT entry and KNN view permissions", () => {
 
   it("opens KNN from the teacher information technology menu", () => {
     render(<Harness entry="/admin/dashboard" />);
-    fireEvent.click(within(screen.getByRole("navigation", { name: "管理导航" })).getByRole("button", { name: "信息技术" }));
+    fireEvent.click(within(screen.getByRole("navigation", { name: "管理导航" })).getByRole("button", { name: "信息科技" }));
     expect(screen.getByTestId("location")).toHaveTextContent("/admin/it-technology?view=knn");
     expect(screen.getByRole("heading", { name: "合成 KNN 管理工作区" })).toBeInTheDocument();
     expect(publicFlag).not.toHaveBeenCalled();
@@ -93,7 +93,7 @@ describe("IT entry and KNN view permissions", () => {
 
   it("preserves the selected batch when teachers reselect the menu", () => {
     render(<Harness entry="/admin/it-technology?view=knn&batch=synthetic-batch" />);
-    fireEvent.click(within(screen.getByRole("navigation", { name: "管理导航" })).getByRole("button", { name: "信息技术" }));
+    fireEvent.click(within(screen.getByRole("navigation", { name: "管理导航" })).getByRole("button", { name: "信息科技" }));
     expect(screen.getByTestId("location")).toHaveTextContent("/admin/it-technology?view=knn&batch=synthetic-batch");
   });
 
@@ -138,6 +138,6 @@ describe("IT entry and KNN view permissions", () => {
     auth.role = role;
     render(<Harness entry="/admin/it-technology" />);
     expect(screen.getByRole("heading", { name: "应用管理" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "KNN 运动习惯采集管理" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "KNN 批次管理" })).toBeInTheDocument();
   });
 });

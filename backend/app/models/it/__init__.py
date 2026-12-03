@@ -6,6 +6,7 @@ from app.models.it.exam import (
     ItExamAttempt,
     ItExamStudentMastery,
 )
+from app.models.it.open_lesson import ItOpenLessonCategory, ItOpenLesson
 
 __all__ = [
     "GameResource",
@@ -15,4 +16,6 @@ __all__ = [
     "ItExamPaper",
     "ItExamAttempt",
     "ItExamStudentMastery",
+    "ItOpenLessonCategory",
+    "ItOpenLesson",
 ]

@@ -44,8 +44,8 @@ const FULL_HEIGHT_PATHS = [
 const NAV_ITEMS = [
   { key: "/home", icon: Home, label: "首页" },
   { key: "/ai-agents", icon: Bot, label: "AI智能体" },
+  { key: "/it-technology", icon: Laptop, label: "信息科技", alias: "信息技术" },
   { key: "/informatics", icon: Code, label: "信息学竞赛" },
-  { key: "/it-technology", icon: Laptop, label: "信息技术" },
   { key: "/personal-programs", icon: LayoutGrid, label: "个人程序", alias: "个人项目" },
   { key: "/articles", icon: FileText, label: "文章" },
 ];
