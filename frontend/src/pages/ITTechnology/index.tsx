@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -12,6 +12,11 @@ import ClassSelector from './ClassSelector';
 import ITResourceDirectory, { type CourseProgress, type DirectoryResource } from './ITResourceDirectory';
 import type { DianmingClass } from '@/services/xxjs/dianming';
 import { featureFlagsApi } from '@/services/system/featureFlags';
+import {
+  openLessonsApi,
+  resolveOpenLessonIcon,
+  type OpenLessonCategory,
+} from '@/services/it/openLessons';
 import { api } from '@services';
 import { logger } from '@services/logger';
 import useAuth from '@hooks/useAuth';
@@ -99,9 +104,12 @@ export default function ITTechnologyPage() {
   const auth = useAuth();
   const [currentClass, setCurrentClass] = useState<DianmingClass | null>(null);
   const [flags, setFlags] = useState<Record<string, boolean>>({});
+  const [dynamicLessons, setDynamicLessons] = useState<DirectoryResource[] | null>(null);
+  const [lessonCategories, setLessonCategories] = useState<OpenLessonCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [partial, setPartial] = useState(false);
+  const flagsRequestId = useRef(0);
   const progressOwner = auth.isAuthenticated ? auth.user?.id : undefined;
   const [progressState, setProgressState] = useState<{ owner: number; values: Record<string, CourseProgress> }>();
   const progressData = progressState && progressState.owner === progressOwner ? progressState.values : {};
@@ -117,10 +125,18 @@ export default function ITTechnologyPage() {
   }
 
   const loadFlags = useCallback(async () => {
+    const requestId = ++flagsRequestId.current;
     setLoading(true);
     setError(null);
     try {
-      const results = await Promise.allSettled(flagKeys.map(key => featureFlagsApi.getPublic(key)));
+      const [results, openCatalogResult] = await Promise.all([
+        Promise.allSettled(flagKeys.map(key => featureFlagsApi.getPublic(key))),
+        openLessonsApi.getPublicCatalog().then(
+          data => ({ ok: true as const, data }),
+          () => ({ ok: false as const }),
+        ),
+      ]);
+      if (requestId !== flagsRequestId.current) return;
       const isLoadFailure = (result: PromiseSettledResult<unknown>) =>
         result.status === 'rejected' && !isHttpNotFoundError(result.reason);
       if (results.every(isLoadFailure)) {
@@ -134,15 +150,38 @@ export default function ITTechnologyPage() {
         newFlags[key] = result.status === 'fulfilled' && (key === 'it_exam_enabled' ? enabled !== false : enabled === true);
       });
       setFlags(newFlags);
+      if (openCatalogResult.ok && Array.isArray(openCatalogResult.data?.lessons)) {
+        setLessonCategories(openCatalogResult.data.categories ?? []);
+        setDynamicLessons(
+          openCatalogResult.data.lessons.map(lesson => ({
+            id: lesson.code,
+            flagKey: 'it_game_lock_cracker_enabled',
+            group: 'lessons',
+            title: lesson.title,
+            meta: lesson.subtitle || lesson.category_name || '公开课',
+            icon: resolveOpenLessonIcon(lesson.icon_key),
+            href: lesson.href,
+            newTab: lesson.open_in_new_tab,
+            lessonCategorySlug: lesson.category_slug ?? '__uncategorized__',
+            lessonCategoryName: lesson.category_name ?? '未分类',
+          })),
+        );
+      } else {
+        setLessonCategories([]);
+        setDynamicLessons(null);
+      }
     } catch (err) {
+      if (requestId !== flagsRequestId.current) return;
       logger.error(err);
       setError(err instanceof Error ? err.message : '加载配置失败，请检查网络或刷新重试');
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   }, []);
 
-  useEffect(() => { void loadFlags(); }, [loadFlags]);
+  useEffect(() => {
+    void loadFlags();
+    return () => { flagsRequestId.current += 1; };
+  }, [loadFlags]);
 
   useEffect(() => {
     if (progressOwner === undefined) return;
@@ -386,11 +425,18 @@ export default function ITTechnologyPage() {
           </div>
         ) : (
           <ITResourceDirectory
-            resources={APPS.filter(app => flags[app.flagKey])}
+            resources={[
+              ...APPS.filter(app => app.group !== 'lessons' && flags[app.flagKey]),
+              ...(flags.it_game_lock_cracker_enabled
+                ? (dynamicLessons ?? APPS.filter(app => app.group === 'lessons'))
+                : []),
+            ]}
+            lessonCategories={lessonCategories}
             progress={progressData}
             incomplete={partial}
             onRollCall={() => setRollCallView(true)}
             onManage={canManageFeatureFlags(auth.user?.role_code) && !partial ? () => navigate('/admin/it-technology') : undefined}
+            onManageLessons={canManageIT && !partial ? () => navigate('/admin/it-technology/open-lessons') : undefined}
           />
         )}
       </div>

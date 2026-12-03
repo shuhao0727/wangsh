@@ -1,6 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { api } from '@/services/api';
+import { openLessonsApi, type OpenLessonsCatalog } from '@/services/it/openLessons';
+import type * as FeatureFlagsModule from '@/services/system/featureFlags';
 import ITTechnologyPage from './index';
 
 const { auth, getPublic, getProgress, listClasses, listStudents } = vi.hoisted(() => ({
@@ -9,16 +12,16 @@ const { auth, getPublic, getProgress, listClasses, listStudents } = vi.hoisted((
 vi.mock('@hooks/useAuth', () => ({ default: () => ({ isAuthenticated: auth.role !== 'guest', user: auth.role === 'guest' ? null : { id: 1, role_code: auth.role } }) }));
 vi.mock('@/services/system/featureFlags', () => ({ featureFlagsApi: { getPublic } }));
 vi.mock('@services', () => ({ api: { get: getProgress } }));
-vi.mock('@services/logger', () => ({ logger: { error: vi.fn() } }));
+vi.mock('@services/logger', () => ({ logger: { debug: vi.fn(), error: vi.fn() } }));
 vi.mock('@/services/xxjs/dianming', () => ({ dianmingApi: { listClasses, listStudents } }));
 
-function showDirectory(entry = '/it-technology') {
+function showDirectory(entry = '/it-technology', options?: { reactStrictMode: boolean }) {
   const router = createMemoryRouter([
     { path: '/it-technology', element: <ITTechnologyPage /> },
     { path: '/it-technology/exam', element: <p>会考路由</p> },
     { path: '/admin/it-technology', element: <p>管理路由</p> },
   ], { initialEntries: [entry] });
-  render(<RouterProvider router={router} />);
+  render(<RouterProvider router={router} />, options);
   return router;
 }
 
@@ -29,7 +32,10 @@ beforeEach(() => {
   listClasses.mockReset().mockResolvedValue([{ year: 2026, class_name: '测试班', count: 0 }]);
   listStudents.mockReset().mockResolvedValue([]);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe('信息技术学习目录', () => {
   it('访客可浏览已启用的课程，不请求私有进度', async () => {
@@ -173,6 +179,41 @@ describe('信息技术学习目录', () => {
     if (role === 'super_admin') expect(manage).toBeInTheDocument();
     else expect(manage).not.toBeInTheDocument();
     expect(getProgress).not.toHaveBeenCalled();
+  });
+
+  it.each(['重试中', '重试成功后'])('严格模式下第一次目录响应在%s才返回，保留最新加载状态', async phase => {
+    auth.role = 'admin';
+    const { featureFlagsApi } = await vi.importActual<typeof FeatureFlagsModule>('@/services/system/featureFlags');
+    getPublic.mockImplementation(featureFlagsApi.getPublic);
+    const batchUrl = '/system/public/feature-flags';
+    const batch = vi.spyOn(api.client, 'get')
+      .mockRejectedValueOnce({ isAxiosError: true, response: { status: 500 } })
+      .mockResolvedValueOnce({ data: { it_machine_learning_enabled: true } });
+    const emptyCatalog = { categories: [], lessons: [] };
+    let finishFirst!: (data: OpenLessonsCatalog) => void;
+    let finishRetry!: (data: OpenLessonsCatalog) => void;
+    const catalogs = vi.spyOn(openLessonsApi, 'getPublicCatalog')
+      .mockImplementationOnce(() => new Promise(resolve => { finishFirst = resolve; }))
+      .mockResolvedValueOnce(emptyCatalog)
+      .mockImplementationOnce(() => new Promise(resolve => { finishRetry = resolve; }));
+
+    showDirectory('/it-technology', { reactStrictMode: true });
+    const retry = await screen.findByRole('button', { name: '重试' });
+    expect(catalogs).toHaveBeenCalledTimes(2);
+    expect(batch.mock.calls.map(([url]) => url)).toEqual([batchUrl]);
+    fireEvent.click(retry);
+    expect(catalogs).toHaveBeenCalledTimes(3);
+    expect(batch.mock.calls.map(([url]) => url)).toEqual([batchUrl, batchUrl]);
+
+    if (phase === '重试中') {
+      await act(async () => finishFirst(emptyCatalog));
+      expect(screen.getByRole('status', { name: '正在加载学习目录' })).toBeInTheDocument();
+    }
+    await act(async () => finishRetry(emptyCatalog));
+    expect(await screen.findByRole('link', { name: '机器学习' })).toBeInTheDocument();
+    if (phase === '重试成功后') await act(async () => finishFirst(emptyCatalog));
+    expect(screen.getByRole('link', { name: '机器学习' })).toBeInTheDocument();
+    expect(screen.queryByText('加载失败')).not.toBeInTheDocument();
   });
 
   it('配置全失败可重试，随后保持会考兼容默认值和其他入口的显式启用规则', async () => {

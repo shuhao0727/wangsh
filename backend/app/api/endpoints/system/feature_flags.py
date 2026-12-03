@@ -101,6 +101,28 @@ async def create_or_update_feature_flag(
     return flag
 
 
+def _public_flag_enabled(value: object) -> bool | None:
+    if not isinstance(value, dict):
+        return None
+    enabled = value.get("enabled")
+    return enabled if isinstance(enabled, bool) else None
+
+
+@router.get("/public/feature-flags")
+async def list_public_feature_flags(
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, bool | None]:
+    """返回全部公开开关，缺失或无有效布尔值的开关返回 null。"""
+    response.headers["Cache-Control"] = "no-store"
+    stmt = select(FeatureFlag.key, FeatureFlag.value).where(
+        FeatureFlag.key.in_(PUBLIC_FEATURE_FLAG_KEYS)
+    )
+    result = await db.execute(stmt)
+    values_by_key = dict(result.tuples().all())
+    return {key: _public_flag_enabled(values_by_key.get(key)) for key in PUBLIC_FEATURE_FLAG_KEYS}
+
+
 @router.get(
     "/public/feature-flags/{key}",
     response_model=PublicFeatureFlagSchema,
@@ -120,15 +142,5 @@ async def get_public_feature_flag(
     stmt = select(FeatureFlag).where(FeatureFlag.key == key)
     result = await db.execute(stmt)
     flag = result.scalar_one_or_none()
-    if not flag:
-        return PublicFeatureFlagSchema(key=key, value={})
-
-    raw_value = flag.value
-    if not isinstance(raw_value, dict):
-        return PublicFeatureFlagSchema(key=key, value={})
-
-    enabled = raw_value.get("enabled")
-    if not isinstance(enabled, bool):
-        return PublicFeatureFlagSchema(key=key, value={})
-
-    return PublicFeatureFlagSchema(key=key, value={"enabled": enabled})
+    enabled = _public_flag_enabled(flag.value if flag is not None else None)
+    return PublicFeatureFlagSchema(key=key, value={"enabled": enabled} if enabled is not None else {})

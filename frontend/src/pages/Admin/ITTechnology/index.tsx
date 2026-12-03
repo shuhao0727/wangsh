@@ -20,7 +20,9 @@ import {
   Wrench,
   Gamepad2,
   Shuffle,
+  Presentation,
   LockKeyhole,
+  FolderKanban,
   ClipboardList,
   ExternalLink,
   RefreshCw,
@@ -43,6 +45,7 @@ type SubLink = {
   label: string;
   href: string;
   icon: React.ReactNode;
+  external?: boolean;
 };
 
 type AppConfig = {
@@ -157,44 +160,23 @@ const appConfigs: AppConfig[] = [
     subLinks: buildLearningSubLinks("agents"),
   },
   {
-    key: "it_ai_partner",
-    title: "召唤一名AI同学",
-    subtitle: "公开课三维选型互动课堂页面",
-    icon: <Sparkles className="h-4 w-4" />,
+    key: "it_open_lessons",
+    title: "公开课目录与分类管理",
+    subtitle: "统一管理 AI、Python、校本课等公开课分类、内置互动课及新增公开课",
+    icon: <Presentation className="h-4 w-4" />,
     color: "var(--ws-color-indigo)",
     bg: "var(--ws-color-indigo-soft)",
     category: "公开课",
-    hasManager: false,
-    hasFeatureFlag: false,
-    actionHref: "/games/ai-partner/index.html",
-    frontHref: "/games/ai-partner/index.html",
-    managerLabel: "打开课堂",
-  },
-  {
-    key: "it_game_lock_cracker",
-    title: "密码锁破解",
-    subtitle: "枚举法公开课，支持自定义三层难度密码池",
-    icon: <LockKeyhole className="h-4 w-4" />,
-    color: "var(--ws-color-warning)",
-    bg: "var(--ws-color-warning-soft)",
-    category: "公开课",
     hasManager: true,
-    managerLabel: "密码配置",
+    managerLabel: "进入管理",
     hasFeatureFlag: false,
-    frontHref: "/games/lock-cracker",
-  },
-  {
-    key: "it_knn",
-    title: "KNN 运动习惯采集",
-    subtitle: "公开课班级批次、名单导入与采集数据导出",
-    icon: <ClipboardList className="h-4 w-4" />,
-    color: "var(--ws-color-info)",
-    bg: "var(--ws-color-info-soft)",
-    category: "公开课",
-    hasManager: true,
-    managerLabel: "批次管理",
-    hasFeatureFlag: false,
-    frontHref: "/games/knn",
+    frontHref: "/it-technology?category=lessons",
+    subLinks: [
+      { icon: <FolderKanban className="h-3.5 w-3.5" />, label: "分类管理", href: "/admin/it-technology/open-lessons?tab=categories" },
+      { icon: <ClipboardList className="h-3.5 w-3.5" />, label: "KNN 批次管理", href: "/admin/it-technology?view=knn" },
+      { icon: <LockKeyhole className="h-3.5 w-3.5" />, label: "密码锁配置", href: "/admin/games/config" },
+      { icon: <Sparkles className="h-3.5 w-3.5" />, label: "AI 同学课堂", href: "/games/ai-partner/index.html", external: true },
+    ],
   },
   {
     key: "it_exam_bank",
@@ -251,9 +233,17 @@ const AdminITTechnology: React.FC = () => {
   const [flagsLoading, setFlagsLoading] = useState<boolean>(canManageApps);
   const [flagsRefreshing, setFlagsRefreshing] = useState(false);
   const hasLoadedFlagsRef = useRef(false);
+  const mountedRef = useRef(true);
+  const loadSeqRef = useRef(0);
+  const isReadingFlagsRef = useRef(false);
+  const savingKeysRef = useRef<Set<string>>(new Set());
+  const bulkEnablingRef = useRef(false);
   const [flagLoadError, setFlagLoadError] = useState("");
   const [loading, setLoading] = useState<Record<string, boolean>>({});
   const [bulkEnabling, setBulkEnabling] = useState(false);
+  const isReadingFlags = flagsLoading || flagsRefreshing;
+  const hasSavingFlag = Object.values(loading).some(Boolean);
+  const isSavingAny = bulkEnabling || hasSavingFlag;
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [examTab, setExamTab] = useState<ExamTab>(() =>
     params.get("view") === "exam-analytics" ? "analytics" : "bank",
@@ -331,10 +321,20 @@ const AdminITTechnology: React.FC = () => {
   const loadFlags = useCallback(
     async (isRefresh = false) => {
       if (!canManageApps) {
+        loadSeqRef.current += 1;
+        isReadingFlagsRef.current = false;
+        hasLoadedFlagsRef.current = false;
+        setFlags({});
+        setFlagLoadError("");
         setFlagsLoading(false);
         setFlagsRefreshing(false);
         return;
       }
+      if (isRefresh && (isReadingFlagsRef.current || bulkEnablingRef.current || savingKeysRef.current.size > 0)) {
+        return;
+      }
+      const seq = ++loadSeqRef.current;
+      isReadingFlagsRef.current = true;
       if (isRefresh || hasLoadedFlagsRef.current) {
         setFlagsRefreshing(true);
       } else {
@@ -345,6 +345,7 @@ const AdminITTechnology: React.FC = () => {
         const newFlags: Record<string, boolean> = {};
         if (canToggleFlags) {
           const results = await featureFlagsApi.list();
+          if (!mountedRef.current || seq !== loadSeqRef.current) return;
           const byKey = new Map(results.map((flag) => [flag.key, flag]));
           flaggedApps.forEach((app) => {
             const flagKey = `${app.key}_enabled`;
@@ -354,6 +355,7 @@ const AdminITTechnology: React.FC = () => {
           const results = await Promise.allSettled(
             flaggedApps.map((app) => featureFlagsApi.getPublic(`${app.key}_enabled`)),
           );
+          if (!mountedRef.current || seq !== loadSeqRef.current) return;
           let failedCount = 0;
           results.forEach((result, index) => {
             if (result.status === "fulfilled") {
@@ -374,50 +376,76 @@ const AdminITTechnology: React.FC = () => {
             );
           }
         }
-        setFlags((previous) => ({ ...previous, ...newFlags }));
+        setFlags(newFlags);
       } catch (error) {
+        if (!mountedRef.current || seq !== loadSeqRef.current) return;
         logger.error("Failed to fetch feature flags", error);
+        setFlags({});
         setFlagLoadError("功能开关加载失败，请刷新页面后重试。");
       } finally {
-        hasLoadedFlagsRef.current = true;
-        setFlagsLoading(false);
-        setFlagsRefreshing(false);
+        if (mountedRef.current && seq === loadSeqRef.current) {
+          hasLoadedFlagsRef.current = true;
+          isReadingFlagsRef.current = false;
+          setFlagsLoading(false);
+          setFlagsRefreshing(false);
+        }
       }
     },
     [canManageApps, canToggleFlags],
   );
 
   useEffect(() => {
+    mountedRef.current = true;
     void loadFlags(false);
+    return () => {
+      mountedRef.current = false;
+      loadSeqRef.current += 1;
+      isReadingFlagsRef.current = false;
+    };
   }, [loadFlags]);
 
   const handleToggle = async (key: string, checked: boolean) => {
-    if (!canToggleFlags) return;
+    if (!canToggleFlags || isReadingFlagsRef.current || bulkEnablingRef.current || savingKeysRef.current.has(key)) {
+      return;
+    }
+    loadSeqRef.current += 1;
+    savingKeysRef.current.add(key);
     setLoading((prev) => ({ ...prev, [key]: true }));
     try {
       await featureFlagsApi.save({
         key: `${key}_enabled`,
         value: { enabled: checked },
       });
+      if (!mountedRef.current) return;
       setFlags((prev) => ({ ...prev, [`${key}_enabled`]: checked }));
       showMessage.success(`${checked ? "已启用" : "已禁用"}应用`);
     } catch (_error) {
-      showMessage.error("操作失败");
+      if (mountedRef.current) {
+        showMessage.error("操作失败");
+      }
     } finally {
-      setLoading((prev) => ({ ...prev, [key]: false }));
+      savingKeysRef.current.delete(key);
+      if (mountedRef.current) {
+        setLoading((prev) => ({ ...prev, [key]: false }));
+      }
     }
   };
 
   const handleEnableAll = async () => {
-    if (!canToggleFlags || bulkEnabling) return;
+    if (!canToggleFlags || isReadingFlagsRef.current || bulkEnablingRef.current || savingKeysRef.current.size > 0) {
+      return;
+    }
     const disabledApps = flaggedApps.filter((app) => flags[`${app.key}_enabled`] !== true);
     if (disabledApps.length === 0) {
       showMessage.info("全部前台入口均已开启");
       return;
     }
+    loadSeqRef.current += 1;
+    bulkEnablingRef.current = true;
     setBulkEnabling(true);
+    let shouldReload = false;
     try {
-      await Promise.all(
+      const results = await Promise.allSettled(
         disabledApps.map((app) =>
           featureFlagsApi.save({
             key: `${app.key}_enabled`,
@@ -425,19 +453,39 @@ const AdminITTechnology: React.FC = () => {
           }),
         ),
       );
-      setFlags((prev) => {
-        const next = { ...prev };
-        disabledApps.forEach((app) => {
-          next[`${app.key}_enabled`] = true;
-        });
-        return next;
+      if (!mountedRef.current) return;
+      const succeededKeys: string[] = [];
+      let failedCount = 0;
+      results.forEach((result, index) => {
+        if (result.status === "fulfilled") {
+          succeededKeys.push(`${disabledApps[index].key}_enabled`);
+        } else {
+          failedCount += 1;
+        }
       });
-      showMessage.success(`已开启全部 ${flaggedApps.length} 个前台应用入口`);
-    } catch (_error) {
-      showMessage.error("批量开启失败，请重试");
-      void loadFlags(true);
+      if (succeededKeys.length > 0) {
+        setFlags((prev) => {
+          const next = { ...prev };
+          succeededKeys.forEach((flagKey) => {
+            next[flagKey] = true;
+          });
+          return next;
+        });
+      }
+      if (failedCount > 0) {
+        showMessage.error("批量开启失败，请重试");
+        shouldReload = true;
+      } else {
+        showMessage.success(`已开启全部 ${flaggedApps.length} 个前台应用入口`);
+      }
     } finally {
-      setBulkEnabling(false);
+      bulkEnablingRef.current = false;
+      if (mountedRef.current) {
+        setBulkEnabling(false);
+      }
+    }
+    if (shouldReload && mountedRef.current) {
+      void loadFlags(true);
     }
   };
 
@@ -618,6 +666,7 @@ const AdminITTechnology: React.FC = () => {
     if (key === "it_ai_exploration") openSubView("ai");
     if (key === "it_agent_exploration") openSubView("agents");
     if (key === "it_mindmap") openSubView("mindmap");
+    if (key === "it_open_lessons") void navigate("/admin/it-technology/open-lessons");
     if (key === "it_game_lock_cracker") void navigate("/admin/games/config");
     if (key === "it_game_repo") void navigate("/admin/it-technology/games");
     if (key === "it_exam_bank") {
@@ -653,7 +702,10 @@ const AdminITTechnology: React.FC = () => {
           <span className="ws-c1-stat-chip !items-center">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                !flagsLoading && enabledFlagCount === flaggedApps.length && flaggedApps.length > 0
+                !flagsLoading &&
+                knownFlagCount === flaggedApps.length &&
+                enabledFlagCount === flaggedApps.length &&
+                flaggedApps.length > 0
                   ? "bg-success"
                   : "bg-[var(--ws-color-info)]"
               }`}
@@ -661,7 +713,13 @@ const AdminITTechnology: React.FC = () => {
             />
             <span>前台已启用</span>
             <strong>
-              {flagsLoading ? "读取中" : `${enabledFlagCount}/${flaggedApps.length}`}
+              {flagsLoading || (knownFlagCount === 0 && flagsRefreshing)
+                ? "读取中"
+                : knownFlagCount === 0
+                  ? "未获取"
+                  : knownFlagCount < flaggedApps.length
+                    ? `${enabledFlagCount}/${flaggedApps.length}（${flaggedApps.length - knownFlagCount} 项未获取）`
+                    : `${enabledFlagCount}/${flaggedApps.length}`}
             </strong>
           </span>
           <span className="ws-c1-stat-chip !items-center">
@@ -694,7 +752,7 @@ const AdminITTechnology: React.FC = () => {
                 variant="outline"
                 size="sm"
                 className="h-[var(--ws-control-height-sm)]"
-                disabled={bulkEnabling}
+                disabled={isReadingFlags || isSavingAny}
                 onClick={() => void handleEnableAll()}
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
@@ -705,13 +763,13 @@ const AdminITTechnology: React.FC = () => {
               variant="ghost"
               size="icon"
               className="h-[var(--ws-control-height-sm)] w-[var(--ws-control-height-sm)] text-text-secondary hover:text-primary"
-              disabled={flagsLoading || flagsRefreshing}
+              disabled={isReadingFlags || isSavingAny}
               onClick={() => void loadFlags(true)}
               aria-label="刷新应用状态"
               title="刷新应用状态"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 ${flagsLoading || flagsRefreshing ? "animate-spin" : ""}`}
+                className={`h-3.5 w-3.5 ${isReadingFlags ? "animate-spin" : ""}`}
                 aria-hidden="true"
               />
             </Button>
@@ -733,6 +791,9 @@ const AdminITTechnology: React.FC = () => {
           const isExamGroup = group === "信息技术会考";
           const groupMasterKey = isOpenCourseGroup ? OPEN_COURSE_FLAG_KEY : isExamGroup ? EXAM_FLAG_KEY : null;
           const groupFlaggedApps = groupApps.filter((app) => app.hasFeatureFlag !== false);
+          const groupKnownCount = groupFlaggedApps.filter((app) =>
+            Object.prototype.hasOwnProperty.call(flags, `${app.key}_enabled`),
+          ).length;
           const groupEnabledCount = groupFlaggedApps.filter((app) => flags[`${app.key}_enabled`] === true).length;
           const masterFlagName = groupMasterKey ? `${groupMasterKey}_enabled` : "";
           const masterKnown = groupMasterKey ? Object.prototype.hasOwnProperty.call(flags, masterFlagName) : false;
@@ -779,7 +840,7 @@ const AdminITTechnology: React.FC = () => {
                           className="ws-it-entry-switch"
                           aria-label={isExamGroup ? "信息技术会考前台入口" : "公开课前台入口"}
                           checked={masterEnabled}
-                          disabled={!masterKnown || flagsLoading || !!loading[groupMasterKey]}
+                          disabled={!masterKnown || isReadingFlags || bulkEnabling || !!loading[groupMasterKey]}
                           onCheckedChange={(checked) => void handleToggle(groupMasterKey, checked)}
                         />
                       )}
@@ -796,14 +857,20 @@ const AdminITTechnology: React.FC = () => {
                           ? masterEnabled
                             ? "已启用"
                             : "已禁用"
-                          : flagsLoading || flagsRefreshing
+                          : isReadingFlags
                             ? "读取中"
                             : "未获取"}
                       </span>
                     </div>
                   ) : groupFlaggedApps.length > 0 ? (
                     <span className="font-mono text-xs text-text-tertiary tabular-nums">
-                      {flagsLoading ? "读取中" : `已启用 ${groupEnabledCount}/${groupFlaggedApps.length}`}
+                      {flagsLoading || (groupKnownCount === 0 && flagsRefreshing)
+                        ? "读取中"
+                        : groupKnownCount === 0
+                          ? "未获取"
+                          : groupKnownCount < groupFlaggedApps.length
+                            ? `已启用 ${groupEnabledCount}/${groupFlaggedApps.length}（${groupFlaggedApps.length - groupKnownCount} 项未获取）`
+                            : `已启用 ${groupEnabledCount}/${groupFlaggedApps.length}`}
                     </span>
                   ) : null}
                 </div>
@@ -878,7 +945,7 @@ const AdminITTechnology: React.FC = () => {
                                     className="ws-it-entry-switch"
                                     aria-label={`${app.title}前台入口`}
                                     checked={enabled}
-                                    disabled={!stateKnown || flagsLoading || !!loading[app.key]}
+                                    disabled={!stateKnown || isReadingFlags || bulkEnabling || !!loading[app.key]}
                                     onCheckedChange={(checked) => void handleToggle(app.key, checked)}
                                   />
                                 )}
@@ -895,7 +962,7 @@ const AdminITTechnology: React.FC = () => {
                                     ? enabled
                                       ? "已启用"
                                       : "已禁用"
-                                    : flagsLoading || flagsRefreshing
+                                    : isReadingFlags
                                       ? "读取中"
                                       : "未获取"}
                                 </span>
@@ -927,7 +994,10 @@ const AdminITTechnology: React.FC = () => {
                               <button
                                 key={sub.href}
                                 type="button"
-                                onClick={() => navigate(sub.href)}
+                                onClick={() => {
+                                  if (sub.external) window.open(sub.href, "_blank", "noopener,noreferrer");
+                                  else void navigate(sub.href);
+                                }}
                                 className="ws-it-tile-sublink"
                               >
                                 {sub.icon}
