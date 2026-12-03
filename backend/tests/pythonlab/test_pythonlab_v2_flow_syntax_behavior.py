@@ -231,6 +231,34 @@ def test_check_syntax_rejects_oversized_code():
         assert exc.status_code == 413
 
 
+def test_check_syntax_allows_nat_burst_and_caps_window_overflow(monkeypatch):
+    """同 NAT 出口短时间多次语法检查不互限，超出窗口上限才 429"""
+    from starlette.requests import Request
+    from app.utils.rate_limit import InMemoryRateLimiter
+
+    mem_limiter = InMemoryRateLimiter()
+    monkeypatch.setattr(syntax_api, "_SYNTAX_IP_WINDOW_LIMIT", 3)
+    monkeypatch.setattr(syntax_api.rate_limiter, "check_window", mem_limiter.check_window)
+
+    req = Request({
+        "type": "http",
+        "method": "POST",
+        "path": "/api/v2/pythonlab/syntax/check",
+        "headers": [],
+        "client": ("223.108.53.36", 12345),
+        "query_string": b"",
+    })
+    for _ in range(3):
+        result = asyncio.run(syntax_api.check_syntax(syntax_api.SyntaxCheckRequest(code="x = 1\n"), request=req))
+        assert result["ok"] is True
+
+    try:
+        asyncio.run(syntax_api.check_syntax(syntax_api.SyntaxCheckRequest(code="x = 1\n"), request=req))
+        raise AssertionError("expected HTTPException 429")
+    except HTTPException as exc:
+        assert exc.status_code == 429
+
+
 def test_ai_chat_rejects_too_many_messages():
     messages = [{"role": "user", "content": "x"} for _ in range(MAX_AI_MESSAGES + 1)]
 

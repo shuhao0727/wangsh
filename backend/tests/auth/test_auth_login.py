@@ -78,6 +78,9 @@ def _patch_login_deps(monkeypatch, user=None, nonce="test-nonce", client_ip="127
     async def fake_rate_limiter_check(key, interval_seconds):
         pass  # 默认不限流
 
+    async def fake_rate_limiter_check_window(key, limit, window_seconds):
+        pass
+
     monkeypatch.setattr(auth_api, "verify_refresh_token", fake_verify_refresh_token)
     monkeypatch.setattr(auth_api, "claim_durable_session", fake_claim_durable_session)
     monkeypatch.setattr(auth_api, "session_state", fake_session_state)
@@ -92,6 +95,7 @@ def _patch_login_deps(monkeypatch, user=None, nonce="test-nonce", client_ip="127
         fake_issue_login_refresh_token,
     )
     monkeypatch.setattr(auth_api.rate_limiter, "check", fake_rate_limiter_check)
+    monkeypatch.setattr(auth_api.rate_limiter, "check_window", fake_rate_limiter_check_window)
 
 
 def test_login_success_admin(monkeypatch):
@@ -205,7 +209,7 @@ def test_login_rate_limited(monkeypatch):
 
 
 def test_login_rate_limit_key_includes_ip(monkeypatch):
-    """速率限制的 key 应该包含客户端 IP"""
+    """速率限制的 key 应该包含客户端 IP 与归一化账号摘要"""
     captured = {}
 
     async def fake_rate_limiter_check(key, interval_seconds):
@@ -224,8 +228,127 @@ def test_login_rate_limit_key_includes_ip(monkeypatch):
         db=_LoginDB(),
     ))
 
-    assert "login:" in captured["key"]
+    assert captured["key"].startswith("login:10.0.0.1:")
     assert captured["interval"] > 0
+
+
+def test_login_allows_different_students_behind_same_nat_ip_and_blocks_same_account(monkeypatch):
+    """学校 NAT 共用出口 IP 下不同学生并发登录不互限，同账号 2 秒内重复登录仍 429"""
+    from app.utils.rate_limit import InMemoryRateLimiter
+
+    mem_limiter = InMemoryRateLimiter()
+    users = {
+        "20240001": {"id": 11, "username": "20240001", "full_name": "学生A", "role_code": "student", "student_id": "20240001"},
+        "20240002": {"id": 12, "username": "20240002", "full_name": "学生B", "role_code": "student", "student_id": "20240002"},
+    }
+    current_user = {"value": users["20240001"]}
+    _patch_login_deps(monkeypatch, user=users["20240001"])
+
+    async def fake_auth(db, username, password, **kwargs):
+        u = users.get(username.strip().lower())
+        if u:
+            current_user["value"] = u
+        return u
+
+    async def fake_verify_rt(db, token):
+        return {"user_id": current_user["value"]["id"]}
+
+    monkeypatch.setattr(auth_api, "authenticate_user_auto", fake_auth)
+    monkeypatch.setattr(auth_api, "verify_refresh_token", fake_verify_rt)
+    monkeypatch.setattr(auth_api.rate_limiter, "check", mem_limiter.check)
+    monkeypatch.setattr(auth_api.rate_limiter, "check_window", mem_limiter.check_window)
+
+    nat_ip = "223.108.53.36"
+    res_a = asyncio.run(auth_api.login_for_access_token(
+        response=Response(), request=_make_request(ip=nat_ip),
+        username="20240001", password="ok", db=_LoginDB(),
+    ))
+    res_b = asyncio.run(auth_api.login_for_access_token(
+        response=Response(), request=_make_request(ip=nat_ip),
+        username="20240002", password="ok", db=_LoginDB(),
+    ))
+    assert res_a["student_id"] == "20240001"
+    assert res_b["student_id"] == "20240002"
+
+    # 同账号（含前后空白/大小写变化）2 秒内再次登录仍触发 429
+    try:
+        asyncio.run(auth_api.login_for_access_token(
+            response=Response(), request=_make_request(ip=nat_ip),
+            username="  20240001 ", password="ok", db=_LoginDB(),
+        ))
+        assert False, "同 IP 同账号 2 秒内重复登录应返回 429"
+    except HTTPException as exc:
+        assert exc.status_code == 429
+
+
+def test_login_ip_burst_window_caps_credential_stuffing(monkeypatch):
+    """同 IP 短时间遍历大量不同账号达到突发上限时应返回 429"""
+    from app.utils.rate_limit import InMemoryRateLimiter
+
+    mem_limiter = InMemoryRateLimiter()
+    _patch_login_deps(monkeypatch, user=None)
+    monkeypatch.setattr(auth_api, "AUTH_IP_BURST_LIMIT", 3)
+    monkeypatch.setattr(auth_api.rate_limiter, "check", mem_limiter.check)
+    monkeypatch.setattr(auth_api.rate_limiter, "check_window", mem_limiter.check_window)
+
+    nat_ip = "223.108.53.36"
+    for idx in range(3):
+        try:
+            asyncio.run(auth_api.login_for_access_token(
+                response=Response(), request=_make_request(ip=nat_ip),
+                username=f"probe_{idx}", password="bad", db=_LoginDB(),
+            ))
+            assert False
+        except HTTPException as exc:
+            assert exc.status_code == 401
+
+    try:
+        asyncio.run(auth_api.login_for_access_token(
+            response=Response(), request=_make_request(ip=nat_ip),
+            username="probe_overflow", password="bad", db=_LoginDB(),
+        ))
+        assert False, "超出整 IP 突发上限应返回 429"
+    except HTTPException as exc:
+        assert exc.status_code == 429
+
+
+def test_refresh_allows_different_families_behind_same_nat_ip_and_blocks_same_family(monkeypatch):
+    """同 NAT 出口下不同会话族的 /refresh 不互限，同一会话族 5 秒内重复刷新仍 429"""
+    from app.core.session_family import new_family_refresh
+    from app.utils.rate_limit import InMemoryRateLimiter
+
+    mem_limiter = InMemoryRateLimiter()
+    rt_a = new_family_refresh()
+    rt_b = new_family_refresh()
+    monkeypatch.setattr(auth_api.rate_limiter, "check", mem_limiter.check)
+    monkeypatch.setattr(auth_api.rate_limiter, "check_window", mem_limiter.check_window)
+
+    async def fake_rotate(db, token, commit=False):
+        return None  # 只要通过限流进入业务即返回 401
+
+    monkeypatch.setattr(auth_api, "rotate_refresh_token", fake_rotate)
+    nat_ip = "223.108.53.36"
+
+    for token in (rt_a, rt_b):
+        try:
+            asyncio.run(auth_api.refresh_access_token(
+                request=_make_request(ip=nat_ip), response=Response(),
+                refresh_token=token, db=_LoginDB(),
+            ))
+            assert False
+        except HTTPException as exc:
+            assert exc.status_code == 401
+
+    # 同一会话族（即使轮换了 secret 部分）5 秒内再次刷新触发 429
+    rt_a_rotated = new_family_refresh(auth_api.refresh_family(rt_a))
+    try:
+        asyncio.run(auth_api.refresh_access_token(
+            request=_make_request(ip=nat_ip), response=Response(),
+            refresh_token=rt_a_rotated, db=_LoginDB(),
+        ))
+        assert False, "同一会话族 5 秒内重复刷新应返回 429"
+    except HTTPException as exc:
+        assert exc.status_code == 429
 
 
 def test_dev_quick_login_enabled_in_dev(monkeypatch):

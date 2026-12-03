@@ -35,7 +35,10 @@ from app.core.session_guard import (
     get_user_session_strict,
     rotate_user_session, extract_client_ip, set_ip_binding,
 )
-from app.utils.rate_limit import rate_limiter
+from app.utils.rate_limit import (
+    AUTH_IP_BURST_LIMIT, AUTH_IP_BURST_WINDOW_SECONDS,
+    build_login_rate_limit_key, build_refresh_rate_limit_key, rate_limiter,
+)
 
 router = APIRouter()
 
@@ -48,12 +51,10 @@ async def login_for_access_token(
     password: str = Form(...),
     db: AsyncSession = Depends(get_db)
 ) -> Dict[str, Any]:
-    """
-    数据库驱动的登录端点 - 从数据库验证用户
-    """
-    # 速率限制：同一 IP 每 2 秒最多 1 次登录请求
+    """数据库驱动的登录端点 - 从数据库验证用户"""
     client_ip = extract_client_ip(request)
-    await rate_limiter.check(f"login:{client_ip}", interval_seconds=2)
+    await rate_limiter.check(build_login_rate_limit_key(client_ip, username), interval_seconds=2)
+    await rate_limiter.check_window(f"login-ip:{client_ip}", AUTH_IP_BURST_LIMIT, AUTH_IP_BURST_WINDOW_SECONDS)
 
     # 从数据库验证用户（登录需要识别停用账号，才能与错误凭据区分）
     user = await authenticate_user_auto(db, username, password, include_inactive=True)
@@ -189,8 +190,6 @@ if _is_dev_quick_login_enabled():
         methods=["POST"],
         include_in_schema=False,
     )
-
-
 
 
 async def _publish_ip_binding_if_leased(db, user_id: int, state) -> None:
@@ -431,16 +430,15 @@ async def refresh_access_token(
     refresh_token: str | None = Body(default=None, embed=True),
     db: AsyncSession = Depends(get_db)
 ) -> Dict[str, Any]:
-    """
-    使用刷新令牌获取新的访问令牌
-
-    令牌轮换：生成新的刷新令牌，撤销旧的刷新令牌
-    """
-    # 速率限制：同一 IP 每 5 秒最多 1 次刷新请求
+    """使用刷新令牌获取新的访问令牌（令牌轮换：生成新刷新令牌，撤销旧刷新令牌）"""
     client_ip = extract_client_ip(request)
-    await rate_limiter.check(f"refresh:{client_ip}", interval_seconds=5)
-
     rt = refresh_token or request.cookies.get(settings.REFRESH_TOKEN_COOKIE_NAME) or request.cookies.get("refresh_token")
+    try:
+        rt_family = refresh_family(rt) if rt else None
+    except ValueError:
+        rt_family = None
+    await rate_limiter.check(build_refresh_rate_limit_key(client_ip, rt, rt_family), interval_seconds=5)
+    await rate_limiter.check_window(f"refresh-ip:{client_ip}", AUTH_IP_BURST_LIMIT, AUTH_IP_BURST_WINDOW_SECONDS)
     if not rt:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

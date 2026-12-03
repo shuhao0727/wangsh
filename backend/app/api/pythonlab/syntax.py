@@ -20,6 +20,8 @@ except ImportError:
     HAS_PYFLAKES = False
 
 router = APIRouter()
+_SYNTAX_IP_WINDOW_LIMIT = 180
+_SYNTAX_IP_WINDOW_SECONDS = 60
 
 class SyntaxCheckRequest(BaseModel):
     code: str
@@ -99,11 +101,16 @@ def _check_syntax_sync(code: str) -> List[SyntaxErrorDetail]:
 
 @router.post("/syntax/check", response_model=SyntaxCheckResponse)
 async def check_syntax(payload: SyntaxCheckRequest, request: Request = None):
-    # 公开端点的 CPU 密集检查：按 IP 限流，防止被当作免费计算/DoS 面。
+    # 公开端点的 CPU 密集检查：按 IP 滑动窗口限流（180 次/60 秒），
+    # 兼顾学校 NAT 共用出口下整班并发编辑，同时配合 256KB 上限与 2 并发线程池防 DoS。
     # request 为 None 表示进程内直接调用（单元测试），跳过限流。
     if request is not None:
         client_ip = extract_client_ip(request)
-        await rate_limiter.check(f"pythonlab-syntax:{client_ip}", interval_seconds=1)
+        await rate_limiter.check_window(
+            f"pythonlab-syntax:{client_ip}",
+            limit=_SYNTAX_IP_WINDOW_LIMIT,
+            window_seconds=_SYNTAX_IP_WINDOW_SECONDS,
+        )
 
     code = payload.code
     if len(code.encode("utf-8")) > MAX_CODE_SIZE_BYTES:
