@@ -11,7 +11,7 @@
 2026-10-31 及更早的未发布批次记录已删除（lucid 工作树已删除、改动未合入 main）。
 2026-10-24 及更早的正式版本记录见 发布历史（正文已清理）。
 
-近期版本：[2.3.3](#233-正式镜像发布待部署)、[2.3.2](#232-正式镜像发布待部署)、[2.3.1](#231-正式发布与生产部署)、[2.3.0](#230-正式发布与生产切换)、[2.2.13](#2213-正式镜像发布)、[2.2.12](#2212-正式镜像发布)、[2.2.11](#v2211安全修复与复审修复2026-11-17-镜像已发布生产待部署)、[2.2.10](#v2210pythonlab-调试容器断网与启动恢复2026-11-06-已部署)、[2.2.9](#v229228-审查修复2026-11-06-已部署)、[2.2.8](#v228linux-docker内dap通道2026-11-04-已部署)、
+近期版本：[2.3.3](#233-正式发布与生产部署)、[2.3.2](#232-正式镜像发布已由-233-跳过部署)、[2.3.1](#231-正式发布与生产部署)、[2.3.0](#230-正式发布与生产切换)、[2.2.13](#2213-正式镜像发布)、[2.2.12](#2212-正式镜像发布)、[2.2.11](#v2211安全修复与复审修复2026-11-17-镜像已发布生产待部署)、[2.2.10](#v2210pythonlab-调试容器断网与启动恢复2026-11-06-已部署)、[2.2.9](#v229228-审查修复2026-11-06-已部署)、[2.2.8](#v228linux-docker内dap通道2026-11-04-已部署)、
 [2.2.2](#v222ai-伙伴评分真正可用2026-10-29-0950-已部署)、
 [2.2.1](#v221dify-连续对话与评分修复s4-缺陷性能与前端体验2026-10-28-2339-已部署)、
 [2.2.0](#v220代码审查瘦身热点归类与使用记录详情2026-10-26-2052-部署)。
@@ -19,7 +19,7 @@
 历史命令中的 `build_images.sh` 已删除，仅供追溯；当前构建入口为
 `scripts/deploy.sh build` 或 `scripts/deploy.sh build-amd64`。
 
-## 2.3.3 正式镜像发布（待部署）
+## 2.3.3 正式发布与生产部署
 
 - 2026-12-03，`main` 构建源 `6fcb653a8aa1b438f305f60d16ab73b3e4dd94f0`。附注 tag `2.3.3` 指向构建源。本版为**本地 `ENV_FILE=.env.example bash scripts/deploy.sh build-amd64` 手工构建**六张 `linux/amd64` 镜像并经 `push-amd64` 推送 Docker Hub，推送前确认 `:2.3.3` 六个标签均不存在；`verify-local-images` 及逐项远端 manifest digest 与本地 `RepoDigests` 6/6 一致。
 - `release-set.txt` 原文件 SHA-256 为 `ccace5f9bfc17973a02ccae7c787a03111174caffa9b52dab383dc6301f38b5e`：
@@ -29,12 +29,12 @@
   - `shuhao07/pythonlab-sandbox:2.3.3` → `sha256:ece8a6b53921f90f1afd198d7633f94c50d378c7925864d706c15cf290dd8b7b`
   - `shuhao07/wangsh-frontend:2.3.3` → `sha256:1b891faae63e1e2848881820e7f3bdb56e163309aa7f55d82d83d4c1c30702bf`
   - `shuhao07/wangsh-gateway:2.3.3` → `sha256:fe6bf1e83e67c40f1b2c689056e9120a2937c92992974e3d3840529bfc180b45`
-- 在 `2.3.2` 基础上新增修复（建议生产直接由 `2.3.1` 跳过 `2.3.2` 升至 `2.3.3`）：
+- 在 `2.3.2` 基础上新增修复（生产已直接由 `2.3.1` 跳过 `2.3.2` 升至 `2.3.3`）：
   - **学校 NAT 出口 429 修复（`AUTH-NAT-429-01`）**：`/auth/login` 改为 `login:{client_ip}:{account_sha256[:16]}`（2 秒/同账号）、`/auth/refresh` 改为 `refresh:{client_ip}:fam:{family}`（5 秒/同会话族，兜底令牌摘要）；`RateLimiter.check_window` 为登录、刷新与 `pythonlab/syntax/check` 统一提供 180 次/60 秒整 IP 滑动窗口保护，解决学校共用出口 IP 下学生互相 429。
   - **小组讨论换组冷却 429 修复（`GD-JOIN-429-01`）**：后端冷却 429 附 `Retry-After` 并在 `/join` 路由补齐 `组号已锁定为 X 组`；前端 `parseJoinLockHint` 兼容新旧三种文案，加入/创建补在途防重入锁与冷却期按钮禁用（仅保留“返回原组”）。
-- 发布前验证：版本一致性（`2.3.3`）、Markdown 合约（`126 files / 887 links / 0 missing`）、后端迁移守卫（52 文件）与 Python 治理（`errors=0`）、后端 `tests/auth/` 453 项 + `tests/group_discussion/` + `test_pythonlab_v2_flow_syntax_behavior.py` 94 项、前端 `GroupDiscussionPanel` 12/12、`build:check`（总 JS 16.12 MB / 上限 17 MB）、`token:check:ci`（0 错误），以及真实开发栈（PG 16 + Redis 7 + Chrome 零 mock）同 IP 并发登录/刷新/语法检查与小组讨论 429 全链路实测均通过。当前仅完成镜像推送，尚未部署生产（升级含迁移 `20261202_0001_it_open_lessons.py`，部署前核对 `AUTH_USER_UNIQUE_PER_IP=false`）。
+- 2026-12-03 16:45–16:46（北京时间，停流约 1 分钟）完成生产受控切换：CI 补查并经 `2e467158` 修复测试桩/lockfile 后，`ci-quality` `47066281958` 的 `repo-config` 与 `backend-pytest`（4,209 项）、`markdown-quality` `47064674788` 及本地全量前端 Vitest（195 文件 / 1,424 项）+ `test:ai-partner` + `type-check` + `lint` 均通过；服务器六镜像逐层核验 6/6 一致，隔离容器完成生产库 `pg_restore` 与 `alembic upgrade/downgrade/upgrade` 演练（`20261121_0001 -> 20261202_0001`）。停流后完成配对备份（`paired-20261203-164504`：`postgres.dump` 33 MB / `redis.rdb` 525 KB）与正式 Alembic 升级，以固定摘要 `docker-compose.offline-2.3.3.json` 仅替换六个应用容器并全部 `healthy`，`wangsh-postgres` 与 `wangsh-redis-1` 原容器未动；`/api/health` 返回 `2.3.3 healthy`（database/redis healthy）后原子切换 `current -> 2.3.3/source`；回退版本为 `2.3.1`。局域网补跑只读与 Playwright 验收全通过：匿名 `/auth/me` 401、公共开关 15 键 `no-store`、公开课 4 分类/3 门内置课 `no-store`、公开讲义 50/50 `pdf_ready`、6 个核心路由 `1440×900` 0 控制台/页面报错，证据落盘 `post-switch-233.json`。[生产批次记录](../archive/testing/2026-12-03-release-233.md)
 
-## 2.3.2 正式镜像发布（待部署）
+## 2.3.2 正式镜像发布（已由 2.3.3 跳过部署）
 
 - 2026-12-03，`main` 构建源 `d8541e2542114c6caae99b474a9fce49cc59952e`。附注 tag `2.3.2` 指向构建源。本版为**本地 `ENV_FILE=.env.example bash scripts/deploy.sh build-amd64` 手工构建**六张 `linux/amd64` 镜像并经 `push-amd64` 推送 Docker Hub，推送前确认 `:2.3.2` 六个标签均不存在；`verify-local-images`、`verify-release-set` 及远端 manifest digest 与本地 `RepoDigests` 6/6 一致。
 - `release-set.txt` 原文件 SHA-256 为 `759583e2a52b82bb2ef0a6a619e7945c95334bdfee7d5954da8d04c7df965632`：
