@@ -94,7 +94,7 @@ def test_blocking_chat_rejects_inactive_agent_before_resolving_credentials(monke
 def test_blocking_chat_rejects_disallowed_outbound_endpoint(monkeypatch):
     """保存时是软告警，但真正出站前必须硬拒绝私网/元数据地址。"""
 
-    async def fake_context(_db, _agent_id, _message, _history, *, use_cache=False):
+    async def fake_context(_db, _agent_id, _message, _history, *, use_cache=False, allow_inactive=False):
         return chat_common.PreparedChatContext(
             agent=SimpleNamespace(id=1),
             provider=SimpleNamespace(chat_url=lambda: "http://169.254.169.254/v1/chat/completions"),
