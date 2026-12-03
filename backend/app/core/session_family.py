@@ -36,20 +36,31 @@ def new_family_refresh(nonce: str | None = None) -> str:
     return f"{_PREFIX}{nonce}.{secrets.token_urlsafe(64)}"
 
 
-async def family_is_active(db, user_id: int, nonce: str) -> bool:
-    """Literal prefix, same owner, active and unexpired; DB errors propagate."""
-    from sqlalchemy import select
+def active_family_query(user_id: int, nonce: str):
+    """Live refresh rows owned by this user, with a literal family prefix."""
+    from sqlalchemy import bindparam, select
     from app.models import RefreshToken
 
-    if not isinstance(nonce, str) or not _NONCE.fullmatch(nonce):
-        return False
-    result = await db.execute(select(RefreshToken.id).where(
+    # The family can expire while this check waits for a pooled connection.
+    checked_at = bindparam("family_checked_at", callable_=lambda: datetime.now(timezone.utc),
+                           type_=RefreshToken.expires_at.type)
+    return select(RefreshToken.id).where(
         RefreshToken.user_id == user_id,
         RefreshToken.is_revoked.is_(False),
-        RefreshToken.expires_at > datetime.now(timezone.utc),
+        RefreshToken.expires_at > checked_at,
         RefreshToken.token.startswith(f"{_PREFIX}{nonce}.", autoescape=True),
-    ).limit(1))
+    )
+
+
+async def family_is_active(db, user_id: int, nonce: str) -> bool:
+    if not valid_family_nonce(nonce):
+        return False
+    result = await db.execute(active_family_query(user_id, nonce).limit(1))
     return result.scalar_one_or_none() is not None
+
+
+def is_family_v1(marker) -> bool:
+    return type(marker) is int and marker == 1
 
 
 async def verify_access_family(user_id: int, payload: dict, db=None) -> bool:
@@ -60,7 +71,7 @@ async def verify_access_family(user_id: int, payload: dict, db=None) -> bool:
             return False
         if "sf" not in payload:
             return True
-        if type(payload["sf"]) is not int or payload["sf"] != 1:
+        if not is_family_v1(payload["sf"]):
             return False
         return await family_is_active(session, user_id, payload.get("sn"))
 
@@ -153,8 +164,36 @@ async def claim_durable_session(db, user_id: int, nonce: str, ip: str) -> None:
     await db.flush()
 
 
-async def durable_access_is_active(db, user_id: int, payload: dict) -> bool:
-    state = await session_state(db, user_id)
+def state_matches_nonce(state, nonce) -> bool:
     # Missing ownership is not authority. Legacy must be enrolled during the
     # controlled cutover; runtime cache loss can recover only enrolled state.
-    return state is not None and state.active and state.nonce == payload.get("sn")
+    return state is not None and bool(state.active) and state.nonce == nonce
+
+
+async def durable_access_is_active(db, user_id: int, payload: dict) -> bool:
+    return state_matches_nonce(await session_state(db, user_id), payload.get("sn"))
+
+
+_MULTI_SESSION_ADMIN_ROLES = frozenset({"admin", "super_admin"})
+
+
+async def reusable_multi_session_nonce(db, user_id: int) -> str | None:
+    """管理员允许并存多端会话时，复用当前有效会话族 nonce，避免新登录互踢。"""
+    from sqlalchemy import select
+    from app.core.config import settings
+    from app.models import User
+
+    if not settings.AUTH_ADMIN_MULTI_SESSION:
+        return None
+    role_code = await db.scalar(select(User.role_code).where(User.id == user_id))
+    if role_code not in _MULTI_SESSION_ADMIN_ROLES:
+        return None
+    state = await session_state(db, user_id)
+    if (
+        state is not None
+        and state.active
+        and valid_family_nonce(state.nonce)
+        and await family_is_active(db, user_id, state.nonce)
+    ):
+        return state.nonce
+    return None

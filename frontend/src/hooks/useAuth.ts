@@ -211,9 +211,9 @@ const useAuthController = () => {
       }
     })();
   }, []);
-  // 登录
-  const login = useCallback(
-    async (username: string, password: string) => {
+  // 通用登录流程
+  const performLogin = useCallback(
+    async (sendLogin: (signal: AbortSignal) => Promise<unknown>) => {
       const request = authRequestGateRef.current.begin();
       cancelCurrentRequest();
       clearPersistedAuthExpiredDetail();
@@ -221,7 +221,7 @@ const useAuthController = () => {
       setAuthState((prev) => ({ ...prev, isLoading: true, error: null }));
 
       try {
-        await authApi.login(username, password, { signal: request.signal });
+        await sendLogin(request.signal);
         if (!authRequestGateRef.current.isCurrent(request)) {
           return { success: false, error: "登录已取消" };
         }
@@ -263,6 +263,19 @@ const useAuthController = () => {
       }
     },
     [cancelCurrentRequest, fetchCurrentUser],
+  );
+
+  // 登录
+  const login = useCallback(
+    (username: string, password: string) =>
+      performLogin((signal) => authApi.login(username, password, { signal })),
+    [performLogin],
+  );
+
+  // 开发模式管理员一键登录
+  const devQuickLogin = useCallback(
+    () => performLogin((signal) => authApi.devQuickLogin({ signal })),
+    [performLogin],
   );
 
   // 登出：先隔离本地身份和业务缓存，不等待网络返回才隐藏旧数据。
@@ -444,6 +457,7 @@ const useAuthController = () => {
   return {
     ...authState,
     login,
+    devQuickLogin,
     logout,
     fetchCurrentUser,
     getUserRole,

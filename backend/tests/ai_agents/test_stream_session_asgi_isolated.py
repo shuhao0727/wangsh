@@ -11,10 +11,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import event, update
 
 from app.api.endpoints.agents.ai_agents import analysis_streams, stream, group_discussion
-from app.core import deps, stream_session, session_family
+from app.core import deps, stream_session
 from app.core.config import settings
 from app.db.database import Base
 from app.models import User, RefreshToken, AIAgent, GroupDiscussionMessage, GroupDiscussionSession
@@ -43,9 +43,7 @@ class Wire:
         self.messages = []
         self.incoming = asyncio.Queue()
         self.frame = asyncio.Event()
-        # 2026-10-27：prompt_template_id 缺失只在设置阶段返回 404；这里传一个模板 ID，
-        # 并用在流内阻塞的替身衔接提示词解析，供鉴权/撤销/清理用例仍可在流开始后观察。
-        # 提示词模板内容已不再在响应创建前解析（设置阶段失败返回非 200）。
+        # 以实际模板完成设置；在流内的分析调用处观察撤销与取消。
         body = json.dumps({
             "agent_id": 1, "task_sheet": "synthetic", "message": "hello", "prompt_template_id": 1,
         }).encode()
@@ -105,12 +103,13 @@ async def setup(h, monkeypatch, case):
             yield DBProxy(db)
     h.app.dependency_overrides[deps.get_db] = db_dependency
     state = SimpleNamespace(entered=asyncio.Event(), released=asyncio.Event(), cleaned=asyncio.Event())
-    async def blocked_prompt(*args, **kwargs):
-        # 提示词模板存在性校验已前移到设置阶段（2026-10-27），内容解析本身不阻塞；
-        # 用非阻塞替身避免流首帧前长时间停留在设置数据读取上。
+    async def blocked_analysis(*args, **kwargs):
         state.entered.set()
-        state.cleaned.set()
-        return "synthetic"
+        try:
+            await state.released.wait()
+            return {}
+        finally:
+            state.cleaned.set()
     async def chat(*args, **kwargs):
         try:
             yield "data: before\n\n"
@@ -127,7 +126,8 @@ async def setup(h, monkeypatch, case):
             yield {"event": "progress", "message": "private_after_revocation"}
         finally:
             state.cleaned.set()
-    monkeypatch.setattr(analysis_streams, "_resolve_prompt_text", blocked_prompt)
+    monkeypatch.setattr(analysis_streams, "analyze_hot_questions_v2", blocked_analysis)
+    monkeypatch.setattr(analysis_streams, "analyze_student_chains_v2", blocked_analysis)
     monkeypatch.setattr(analysis_streams, "stream_task_sheet_analysis", task_analysis)
     monkeypatch.setattr(chat_stream, "stream_agent_chat", chat)
     if module is stream:
@@ -157,8 +157,7 @@ async def setup(h, monkeypatch, case):
     async def client():
         return SimpleNamespace(pubsub=PubSub)
     monkeypatch.setattr(group_discussion, "cache", SimpleNamespace(get_client=client))
-    # 2026-10-27：提示词模板存在性校验前移到设置阶段，但模板内容仍在流内解析。
-    # 运行器夹具库只建 auth 表，这里补建模板表，使模板确实存在、内容解析进入阻塞替身。
+    # 夹具库补充真实提示词模板，流在分析替身中等待。
     from app.models.agents import AgentAnalysisPromptTemplate
     tables = [AgentAnalysisPromptTemplate.__table__]
     if module is group_discussion:
@@ -196,15 +195,20 @@ def test_asgi_admission_idle_revocation_and_cleanup(isolated, monkeypatch, case,
                         await db.execute(update(RefreshToken).where(RefreshToken.user_id == 1).values(is_revoked=True))
                         await db.commit()
                 elif ending == "family_db_failure":
-                    async def unavailable(*args, **kwargs):
-                        raise RuntimeError("synthetic family database unavailable")
-                    monkeypatch.setattr(session_family, "family_is_active", unavailable)
+                    @event.listens_for(h.db_factory.kw["bind"].sync_engine, "before_cursor_execute")
+                    def unavailable(conn, cursor, statement, parameters, context, executemany):
+                        if RefreshToken.__tablename__ in statement:
+                            raise RuntimeError("synthetic family database unavailable")
                 else:
                     wire.incoming.put_nowait({"type": "http.disconnect"})
                 # Idle source remains held: the guard, not another business event, must stop it.
                 await asyncio.wait_for(asyncio.shield(wire.task), 1)
                 assert state.cleaned.is_set()
                 assert not any(b"private_after_revocation" in m.get("body", b"") for m in wire.messages)
+                if ending in ("logout", "family_revoke"):
+                    assert any(b"session_invalid" in m.get("body", b"") for m in wire.messages)
+                if ending == "family_db_failure":
+                    assert any(b"session_revalidation_unavailable" in m.get("body", b"") for m in wire.messages)
             finally:
                 await wire.close()
     asyncio.run(run())

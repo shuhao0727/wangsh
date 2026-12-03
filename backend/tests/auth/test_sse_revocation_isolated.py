@@ -102,7 +102,7 @@ def test_sse_idle_failure_and_cleanup(isolated, monkeypatch, module_name, functi
                     if failure == 'cache_timeout':
                         await asyncio.Event().wait()
                     raise RuntimeError('synthetic cache failure')
-                monkeypatch.setattr(stream_session, 'verify_request_session_detail', fail)
+                monkeypatch.setattr(stream_session, 'verify_stream_session_detail', fail)
                 if failure == 'cache_timeout':
                     # Accelerate only the injected failure, not the healthy first frame.
                     monkeypatch.setattr(stream_session, 'CHECK_TIMEOUT_SECONDS', 0.03)

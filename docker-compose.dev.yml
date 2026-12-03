@@ -88,6 +88,7 @@ services:
       # 其他必要环境变量
       - SECRET_KEY=${SECRET_KEY}
       - DEBUG=True
+      - ENABLE_DEV_QUICK_LOGIN=${ENABLE_DEV_QUICK_LOGIN:-true}
       - LOG_LEVEL=INFO
       - TIMEZONE=${TIMEZONE:-Asia/Shanghai}
       - TZ=${TIMEZONE:-Asia/Shanghai}

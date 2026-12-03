@@ -35,6 +35,8 @@ class SecuritySettingsMixin:
     SUPER_ADMIN_PASSWORD: str = Field(default="change_me")
     SUPER_ADMIN_EMAIL: str = Field(default="admin@wangsh.com")
     SUPER_ADMIN_FULL_NAME: str = Field(default="系统超级管理员")
+    # 仅本地开发显式开启管理员一键登录；生产环境与非 DEBUG 模式强制禁止
+    ENABLE_DEV_QUICK_LOGIN: bool = Field(default=False)
 
     # ==================== 会话/IP 唯一性控制 ====================
     AUTH_TRUST_X_FORWARDED_FOR: bool = Field(default=True)
@@ -45,6 +47,8 @@ class SecuritySettingsMixin:
     AUTH_USER_UNIQUE_PER_IP: bool = Field(default=True)
     AUTH_IP_UNIQUE_PER_USER: bool = Field(default=True)
     AUTH_ENFORCE_SAME_IP_PER_REQUEST: bool = Field(default=False)
+    # 管理员（admin / super_admin）允许同时在多端登录，不互相踢下线；学生/教师仍单端互斥
+    AUTH_ADMIN_MULTI_SESSION: bool = Field(default=True)
     # 0 表示自动取 ACCESS_TOKEN_EXPIRE_MINUTES*60 或 STUDENT_SESSION_TTL
     AUTH_SESSION_TTL_SECONDS: int = Field(default=0)
 

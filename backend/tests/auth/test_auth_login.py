@@ -226,3 +226,107 @@ def test_login_rate_limit_key_includes_ip(monkeypatch):
 
     assert "login:" in captured["key"]
     assert captured["interval"] > 0
+
+
+def test_dev_quick_login_enabled_in_dev(monkeypatch):
+    user = {
+        "id": 1,
+        "username": "admin",
+        "full_name": "系统超级管理员",
+        "role_code": "super_admin",
+        "student_id": None,
+    }
+    _patch_login_deps(monkeypatch, user=user)
+    captured = {}
+
+    async def fake_authenticate(db, username, password, **kwargs):
+        captured["username"] = username
+        captured["password"] = password
+        return user
+
+    monkeypatch.setattr(auth_api, "authenticate_user_auto", fake_authenticate)
+    monkeypatch.setattr(auth_api.settings, "ENABLE_DEV_QUICK_LOGIN", True)
+    monkeypatch.setattr(auth_api.settings, "DEBUG", True)
+    monkeypatch.setattr(auth_api.settings, "DEPLOYMENT_ENV", "docker")
+    monkeypatch.setattr(auth_api.settings, "SUPER_ADMIN_USERNAME", "admin")
+    monkeypatch.setattr(auth_api.settings, "SUPER_ADMIN_PASSWORD", "dev-secret")
+
+    result = asyncio.run(auth_api.dev_quick_login(
+        response=Response(),
+        request=_make_request(),
+        db=_LoginDB(),
+    ))
+
+    assert captured == {"username": "admin", "password": "dev-secret"}
+    assert result["access_token"] == "mock-access-token"
+    assert result["role_code"] == "super_admin"
+
+
+def test_dev_quick_login_disabled_by_default_flag(monkeypatch):
+    monkeypatch.setattr(auth_api.settings, "ENABLE_DEV_QUICK_LOGIN", False)
+    monkeypatch.setattr(auth_api.settings, "DEBUG", True)
+    monkeypatch.setattr(auth_api.settings, "DEPLOYMENT_ENV", "development")
+
+    try:
+        asyncio.run(auth_api.dev_quick_login(
+            response=Response(),
+            request=_make_request(),
+            db=object(),
+        ))
+        assert False, "未显式开启 ENABLE_DEV_QUICK_LOGIN 时应返回 404"
+    except HTTPException as e:
+        assert e.status_code == 404
+
+
+def test_dev_quick_login_disabled_when_not_debug(monkeypatch):
+    monkeypatch.setattr(auth_api.settings, "ENABLE_DEV_QUICK_LOGIN", True)
+    monkeypatch.setattr(auth_api.settings, "DEBUG", False)
+    monkeypatch.setattr(auth_api.settings, "DEPLOYMENT_ENV", "development")
+
+    try:
+        asyncio.run(auth_api.dev_quick_login(
+            response=Response(),
+            request=_make_request(),
+            db=object(),
+        ))
+        assert False, "非 DEBUG 模式应返回 404"
+    except HTTPException as e:
+        assert e.status_code == 404
+
+
+def test_dev_quick_login_disabled_in_production(monkeypatch):
+    monkeypatch.setattr(auth_api.settings, "ENABLE_DEV_QUICK_LOGIN", True)
+    monkeypatch.setattr(auth_api.settings, "DEBUG", True)
+    monkeypatch.setattr(auth_api.settings, "DEPLOYMENT_ENV", "production")
+
+    try:
+        asyncio.run(auth_api.dev_quick_login(
+            response=Response(),
+            request=_make_request(),
+            db=object(),
+        ))
+        assert False, "生产环境应返回 404"
+    except HTTPException as e:
+        assert e.status_code == 404
+
+
+def test_settings_rejects_dev_quick_login_in_production():
+    from app.core.config import Settings
+
+    for overrides in (
+        {"ENABLE_DEV_QUICK_LOGIN": True, "DEBUG": True, "DEPLOYMENT_ENV": "production"},
+        {
+            "ENABLE_DEV_QUICK_LOGIN": True,
+            "DEBUG": False,
+            "DEPLOYMENT_ENV": "development",
+            "SECRET_KEY": "a" * 32,
+            "POSTGRES_PASSWORD": "pw",
+            "SUPER_ADMIN_PASSWORD": "pw",
+            "AGENT_API_KEY_ENCRYPTION_KEY": "key",
+        },
+    ):
+        try:
+            Settings(_env_file=None, **overrides)
+            assert False, f"应拒绝配置: {overrides}"
+        except ValueError as exc:
+            assert "ENABLE_DEV_QUICK_LOGIN" in str(exc)

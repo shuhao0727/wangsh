@@ -79,6 +79,27 @@ afterEach(async () => {
 });
 
 describe("auth identity races through the real Axios adapter", () => {
+  it("cancels a legacy public flag fallback if identity changes after the batch 404", async () => {
+    const { featureFlagsApi } = await import("./system/featureFlags");
+    const batchUrl = "/system/public/feature-flags";
+    const key = "it_exam_enabled";
+    const id = service.api.client.interceptors.response.use(undefined, error => {
+      if (error.config?.url === batchUrl && error.response?.status === 404) service.authTokenStorage.clear();
+      return Promise.reject(error);
+    });
+    try {
+      const read = observe(featureFlagsApi.getPublic(key));
+      (await next(batchUrl)).reply(404);
+      await flush();
+      const fallback = requests.find(r => r.config.url === `${batchUrl}/${key}`);
+      fallback?.reply(200, { key, value: {} });
+      expect(axios.isCancel((await read).error)).toBe(true);
+      expect(fallback).toBeUndefined();
+    } finally {
+      service.api.client.interceptors.response.eject(id);
+    }
+  });
+
   it("isolates storage synchronously at logout and preserves A Authorization for revocation", async () => {
     const logout = observe(service.authApi.logout());
     const immediateToken = service.getStoredAccessToken();

@@ -4,18 +4,12 @@ import json
 from contextlib import suppress
 
 from fastapi import Request
-from sqlalchemy import select
 
-from app.models import User
-from app.core.session_guard import (
-    verify_request_session_detail,
-    verify_stream_session_detail,
-)
+from app.core.session_guard import verify_stream_session_detail
 from app.services.auth import verify_token
 
 CHECK_INTERVAL_SECONDS = 1.0
 CHECK_TIMEOUT_SECONDS = 2.0
-_DEFAULT_REQUEST_SESSION_DETAIL = verify_request_session_detail
 
 
 def _session_error_frame(error: str, message: str) -> bytes:
@@ -43,23 +37,6 @@ async def _request_is_disconnected(request: Request | None) -> bool:
         raise
 
 
-async def _verify_stream_access(user_id, payload, request, allowed_roles):
-    # Keep the existing verifier seam for isolated timeout and failure tests.
-    if verify_request_session_detail is not _DEFAULT_REQUEST_SESSION_DETAIL:
-        return await verify_request_session_detail(user_id, payload, request)
-    result = await verify_stream_session_detail(user_id, payload, request)
-    if not result["ok"] or allowed_roles is None:
-        return result
-
-    from app.db.database import AsyncSessionLocal
-
-    async with AsyncSessionLocal() as db:
-        role = await db.scalar(select(User.role_code).where(User.id == user_id))
-    if role not in allowed_roles:
-        return {"ok": False, "reason": "access_revoked"}
-    return result
-
-
 async def _session_status(request: Request | None, allowed_roles: tuple[str, ...] | None = None) -> str:
     """Check the admitted session and any role requirement for this stream.
 
@@ -78,7 +55,7 @@ async def _session_status(request: Request | None, allowed_roles: tuple[str, ...
         if not payload:
             return "session_invalid"
         result = await asyncio.wait_for(
-            _verify_stream_access(user_id, payload, request, allowed_roles),
+            verify_stream_session_detail(user_id, payload, request, allowed_roles=allowed_roles),
             timeout=CHECK_TIMEOUT_SECONDS,
         )
         if result.get("reason") == "access_revoked":

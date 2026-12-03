@@ -154,6 +154,43 @@ async def login_for_access_token(
     return response_data
 
 
+def _is_dev_quick_login_enabled() -> bool:
+    return (
+        bool(settings.ENABLE_DEV_QUICK_LOGIN)
+        and bool(settings.DEBUG)
+        and str(settings.DEPLOYMENT_ENV).strip().lower() != "production"
+    )
+
+
+async def dev_quick_login(
+    response: Response,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    """仅本地开发模式显式开启时可用的管理员一键登录，复用完整登录校验与会话签发流程。"""
+    if not _is_dev_quick_login_enabled():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Not Found",
+        )
+    return await login_for_access_token(
+        response=response,
+        request=request,
+        username=settings.SUPER_ADMIN_USERNAME,
+        password=settings.SUPER_ADMIN_PASSWORD,
+        db=db,
+    )
+
+
+if _is_dev_quick_login_enabled():
+    router.add_api_route(
+        "/dev-quick-login",
+        dev_quick_login,
+        methods=["POST"],
+        include_in_schema=False,
+    )
+
+
 
 
 async def _publish_ip_binding_if_leased(db, user_id: int, state) -> None:

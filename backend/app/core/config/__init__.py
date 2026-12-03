@@ -49,6 +49,15 @@ class Settings(
     # ── 跨域 model_validator ──
 
     @model_validator(mode="after")
+    def validate_dev_quick_login(self):
+        """生产环境或非 DEBUG 模式强制禁止开启开发一键登录。"""
+        if self.ENABLE_DEV_QUICK_LOGIN and (
+            not self.DEBUG or str(self.DEPLOYMENT_ENV).strip().lower() == "production"
+        ):
+            raise ValueError("生产环境或非 DEBUG 模式禁止开启 ENABLE_DEV_QUICK_LOGIN")
+        return self
+
+    @model_validator(mode="after")
     def validate_security_settings(self):
         """生产环境安全校验 + 开发/测试默认值填充"""
 

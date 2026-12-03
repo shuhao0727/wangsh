@@ -16,7 +16,7 @@ from app.core.config import settings
 from app.core import session_guard
 from app.core.session_family import (
     new_family_refresh, refresh_family, lock_auth_mutation, session_state,
-    valid_family_nonce,
+    reusable_multi_session_nonce, valid_family_nonce,
 )
 from app.core.session_guard import _key_user, _key_ip
 from app.models import User, RefreshToken, AuthSessionState, AuthAuthority
@@ -215,24 +215,17 @@ async def lock_user_for_login(db, user_id: int) -> bool:
 
 
 async def issue_login_refresh_token(
-    db,
-    user_id: int,
-    *,
-    user_locked: bool = False,
-    commit: bool = True,
+    db, user_id: int, *, user_locked: bool = False, commit: bool = True,
 ) -> str:
-    """在用户行锁保护下撤销旧 refresh token，并原子签发唯一新 token。"""
+    """在用户行锁保护下签发登录 refresh token；非多端角色撤销旧 token。"""
     try:
         if not user_locked and not await lock_user_for_login(db, user_id):
             raise ValueError("用户不存在或不可登录")
 
-        await db.execute(
-            update(RefreshToken)
-            .where(RefreshToken.user_id == user_id)
-            .values(is_revoked=True)
-        )
-
-        token = new_family_refresh()
+        reusable_nonce = await reusable_multi_session_nonce(db, user_id)
+        if reusable_nonce is None:
+            await db.execute(update(RefreshToken).where(RefreshToken.user_id == user_id).values(is_revoked=True))
+        token = new_family_refresh(reusable_nonce)
         db.add(
             RefreshToken(
                 user_id=user_id,

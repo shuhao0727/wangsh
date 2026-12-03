@@ -7,7 +7,10 @@ from fastapi import Request
 from redis.exceptions import WatchError
 
 from app.core.config import settings
-from app.core.session_family import verify_access_family
+from app.core.session_family import (
+    FamilyStoreUnavailable, active_family_query, is_family_v1, state_matches_nonce,
+    valid_family_nonce, verify_access_family,
+)
 from app.utils.cache import cache
 
 _PREFIX = "auth:session"
@@ -255,9 +258,8 @@ async def on_successful_login(
     return nonce_data["nonce"], ip
 
 
-async def _durable_rejection_reason(user_id: int, token_nonce: str, db=None) -> str:
+def _durable_rejection_reason(state, token_nonce: str) -> str:
     """把持久会话拒绝细分为新登录替换或普通撤销。"""
-    state = await _durable_session_state(user_id, db)
     if state is not None and state.active and token_nonce and state.nonce != token_nonce:
         return "replaced_by_new_login"
     return "family_revoked"
@@ -284,6 +286,13 @@ async def _resolve_authoritative_session_ip(
     return None, str(getattr(state, "ip", "") or "")
 
 
+def _session_ip_mismatch(request: Optional[Request], authoritative_ip: str) -> bool:
+    if settings.AUTH_ENFORCE_SAME_IP_PER_REQUEST and request is not None:
+        ip = extract_client_ip(request)
+        return bool(ip and authoritative_ip and ip != authoritative_ip)
+    return False
+
+
 async def verify_request_session_detail(
     user_id: int,
     token_payload: Dict[str, Any],
@@ -293,8 +302,8 @@ async def verify_request_session_detail(
     """验证请求中的令牌是否与当前有效会话匹配，并返回失败原因。"""
     token_nonce = str(token_payload.get("sn", ""))
     if not await verify_access_family(user_id, token_payload, db):
-        reason = await _durable_rejection_reason(user_id, token_nonce, db)
-        return {"ok": False, "reason": reason}
+        state = await _durable_session_state(user_id, db)
+        return {"ok": False, "reason": _durable_rejection_reason(state, token_nonce)}
     stored = await get_user_session(user_id)
     if not stored or not token_nonce:
         return {"ok": False, "reason": "expired_or_missing"}
@@ -303,10 +312,8 @@ async def verify_request_session_detail(
     )
     if reason:
         return {"ok": False, "reason": reason}
-    if settings.AUTH_ENFORCE_SAME_IP_PER_REQUEST and request is not None:
-        ip = extract_client_ip(request)
-        if ip and authoritative_ip and ip != authoritative_ip:
-            return {"ok": False, "reason": "ip_mismatch"}
+    if _session_ip_mismatch(request, authoritative_ip):
+        return {"ok": False, "reason": "ip_mismatch"}
     return {"ok": True, "reason": "ok"}
 
 
@@ -328,34 +335,67 @@ async def verify_request_session(user_id: int, token_payload: Dict[str, Any], re
     return bool(result.get("ok"))
 
 
+def _user_role_query(user_id: int):
+    from sqlalchemy import select
+    from app.models import User
+
+    return select(User.role_code).where(User.id == user_id)
+
+
+async def _verify_projected_family(user_id: int, nonce: str, allowed_roles):
+    """Read the durable fence, live family and required role in one snapshot."""
+    from sqlalchemy import select
+    from app.db.database import AsyncSessionLocal
+    from app.models import AuthAuthority, AuthSessionState
+
+    query = select(
+        AuthSessionState.nonce, AuthSessionState.active,
+        active_family_query(user_id, nonce).exists().label("family_active"),
+    ).select_from(AuthAuthority).outerjoin(
+        AuthSessionState, AuthSessionState.user_id == user_id,
+    ).where(AuthAuthority.id == 1, AuthAuthority.ready.is_(True))
+    if allowed_roles is not None:
+        query = query.add_columns(_user_role_query(user_id).scalar_subquery().label("role_code"))
+    try:
+        async with AsyncSessionLocal() as db:
+            state = (await db.execute(query)).one_or_none()
+    except Exception as exc:
+        raise FamilyStoreUnavailable("无法核验会话，请稍后重试") from exc
+    if state is None:
+        raise FamilyStoreUnavailable("无法核验会话，请稍后重试")
+    if not state_matches_nonce(state, nonce) or not state.family_active:
+        return {"ok": False, "reason": _durable_rejection_reason(state, nonce)}
+    if allowed_roles is not None and state.role_code not in allowed_roles:
+        return {"ok": False, "reason": "access_revoked"}
+    return {"ok": True, "reason": "ok"}
+
+
 async def verify_stream_session_detail(
     user_id: int,
     token_payload: Dict[str, Any],
     request: Optional[Request] = None,
+    *, allowed_roles: tuple[str, ...] | None = None,
 ) -> Dict[str, Literal[True] | Literal[False] | str]:
-    """Revalidate an admitted stream with Redis first and bounded DB fallback.
-
-    A healthy stream normally needs one Redis read per check. Missing or
-    inconsistent Redis evidence falls back to durable DB verification, while
-    the stream itself never keeps a request-scoped DB session open.
-    """
-    token_nonce = str(token_payload.get("sn", ""))
+    """Revalidate each admitted frame using fresh, short-lived storage reads."""
+    claim = token_payload.get("sn", "")
+    token_nonce = str(claim)
     try:
         stored = await get_user_session_strict(user_id)
     except Exception:
-        return await verify_request_session_detail(user_id, token_payload, request)
+        stored = None  # Use the ordinary request verifier's cache fallback.
 
     if stored and token_nonce and token_nonce == str(stored.get("nonce", "")):
-        if settings.AUTH_ENFORCE_SAME_IP_PER_REQUEST and request is not None:
-            ip = extract_client_ip(request)
-            authoritative_ip = str(stored.get("ip", "") or "")
-            if ip and authoritative_ip and ip != authoritative_ip:
-                return {"ok": False, "reason": "ip_mismatch"}
-        # A matching Redis projection is only a fast admission hint. Durable
-        # logout/family revocation is intentionally DB-first and does not have
-        # to mutate Redis, so a stream must still verify the authority before
-        # delivering another frame. The request-scoped session is not retained;
-        # this check opens/closes its own short-lived session.
-        return await verify_request_session_detail(user_id, token_payload, request)
+        if _session_ip_mismatch(request, str(stored.get("ip", "") or "")):
+            return {"ok": False, "reason": "ip_mismatch"}
+        if is_family_v1(token_payload.get("sf")) and valid_family_nonce(claim):
+            return await _verify_projected_family(user_id, claim, allowed_roles)
 
-    return await verify_request_session_detail(user_id, token_payload, request)
+    result = await verify_request_session_detail(user_id, token_payload, request)
+    if result["ok"] and allowed_roles is not None:
+        from app.db.database import AsyncSessionLocal
+
+        async with AsyncSessionLocal() as db:
+            role = await db.scalar(_user_role_query(user_id))
+        if role not in allowed_roles:
+            return {"ok": False, "reason": "access_revoked"}
+    return result

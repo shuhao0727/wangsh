@@ -65,6 +65,10 @@ const syncSharedIdentity = () => {
     detail: { pending: remoteLoginPending, hasToken: !!current.token },
   }));
 };
+export const captureAuthRequestConfig = (): AxiosRequestConfig & { _authEpoch: number } => {
+  syncSharedIdentity();
+  return { _authEpoch: authEpoch };
+};
 const publishIdentity = (phase: "pending" | "settled" | "signed-out") => {
   remoteLoginPending = false;
   try {
@@ -407,6 +411,7 @@ const isAuthEndpoint = (url?: string) => {
   if (!url) return false;
   return (
     url.includes("/auth/login") ||
+    url.includes("/auth/dev-quick-login") ||
     url.includes("/auth/refresh") ||
     url.includes("/auth/logout")
     // url.includes("/auth/me") // /auth/me 需要认证，不应排除
@@ -792,6 +797,38 @@ export const healthApi = {
 };
 
 // 认证 API
+const runLoginRequest = (
+  send: (loginEpoch: number) => Promise<AxiosResponse>,
+  config?: AxiosRequestConfig,
+) => {
+  syncSharedIdentity();
+  const loginEpoch = advanceAuthEpoch();
+  pendingLoginEpoch = loginEpoch;
+  publishIdentity("pending");
+
+  return send(loginEpoch)
+    .then((resp) => {
+      assertAuthEpoch(loginEpoch, config?.signal);
+      // Also invalidate work issued while login was pending with the prior token.
+      advanceAuthEpoch();
+      const data = resp?.data as Record<string, string> | null;
+      if (data?.access_token || data?.refresh_token) {
+        authTokenStorage.set(data?.access_token ?? null, data?.refresh_token ?? null);
+      }
+      publishIdentity("settled");
+      return resp;
+    })
+    .finally(() => {
+      // Failure/abort preserves A's tokens but invalidates all work started
+      // during this attempt. An older login must not release a newer fence.
+      syncSharedIdentity();
+      if (authEpoch === loginEpoch) {
+        advanceAuthEpoch();
+        publishIdentity("settled");
+      }
+    });
+};
+
 export const authApi = {
   // 登录 - 使用表单格式 (application/x-www-form-urlencoded)
   // 注意：后端auth端点返回直接响应，没有ApiResponse包装
@@ -800,45 +837,36 @@ export const authApi = {
     password: string,
     config?: AxiosRequestConfig,
   ) => {
-    syncSharedIdentity();
-    const loginEpoch = advanceAuthEpoch();
-    pendingLoginEpoch = loginEpoch;
-    publishIdentity("pending");
     const params = new URLSearchParams();
     params.append("username", username);
     params.append("password", password);
 
     // 使用client直接调用，避免ApiResponse包装
     // 注意：baseURL已经包含/api/v1，这里只需要/auth/login
-    return api.client
-      .post("/auth/login", params.toString(), {
-        ...config,
-        _authEpoch: loginEpoch,
-        headers: {
-          ...config?.headers,
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-      } as AxiosRequestConfig)
-      .then((resp) => {
-        assertAuthEpoch(loginEpoch, config?.signal);
-        // Also invalidate work issued while login was pending with the prior token.
-        advanceAuthEpoch();
-        const data = resp?.data as Record<string, string> | null;
-        if (data?.access_token || data?.refresh_token) {
-          authTokenStorage.set(data?.access_token ?? null, data?.refresh_token ?? null);
-        }
-        publishIdentity("settled");
-        return resp;
-      }).finally(() => {
-        // Failure/abort preserves A's tokens but invalidates all work started
-        // during this attempt. An older login must not release a newer fence.
-        syncSharedIdentity();
-        if (authEpoch === loginEpoch) {
-          advanceAuthEpoch();
-          publishIdentity("settled");
-        }
-      });
+    return runLoginRequest(
+      (loginEpoch) =>
+        api.client.post("/auth/login", params.toString(), {
+          ...config,
+          _authEpoch: loginEpoch,
+          headers: {
+            ...config?.headers,
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+        } as AxiosRequestConfig),
+      config,
+    );
   },
+
+  // 开发模式管理员一键登录（仅本地开发后端启用，生产环境返回 404）
+  devQuickLogin: (config?: AxiosRequestConfig) =>
+    runLoginRequest(
+      (loginEpoch) =>
+        api.client.post("/auth/dev-quick-login", undefined, {
+          ...config,
+          _authEpoch: loginEpoch,
+        } as AxiosRequestConfig),
+      config,
+    ),
 
   // 获取用户信息 - 后端返回直接用户对象，没有包装
   getCurrentUser: (config?: AxiosRequestConfig) => api.client.get("/auth/me", config),

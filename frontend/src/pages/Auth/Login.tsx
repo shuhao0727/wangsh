@@ -4,7 +4,7 @@ import AnimatedLoginCharacters from "@/components/Auth/AnimatedLoginCharacters";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Lock, User, Loader2, Eye, EyeOff } from "lucide-react";
+import { Lock, User, Loader2, Eye, EyeOff, Zap } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import useAuth from "@hooks/useAuth";
 import { useForm } from "react-hook-form";
@@ -65,8 +65,7 @@ const LoginPage: React.FC = () => {
     finishNavigation();
   }, [auth, finishNavigation, requireAdmin]);
 
-  const onFinish = async (values: LoginFormValues) => {
-    const res = await auth.login(values.username, values.password);
+  const handleLoginResult = async (res: Awaited<ReturnType<typeof auth.login>>) => {
     if (!res.success) {
       showMessage.error(res.error || "登录失败");
       return;
@@ -81,6 +80,16 @@ const LoginPage: React.FC = () => {
     localStorage.removeItem("ws_guest_mode");
     showMessage.success("登录成功");
     finishNavigation();
+  };
+
+  const onFinish = async (values: LoginFormValues) => {
+    const res = await auth.login(values.username, values.password);
+    await handleLoginResult(res);
+  };
+
+  const onDevQuickLogin = async () => {
+    const res = await auth.devQuickLogin();
+    await handleLoginResult(res);
   };
 
   return (
@@ -193,6 +202,29 @@ const LoginPage: React.FC = () => {
               {requireAdmin ? "管理员登录" : "登录"}
             </Button>
           </form>
+
+          {/* Dev quick login (stripped from production builds) */}
+          {import.meta.env.DEV && (
+            <div className="mt-5 pt-5 border-t border-[var(--ws-color-border-secondary)] space-y-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 w-full text-sm font-medium"
+                disabled={auth.isLoading}
+                onClick={() => void onDevQuickLogin()}
+              >
+                {auth.isLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Zap className="h-4 w-4 text-[var(--ws-color-primary)]" />
+                )}
+                开发模式一键登录（管理员）
+              </Button>
+              <p className="text-center text-xs text-text-tertiary">
+                仅本地开发模式显示，走完整登录鉴权流程
+              </p>
+            </div>
+          )}
 
           {/* Guest mode */}
           {!requireAdmin && (
