@@ -11,13 +11,28 @@
 2026-10-31 及更早的未发布批次记录已删除（lucid 工作树已删除、改动未合入 main）。
 2026-10-24 及更早的正式版本记录见 发布历史（正文已清理）。
 
-近期版本：[2.3.2](#232-正式镜像发布待部署)、[2.3.1](#231-正式发布与生产部署)、[2.3.0](#230-正式发布与生产切换)、[2.2.13](#2213-正式镜像发布)、[2.2.12](#2212-正式镜像发布)、[2.2.11](#v2211安全修复与复审修复2026-11-17-镜像已发布生产待部署)、[2.2.10](#v2210pythonlab-调试容器断网与启动恢复2026-11-06-已部署)、[2.2.9](#v229228-审查修复2026-11-06-已部署)、[2.2.8](#v228linux-docker内dap通道2026-11-04-已部署)、
+近期版本：[2.3.3](#233-正式镜像发布待部署)、[2.3.2](#232-正式镜像发布待部署)、[2.3.1](#231-正式发布与生产部署)、[2.3.0](#230-正式发布与生产切换)、[2.2.13](#2213-正式镜像发布)、[2.2.12](#2212-正式镜像发布)、[2.2.11](#v2211安全修复与复审修复2026-11-17-镜像已发布生产待部署)、[2.2.10](#v2210pythonlab-调试容器断网与启动恢复2026-11-06-已部署)、[2.2.9](#v229228-审查修复2026-11-06-已部署)、[2.2.8](#v228linux-docker内dap通道2026-11-04-已部署)、
 [2.2.2](#v222ai-伙伴评分真正可用2026-10-29-0950-已部署)、
 [2.2.1](#v221dify-连续对话与评分修复s4-缺陷性能与前端体验2026-10-28-2339-已部署)、
 [2.2.0](#v220代码审查瘦身热点归类与使用记录详情2026-10-26-2052-部署)。
 
 历史命令中的 `build_images.sh` 已删除，仅供追溯；当前构建入口为
 `scripts/deploy.sh build` 或 `scripts/deploy.sh build-amd64`。
+
+## 2.3.3 正式镜像发布（待部署）
+
+- 2026-12-03，`main` 构建源 `6fcb653a8aa1b438f305f60d16ab73b3e4dd94f0`。附注 tag `2.3.3` 指向构建源。本版为**本地 `ENV_FILE=.env.example bash scripts/deploy.sh build-amd64` 手工构建**六张 `linux/amd64` 镜像并经 `push-amd64` 推送 Docker Hub，推送前确认 `:2.3.3` 六个标签均不存在；`verify-local-images` 及逐项远端 manifest digest 与本地 `RepoDigests` 6/6 一致。
+- `release-set.txt` 原文件 SHA-256 为 `ccace5f9bfc17973a02ccae7c787a03111174caffa9b52dab383dc6301f38b5e`：
+  - `shuhao07/wangsh-backend:2.3.3` → `sha256:02d70bd0097a62747a75ade29f35501d8695b4721831ea10f37405c08cf4df18`
+  - `shuhao07/wangsh-typst-worker:2.3.3` → `sha256:67fa86c7c6a8236e20ba17a8008e92c522fd0df3d9fbdc1db8afaaeaf09d1f90`
+  - `shuhao07/wangsh-pythonlab-worker:2.3.3` → `sha256:4d85817ec3b096e8dadf685a38aefb5470642b71e2c8f13d76ebe7b51b77addd`
+  - `shuhao07/pythonlab-sandbox:2.3.3` → `sha256:ece8a6b53921f90f1afd198d7633f94c50d378c7925864d706c15cf290dd8b7b`
+  - `shuhao07/wangsh-frontend:2.3.3` → `sha256:1b891faae63e1e2848881820e7f3bdb56e163309aa7f55d82d83d4c1c30702bf`
+  - `shuhao07/wangsh-gateway:2.3.3` → `sha256:fe6bf1e83e67c40f1b2c689056e9120a2937c92992974e3d3840529bfc180b45`
+- 在 `2.3.2` 基础上新增修复（建议生产直接由 `2.3.1` 跳过 `2.3.2` 升至 `2.3.3`）：
+  - **学校 NAT 出口 429 修复（`AUTH-NAT-429-01`）**：`/auth/login` 改为 `login:{client_ip}:{account_sha256[:16]}`（2 秒/同账号）、`/auth/refresh` 改为 `refresh:{client_ip}:fam:{family}`（5 秒/同会话族，兜底令牌摘要）；`RateLimiter.check_window` 为登录、刷新与 `pythonlab/syntax/check` 统一提供 180 次/60 秒整 IP 滑动窗口保护，解决学校共用出口 IP 下学生互相 429。
+  - **小组讨论换组冷却 429 修复（`GD-JOIN-429-01`）**：后端冷却 429 附 `Retry-After` 并在 `/join` 路由补齐 `组号已锁定为 X 组`；前端 `parseJoinLockHint` 兼容新旧三种文案，加入/创建补在途防重入锁与冷却期按钮禁用（仅保留“返回原组”）。
+- 发布前验证：版本一致性（`2.3.3`）、Markdown 合约（`126 files / 887 links / 0 missing`）、后端迁移守卫（52 文件）与 Python 治理（`errors=0`）、后端 `tests/auth/` 453 项 + `tests/group_discussion/` + `test_pythonlab_v2_flow_syntax_behavior.py` 94 项、前端 `GroupDiscussionPanel` 12/12、`build:check`（总 JS 16.12 MB / 上限 17 MB）、`token:check:ci`（0 错误），以及真实开发栈（PG 16 + Redis 7 + Chrome 零 mock）同 IP 并发登录/刷新/语法检查与小组讨论 429 全链路实测均通过。当前仅完成镜像推送，尚未部署生产（升级含迁移 `20261202_0001_it_open_lessons.py`，部署前核对 `AUTH_USER_UNIQUE_PER_IP=false`）。
 
 ## 2.3.2 正式镜像发布（待部署）
 
