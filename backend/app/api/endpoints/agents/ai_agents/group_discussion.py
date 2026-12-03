@@ -34,6 +34,7 @@ from app.schemas.agents import (
 from app.services.agents.group_discussion import (
     enforce_join_lock,
     ensure_session_view_access,
+    get_locked_group_no,
     set_join_lock,
     get_or_create_today_session,
     list_today_groups,
@@ -78,6 +79,36 @@ _STREAM_MESSAGE_LIMIT = 200
 router.include_router(public_config_router)
 
 
+async def _resolve_locked_group_no(db: AsyncSession, user: Dict[str, Any], class_name: Optional[str]) -> Optional[str]:
+    user_id = int(user["id"])
+    locked = await get_locked_group_no(user_id)
+    if locked:
+        return locked
+    try:
+        from sqlalchemy import select
+        from app.models.agents.group_discussion import GroupDiscussionMember, GroupDiscussionSession
+        from app.services.agents.group_discussion.core import resolve_target_class_name
+        from app.services.agents.group_discussion.session_service import _business_today
+
+        target_class = resolve_target_class_name(user=user, class_name=class_name)
+        row = (
+            await db.execute(
+                select(GroupDiscussionSession.group_no)
+                .join(GroupDiscussionMember, GroupDiscussionMember.session_id == GroupDiscussionSession.id)
+                .where(
+                    GroupDiscussionMember.user_id == user_id,
+                    GroupDiscussionSession.session_date == _business_today(),
+                    GroupDiscussionSession.class_name == target_class,
+                )
+                .order_by(GroupDiscussionMember.joined_at.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        return str(row).strip() if row else None
+    except Exception:
+        return None
+
+
 @router.post("/join", response_model=GroupDiscussionJoinResponse)
 async def join_group_discussion(
     payload: GroupDiscussionJoinRequest,
@@ -93,13 +124,28 @@ async def join_group_discussion(
         requested_group_no=str(payload.group_no).strip(),
         user_role=role,
     )
-    session = await get_or_create_today_session(
-        db,
-        class_name=payload.class_name,
-        group_no=payload.group_no,
-        group_name=payload.group_name,
-        user=user,
-    )
+    try:
+        session = await get_or_create_today_session(
+            db,
+            class_name=payload.class_name,
+            group_no=payload.group_no,
+            group_name=payload.group_name,
+            user=user,
+        )
+    except HTTPException as exc:
+        if (
+            exc.status_code == status.HTTP_429_TOO_MANY_REQUESTS
+            and role == "student"
+            and "组号已锁定为" not in str(exc.detail)
+        ):
+            locked_group_no = await _resolve_locked_group_no(db, user, payload.class_name)
+            if locked_group_no:
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail=f"组号已锁定为 {locked_group_no} 组，{exc.detail}",
+                    headers=exc.headers,
+                ) from exc
+        raise
     await set_join_lock(
         user_id=int(user["id"]),
         requested_group_no=str(session.group_no),

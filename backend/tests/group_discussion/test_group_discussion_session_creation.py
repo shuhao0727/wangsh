@@ -437,11 +437,52 @@ class TestGetOrCreateTodaySession:
 
         assert exc_info.value.status_code == 429
         assert "切换小组需等待" in str(exc_info.value.detail)
+        assert exc_info.value.headers is not None
+        assert int(exc_info.value.headers["Retry-After"]) >= 289
         assert db.execute_count == 2
         assert db.commit_count == 0  # 没有提交
         assert isinstance(clock.calls[0], ZoneInfo)
         assert clock.calls[0].key == "Asia/Shanghai"
         assert clock.calls[1] is timezone.utc
+
+    def test_join_endpoint_enriches_429_with_locked_group_no(self, monkeypatch):
+        """HTTP /join 遇到冷却 429 时补齐当前锁定组号，便于前端展示倒计时与回原组"""
+        import app.api.endpoints.agents.ai_agents.group_discussion as gd_ep
+        from app.schemas.agents import GroupDiscussionJoinRequest
+
+        async def fake_visibility(db, user):
+            return None
+
+        async def fake_enforce_lock(**kwargs):
+            return 240
+
+        async def fake_get_or_create(*args, **kwargs):
+            raise HTTPException(
+                status_code=429,
+                detail="切换小组需等待 300 秒（还剩 240 秒）",
+                headers={"Retry-After": "240"},
+            )
+
+        async def fake_locked_group_no(user_id: int):
+            return "3"
+
+        monkeypatch.setattr(gd_ep, "_enforce_frontend_visibility", fake_visibility)
+        monkeypatch.setattr(gd_ep, "enforce_join_lock", fake_enforce_lock)
+        monkeypatch.setattr(gd_ep, "get_or_create_today_session", fake_get_or_create)
+        monkeypatch.setattr(gd_ep, "get_locked_group_no", fake_locked_group_no)
+
+        with pytest.raises(HTTPException) as exc_info:
+            asyncio.run(
+                gd_ep.join_group_discussion(
+                    payload=GroupDiscussionJoinRequest(group_no="5", class_name="高一(1)班"),
+                    db=object(),
+                    current_user={"id": 1, "role_code": "student", "class_name": "高一(1)班"},
+                )
+            )
+
+        assert exc_info.value.status_code == 429
+        assert exc_info.value.detail == "组号已锁定为 3 组，切换小组需等待 300 秒（还剩 240 秒）"
+        assert exc_info.value.headers["Retry-After"] == "240"
 
     def test_admin_bypasses_cooling_check(self, monkeypatch):
         """测试管理员跳过冷却检查"""

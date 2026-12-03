@@ -2,10 +2,27 @@
 
 import json
 
+from typing import Optional
+
 from app.core.config import settings
 from app.utils.cache import cache
 
 from .core import _gd_key
+
+
+async def get_locked_group_no(user_id: int) -> Optional[str]:
+    """Read the currently locked group number from Redis if present."""
+    if not settings.GROUP_DISCUSSION_REDIS_ENABLED:
+        return None
+    locked_data = await cache.get(_gd_key("join_lock", int(user_id)))
+    if locked_data is None:
+        return None
+    try:
+        data = json.loads(locked_data) if isinstance(locked_data, str) else locked_data
+        group_no = str(data.get("group_no", "")).strip()
+        return group_no or None
+    except Exception:
+        return None
 
 
 async def enforce_join_lock(

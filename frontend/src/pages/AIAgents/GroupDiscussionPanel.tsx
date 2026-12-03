@@ -154,6 +154,9 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
   const [searchKeyword, setSearchKeyword] = useState("");
   const [joinLockHint, setJoinLockHint] = useState<JoinLockHint | null>(null);
   const [joinLockRemaining, setJoinLockRemaining] = useState(0);
+  const [joiningTarget, setJoiningTarget] = useState<string | null>(null);
+  const joiningRef = useRef(false);
+  const lastJoinedGroupNoRef = useRef<string>(localStorage.getItem(STORAGE_KEYS.GROUP_NO) || "");
   
   const [messages, setMessages] = useState<DiscussionMessage[]>([]);
   const readMessagesRef = useRef<(() => Promise<MessageLoadResult>) | null>(null);
@@ -429,41 +432,64 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
 
   // --- 业务逻辑：加入/创建小组 ---
   const handleJoinOrCreate = async (values: { groupNo: string; groupName?: string; className?: string }) => {
-    try {
-      if (isAdmin && !String(values.className || "").trim()) {
-        showMessage.error("请先填写班级");
+    if (joiningRef.current) return;
+    const targetGroupNo = String(values.groupNo || "").trim();
+    if (!isAdmin && joinLockHint && joinLockRemaining > 0) {
+      const lockedNo = joinLockHint.lockedGroupNo;
+      if (!lockedNo || targetGroupNo !== lockedNo) {
+        showMessage.warning(
+          lockedNo
+            ? `组号已锁定为 ${lockedNo} 组，请在 ${joinLockRemaining} 秒后再切换，或直接加入 ${lockedNo} 组`
+            : `切换小组冷却中，请在 ${joinLockRemaining} 秒后再试`,
+        );
         return;
       }
+    }
+    if (isAdmin && !String(values.className || "").trim()) {
+      showMessage.error("请先填写班级");
+      return;
+    }
+
+    joiningRef.current = true;
+    setJoiningTarget(targetGroupNo || "__create__");
+    try {
       const res = await groupDiscussionApi.join({
-        groupNo: values.groupNo,
+        groupNo: targetGroupNo,
         groupName: values.groupName,
         className: values.className,
       });
-      
+
       if (!res.success) {
-        setJoinLockHint(parseJoinLockHint(res.message));
+        const parsedHint = parseJoinLockHint(res.message, Date.now(), lastJoinedGroupNoRef.current);
+        if (parsedHint) {
+          setJoinLockHint(parsedHint);
+        }
         showMessage.error(res.message || "操作失败");
         return;
       }
 
       const { session_id, group_no, group_name } = res.data;
       setJoinLockHint(null);
-      
+      lastJoinedGroupNoRef.current = group_no;
+
       // 更新状态
       setSessionId(session_id);
       setCurrentGroup({ no: group_no, name: group_name || "" });
-      
+
       // 持久化
       localStorage.setItem(STORAGE_KEYS.SESSION_ID, String(session_id));
       localStorage.setItem(STORAGE_KEYS.GROUP_NO, group_no);
       localStorage.setItem(STORAGE_KEYS.GROUP_NAME, group_name || "");
-      
+
       showMessage.success(`成功加入 ${group_no} 组`);
       setMessages([]);
       afterIdRef.current = 0;
       setView("chat");
     } catch (err) {
       logger.error(err);
+    } finally {
+      joiningRef.current = false;
+      setJoiningTarget(null);
     }
   };
 
@@ -532,9 +558,12 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
 
   // --- 业务逻辑：退出小组 ---
   const handleExit = useCallback(() => {
+    if (currentGroup.no) {
+      lastJoinedGroupNoRef.current = currentGroup.no;
+    }
     clearDiscussionSessionState({ clearStorage: true });
     void fetchGroups(); // 刷新列表
-  }, [clearDiscussionSessionState, fetchGroups]);
+  }, [clearDiscussionSessionState, currentGroup.no, fetchGroups]);
 
   // --- 消息加载与轮询 ---
   // "forbidden"/"missing" 是终态：调用方必须停止轮询；"error" 为可重试的临时失败。
@@ -573,6 +602,9 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
 
   useEffect(() => {
     if (isAuthenticated) return;
+    lastJoinedGroupNoRef.current = "";
+    joiningRef.current = false;
+    setJoiningTarget(null);
     setOpen(false);
     setMembersDrawerOpen(false);
     setInviteModalOpen(false);
@@ -740,9 +772,15 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
 
       {joinLockHint && joinLockRemaining > 0 ? (
         <Alert className="mb-3 border-[var(--ws-color-border-secondary)] bg-warning-soft text-warning [&>svg]:text-warning">
-          <AlertTitle>{`组号已锁定为 ${joinLockHint.lockedGroupNo} 组`}</AlertTitle>
+          <AlertTitle>
+            {joinLockHint.lockedGroupNo
+              ? `组号已锁定为 ${joinLockHint.lockedGroupNo} 组`
+              : "切换小组冷却中"}
+          </AlertTitle>
           <AlertDescription>
-            {`请在 ${joinLockRemaining} 秒后切换到其他组，或直接加入 ${joinLockHint.lockedGroupNo} 组。`}
+            {joinLockHint.lockedGroupNo
+              ? `请在 ${joinLockRemaining} 秒后切换到其他组，或直接加入 ${joinLockHint.lockedGroupNo} 组。`
+              : `请在 ${joinLockRemaining} 秒后再切换到其他小组。`}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -828,19 +866,41 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
                         </div>
                       </div>
                       <div className="flex-shrink-0">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            void handleJoinOrCreate({
-                              groupNo: item.group_no,
-                              className: item.class_name,
-                            })
-                          }
-                        >
-                          加入
-                        </Button>
+                        {(() => {
+                          const isJoining = joiningTarget !== null;
+                          const isJoiningThis = joiningTarget === item.group_no;
+                          const isLockedOtherGroup =
+                            !isAdmin &&
+                            joinLockHint !== null &&
+                            joinLockRemaining > 0 &&
+                            (!joinLockHint.lockedGroupNo || item.group_no !== joinLockHint.lockedGroupNo);
+                          const isLockedOwnGroup =
+                            !isAdmin &&
+                            joinLockHint !== null &&
+                            joinLockRemaining > 0 &&
+                            joinLockHint.lockedGroupNo === item.group_no;
+                          return (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={isJoining || isLockedOtherGroup}
+                              onClick={() =>
+                                void handleJoinOrCreate({
+                                  groupNo: item.group_no,
+                                  className: item.class_name,
+                                })
+                              }
+                            >
+                              {isJoiningThis ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                              {isLockedOtherGroup
+                                ? `冷却中(${joinLockRemaining}s)`
+                                : isLockedOwnGroup
+                                  ? "返回原组"
+                                  : "加入"}
+                            </Button>
+                          );
+                        })()}
                       </div>
                     </div>
                   </div>
@@ -896,10 +956,29 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
             <p className="text-xs text-text-tertiary">给小组起个好听的名字</p>
           </div>
 
-          <Button type="button" className="w-full" onClick={() => void handleCreateSubmit()}>
-            <PlusOutlined className="h-4 w-4" />
-            立即创建并加入
-          </Button>
+          {(() => {
+            const createLocked =
+              !isAdmin &&
+              joinLockHint !== null &&
+              joinLockRemaining > 0 &&
+              (!joinLockHint.lockedGroupNo || createGroupNo.trim() !== joinLockHint.lockedGroupNo);
+            const isJoining = joiningTarget !== null;
+            return (
+              <Button
+                type="button"
+                className="w-full"
+                disabled={isJoining || createLocked}
+                onClick={() => void handleCreateSubmit()}
+              >
+                {isJoining ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlusOutlined className="h-4 w-4" />}
+                {createLocked
+                  ? `冷却中 (${joinLockRemaining}s)`
+                  : isJoining
+                    ? "提交中..."
+                    : "立即创建并加入"}
+              </Button>
+            );
+          })()}
 
           <div className="rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] p-3 text-xs text-[var(--ws-color-text-secondary)]">
             <div className="mb-1 font-medium text-[var(--ws-color-text)]">注意事项</div>

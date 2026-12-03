@@ -5,6 +5,7 @@ import { groupDiscussionApi } from "@services/agents";
 import { showMessage } from "@/lib/toast";
 import type { GroupDiscussionMessage } from "@services/znt/api/group-discussion-api";
 import GroupDiscussionPanel from "./GroupDiscussionPanel";
+import { parseJoinLockHint } from "./groupDiscussionJoinLock";
 
 vi.mock("@services/agents", () => ({ groupDiscussionApi: {
   getPublicConfig: vi.fn(), listGroups: vi.fn(), listMessages: vi.fn(), sendMessage: vi.fn(), join: vi.fn(),
@@ -144,4 +145,117 @@ it("ignores the old group's send response after changing groups", async () => {
 
   expect(screen.queryByText("旧组私有消息")).not.toBeInTheDocument();
   expect(screen.getByPlaceholderText("输入消息...")).toHaveValue("新组草稿");
+});
+
+it("parses combined, legacy, and wait-only join lock messages", () => {
+  const now = 1_700_000_000_000;
+  expect(parseJoinLockHint("组号已锁定为 3 组，切换小组需等待 300 秒（还剩 245 秒）", now)).toEqual({
+    lockedGroupNo: "3",
+    remainingSeconds: 245,
+    expiresAt: now + 245_000,
+    rawMessage: "组号已锁定为 3 组，切换小组需等待 300 秒（还剩 245 秒）",
+  });
+  expect(parseJoinLockHint("组号已锁定为 2，180 秒内不可更改", now)).toEqual({
+    lockedGroupNo: "2",
+    remainingSeconds: 180,
+    expiresAt: now + 180_000,
+    rawMessage: "组号已锁定为 2，180 秒内不可更改",
+  });
+  expect(parseJoinLockHint("切换小组需等待 300 秒（还剩 90 秒）", now, "1")).toEqual({
+    lockedGroupNo: "1",
+    remainingSeconds: 90,
+    expiresAt: now + 90_000,
+    rawMessage: "切换小组需等待 300 秒（还剩 90 秒）",
+  });
+});
+
+it("deduplicates in-flight join clicks and disables switching to other groups during 429 cooldown", async () => {
+  vi.useFakeTimers();
+  let finishFirstJoin!: (res: Awaited<ReturnType<typeof groupDiscussionApi.join>>) => void;
+  vi.mocked(groupDiscussionApi.listGroups).mockResolvedValue({
+    success: true,
+    message: "",
+    data: {
+      items: [
+        { session_id: 1, group_no: "1", session_date: "2026-12-03", class_name: "高一1班", message_count: 2, member_count: 3 },
+        { session_id: 2, group_no: "2", session_date: "2026-12-03", class_name: "高一1班", message_count: 1, member_count: 2 },
+      ],
+    },
+  });
+  vi.mocked(groupDiscussionApi.join)
+    .mockReturnValueOnce(new Promise((resolve) => { finishFirstJoin = resolve; }))
+    .mockResolvedValueOnce({
+      success: true,
+      message: "加入成功",
+      data: {
+        session_id: 1,
+        group_no: "1",
+        group_name: null,
+        session_date: "2026-12-03",
+        class_name: "高一1班",
+        display_name: "学生",
+        group_lock_seconds: 0,
+      },
+    });
+
+  await click("小组讨论");
+  await click("切换小组");
+
+  const joinButtons = screen.getAllByRole("button", { name: "加入" });
+  expect(joinButtons).toHaveLength(2);
+
+  // 连续两次点击第 2 组“加入”，在途只发 1 次请求
+  await act(async () => {
+    fireEvent.click(joinButtons[1]);
+    fireEvent.click(joinButtons[1]);
+  });
+  expect(groupDiscussionApi.join).toHaveBeenCalledTimes(1);
+  expect(joinButtons[0]).toBeDisabled();
+  expect(joinButtons[1]).toBeDisabled();
+
+  // 后端返回 429 冷却提示
+  await act(async () => {
+    finishFirstJoin({
+      success: false,
+      message: "组号已锁定为 1 组，切换小组需等待 300 秒（还剩 120 秒）",
+      data: {
+        session_id: 0,
+        session_date: "",
+        class_name: "高一1班",
+        group_no: "2",
+        group_name: null,
+        display_name: "",
+        group_lock_seconds: 0,
+      },
+    });
+  });
+
+  // 顶部倒计时横幅生效；第 2 组按钮禁用且显示冷却倒计时，原第 1 组可“返回原组”
+  expect(screen.getByText("组号已锁定为 1 组")).toBeInTheDocument();
+  const cooldownBtn = screen.getByRole("button", { name: "冷却中(120s)" });
+  expect(cooldownBtn).toBeDisabled();
+  const returnOwnBtn = screen.getByRole("button", { name: "返回原组" });
+  expect(returnOwnBtn).toBeEnabled();
+
+  // 切到“新建小组”标签，提交按钮同样处于冷却禁用态
+  await click("新建小组");
+  const createCooldownBtn = screen.getByRole("button", { name: "冷却中 (120s)" });
+  expect(createCooldownBtn).toBeDisabled();
+  await act(async () => { fireEvent.click(createCooldownBtn); });
+  expect(groupDiscussionApi.join).toHaveBeenCalledTimes(1);
+
+  // 切回“加入小组”点击“返回原组”，可立即回到第 1 组
+  await click("加入小组");
+  await click("返回原组");
+  expect(groupDiscussionApi.join).toHaveBeenCalledTimes(2);
+  expect(groupDiscussionApi.join).toHaveBeenLastCalledWith({
+    groupNo: "1",
+    groupName: undefined,
+    className: "高一1班",
+  });
+
+  // 再次点“切换小组”后，如果冷却已解除（模拟 120s 过期场景在未返回原组时也可解除）
+  await click("切换小组");
+  await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
+  expect(screen.queryByText("组号已锁定为 1 组")).not.toBeInTheDocument();
 });

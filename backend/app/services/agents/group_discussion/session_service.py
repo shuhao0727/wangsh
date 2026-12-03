@@ -153,10 +153,13 @@ async def get_or_create_today_session(
                 detail="服务器时钟异常：检测到未来的加入时间，请联系管理员",
             )
 
-        if elapsed < int(settings.GROUP_DISCUSSION_JOIN_LOCK_SECONDS or 300):
+        lock_seconds = int(settings.GROUP_DISCUSSION_JOIN_LOCK_SECONDS or 300)
+        if elapsed < lock_seconds:
+            remaining = max(1, lock_seconds - int(elapsed))
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=f"切换小组需等待 {int(settings.GROUP_DISCUSSION_JOIN_LOCK_SECONDS or 300)} 秒（还剩 {max(1, int(settings.GROUP_DISCUSSION_JOIN_LOCK_SECONDS or 300) - int(elapsed))} 秒）",
+                detail=f"切换小组需等待 {lock_seconds} 秒（还剩 {remaining} 秒）",
+                headers={"Retry-After": str(remaining)},
             )
 
     # 5. 如果目标会话不存在，创建新会话
