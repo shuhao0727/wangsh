@@ -44,8 +44,8 @@ COMPOSE_PROJECT_NAME=wangsh ENV_FILE=.env COMPOSE_FILE=docker-compose.production
 
 - 现场适配 Compose 保留既有四个 external named volumes、网络和绝对 PythonLab workspace；不得用仓库默认 bind 目录替换。旧 `/home/shuhao/wangsh` 配置保留，使用前核对是否仍是启动来源。
 - **双 Compose 事实与 up/down 禁令（2026-11-05 现场核验）**：生产 `wangsh` 项目混用两份配置——postgres/redis 的 compose label 指向 `2.2.0/source/docker-compose.yml`，其余六容器指向 `2.2.8/source/docker-compose.production.json`。**已核实生产 `docker-compose.production.json` 的服务集包含 `postgres` 与 `redis`**（共 8 服务：backend/frontend/gateway/postgres/pythonlab-sandbox/pythonlab-worker/redis/typst-worker），其中 pg/redis 的 bind 恰好指向 `2.2.0/source/data/{postgres,redis}`（与运行实例一致，当前正确，但依赖该文件保持不含仓库默认相对路径）。该文件不在仓库中、内容只在服务器。**禁止以任一历史 compose 文件作 `-f`/override 执行 `docker compose up/down/restart`**，排障只用固定 image ID 的 rollback compose 或只读 `ps`/`exec`/健康检查。
-- **服务器上禁跑 `stop-dev.sh`（2026-11-05，台账 OPS-07；2026-11-16 加保护）**：`stop-dev.sh --all` 会对开发与生产两套 compose 执行 `down --remove-orphans`。该保护随下一次发布生效，现有发布目录仍是旧脚本。脚本在停止前用 `docker compose config` 确定 canonical 项目名，并检查同一项目是否有由其他目录创建的容器；检测到或无法确定即拒绝执行，需显式 `--include-prod` 才继续。服务器旧目录 `/home/shuhao/wangsh` 目录名即 `wangsh`（与生产项目同名）且有 `.env`，在那里误跑仍可能命中生产；各发布目录也带有该脚本。它只用于本机开发栈，服务器排障按上一条只用只读命令或固定 image ID 的 rollback compose。
-- **发布命令作用域（2026-11-06 起随 2.2.9 进入生产发布目录 `2.2.9/source`；2.2.8 及更早目录仍是旧脚本）**：`scripts/deploy.sh` 的 `pull-up`/`up-no-build` 在仓库主分支上已改为只对 `release_services`（backend、typst-worker、pythonlab-worker、pythonlab-sandbox、frontend、gateway）执行 `compose up -d --no-build --pull never --no-deps`，不再影响 pg/redis。**该修改尚未进入任何已发布版本**——生产 `/home/shuhao/wangsh-releases/2.2.8/source/scripts/deploy.sh` 仍是旧脚本（裸 `compose up`，对 `COMPOSE_FILE` 全部服务生效）。在包含此修复的版本发布并部署前，对生产执行发布仍须先核对 `COMPOSE_FILE` 服务集含 pg/redis，并按既有禁令避免 `compose up/down` 触及基础设施。发布前核对 `COMPOSE_FILE` 指向：若为仓库默认 `docker-compose.yml`，其 pg/redis 为相对 bind（`./data/postgres`、`./data/redis`），相对路径按 compose 文件所在目录解析。
+- **服务器上禁跑 `stop-dev.sh`（2026-11-05，台账 OPS-07；2026-11-16 加保护）**：`stop-dev.sh --all` 会对开发与生产两套 compose 执行 `down --remove-orphans`。旧发布目录中的脚本按该版本实际实现核对。脚本在停止前用 `docker compose config` 确定 canonical 项目名，并检查同一项目是否有由其他目录创建的容器；检测到或无法确定即拒绝执行，需显式 `--include-prod` 才继续。服务器旧目录 `/home/shuhao/wangsh` 目录名即 `wangsh`（与生产项目同名）且有 `.env`，在那里误跑仍可能命中生产；各发布目录也带有该脚本。它只用于本机开发栈，服务器排障按上一条只用只读命令或固定 image ID 的 rollback compose。
+- **发布命令作用域**：2.2.9 起，`pull-up` 和 `up-no-build` 只更新 `release_services` 指定的六个应用服务。2.2.8 及更早的脚本会对所选 Compose 的全部服务执行 `up`。维护旧发布时先核实脚本版本、`COMPOSE_FILE` 和 PG/Redis 挂载；仓库默认相对路径 `./data/postgres`、`./data/redis` 以所选 Compose 文件所在目录为基准。
 - 更新应用前通过镜像与迁移准入；保留基础设施，按服务使用 `up -d --no-deps --no-build --pull never`，再等待后端、worker 和网关健康。`restart` 不会换镜像。
 - backend 与 PythonLab worker 保持一致的运行身份（既有部署为 `1000:1000`）及 socket 补充组。调整旧 root 属主工作区前停写、配对备份、逐对象盘点；不递归改整个 data、删锁或重写 journal。
 - registry 与本地 digest 必须逐一匹配；当前脚本没有 `REGISTRY_INSPECT_PREFIX` 代理查询入口，也不因镜像已缓存而跳过核验。
@@ -151,7 +151,8 @@ ssh wangsh.cn
 密钥；已有文件不要覆盖。开发模板固定宿主 `127.0.0.1:5433` 与 development，生产模板 `.env.example`
 不能直接用于开发。缺少开发文件或最终必需值为空时启动器拒绝启动，不回退生产 `.env`。
 本机开发栈只从 [CLAUDE.md 第 7.0 节](../../CLAUDE.md#70-运行环境唯一入口) 指定的
-主仓库 `/Users/wsh/wangsh` 启动；加载该仓库 `.env.dev`，本机个人覆盖才用 `.env.local`。
+主仓库 `/Users/wsh/wangsh` 启动；启动器先读该仓库的 `.env.dev`，再读可选的 `.env.local`。
+宿主机后端的 Settings 还将仓库根 `.env` 设为 dotenv 来源。进程环境优先；开发配置未提供的字段仍可能取到根 `.env` 中的值。排查本地与容器行为差异时应核对具体字段的来源。
 
 ```bash
 cd /Users/wsh/wangsh
@@ -202,7 +203,7 @@ docker compose --env-file .env.dev -f docker-compose.dev.yml up -d
 `frontend/package.json` 的完整 SemVer 是源码版本权威。`IMAGE_TAG`、release-set、
 `APP_VERSION`、`REACT_APP_VERSION` 及已设置的 `VERSION` 必须完全一致。
 发布前运行 `node scripts/check-version-consistency.mjs`；显式同步 package/lockfile、
-`.env.example`、生产 Compose 默认标签、发布 workflow 输入和 `deploy.sh` 的 `SIM_VERSION`。
+两份示例环境文件中的版本和沙箱镜像标签、生产 Compose 默认标签、发布 workflow 输入和 `deploy.sh` 的 `SIM_VERSION`。
 本指南不维护“当前版本”常量。
 
 前端页面版本/环境标签来自构建时的 `REACT_APP_VERSION` / `REACT_APP_ENV`；缺失或

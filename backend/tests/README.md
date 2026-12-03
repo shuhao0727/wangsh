@@ -210,6 +210,9 @@ XBK_AUDIT_BASE_URL=http://localhost:8009 XBK_AUDIT_ALLOW_LEGACY_SEED=1 \
 
 ## 性能基线
 
+- `auth/test_stream_session_hot_path_isolated.py` 计数正常会话在订阅前、逐帧复核时的 Redis 和数据库读取，并覆盖投影与持久状态分歧的处理。
+- `xbk/test_xbk_filter_meta.py` 以合成名册、课程和选课数据对照单范围与级联筛选，检查一次元数据加载所需的查询次数。
+
 以下为历史手动回归参考目标，未附当前数据量与实测样本，不能作为当前性能达标证据：
 
 | 端点 | 历史参考目标 | 说明 |

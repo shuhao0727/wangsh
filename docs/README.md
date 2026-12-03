@@ -13,8 +13,9 @@
 | [testing/](testing/README.md) | 验证方法、当前测试摘要 |
 | [ui/](ui/README.md) | 界面规范、页面清单与进度 |
 | [plans/](plans/README.md) | 当前计划和统一未结台账 |
+| `reviews/` | 按日期保存的项目复核与变更盘点 |
 | `security/` | 安全与隐私功能边界 |
-| [archive/](archive/README.md) | 归档入口；正文已于 2026-11-01 清理 |
+| [archive/](archive/README.md#已归档正文) | 已归档的计划、复核、运维事件和测试批次 |
 
 根 `README.md` 负责上手，`CLAUDE.md` 负责协作规则，本页负责导航。
 模块测试、脚本与样式说明留在源码旁；开发先看下方工作入口，仅在追溯时进入归档。
@@ -32,7 +33,7 @@
 | 整理与待办 | [统一整理台账](plans/project-consolidation.md)、[计划索引](plans/README.md) |
 | 验证结果 | [TEST_STATUS.md](testing/TEST_STATUS.md) |
 | 发布与历史追溯 | [发布记录](operations/RELEASE_NOTES.md)、[归档索引](archive/README.md) |
-| 本次累计变更 | [修改总表与逐文件索引](reviews/2026-11-02-change-inventory.md) |
+| 追溯 2026-11-02 的项目复核 | [修改总表与逐文件索引](reviews/2026-11-02-change-inventory.md)、[当日项目状况](reviews/2026-11-02-project-status-report.md) |
 
 ## 功能合同
 
@@ -69,6 +70,5 @@
 | 前端检查 | [frontend/scripts/README.md](../frontend/scripts/README.md) |
 | 根层运维 | [scripts/README.md](../scripts/README.md) |
 | XBK 专项 | [scripts/xbk/README.md](../scripts/xbk/README.md) |
-| 历史脚本 | 退出记录（正文已清理） |
 
 验证方法见[测试入口](testing/README.md)；监控见[运维入口](operations/README.md)。

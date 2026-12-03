@@ -23,7 +23,20 @@ bash start-dev.sh
 bash stop-dev.sh
 ```
 
-默认前端 `6608`、后端 `8000`。启动前核对当前工作树和已有服务，避免端口及数据挂载冲突。
+默认前端 `6608`、后端 `8000`。默认模式由 Docker 运行基础设施，应用在宿主机运行；
+用 `bash start-dev.sh --docker` 可启动容器版开发栈。启动前核对工作树、端口和数据挂载。
+若新库已经健康，但首次登录返回“认证持久状态尚未完成受控迁移”，使用已有的
+[首次会话初始化说明](docs/features/AUTH.md#显式维护入口与计划文件)核对目标并完成初始化。
+
+## 设置文件
+
+| 用途 | 维护位置 |
+|---|---|
+| 本地开发 | `.env.dev.example` 是共享模板；启动器先读 `.env.dev`，再读可选的个人覆盖 `.env.local` |
+| 开发容器和数据 | `docker-compose.dev.yml`；开发数据在 `data/dev/`，宿主机数据库端口为 `5433` |
+| 生产配置 | `.env.example`、`docker-compose.yml`；操作步骤见部署指南 |
+| 项目版本和依赖 | `frontend/package.json` 维护项目版本；前端安装使用同目录锁文件，后端依赖在 `backend/requirements*.txt` |
+| 项目协作和历史 | `CLAUDE.md` 维护项目约定；当前待办、测试结果和日期型归档从下方文档导航进入 |
 
 ## 生产部署
 
@@ -35,7 +48,7 @@ bash stop-dev.sh
 | 用途 | 入口 |
 |---|---|
 | 文档总索引 | [docs/README.md](docs/README.md) |
-| Agent 工作规则 | [CLAUDE.md](CLAUDE.md) |
+| Agent 工作规则 | [Codex 入口](AGENTS.md) · [项目规则正文](CLAUDE.md) |
 | API 合同 | [API.md](docs/development/API.md) |
 | 部署与发布 | [运维入口](docs/operations/README.md) |
 | 当前验证与待办 | [测试状态](docs/testing/TEST_STATUS.md)、[项目台账](docs/plans/project-consolidation.md) |
@@ -45,5 +58,3 @@ bash stop-dev.sh
 - 前端：React、TypeScript、Vite、Tailwind、TanStack；版本以 `frontend/package.json` 为准。
 - 后端：FastAPI、SQLAlchemy async、PostgreSQL、Redis、Celery；依赖见 `backend/requirements.txt`。
 - `frontend/`、`backend/`：应用源码；`gateway/`：网关；`scripts/`：跨模块和运维入口；`docs/`：文档。
-
-开发和生产分别使用 `docker-compose.dev.yml`、`docker-compose.yml`，不要混用。

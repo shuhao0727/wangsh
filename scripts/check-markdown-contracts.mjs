@@ -406,13 +406,13 @@ function audit() {
     errors.push(`${testStatus}: stale Markdown summary, expected ${summary}`);
   }
 
-  for (const generated of [
-    "backend/.pytest_cache/README.md",
-    "test-results/prod-smoke/failures.md",
-  ]) {
-    if (fs.existsSync(path.resolve(repoRoot, generated))) {
-      errors.push(`${generated}: generated Markdown should not remain in the workspace`);
-    }
+  const pytestReadme = "backend/.pytest_cache/README.md";
+  if (files.includes(pytestReadme)) {
+    errors.push(`${pytestReadme}: generated Markdown should be excluded from the document set`);
+  }
+  const smokeFailures = "test-results/prod-smoke/failures.md";
+  if (fs.existsSync(path.resolve(repoRoot, smokeFailures))) {
+    errors.push(`${smokeFailures}: generated Markdown should not remain in the workspace`);
   }
 
   if (errors.length) {

@@ -2,17 +2,16 @@
 
 > 状态：active
 > Owner：testing
-> 最近复核：2026-10-31
+> 最近复核：2026-12-03（测试入口、CI 触发与功能矩阵）
 
-本页维护验证方法、功能矩阵和证据管理规则；当前结论与详细历史分开记录。
-本次目录整理未重跑业务验收。
+本页维护验证方法、功能矩阵和证据管理规则。
 
 ## 文档
 
 | 文件 | 描述 |
 |------|------|
 | [TEST_STATUS.md](TEST_STATUS.md) | 当前基线、最近检查摘要和未完成项 |
-| [归档索引](../archive/README.md) | 归档入口；正文已于 2026-11-01 清理 |
+| [归档索引](../archive/README.md#已归档正文) | 按日期或发布版本查找详细测试批次 |
 
 ## 测试体系概览
 
@@ -20,15 +19,14 @@ WangSh 项目采用多层次测试策略：
 
 ### 后端测试
 - **单元测试**：`backend/tests/` — pytest + pytest-asyncio
-- **当前基线**：见 [TEST_STATUS.md](TEST_STATUS.md)，本页不重复维护测试数字
 - **冒烟测试**：`backend/scripts/smoke_*.py` — 各脚本覆盖指定功能，不能据文件存在认定所有模块已验收
 - **长时巡检**：`backend/scripts/soak_*.py` — PythonLab Phase C 等
 - 详见 [backend/tests/README.md](../../backend/tests/README.md) 和 [backend/scripts/README.md](../../backend/scripts/README.md)
 
 ### 前端测试
 - **单元/组件测试**：Vitest + React Testing Library
-- **浏览器验证**：Playwright（用于 `frontend/scripts/` 下的生产烟测与 UI 审计；仓库未配置独立 `playwright.config.*` E2E 测试套件）
-- **当前结果**：见 [TEST_STATUS.md](TEST_STATUS.md)，本页不复制动态基线
+- **浏览器验证**：直接运行 `frontend/scripts/` 下的 Playwright 脚本，如生产 UI 冒烟和 PythonLab 调试冒烟。仓库未配置独立的 `playwright.config.*` E2E 套件。
+- **静态 UI 审计**：`frontend/scripts/ui-audit.mjs` 扫描前端源码并与基线比较。
 - 详见 [frontend/docs/TESTING_SETUP.md](../../frontend/docs/TESTING_SETUP.md)
 
 ### 生产冒烟
@@ -38,13 +36,11 @@ WangSh 项目采用多层次测试策略：
 - 详见 [scripts/README.md](../../scripts/README.md)
 
 ### CI 门禁
-- **通用质量**：`ci-quality.yml` — pytest + 前端 type-check/lint/build
+- **通用质量**：`ci-quality.yml` 检查仓库配置，运行 pytest、前端脚本测试、Vitest、类型检查、lint 和构建等门禁。
 - **文档质量**：`markdown-quality.yml` — 相对链接、锚点、生命周期、归档索引、
   章节数量和动态文档统计
-- **PythonLab 远端专项**：owner-concurrency + phasec-gate，探测**已部署的专用环境**；
-  已移除定时触发，仅在手动触发或被其他工作流调用时运行，未完整配置 API URL 或 smoke secrets 时相关步骤跳过
-- **PythonLab PR 门禁**：`pythonlab-pr-runtime.yml` 启动当前 PR 的全栈运行时，
-  执行 Chromium 真实 pointer-click smoke 和 owner/Phase C 探针
+- **PythonLab PR 门禁**：`pr-pythonlab-owner-gate.yml` 和 `pr-pythonlab-phasec-gate.yml` 由命中路径的 PR 或手动触发。两者调用 `pythonlab-pr-runtime.yml`，在 runner 上启动本次检出的代码，执行 Chromium 真实点击和各自的 owner 并发或 Phase C 探针。
+- **已部署环境巡检**：在已获准的专用环境按需运行 `backend/scripts/` 下的 PythonLab smoke/soak。
 - 详见 [CI/CD 指南](../operations/CICD.md)
 
 ## 完整功能验证矩阵
@@ -54,8 +50,8 @@ WangSh 项目采用多层次测试策略：
 
 | # | 功能域 | 用户能力与主要入口 | 后端、Worker 或基础设施 | 主要验证入口 |
 |---|---|---|---|---|
-| 1 | 系统与开发栈 | 首页、管理仪表盘、系统设置 | health、overview、metrics、feature flags、PostgreSQL、Redis、Adminer | `/health`、`/docs`、Compose health、`test_health.py`、`tests/system/test_metrics.py` |
-| 2 | 认证、会话与用户 | 登录、刷新、退出、单会话轮换、用户列表/导入、角色守卫 | `/auth`、`/users`、refresh token、session guard | `tests/auth/`、`tests/users/`、真实角色边界和替换登录 smoke |
+| 1 | 系统与开发栈 | 首页、管理仪表盘、系统设置 | health、overview、metrics、feature flags、PostgreSQL、Redis、Adminer | `/health`、`/docs`（仅 DEBUG 开启时）、Compose health、`test_health.py`、`tests/system/test_metrics.py` |
+| 2 | 认证、会话与用户 | 登录、刷新、退出、按角色与配置验证重复登录、用户列表/导入、角色守卫 | `/auth`、`/users`、refresh token、session guard | `tests/auth/`、`tests/users/`、真实角色边界和替换登录 smoke |
 | 3 | 文章与分类 | 文章列表/详情、管理、编辑、分类、Markdown 样式 | `/articles`、`/categories`、缓存隔离 | `tests/articles/`、`smoke_full_deploy.py`、`smoke_feature_suite.py` |
 | 4 | AI 智能体 | 智能体管理、对话、SSE、会话详情、使用统计、模型发现 | `/ai-agents`、`/model-discovery`、外部提供商降级 | `tests/ai_agents/`、OpenAPI sweep；默认不调用真实外部 AI |
 | 5 | 分组讨论 | 建组、入组、发言、禁言、切组、实时消息、讨论分析 | Redis 锁、Pub/Sub、SSE、Celery | `tests/group_discussion/`、`smoke_group_discussion.py` |
@@ -65,13 +61,15 @@ WangSh 项目采用多层次测试策略：
 | 9 | 信息学与 Typst | 笔记列表/详情、分类/样式、编辑、PDF、GitHub 同步 | Typst API、异步编译 worker、文件资产 | `tests/informatics/`、`smoke_typst_pipeline.py`、详情/编辑页面 |
 | 10 | PythonLab | 程序列表、运行、Debug、Pause/Continue、断点、DAP、终端 | WebSocket、Docker socket、worker、sandbox、资源限制 | `tests/pythonlab/`、owner concurrency、DAP/Phase C smoke、真实 Chrome |
 | 11 | 学习平台与思维导图 | Chapters、Content、Progress、个人/公共导图、管理编辑 | `/learning`、进度并发 upsert、Mindmap 生产只读边界 | `tests/learning/`、`smoke_feature_suite.py`、运行时/路由回归 |
-| 12 | ML/AI/Agents 学习书籍 | 三套课程阅读、章节编辑、结构化书籍内容 | `/ml` 与前端正式课程 fallback | ML Book CRUD、课程完整性、三个全屏阅读页面 |
+| 12 | 机器学习、深度学习与大模型、AI 智能体 | 交互课堂、任务单、课程阅读与章节编辑 | 前端课堂运行时、`/ml` 与课程 fallback | 三门课的课堂交互、任务单下载、ML Book CRUD 与课程完整性 |
 | 13 | IT 游戏与教学小游戏 | 游戏仓库、上传、下载、Range、日志、密码锁游戏和配置 | IT games API、ZIP/路径安全、下载计数 | `tests/it/`、真实上传/下载/删除闭环、游戏页面 |
 | 14 | XBK 选课 | 学生、课程、志愿、选课、统计、导入导出 | `/xbk`、PostgreSQL | `tests/xbk/`、`scripts/xbk/`、`smoke_feature_suite.py` |
 | 15 | XXJS 点名 | 班级导入、名单覆盖、点名数据、班级删除 | `/xxjs/dianming` | `tests/xxjs/`、`smoke_xxjs_dianming.py` |
 | 16 | 个人节目与公共内容 | 个人节目、公共模块入口、404 页面 | 前端静态内容与权限路由 | 对应页面巡检、404 和路由合同 |
 | 17 | 前端交互层 | 当前路由族、Dialog、Sheet、浮动面板、错误边界 | Vite 代理、TanStack Query、懒加载 | Vitest、系统 Chrome、UI audit、`UI-PAGES.md` |
 | 18 | 数据库、任务与发布基础 | Alembic、bootstrap、日志脱敏、Celery 注册、两套 Compose | PostgreSQL migration、Redis、Typst/PythonLab worker、Caddy | system tests、迁移检查、worker ping、workflow contracts、构建 |
+| 19 | 信息技术会考 | 开考、暂存与续答、提交、评分与复核 | 会考题库、套卷、答卷与评分服务 | `/it-technology/exam`、`backend/tests/it_exam/` |
+| 20 | KNN 运动习惯采集 | 学生填写与重填，教师管理批次、导出与冻结 | 批次、名单与提交记录 | `/games/knn/:batchId`、`backend/tests/it/test_knn_collection_isolated.py`、`backend/tests/it/test_knn_refill_queries_isolated.py` |
 
 ## Docker 逐项测试计划
 
@@ -81,8 +79,7 @@ WangSh 项目采用多层次测试策略：
 1. **范围冻结**：记录分支、dirty worktree、版本和排除目录；测试期间不 reset、clean、
    stage、commit、push 或发布镜像。
 2. **启动与基线**：用 `bash start-dev.sh --docker` 或当前等价 Compose 上下文启动开发
-   栈，确认固定服务、`/health`、`/docs`、PostgreSQL、Redis、Alembic head 和 worker
-   注册状态。
+   栈，确认固定服务、`/health`、PostgreSQL、Redis、Alembic head 和 worker 注册状态。后端开启 DEBUG 时再检查 `/docs`。
 3. **认证先行**：只建立一个管理员浏览器会话，再按管理员、教师、学生和匿名身份验证
    登录、`/auth/me`、refresh、logout、角色路由和越权拒绝。
 4. **只读功能**：先验证公开列表、配置、统计、学习内容、模型发现和 OpenAPI GET sweep，
@@ -111,8 +108,7 @@ WangSh 项目采用多层次测试策略：
   先判断是否承载无法重现的现场证据；结论已承接且不再依赖原件时才按授权删除。
 - 删除仓库内测试或脚本前，确认已有等价替代，或对应功能已明确退役；核对并处理 workflow、README、
   npm 命令、生产 smoke 编排和代码引用，删除脚本还要在对应目录 `README.md` 记录清理原因。
-- `.pytest_cache`、`__pycache__`、构建缓存和开发依赖可以继续保留供本地开发复用，不把
-  “看起来不整洁”作为删除它们的理由。
+- Git 已忽略且未跟踪的 pytest 缓存可在本地保留。清理 `__pycache__`、构建缓存和开发依赖时，先核对是否仍在使用。
 - 统一整理与删除条件见[文档规范](../DOCUMENTATION_RULES.md#删除规范)，本页只补充测试对象的要求。
 
 ## 相关文档

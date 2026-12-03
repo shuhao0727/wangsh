@@ -252,9 +252,8 @@ JSON 仅包含以下四个必填字段，响应与 GET 相同：
 
 ### 公共配置与账号治理
 
-- `GET /system/public/feature-flags/{key}` 只接受 14 个明确公开 key；未知 key 在数据库查询前
-  返回 `404`。成功响应只可能包含空 `value` 或严格布尔 `value.enabled`，并设置
-  `Cache-Control: no-store`。管理端 `/system/feature-flags*` 权限仍为 `super_admin`。
+- `GET /system/public/feature-flags` 一次返回白名单全部开关组成的对象。每个值为 `true`、`false` 或 `null`；`null` 表示该行缺失或没有严格布尔类型的 `value.enabled`，页面沿用各自的默认值。
+- 单项 `GET /system/public/feature-flags/{key}` 使用同一白名单。未知 key 在查询前返回 `404`；成功响应保留 `{key, value}` 格式，未配置时 `value` 为空对象。两个公开接口均设置 `Cache-Control: no-store`，管理端 `/system/feature-flags*` 的完整读写限超级管理员。
 - `PUT /users/{user_id}`、`DELETE /users/{user_id}`、`POST /users/batch-delete` 以及
   `POST /users/import` 中导致账号停用、删除、恢复或降权的变更，按 AUTH ready gate 和
   持久撤销事务执行。移除最后一名活跃 `super_admin` 返回 `409`，detail 中包含
@@ -415,6 +414,7 @@ PythonLab WS 接入补充（2026-09-09）：terminal/DAP 在业务缓存、termi
 | GET | `/system/feature-flags` | 列出所有功能开关 | 超级管理员 |
 | GET | `/system/feature-flags/{key}` | 获取指定功能开关 | 超级管理员 |
 | POST | `/system/feature-flags` | 创建/更新功能开关 | 超级管理员 |
+| GET | `/system/public/feature-flags` | 批量读取公开开关的布尔值 | 否 |
 | GET | `/system/public/feature-flags/{key}` | 公开获取功能开关 | 否 |
 | GET | `/system/overview` | 系统概览 | 超级管理员 |
 | GET | `/system/settings` | 获取系统设置 | 超级管理员 |
@@ -778,7 +778,7 @@ PythonLab WS 接入补充（2026-09-09）：terminal/DAP 在业务缓存、termi
 | PUT | `/xbk/data/selections/{selection_id}` | 更新选课 | 管理员 |
 | DELETE | `/xbk/data/selections/{selection_id}` | 删除选课 | 管理员 |
 | GET | `/xbk/data/course-results` | 获取课程成绩 | 管理员 |
-| GET | `/xbk/data/meta` | 获取元数据（年级/班级） | 管理员 |
+| GET | `/xbk/data/meta` | 学年、学期、班级候选项；按需传 `scope=filter` 获取级联筛选选项 | 公开开关开启或管理员 |
 | DELETE | `/xbk/data` | 清空所有数据 | 管理员 |
 
 补充说明（2026-03-24）：

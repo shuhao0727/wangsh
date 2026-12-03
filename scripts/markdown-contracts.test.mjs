@@ -108,6 +108,20 @@ test("repository Markdown contracts pass", () => {
   assert.match(result.stdout, /Markdown contracts passed/);
 });
 
+test("pytest's local README is allowed only when excluded from the document set", () => {
+  const candidate = "# Candidate\n\n> 状态：active\n> Owner：docs\n";
+  const cacheReadme = "backend/.pytest_cache/README.md";
+  const setup = (root) => writeFixtureFile(root, cacheReadme, "# pytest cache\n");
+  const local = runFixture(candidate, ["11 files / 3 links / 0 missing"], (root) => {
+    setup(root);
+    writeFixtureFile(root, ".gitignore", ".pytest_cache/\n");
+  });
+  assert.equal(local.status, 0, local.stderr);
+  const deliverable = runFixture(candidate, ["12 files / 3 links / 0 missing"], setup);
+  assert.notEqual(deliverable.status, 0);
+  assert.match(deliverable.stderr, /backend\/\.pytest_cache\/README\.md: generated Markdown/);
+});
+
 test("rejects absolute links that escape the repository", () => {
   const result = runFixture(
     "# Candidate\n\n> 状态：active\n> Owner：docs\n\n[outside](/etc/passwd)\n",

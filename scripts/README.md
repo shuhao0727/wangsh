@@ -1,7 +1,7 @@
 # 根层脚本说明
 
 `scripts/` 放跨模块、运维和统一入口；模块脚本留在各自目录。
-历史清理记录见 [归档索引](../docs/archive/README.md)。先确认目标配置与授权，
+2026-11-02 的脚本清理见[当批修改总表](../docs/reviews/2026-11-02-change-inventory.md)。后续脚本退出记录写入所属目录的 README。先确认目标配置与授权，
 检查、发布、恢复、重置是不同操作，不要把下列入口当成一串连续命令。
 
 ## 当前结构
@@ -11,8 +11,8 @@
 | `deploy.sh` | 镜像构建/核验、部署、隔离模拟、备份恢复 |
 | `rollback.sh`、`migrate-db.sh` | 数据库回滚与迁移 |
 | `health-check-detailed.sh` | API 与必要容器健康检查 |
-| `prod-smoke/` | 全链路 smoke 与共享日志脱敏 |
-| `xbk/` | XBK 增量种子、导入样例与 smoke |
+| `prod-smoke/` | 全链路冒烟、共享日志脱敏及正式镜像隔离验收 |
+| `xbk/` | XBK 增量种子、导入样例、冒烟，以及历史重复选课审计与人工裁决 |
 | `prepare-production-simulation.py` | 将 Compose 配置转为独立卷/网络/回环端口的模拟配置，拒绝未知挂载 |
 | `clean-local-artifacts.sh` | 临时产物清理，默认预览 |
 | `sync-ai-partner-catalog.mjs` | 检查/生成 AI 伙伴前端目录副本 |
@@ -76,12 +76,12 @@ PythonLab 凭据经 secret 注入 `PYTHONLAB_SMOKE_USERNAME` / `PYTHONLAB_SMOKE_
 | 命令 | 影响 |
 |---|---|
 | `bash scripts/migrate-db.sh current` / `history` | 查看迁移状态/历史 |
-| `bash scripts/migrate-db.sh upgrade <revision>` | 预检后升级已审核 revision |
+| `bash scripts/migrate-db.sh upgrade <revision>` | 升级到已审核 revision。省略目标或指定 `head` 时脚本自动预检，指定具体 revision 时须另行预检 |
 | `bash scripts/deploy.sh backup-db full` | 备份配置选中的 postgres；也支持 schema/data |
 | `bash scripts/deploy.sh restore-db <备份文件> --yes` | 写入已确认目标库，可能清理同名对象；不是演练 |
 | `bash scripts/rollback.sh rollback -1 --image-tag <旧版本>` | 停写、备份后用旧镜像回退；须核对目标 revision 与旧 release-set |
 | `python scripts/xbk/run_all.py` | 增量种子、样例导入与 smoke，仍会写数据 |
-| `python scripts/xbk/run_all.py --reset` | 清空并重建本地 XBK，仅在明确获准时使用 |
+| `python scripts/xbk/run_all.py --reset` | 清空所连库的 XBK 选课、课程、学生三张表，重置序列后重新写入。仅在已确认的本地或测试库获准使用 |
 
 rollback 停止/备份失败不执行 downgrade，只恢复原先运行的写服务；恢复失败单独报错。
 进入 downgrade 后写服务保持停止，待数据库核证及旧 release-set 部署验收；
