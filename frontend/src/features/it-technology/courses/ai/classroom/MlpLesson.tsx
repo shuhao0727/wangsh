@@ -1433,7 +1433,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                         className={cn(
                           "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
                           active
-                            ? "bg-[var(--ws-color-surface)]/15 text-white"
+                            ? "bg-white/15 text-white"
                             : "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]",
                         )}
                       >

@@ -710,7 +710,7 @@ const OpenLessonsManager: React.FC = () => {
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-tertiary">
                           {lesson.subtitle && <span className="truncate">{lesson.subtitle}</span>}
-                          <span className="truncate font-mono text-text-tertiary/90">{lesson.href}</span>
+                          <span className="truncate font-mono text-text-tertiary">{lesson.href}</span>
                         </div>
                       </div>
                     </div>
