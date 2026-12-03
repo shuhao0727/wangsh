@@ -336,28 +336,14 @@ const XbkPage: React.FC = () => {
   const loadMeta = useCallback(async () => {
     const requestSeq = ++metaRequestSeqRef.current;
     try {
-      const selectedYear = filters.year?.trim() || undefined;
-      const { term, grade } = filters;
-      // 在本次加载内，相同筛选范围共享一次元数据请求。
-      const globalRequest = xbkDataApi.getMeta();
-      const yearRequest = selectedYear
-        ? xbkDataApi.getMeta({ year: selectedYear })
-        : globalRequest;
-      const scopedRequest =
-        term || grade
-          ? xbkDataApi.getMeta({ year: selectedYear, term, grade })
-          : yearRequest;
-      const [globalMeta, yearMeta, scopedMeta] = await Promise.all([
-        globalRequest,
-        yearRequest,
-        scopedRequest,
-      ]);
-      if (requestSeq !== metaRequestSeqRef.current) return false;
-      setMeta({
-        years: globalMeta.years,
-        terms: yearMeta.terms,
-        classes: scopedMeta.classes,
+      const nextMeta = await xbkDataApi.getMeta({
+        scope: "filter",
+        year: filters.year?.trim() || undefined,
+        term: filters.term,
+        grade: filters.grade,
       });
+      if (requestSeq !== metaRequestSeqRef.current) return false;
+      setMeta(nextMeta);
       setMetaError(false);
       return true;
     } catch {

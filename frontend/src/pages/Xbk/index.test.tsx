@@ -25,6 +25,7 @@ vi.mock("@services", () => ({
     getMeta: vi.fn(),
     getSummary: vi.fn(),
     listCourseResults: vi.fn(),
+    listStudents: vi.fn(),
     exportCurrentTable: vi.fn(),
   },
 }));
@@ -212,7 +213,33 @@ describe("XBK page load failures", () => {
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(xbkDataApi.listCourseResults).toHaveBeenLastCalledWith(originalParams);
-    expect(metaQueries(metaCallCount)).toEqual([{}, {}, {}]);
+    expect(metaQueries(metaCallCount)).toEqual(Array(3).fill({ scope: "filter" }));
+  });
+
+  it("offers classes from the loaded roster when the first metadata request fails", async () => {
+    const user = userEvent.setup();
+    vi.mocked(xbkDataApi.getMeta).mockRejectedValue(serverError);
+    vi.mocked(xbkDataApi.listStudents).mockResolvedValue({
+      total: 1,
+      items: [{
+        id: 1, year: getCurrentAcademicYear(), term: "上学期", class_name: "7班",
+        student_no: "001", name: "名册学生",
+      }],
+    });
+    renderPage();
+    expect(await screen.findByRole("alert")).toHaveTextContent("筛选选项加载失败");
+    await user.click(screen.getByRole("tab", { name: "学生名册" }));
+    await screen.findByText("名册学生");
+    await selectFilterOption(user, "班级", "7班");
+    await waitFor(() =>
+      expect(xbkDataApi.listStudents).toHaveBeenLastCalledWith(
+        expect.objectContaining({ class_name: "7班" }),
+      ),
+    );
+    expect(screen.getByRole("combobox", { name: "班级" })).toHaveTextContent("7班");
+    expect(metaQueries()).toEqual([
+      { scope: "filter", year: getCurrentAcademicYear(), term: "上学期" },
+    ]);
   });
 
   it("still clears an invalid selected class when successful metadata no longer includes it", async () => {
@@ -283,6 +310,7 @@ describe("XBK page load failures", () => {
       originalParams,
     );
     expect(xbkDataApi.getMeta).toHaveBeenLastCalledWith({
+      scope: "filter",
       year: originalParams.year,
       term: originalParams.term,
       grade: undefined,
@@ -354,6 +382,38 @@ describe("XBK page load failures", () => {
     expect(screen.queryByText("暂无数据")).not.toBeInTheDocument();
     expect(kpiValues().slice(0, 2)).toEqual(["12", "3"]);
     expect(showMessage.success).not.toHaveBeenCalled();
+  });
+
+  it.each(["success", "failure"])("ignores a late metadata %s after the grade changes", async (outcome) => {
+    const user = userEvent.setup();
+    const current = { years: ["2050-2051"], terms: ["新学期"], classes: ["2班"] };
+    let finishOld!: () => void;
+    vi.mocked(xbkDataApi.getMeta)
+      .mockImplementationOnce(() => new Promise((resolve, reject) => {
+        finishOld = () => outcome === "success"
+          ? resolve({ years: ["2070-2071"], terms: ["旧学期"], classes: ["9班"] })
+          : reject(serverError);
+      }))
+      .mockResolvedValue(current);
+    renderPage();
+    await screen.findByText("暂无数据");
+    await selectFilterOption(user, "年级", "高三");
+    await selectFilterOption(user, "班级", "高三2班");
+    await act(async () => finishOld());
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "班级" })).toHaveTextContent("高三2班");
+    await user.click(screen.getByRole("combobox", { name: "学期" }));
+    expect(screen.getByRole("option", { name: "新学期" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "旧学期" })).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "选择已有学年" }));
+    expect(screen.getByRole("menuitem", { name: "2050-2051" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "2070-2071" })).not.toBeInTheDocument();
+    expect(metaQueries()).toEqual([
+      { scope: "filter", year: getCurrentAcademicYear(), term: "上学期" },
+      { scope: "filter", year: getCurrentAcademicYear(), term: "上学期", grade: "高三" },
+    ]);
   });
 
   it("an older summary failure cannot overwrite a newer successful retry", async () => {
@@ -458,7 +518,7 @@ describe("XBK filtered table export", () => {
   });
 });
 
-it("requests each distinct metadata scope once as filters change", async () => {
+it("requests all metadata facets together once per year, term or grade change", async () => {
   const user = userEvent.setup();
   const year = getCurrentAcademicYear();
   const otherYear = "2098-2099";
@@ -487,11 +547,11 @@ it("requests each distinct metadata scope once as filters change", async () => {
         (!params.grade || row.grade === params.grade) &&
         (!params.class_name || row.class_name === params.class_name),
     );
-  vi.mocked(xbkDataApi.getMeta).mockImplementation(async (params) => {
+  vi.mocked(xbkDataApi.getMeta).mockImplementation(async (params = {}) => {
     const matches = matchingRows(params);
     return {
-      years: [...new Set(matches.map((row) => row.year))],
-      terms: [...new Set(matches.map((row) => row.term))],
+      years: [...new Set(rows.map((row) => row.year))],
+      terms: [...new Set(matchingRows({ year: params.year }).map((row) => row.term))],
       classes: [...new Set(matches.map((row) => row.class_name))],
     };
   });
@@ -552,15 +612,15 @@ it("requests each distinct metadata scope once as filters change", async () => {
   await expectScope("只选学期", "丁");
 
   expect(requests).toEqual({
-    默认: [{}, { year }, { year, term: "上学期" }],
-    只选学年: [{}, { year }],
-    全选: [{}],
-    高一: [{}, { grade: "高一" }],
+    默认: [{ scope: "filter", year, term: "上学期" }],
+    只选学年: [{ scope: "filter", year }],
+    全选: [{ scope: "filter" }],
+    高一: [{ scope: "filter", grade: "高一" }],
     高一1班: [],
-    高二: [{}, { grade: "高二" }],
+    高二: [{ scope: "filter", grade: "高二" }],
     高二1班: [],
-    返回全选: [{}],
-    只选学期: [{}, { term: "暑期课程" }],
+    返回全选: [{ scope: "filter" }],
+    只选学期: [{ scope: "filter", term: "暑期课程" }],
   });
 });
 
@@ -568,13 +628,11 @@ describe("XBK dynamic term filters", () => {
   it("keeps globally available years discoverable when the default year has no data", async () => {
     const user = userEvent.setup();
     vi.mocked(xbkDataApi.getMeta).mockImplementation(async (params = {}) => {
-      if (!params.year) {
-        return { years: ["2098-2099"], terms: ["暑期课程"], classes: [] };
-      }
-      if (params.year === "2098-2099") {
-        return { years: ["2098-2099"], terms: ["暑期课程"], classes: [] };
-      }
-      return { years: [], terms: [], classes: [] };
+      return {
+        years: ["2098-2099"],
+        terms: params.year === "2098-2099" ? ["暑期课程"] : [],
+        classes: [],
+      };
     });
 
     renderPage();

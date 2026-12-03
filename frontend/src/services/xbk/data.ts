@@ -195,7 +195,7 @@ export interface XbkCourseSelectionWorkbookConfirmParams extends XbkCourseSelect
 
 export const xbkDataApi = {
   getMeta: async (
-    params: { year?: string; term?: string; grade?: string } = {},
+    params: { year?: string; term?: string; grade?: string; scope?: "filter" } = {},
   ): Promise<XbkMeta> => {
     const res = await api.client.get("/xbk/data/meta", { params });
     return res.data as XbkMeta;

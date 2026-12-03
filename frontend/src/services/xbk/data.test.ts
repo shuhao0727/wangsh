@@ -11,6 +11,20 @@ describe("XBK request contracts", () => {
     vi.mocked(api.client.get).mockResolvedValue({ data: {} });
   });
 
+  it("preserves the default metadata contract and forwards the opt-in sidebar scope", async () => {
+    const response = { years: ["2026-2027"], terms: ["上学期"], classes: ["1班"] };
+    vi.mocked(api.client.get).mockResolvedValue({ data: response });
+    const filters = { year: "2026-2027", term: "上学期", grade: "高一" };
+    expect(await xbkDataApi.getMeta()).toEqual(response);
+    expect(await xbkDataApi.getMeta(filters)).toEqual(response);
+    expect(await xbkDataApi.getMeta({ ...filters, scope: "filter" })).toEqual(response);
+    expect(vi.mocked(api.client.get).mock.calls).toEqual([
+      ["/xbk/data/meta", { params: {} }],
+      ["/xbk/data/meta", { params: filters }],
+      ["/xbk/data/meta", { params: { ...filters, scope: "filter" } }],
+    ]);
+  });
+
   it.each(["students", "courses", "selections"] as const)(
     "forwards identical preview/import defaults for %s",
     async (scope) => {

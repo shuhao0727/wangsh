@@ -2,10 +2,10 @@
 XBK 批量操作与元数据端点
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import and_, delete, or_, select
+from sqlalchemy import and_, delete, literal, or_, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import require_admin
@@ -14,7 +14,7 @@ from app.models import XbkCourse, XbkSelection, XbkStudent
 from app.schemas.xbk.academic_year import AcademicYear
 from app.services.xbk.locking import delete_locked_rows, frozen_id_condition, lock_rows
 
-from ._common import require_xbk_access
+from ._common import apply_common_filters, require_xbk_access
 
 router = APIRouter()
 
@@ -129,6 +129,11 @@ async def delete_data(
     return {"deleted": deleted}
 
 
+def _meta_values(key, model, column, filters):
+    stmt = select(literal(key), column).where(model.is_deleted.is_(False), column != "")
+    return apply_common_filters(stmt, model, *filters, search_text=None)
+
+
 @router.get("/meta")
 async def get_meta(
     year: Optional[AcademicYear] = Query(None),
@@ -136,43 +141,21 @@ async def get_meta(
     grade: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
     _: Optional[Dict[str, Any]] = Depends(require_xbk_access),
+    scope: Optional[Literal["filter"]] = None,
 ) -> Dict[str, Any]:
-    years: set[str] = set()
-    terms: set[str] = set()
-    classes: set[str] = set()
-
+    filters = (year, term, grade)
+    year_filters = (None, None, None) if scope == "filter" else filters
+    term_filters = (year, None, None) if scope == "filter" else filters
+    queries = []
     for model in (XbkStudent, XbkCourse, XbkSelection):
-        y_stmt = select(model.year).where(model.is_deleted.is_(False)).distinct()
-        t_stmt = select(model.term).where(model.is_deleted.is_(False)).distinct()
-        if year is not None:
-            y_stmt = y_stmt.where(model.year == year)
-            t_stmt = t_stmt.where(model.year == year)
-        if term:
-            y_stmt = y_stmt.where(model.term == term)
-            t_stmt = t_stmt.where(model.term == term)
-        if grade and hasattr(model, "grade"):
-            y_stmt = y_stmt.where(model.grade == grade)
-            t_stmt = t_stmt.where(model.grade == grade)
-        for (y,) in (await db.execute(y_stmt)).all():
-            if y is not None:
-                years.add(str(y))
-        for (t,) in (await db.execute(t_stmt)).all():
-            if t:
-                terms.add(str(t))
+        queries.append(_meta_values("years", model, model.year, year_filters))
+        queries.append(_meta_values("terms", model, model.term, term_filters))
+    queries.append(_meta_values("classes", XbkStudent, XbkStudent.class_name, filters))
 
-    class_stmt = select(XbkStudent.class_name).where(XbkStudent.is_deleted.is_(False)).distinct()
-    if year is not None:
-        class_stmt = class_stmt.where(XbkStudent.year == year)
-    if term:
-        class_stmt = class_stmt.where(XbkStudent.term == term)
-    if grade:
-        class_stmt = class_stmt.where(XbkStudent.grade == grade)
-    for (c,) in (await db.execute(class_stmt)).all():
-        if c:
-            classes.add(str(c))
-
-    return {
-        "years": sorted(list(years), reverse=True),
-        "terms": sorted(list(terms)),
-        "classes": sorted(list(classes)),
-    }
+    # UNION 按 (类别, 值) 跨表去重；同一条 SQL 读取三个候选集合。
+    options = {"years": [], "terms": [], "classes": []}
+    for key, value in await db.execute(union(*queries)):
+        options[key].append(value)
+    for key, values in options.items():
+        values.sort(reverse=key == "years")
+    return options
