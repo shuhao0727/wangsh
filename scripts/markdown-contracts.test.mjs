@@ -321,6 +321,6 @@ test("Markdown-only changes trigger the Markdown quality workflow", () => {
   assert.match(workflow, /\.github\/workflows\/markdown-quality\.yml/);
   assert.match(workflow, /permissions:[\s\S]*contents:\s*read/);
   assert.match(workflow, /actions\/checkout@v4/);
-  assert.match(workflow, /actions\/setup-node@v4[\s\S]*node-version:\s*"20"/);
+  assert.match(workflow, /actions\/setup-node@v4[\s\S]*node-version:\s*"24"/);
   assert.match(workflow, /node --test scripts\/markdown-contracts\.test\.mjs/);
 });

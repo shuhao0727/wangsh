@@ -4,7 +4,7 @@
 # ============================================
 
 # 基础镜像：Node.js LTS（使用本地已有镜像）
-FROM node:20-alpine AS development
+FROM node:24-alpine AS development
 
 # 设置工作目录
 WORKDIR /app
@@ -50,7 +50,7 @@ CMD ["npx", "vite", "--mode", "development", "--host", "0.0.0.0", "--port", "660
 # ============================================
 # 生产构建阶段
 # ============================================
-FROM node:lts-alpine3.23 AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 

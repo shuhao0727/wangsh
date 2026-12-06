@@ -2,7 +2,7 @@
 # 后端生产环境 Dockerfile
 # ============================================
 
-ARG PYTHON_IMAGE=public.ecr.aws/docker/library/python:3.11-slim
+ARG PYTHON_IMAGE=public.ecr.aws/docker/library/python:3.13-slim
 ARG DEBIAN_MIRROR=http://deb.debian.org/debian
 ARG DEBIAN_SECURITY_MIRROR=http://deb.debian.org/debian-security
 FROM ${PYTHON_IMAGE} AS builder
@@ -73,7 +73,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_CONFIG_FILE=/dev/null
 
-COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+COPY --from=builder /usr/local/lib/python3.13/site-packages /usr/local/lib/python3.13/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin
 COPY --from=builder /app /app
 

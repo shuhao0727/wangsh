@@ -3,8 +3,8 @@
 # 支持热重载和开发调试
 # ============================================
 
-# 基础镜像：Python 3.11（Slim 轻量版）
-FROM public.ecr.aws/docker/library/python:3.11-slim AS development
+# 基础镜像：Python 3.13（Slim 轻量版）
+FROM public.ecr.aws/docker/library/python:3.13-slim AS development
 
 # 设置工作目录
 WORKDIR /app
@@ -118,7 +118,7 @@ CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000
 # ============================================
 # 生产构建阶段
 # ============================================
-FROM public.ecr.aws/docker/library/python:3.11-slim AS builder
+FROM public.ecr.aws/docker/library/python:3.13-slim AS builder
 
 WORKDIR /app
 
@@ -159,7 +159,7 @@ COPY . .
 # ============================================
 # 生产运行阶段
 # ============================================
-FROM public.ecr.aws/docker/library/python:3.11-slim AS production
+FROM public.ecr.aws/docker/library/python:3.13-slim AS production
 
 WORKDIR /app
 
@@ -235,7 +235,7 @@ RUN sed -i "s|deb.debian.org|${DEBIAN_MIRROR:-deb.debian.org}|g" /etc/apt/source
 # 运行时依赖：此项目数据库驱动使用 asyncpg，无需 libpq5
 
 # 从构建阶段复制已安装的包
-COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+COPY --from=builder /usr/local/lib/python3.13/site-packages /usr/local/lib/python3.13/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin
 
 # 复制应用代码
