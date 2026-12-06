@@ -11,13 +11,28 @@
 2026-10-31 及更早的未发布批次记录已删除（lucid 工作树已删除、改动未合入 main）。
 2026-10-24 及更早的正式版本记录见 发布历史（正文已清理）。
 
-近期版本：[2.3.3](#233-正式发布与生产部署)、[2.3.2](#232-正式镜像发布已由-233-跳过部署)、[2.3.1](#231-正式发布与生产部署)、[2.3.0](#230-正式发布与生产切换)、[2.2.13](#2213-正式镜像发布)、[2.2.12](#2212-正式镜像发布)、[2.2.11](#v2211安全修复与复审修复2026-11-17-镜像已发布生产待部署)、[2.2.10](#v2210pythonlab-调试容器断网与启动恢复2026-11-06-已部署)、[2.2.9](#v229228-审查修复2026-11-06-已部署)、[2.2.8](#v228linux-docker内dap通道2026-11-04-已部署)、
+近期版本：[2.4.0](#240-正式镜像发布待部署)、[2.3.3](#233-正式发布与生产部署)、[2.3.2](#232-正式镜像发布已由-233-跳过部署)、[2.3.1](#231-正式发布与生产部署)、[2.3.0](#230-正式发布与生产切换)、[2.2.13](#2213-正式镜像发布)、[2.2.12](#2212-正式镜像发布)、[2.2.11](#v2211安全修复与复审修复2026-11-17-镜像已发布生产待部署)、[2.2.10](#v2210pythonlab-调试容器断网与启动恢复2026-11-06-已部署)、[2.2.9](#v229228-审查修复2026-11-06-已部署)、[2.2.8](#v228linux-docker内dap通道2026-11-04-已部署)、
 [2.2.2](#v222ai-伙伴评分真正可用2026-10-29-0950-已部署)、
 [2.2.1](#v221dify-连续对话与评分修复s4-缺陷性能与前端体验2026-10-28-2339-已部署)、
 [2.2.0](#v220代码审查瘦身热点归类与使用记录详情2026-10-26-2052-部署)。
 
 历史命令中的 `build_images.sh` 已删除，仅供追溯；当前构建入口为
 `scripts/deploy.sh build` 或 `scripts/deploy.sh build-amd64`。
+
+## 2.4.0 正式镜像发布（待部署）
+
+- 2026-12-06，`main` 构建源 `5542dce1d8e0d438c08531a9710615eba93ec259`。附注 tag `2.4.0` 指向构建源。本版为**本地 `ENV_FILE=.env.example bash scripts/deploy.sh build-amd64` 手工构建**六张 `linux/amd64` 镜像并经 `push-amd64` 推送 Docker Hub，推送前确认 `:2.4.0` 六个标签均不存在；`verify-local-images`、`verify-release-set` 及远端 manifest digest 与本地 `RepoDigests` 6/6 一致。
+- `release-set.txt` 原文件 SHA-256 为 `094252d12e9e3d04e9dc8cf3aacd65e4c348087bf32ec17684085495ebf674b`：
+  - `shuhao07/wangsh-backend:2.4.0` → `sha256:9a22017f5ad4fc3c1ef2620516559e61178746e9b853020a1822f6b74574d2d3`
+  - `shuhao07/wangsh-typst-worker:2.4.0` → `sha256:58093728d6be4a8df41fb3c8bd83a2369b7e9144670e38cc17a0c8ae54240281`
+  - `shuhao07/wangsh-pythonlab-worker:2.4.0` → `sha256:484e518003f6a449fab25167f202b705881f0c850f477c4b65ff60da1b10633c`
+  - `shuhao07/pythonlab-sandbox:2.4.0` → `sha256:cf4488975f123f0d8277af8b2d925e58874edf4b3ebe8c0177c70f9b8df5909a`
+  - `shuhao07/wangsh-frontend:2.4.0` → `sha256:5fb24439ebacdbee1db7a2749de6f820bec3d063d007cd875013368151eff1e9`
+  - `shuhao07/wangsh-gateway:2.4.0` → `sha256:1b25051c33993bcd4a16f2adacd0420c5091cb972f77b3b9f1094ebd4beab857`
+- 主要变更：
+  - **界面与架构重构**：学生端 `AIAgents` 三浮窗整合为统一停靠侧栏 `ClassroomDock`；管理后台导航重构为 4 组并将 `GroupDiscussion` 独立归位；新增公开课交互包解析、同源 `postMessage` 中继与 AI 助教配额治理及对应 Alembic 迁移 `20261206_0001_open_lesson_packages_and_relay.py`；合并三份 `LegacyLearningArchive` 为 `SharedLegacyLearningArchive` 并拆解后端测评与校本选课重型模块；清理死 CSS 规则、死代码及 CRA 工具链残留。
+  - **全栈运行时与依赖大升级**：Python `3.13.18`、Node `24`、FastAPI `0.165`、SQLAlchemy `2.1`、Pydantic `2.14`、React `19.3`、Vite `8.4`、TypeScript `6.0`、Tailwind CSS `4.3`（切换 `@tailwindcss/vite` + `tw-animate-css` 并修复 `translate`/`transform` 叠加及生产 CSS 变量覆盖）、TanStack Table `9.3`、ESLint `10`、Vitest `5`、ECharts `6.1`、Monaco `0.58`、Three `0.187`、PDF.js `6.5`（ESM worker）与 Pyodide `0.29.5`。
+- 发布前验证：版本一致性（`2.4.0`）、工作流与环境合约测试（107/107）、后端迁移守卫（53 文件）与 Python 治理（`--base-ref origin/main`，`errors=0`）、前端双目标 `type-check` / ESLint（0 errors）/ `test:scripts`（42/42）/ `token:check:ci`（0 未定义）/ `ui:audit:ci` / `test:ai-partner`（59/59）/ Vitest（201 文件 / 1,414 用例）/ `build:check`（入口 JS 636.1 KB，总 JS 15.83 MB）均通过；本地默认隔离生产模拟 `SIM_VERSION=2.4.0 SIM_CLEANUP=true bash scripts/deploy.sh simulate` 退出 0；完整 `SIM_RUN_PROD_SMOKE=true` 跑出 `10 PASS / 2 WARN / 2 harness FAIL`（13/13 UI 页面 0 报错、`typst-pipeline` 与 3 项 PythonLab 沙箱/DAP 用例全通过；2 项 `FAIL` 为 `auth-replaced-login-ui-smoke` 因 `AUTH_ADMIN_MULTI_SESSION=True` 允许超管多端会话，及合成空库未配置模型密钥导致 `group-discussion-flow` 对比分析返回 503）。当前仅完成镜像推送，尚未部署生产（升级含迁移 `20261206_0001_open_lesson_packages_and_relay.py`）。
 
 ## 2.3.3 正式发布与生产部署
 
