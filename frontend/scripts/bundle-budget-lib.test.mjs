@@ -131,7 +131,7 @@ test("keeps heavy vendor chunks limited to Monaco and ECharts core packages", as
     "/repo/node_modules/react/index.js",
     "/repo/node_modules/react-dom/client.js",
     "/repo/node_modules/react-router-dom/index.js",
-    "/repo/node_modules/pdfjs-dist/build/pdf.js",
+    "/repo/node_modules/pdfjs-dist/build/pdf.mjs",
     "/repo/node_modules/xterm/lib/xterm.js",
     "/repo/node_modules/react-markdown/lib/index.js",
     "/repo/node_modules/remark-gfm/index.js",

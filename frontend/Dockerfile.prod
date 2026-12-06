@@ -52,7 +52,7 @@ RUN --mount=type=cache,target=/root/.npm \
     && test -s node_modules/pyodide/pyodide.asm.wasm \
     && test -s node_modules/pyodide/python_stdlib.zip \
     && test -s node_modules/pyodide/pyodide-lock.json \
-    && test -s node_modules/pdfjs-dist/build/pdf.worker.js
+    && test -s node_modules/pdfjs-dist/build/pdf.worker.min.mjs
 
 COPY . .
 RUN npm run build \
@@ -62,7 +62,7 @@ RUN npm run build \
     && test -s build/pyodide/pyodide.asm.wasm \
     && test -s build/pyodide/python_stdlib.zip \
     && test -s build/pyodide/pyodide-lock.json \
-    && test -s build/assets/pdf.worker.js
+    && test -s build/assets/pdf.worker.min.mjs
 
 FROM ${CADDY_IMAGE} AS production
 

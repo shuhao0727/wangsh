@@ -8,7 +8,7 @@ let pdfjsConfigured = false;
 
 /**
  * 配置 PDF.js workerSrc
- * 对于 pdfjs-dist v3.11.174，worker 文件需要正确配置
+ * 对于 pdfjs-dist v6 ESM，worker 文件需要正确配置
  */
 export async function configurePdfJs(): Promise<void> {
   if (pdfjsConfigured) {
@@ -17,21 +17,21 @@ export async function configurePdfJs(): Promise<void> {
 
   try {
     // 动态导入 pdfjs-dist
-    const pdfjs = await import('pdfjs-dist/build/pdf');
+    const pdfjs = await import('pdfjs-dist');
 
     // 设置 workerSrc
     // 在 Vite 构建中，我们需要使用正确的 worker 文件路径
-    // pdfjs-dist v3 的 worker 文件位于 node_modules/pdfjs-dist/build/pdf.worker.js
+    // pdfjs-dist v6 的 ESM worker 文件位于 node_modules/pdfjs-dist/build/pdf.worker.min.mjs
     // 在构建时，我们将其复制到 assets 目录
 
     if (import.meta.env.PROD) {
       // 生产环境：使用构建后的 worker 文件
-      // 文件位于 /assets/pdf.worker.js（相对于网站根目录）
-      pdfjs.GlobalWorkerOptions.workerSrc = '/assets/pdf.worker.js';
+      // 文件位于 /assets/pdf.worker.min.mjs（相对于网站根目录）
+      pdfjs.GlobalWorkerOptions.workerSrc = '/assets/pdf.worker.min.mjs';
     } else {
       // 开发环境：直接引用 node_modules 中的 worker 文件
       // 在开发服务器中，Vite 会处理 node_modules 的路径
-      pdfjs.GlobalWorkerOptions.workerSrc = '/node_modules/pdfjs-dist/build/pdf.worker.js';
+      pdfjs.GlobalWorkerOptions.workerSrc = '/node_modules/pdfjs-dist/build/pdf.worker.min.mjs';
     }
 
     const logger = await import('../services/logger');
@@ -47,7 +47,7 @@ export async function configurePdfJs(): Promise<void> {
 /**
  * 获取配置好的 PDF.js 实例
  */
-export async function getPdfJs(): Promise<any> {
+export async function getPdfJs(): Promise<typeof import("pdfjs-dist")> {
   await configurePdfJs();
-  return await import('pdfjs-dist/build/pdf');
+  return await import('pdfjs-dist');
 }

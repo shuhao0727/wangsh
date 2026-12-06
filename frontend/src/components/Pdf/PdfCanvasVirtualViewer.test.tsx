@@ -19,7 +19,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("PDF preview explicitly disables font eval while loading normal page metadata", async () => {
+test("PDF preview loads normal page metadata with cloned data buffer", async () => {
   const data = new Uint8Array([37, 80, 68, 70]);
   const document = {
     numPages: 1,
@@ -31,12 +31,12 @@ test("PDF preview explicitly disables font eval while loading normal page metada
   const view = render(<PdfCanvasVirtualViewer data={data} onPdfLoaded={onPdfLoaded} />);
 
   await waitFor(() => expect(view.container.querySelector("#page-1 canvas")).not.toBeNull());
-  expect(pdf.getDocument).toHaveBeenCalledExactlyOnceWith({ data, isEvalSupported: false });
+  expect(pdf.getDocument).toHaveBeenCalledExactlyOnceWith({ data });
   expect(onPdfLoaded).toHaveBeenCalledWith(document);
   expect(document.getPage).toHaveBeenCalledWith(1);
 });
 
-test("each replacement PDF keeps eval disabled and null input does not parse", async () => {
+test("each replacement PDF reloads cleanly and null input does not parse", async () => {
   pdf.getDocument.mockReturnValue({ promise: Promise.resolve({ numPages: 0 }) });
   const first = new Uint8Array([1]);
   const second = new Uint8Array([2]);
@@ -47,8 +47,8 @@ test("each replacement PDF keeps eval disabled and null input does not parse", a
   await act(async () => { view.rerender(<PdfCanvasVirtualViewer data={second} />); });
 
   expect(pdf.getDocument.mock.calls).toEqual([
-    [{ data: first, isEvalSupported: false }],
-    [{ data: second, isEvalSupported: false }],
+    [{ data: first }],
+    [{ data: second }],
   ]);
 });
 

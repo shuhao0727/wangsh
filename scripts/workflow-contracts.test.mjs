@@ -1271,7 +1271,7 @@ test("frontend production install validates required browser runtime files", () 
     "node_modules/pyodide/pyodide.asm.wasm",
     "node_modules/pyodide/python_stdlib.zip",
     "node_modules/pyodide/pyodide-lock.json",
-    "node_modules/pdfjs-dist/build/pdf.worker.js",
+    "node_modules/pdfjs-dist/build/pdf.worker.min.mjs",
   ]) {
     assert.match(installLayer, new RegExp(`test -s ${file.replaceAll(".", "\\.")}`));
   }
@@ -1283,7 +1283,7 @@ test("frontend production install validates required browser runtime files", () 
     "build/pyodide/pyodide.asm.wasm",
     "build/pyodide/python_stdlib.zip",
     "build/pyodide/pyodide-lock.json",
-    "build/assets/pdf.worker.js",
+    "build/assets/pdf.worker.min.mjs",
   ]) {
     assert.match(buildLayer, new RegExp(`test -s ${file.replaceAll(".", "\\.")}`));
   }

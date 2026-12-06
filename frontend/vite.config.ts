@@ -150,10 +150,10 @@ export default defineConfig(async ({ mode }) => {
               // 源文件：node_modules 中的 PDF worker
               const pdfWorkerSource = join(
                 __dirname,
-                "node_modules/pdfjs-dist/build/pdf.worker.js"
+                "node_modules/pdfjs-dist/build/pdf.worker.min.mjs"
               );
               // 目标文件：构建输出目录
-              const pdfWorkerDest = join(__dirname, "build/assets/pdf.worker.js");
+              const pdfWorkerDest = join(__dirname, "build/assets/pdf.worker.min.mjs");
 
               copyFileSync(pdfWorkerSource, pdfWorkerDest);
               console.log("PDF worker file copied to:", pdfWorkerDest);

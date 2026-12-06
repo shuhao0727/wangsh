@@ -86,9 +86,9 @@
 
 ## PDF 编译流程
 
-前端PDF预览的 `PdfCanvasVirtualViewer` 在 `getDocument` 显式设置 `isEvalSupported:false`，
-缓解旧PDF.js字体动态求值的CVE-2024-4367路径；编译/下载权限不因此放宽。该配置不是依赖
-升级，不能据此声称旧版PDF.js所有公告已清零；生产候选仍需绑定渲染与静态产物证据。
+前端PDF预览的 `PdfCanvasVirtualViewer` 已升级至 `pdfjs-dist` 6.x ESM 运行时（`pdf.worker.min.mjs`），
+该版本已彻底移除旧版字体动态 `eval` 路径（CVE-2024-4367 不再适用）；编译/下载权限不因此放宽，
+生产候选仍需绑定渲染与静态产物证据。
 
 编辑器的预览和分屏编译已保存版本。新笔记需要先保存，切换视图保留草稿。保存已有笔记时沿用原入口路径，只替换编辑中的入口源码，保留项目的其余文件。
 

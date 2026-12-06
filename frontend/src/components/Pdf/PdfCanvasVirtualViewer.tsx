@@ -102,9 +102,9 @@ const PdfCanvasVirtualViewer = forwardRef<PdfCanvasVirtualViewerHandle, Props>(
       const run = async () => {
         try {
           const pdfjs = await getPdfJs();
-          // PDF.js 3.x 的字体动态求值默认开启；显式关闭以缓解 CVE-2024-4367。
+          // pdfjs-dist 6.x 已移除动态字体 eval（CVE-2024-4367 不再存在）。
           // 传入独立副本，避免 pdf.js worker 转移底层 ArrayBuffer 后导致缩放重渲染时触发 detached buffer。
-          const nextPdf = await pdfjs.getDocument({ data: data.slice(), isEvalSupported: false }).promise;
+          const nextPdf = await pdfjs.getDocument({ data: data.slice() }).promise;
           if (loadTokenRef.current !== token) return;
           pdfRef.current = nextPdf;
           onPdfLoaded?.(nextPdf);
@@ -185,8 +185,7 @@ const PdfCanvasVirtualViewer = forwardRef<PdfCanvasVirtualViewerHandle, Props>(
       await acquire();
       try {
         const page = await curPdf.getPage(meta.pageNumber);
-        const context = canvas.getContext("2d");
-        if (!context) return;
+        if (!canvas.getContext("2d")) return;
         canvas.width = meta.width;
         canvas.height = meta.height;
         canvas.style.width = "100%";
@@ -196,7 +195,7 @@ const PdfCanvasVirtualViewer = forwardRef<PdfCanvasVirtualViewerHandle, Props>(
         canvas.style.borderRadius = "var(--ws-radius-lg)";
         canvas.style.boxShadow = "var(--ws-shadow-sm)";
         const viewport = page.getViewport({ scale: (window.devicePixelRatio || 1) * scale });
-        await page.render({ canvasContext: context, viewport }).promise;
+        await page.render({ canvas, viewport }).promise;
         renderedRef.current = (() => {
           const next = [...renderedRef.current];
           next[pageIndex] = true;
