@@ -178,11 +178,12 @@ def test_bulk_ops_router_has_endpoints():
 
 def test_xbk_main_router_includes_all_subrouters():
     """XBK 主路由注册了所有子路由"""
+    from fastapi.routing import iter_route_contexts
     from app.api.endpoints.xbk import router
 
     paths = set()
-    for route in router.routes:
-        if hasattr(route, "path"):
+    for route in iter_route_contexts(router.routes):
+        if route.path:
             paths.add(route.path)  # type: ignore[union-attr]
 
     # 验证关键路径存在

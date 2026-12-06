@@ -7,20 +7,17 @@
 -r requirements.txt
 
 # 测试
-pytest==9.0.2
-pytest-asyncio==1.4.0
+pytest==9.2.0
+pytest-asyncio==1.5.0
 aiosqlite==0.22.1  # 隔离认证 HTTP/ORM 回归，不连接业务数据库
-aiohttp==3.14.3  # PythonLab WebSocket smoke/soak、清理回归与发布烟测
-requests==2.32.3
+aiohttp==3.14.5  # PythonLab WebSocket smoke/soak、清理回归与发布烟测
+requests==2.34.2
 
 # 覆盖率（changed-lines 门禁，审计 T-2 / 治理 §4.3）
 pytest-cov==7.1.0
-coverage==7.15.4
+coverage==7.18.0
 
 # 隔离 AI 伙伴测试（AI_PARTNER_ISOLATED_TESTS=1 时才加载）
 # test_leaderboard.py 用 fakeredis[lua] 跑真实的 Lua 脚本；lupa 是其 Lua 运行时后端。
 # 未设该环境变量时模块整体 skip，CI 不加载这两个包，所以只在本地跑隔离测试时需要。
-fakeredis[lua]==2.40.0
-
-# Kubernetes（沙箱扩展，开发预留）
-kubernetes==32.0.0
+fakeredis[lua]==2.41.0

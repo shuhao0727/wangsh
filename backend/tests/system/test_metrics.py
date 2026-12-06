@@ -74,11 +74,12 @@ def test_collect_db_pool_metrics_structure():
 
 def test_system_router_includes_all_endpoints():
     """system router 包含所有预期的端点路径"""
+    from fastapi.routing import iter_route_contexts
     from app.api.endpoints.system import router
 
     all_paths = set()
-    for route in router.routes:
-        if hasattr(route, "path"):
+    for route in iter_route_contexts(router.routes):
+        if route.path:
             all_paths.add(route.path)
 
     # health 端点

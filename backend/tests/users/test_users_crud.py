@@ -93,10 +93,12 @@ def test_users_endpoint_is_split_behind_compatible_facade():
 
 
 def test_batch_delete_http_contract_accepts_frontend_object_shape():
+    from fastapi.routing import iter_route_contexts
+
     route = next(
         route
-        for route in users_api.router.routes
-        if getattr(route, "path", "") == "/batch-delete"
+        for route in iter_route_contexts(users_api.router.routes)
+        if route.path == "/batch-delete"
     )
 
     assert route.body_field is not None

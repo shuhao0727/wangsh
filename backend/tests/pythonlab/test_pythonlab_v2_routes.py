@@ -1,6 +1,8 @@
 import importlib
 import sys
 
+from fastapi.routing import iter_route_contexts
+
 
 def _load_app(monkeypatch):
     monkeypatch.setenv("DEBUG", "false")
@@ -11,9 +13,9 @@ def _load_app(monkeypatch):
 
 def _collect_http_route_map(app) -> set[tuple[str, str]]:
     pairs: set[tuple[str, str]] = set()
-    for route in app.routes:
-        path = getattr(route, "path", None)
-        methods = getattr(route, "methods", None)
+    for route in iter_route_contexts(app.routes):
+        path = route.path
+        methods = route.methods
         if not path or not path.startswith("/api/v2/pythonlab") or not methods:
             continue
         for method in methods:
@@ -24,7 +26,7 @@ def _collect_http_route_map(app) -> set[tuple[str, str]]:
 def _collect_route_paths(app) -> set[str]:
     return {
         path
-        for path in (getattr(route, "path", None) for route in app.routes)
+        for path in (route.path for route in iter_route_contexts(app.routes))
         if path and path.startswith("/api/v2/pythonlab")
     }
 
@@ -32,7 +34,7 @@ def _collect_route_paths(app) -> set[str]:
 def _collect_legacy_debug_paths(app) -> set[str]:
     return {
         path
-        for path in (getattr(route, "path", None) for route in app.routes)
+        for path in (route.path for route in iter_route_contexts(app.routes))
         if path and path.startswith("/api/v1/debug")
     }
 
