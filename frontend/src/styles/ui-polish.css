@@ -179,6 +179,7 @@ html, body {
 
 .ws-embedded-controls .ws-card[role="button"]:hover {
   transform: none;
+  --tw-translate-y: 0px;
   border-color: var(--ws-color-primary);
   box-shadow: none;
 }
@@ -374,8 +375,8 @@ html, body {
 .ws-it-tile-action svg { width: 0.8125rem; height: 0.8125rem; color: var(--ws-color-text-tertiary); }
 .ws-it-entry-switch { width: 2rem; height: 1.125rem; border-width: 0.125rem; }
 .ws-it-entry-switch > span { width: 0.875rem; height: 0.875rem; }
-.ws-it-entry-switch[data-state="checked"] > span { transform: translateX(0.875rem); }
-.ws-it-entry-switch[data-state="unchecked"] > span { transform: translateX(0); }
+.ws-it-entry-switch[data-state="checked"] > span { --tw-translate-x: 0.875rem; }
+.ws-it-entry-switch[data-state="unchecked"] > span { --tw-translate-x: 0px; }
 @container it-apps (max-width: 47.5rem) {
   .ws-it-list-panel {
     grid-template-columns: minmax(0, 1fr);

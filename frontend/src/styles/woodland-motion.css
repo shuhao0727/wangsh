@@ -460,7 +460,7 @@
 }
 
 .ws-embedded-controls [role="switch"] > span {
-  transition: transform 0.28s var(--ws-ease-spring);
+  transition: translate 0.28s var(--ws-ease-spring), transform 0.28s var(--ws-ease-spring);
 }
 
 .ws-c1-stat-chip {

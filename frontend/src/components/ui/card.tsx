@@ -23,7 +23,7 @@ const Card = React.forwardRef<
       className={cn(
         "ws-card rounded-md bg-card text-card-foreground border border-[var(--ws-color-border-secondary)] shadow-sm",
         isInteractive &&
-          "cursor-pointer transition-[border-color,box-shadow,transform] duration-150 hover:shadow-[shadow:var(--ws-card-hover-shadow)] hover:border-[color-mix(in_srgb,var(--ws-color-primary)_25%,transparent)] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-color-focus-ring)] focus-visible:ring-offset-2",
+          "cursor-pointer transition-[border-color,box-shadow,transform,translate] duration-150 hover:shadow-[shadow:var(--ws-card-hover-shadow)] hover:border-[color-mix(in_srgb,var(--ws-color-primary)_25%,transparent)] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-color-focus-ring)] focus-visible:ring-offset-2",
         className
       )}
       {...props}
