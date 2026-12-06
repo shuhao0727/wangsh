@@ -1,7 +1,7 @@
 import React from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
-import { Toaster } from "sonner";
+import { Toaster, toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AxiosError, AxiosHeaders, type AxiosResponse } from "axios";
 import { api, authTokenStorage } from "@services/api";
@@ -56,7 +56,7 @@ beforeEach(() => {
     } });
   });
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { toast.dismiss(); cleanup(); vi.restoreAllMocks(); });
 describe("UserMenu and real AuthProvider identity races", () => {
   it("shows logout503 as an incomplete server revocation, with local identity cleared", async () => {
     await mount(); const logout = await clickLogout();
