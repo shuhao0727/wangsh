@@ -646,7 +646,7 @@ const AdminAssessment: React.FC = () => {
         role="region"
         aria-label="测评统计概览"
       >
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span
             className="grid h-6 w-6 place-content-center rounded-sm bg-primary-soft text-primary"
             aria-hidden="true"
@@ -654,16 +654,16 @@ const AdminAssessment: React.FC = () => {
             <ClipboardCheck className="h-3.5 w-3.5" />
           </span>
           <span>测评配置</span>
-          <strong className="!text-primary">{total.toLocaleString("zh-CN")}</strong>
+          <strong className="text-primary!">{total.toLocaleString("zh-CN")}</strong>
         </span>
 
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
           <span>本页已启用</span>
           <strong>{enabledOnPage.toLocaleString("zh-CN")}</strong>
         </span>
 
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span
             className={`h-1.5 w-1.5 rounded-full ${
               disabledOnPage > 0 ? "bg-warning" : "bg-text-tertiary opacity-40"
@@ -674,7 +674,7 @@ const AdminAssessment: React.FC = () => {
           <strong
             className={
               disabledOnPage === 0
-                ? "!text-[var(--ws-color-text-tertiary)]"
+                ? "text-[var(--ws-color-text-tertiary)]!"
                 : undefined
             }
           >
@@ -687,7 +687,7 @@ const AdminAssessment: React.FC = () => {
           aria-hidden="true"
         />
 
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span
             className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-indigo)]"
             aria-hidden="true"
@@ -696,7 +696,7 @@ const AdminAssessment: React.FC = () => {
           <strong>{totalQuestionsOnPage.toLocaleString("zh-CN")}</strong>
         </span>
 
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span
             className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-violet)]"
             aria-hidden="true"

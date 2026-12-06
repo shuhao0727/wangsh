@@ -494,7 +494,7 @@ const MindmapGallery: React.FC = () => {
 
   return (
     <div className="flex h-dvh flex-col overflow-y-auto bg-[var(--ws-color-bg)]">
-      <header className="ws-dawn-band sticky top-0 z-sticky border-b border-[var(--ws-color-border-secondary)]">
+      <header className="ws-dawn-band sticky top-0 z-[var(--ws-z-sticky)] border-b border-[var(--ws-color-border-secondary)]">
         <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <Button

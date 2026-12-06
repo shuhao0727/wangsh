@@ -209,7 +209,7 @@ const DianmingManager: React.FC = () => {
     <>
     <div className="flex h-full min-h-0 flex-col">
       <div className="ws-c1-stat-inline">
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span
             className="grid h-6 w-6 place-content-center rounded-sm bg-primary-soft text-primary"
             aria-hidden="true"
@@ -217,14 +217,14 @@ const DianmingManager: React.FC = () => {
             <Users className="h-3.5 w-3.5" />
           </span>
           <span>班级总数</span>
-          <strong className="!text-primary">{data.length}</strong>
+          <strong className="text-primary!">{data.length}</strong>
         </span>
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
           <span>学生总数</span>
           <strong>{totalStudents.toLocaleString('zh-CN')}</strong>
         </span>
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-indigo)]" aria-hidden="true" />
           <span>年份届别</span>
           <strong>{distinctYears}</strong>

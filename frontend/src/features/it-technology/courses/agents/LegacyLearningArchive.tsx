@@ -487,7 +487,7 @@ const AgentExploration: React.FC<{ embedded?: boolean; onBackToClassroom?: () =>
           </div>
         </div>
 
-        <TabsList className="ml-2 h-14 shrink-0 gap-1 !border-b-0 bg-transparent p-0">
+        <TabsList className="ml-2 h-14 shrink-0 gap-1 border-b-0! bg-transparent p-0">
           <TabsTrigger
             value="book"
             className="h-14 gap-1.5 rounded-none border-b-2 border-transparent px-3 text-xs font-medium data-[state=active]:border-[var(--ws-color-primary)] data-[state=active]:text-[var(--ws-color-primary)]"

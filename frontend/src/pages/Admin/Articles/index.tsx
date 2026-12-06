@@ -557,7 +557,7 @@ const AdminArticles: React.FC = () => {
         role="region"
         aria-label="文章统计概览"
       >
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span
             className="grid h-6 w-6 place-content-center rounded-sm bg-primary-soft text-primary"
             aria-hidden="true"
@@ -565,20 +565,20 @@ const AdminArticles: React.FC = () => {
             <FileText className="h-3.5 w-3.5" />
           </span>
           <span>文章总数</span>
-          <strong className="!text-primary">{total.toLocaleString("zh-CN")}</strong>
+          <strong className="text-primary!">{total.toLocaleString("zh-CN")}</strong>
         </span>
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
           <span>本页已发布</span>
           <strong>{publishedOnPage.toLocaleString("zh-CN")}</strong>
         </span>
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden="true" />
           <span>本页草稿</span>
           <strong>{draftOnPage.toLocaleString("zh-CN")}</strong>
         </span>
         {categories.length > 0 ? (
-          <span className="ws-c1-stat-chip !items-center">
+          <span className="ws-c1-stat-chip items-center!">
             <span className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-violet)]" aria-hidden="true" />
             <span>分类</span>
             <strong>{categories.length.toLocaleString("zh-CN")}</strong>

@@ -438,7 +438,7 @@ export const RightPanel = React.memo(function RightPanel() {
           </div>
         </div>
 
-        <div className="flex-shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-surface px-3 py-1.5 shadow-none">
+        <div className="shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-surface px-3 py-1.5 shadow-none">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1">
               <PanelTooltip title="运行 (Run)">

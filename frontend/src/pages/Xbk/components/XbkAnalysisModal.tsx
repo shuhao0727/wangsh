@@ -336,11 +336,11 @@ export const XbkAnalysisModal: React.FC<XbkAnalysisModalProps> = ({ open, onCanc
               >
                 <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-hidden md:grid-cols-2">
                   <div className="flex min-h-0 flex-1 flex-col space-y-2 overflow-hidden">
-                    <div className="ws-section-title flex-shrink-0 font-semibold">课程统计（按课程代码）</div>
+                    <div className="ws-section-title shrink-0 font-semibold">课程统计（按课程代码）</div>
                     <CourseTable data={courseStats} className="min-h-0 flex-1" />
                   </div>
                   <div className="flex min-h-0 flex-1 flex-col space-y-2 overflow-hidden">
-                    <div className="ws-section-title flex-shrink-0 font-semibold">班级统计</div>
+                    <div className="ws-section-title shrink-0 font-semibold">班级统计</div>
                     <ClassTable data={classStats} className="min-h-0 flex-1" />
                   </div>
                 </div>
@@ -355,7 +355,7 @@ export const XbkAnalysisModal: React.FC<XbkAnalysisModalProps> = ({ open, onCanc
                     placeholder="搜索课程代码/名称"
                     value={courseQuery}
                     onChange={(e) => setCourseQuery(e.target.value)}
-                    className="max-w-xs flex-shrink-0 h-[var(--ws-control-height)] text-sm"
+                    className="max-w-xs shrink-0 h-[var(--ws-control-height)] text-sm"
                   />
                   <CourseTable data={filteredCourseStats} className="min-h-0 flex-1" />
                 </div>
@@ -379,7 +379,7 @@ export const XbkAnalysisModal: React.FC<XbkAnalysisModalProps> = ({ open, onCanc
                     placeholder="搜索班级/姓名/学号"
                     value={studentQuery}
                     onChange={(e) => setStudentQuery(e.target.value)}
-                    className="max-w-xs flex-shrink-0 h-[var(--ws-control-height)] text-sm"
+                    className="max-w-xs shrink-0 h-[var(--ws-control-height)] text-sm"
                   />
                   <NoSelectionTable data={filteredNoSelection} className="min-h-0 flex-1" />
                 </div>

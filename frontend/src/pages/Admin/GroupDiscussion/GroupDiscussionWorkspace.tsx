@@ -1610,7 +1610,7 @@ const GroupDiscussionAdminTab: React.FC = () => {
                           table={membersTable}
                           loading={membersLoading}
                           loadingRows={5}
-                          className="!rounded-none !border-0"
+                          className="rounded-none! border-0!"
                           tableClassName="min-w-[46rem]"
                           emptyState={
                             <div className="py-8">

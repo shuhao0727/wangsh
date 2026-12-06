@@ -469,7 +469,7 @@ const OpenLessonsManager: React.FC = () => {
 
       {/* C1 去卡片一体化顶部摘要条 */}
       <div className="ws-c1-stat-inline">
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span
             className="grid h-6 w-6 place-content-center rounded-sm bg-[var(--ws-color-indigo-soft)] text-[var(--ws-color-indigo)]"
             aria-hidden="true"
@@ -477,19 +477,19 @@ const OpenLessonsManager: React.FC = () => {
             <Presentation className="h-3.5 w-3.5" />
           </span>
           <span>公开课总数</span>
-          <strong className="!text-primary font-mono tabular-nums">{lessons.length}</strong>
+          <strong className="text-primary! font-mono tabular-nums">{lessons.length}</strong>
         </span>
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
           <span>已启用</span>
           <strong className="font-mono tabular-nums">{enabledCount}</strong>
         </span>
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-border-strong)]" aria-hidden="true" />
           <span>已停用</span>
           <strong className="font-mono tabular-nums">{disabledCount}</strong>
         </span>
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-violet)]" aria-hidden="true" />
           <span>内置互动</span>
           <strong className="font-mono tabular-nums">{builtinCount}</strong>

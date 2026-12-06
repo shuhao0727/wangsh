@@ -35,7 +35,7 @@ export const AdminFilterBar: React.FC<AdminFilterBarProps> = ({
     >
       {hasSlots ? (
         <>
-          {searchSlot && <div className="flex-shrink-0">{searchSlot}</div>}
+          {searchSlot && <div className="shrink-0">{searchSlot}</div>}
           {filterSlot && <div className="flex flex-wrap items-center gap-2">{filterSlot}</div>}
           <div className="flex-1" />
           {bulkSlot && <div className="flex flex-wrap items-center gap-2">{bulkSlot}</div>}

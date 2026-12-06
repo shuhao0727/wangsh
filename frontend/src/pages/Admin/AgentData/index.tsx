@@ -69,7 +69,7 @@ const AdminAgentData: React.FC = () => {
         <StatisticsCards
           data={statistics}
           loading={statsLoading}
-          className="!mb-2.5 !pb-2.5"
+          className="mb-2.5! pb-2.5!"
         />
 
         <Tabs
@@ -78,7 +78,7 @@ const AdminAgentData: React.FC = () => {
           className="flex min-h-0 flex-1 flex-col"
         >
           <div className="mb-3 flex flex-none items-center border-b border-[var(--ws-color-border-secondary)]">
-            <TabsList className="-mb-px h-[var(--ws-control-height)] gap-6 !border-b-0">
+            <TabsList className="-mb-px h-[var(--ws-control-height)] gap-6 border-b-0!">
               <TabsTrigger
                 value="usage"
                 className="gap-1.5 px-0.5 text-sm hover:text-text-base"

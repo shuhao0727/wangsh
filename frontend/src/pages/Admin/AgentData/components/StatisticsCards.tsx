@@ -80,7 +80,7 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
     aria-label="使用概览"
   >
     <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-      <div className="ws-c1-stat-chip !items-center">
+      <div className="ws-c1-stat-chip items-center!">
         <span
           className="grid h-6 w-6 shrink-0 place-content-center rounded-sm bg-primary-soft text-primary"
           aria-hidden="true"
@@ -89,7 +89,7 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
         </span>
         <dt className="text-sm text-text-secondary">总使用量</dt>
         <dd className="m-0">
-          <strong className="!text-primary">
+          <strong className="text-primary!">
             {formatValue("total_usage", data.total_usage ?? 0)}
           </strong>
         </dd>
@@ -101,7 +101,7 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
       />
 
       {primaryItems.map((item) => (
-        <div key={item.field} className="ws-c1-stat-chip !items-center">
+        <div key={item.field} className="ws-c1-stat-chip items-center!">
           <span
             className={cn("h-1.5 w-1.5 shrink-0 rounded-full", item.dotClassName)}
             aria-hidden="true"
@@ -115,14 +115,14 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
     </div>
 
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-      <div className="ws-c1-stat-chip !items-center">
+      <div className="ws-c1-stat-chip items-center!">
         <Clock3
           className="h-3.5 w-3.5 shrink-0 text-warning"
           aria-hidden="true"
         />
         <dt className="text-xs text-text-tertiary">平均响应</dt>
         <dd className="m-0">
-          <strong className="!text-sm !font-semibold !text-text-secondary">
+          <strong className="text-sm! font-semibold! text-text-secondary!">
             {formatValue("avg_response_time", data.avg_response_time ?? 0)}
           </strong>
         </dd>
@@ -134,14 +134,14 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
       />
 
       {periodItems.map((item) => (
-        <div key={item.field} className="ws-c1-stat-chip !items-center">
+        <div key={item.field} className="ws-c1-stat-chip items-center!">
           <span
             className={cn("h-1.5 w-1.5 shrink-0 rounded-full", item.dotClassName)}
             aria-hidden="true"
           />
           <dt className="text-xs text-text-tertiary">{item.label}</dt>
           <dd className="m-0">
-            <strong className="!text-sm !font-semibold !text-text-secondary">
+            <strong className="text-sm! font-semibold! text-text-secondary!">
               {formatValue(item.field, data[item.field] ?? 0)}
             </strong>
           </dd>

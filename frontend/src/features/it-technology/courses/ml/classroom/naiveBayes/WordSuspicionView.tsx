@@ -119,7 +119,7 @@ export const WordSuspicionView: React.FC<WordSuspicionViewProps> = ({
 
                   {/* 双向贡献条 */}
                   <div className="col-span-5 flex items-center gap-1">
-                    <div className="flex h-3 flex-1 justify-end overflow-hidden rounded-l bg-[var(--ws-color-surface-2)]">
+                    <div className="flex h-3 flex-1 justify-end overflow-hidden rounded-l-md bg-[var(--ws-color-surface-2)]">
                       {leanHam && (
                         <div
                           className="h-full bg-[var(--ws-color-success)] transition-all"
@@ -128,7 +128,7 @@ export const WordSuspicionView: React.FC<WordSuspicionViewProps> = ({
                       )}
                     </div>
                     <div className="h-4 w-px bg-[var(--ws-color-border-strong)]" />
-                    <div className="flex h-3 flex-1 justify-start overflow-hidden rounded-r bg-[var(--ws-color-surface-2)]">
+                    <div className="flex h-3 flex-1 justify-start overflow-hidden rounded-r-md bg-[var(--ws-color-surface-2)]">
                       {leanSpam && (
                         <div
                           className="h-full bg-[var(--ws-color-error)] transition-all"

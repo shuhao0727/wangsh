@@ -195,7 +195,7 @@ const AdminUsers: React.FC = () => {
     <>
       {hasValidStats && stats ? (
         <dl className="ws-c1-stat-inline m-0 text-sm" aria-label="用户统计概览">
-          <div className="ws-c1-stat-chip !items-center">
+          <div className="ws-c1-stat-chip items-center!">
             <span
               className="grid h-6 w-6 place-content-center rounded-sm bg-primary-soft text-primary"
               aria-hidden="true"
@@ -204,11 +204,11 @@ const AdminUsers: React.FC = () => {
             </span>
             <dt>总用户</dt>
             <dd className="m-0">
-              <strong className="!text-primary">{stats.total.toLocaleString("zh-CN")}</strong>
+              <strong className="text-primary!">{stats.total.toLocaleString("zh-CN")}</strong>
             </dd>
           </div>
 
-          <div className="ws-c1-stat-chip !items-center">
+          <div className="ws-c1-stat-chip items-center!">
             <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
             <dt>活跃</dt>
             <dd className="m-0">
@@ -216,7 +216,7 @@ const AdminUsers: React.FC = () => {
             </dd>
           </div>
 
-          <div className="ws-c1-stat-chip !items-center">
+          <div className="ws-c1-stat-chip items-center!">
             <span
               className={cn(
                 "h-1.5 w-1.5 rounded-full",
@@ -226,7 +226,7 @@ const AdminUsers: React.FC = () => {
             />
             <dt>停用</dt>
             <dd className="m-0">
-              <strong className={inactiveCount > 0 ? "!text-error" : "!text-[var(--ws-color-text-tertiary)]"}>
+              <strong className={inactiveCount > 0 ? "text-error!" : "text-[var(--ws-color-text-tertiary)]!"}>
                 {inactiveCount.toLocaleString("zh-CN")}
               </strong>
             </dd>
@@ -239,7 +239,7 @@ const AdminUsers: React.FC = () => {
                 aria-hidden="true"
               />
               {roleStatEntries.map(({ role, label, count }) => (
-                <div key={role} className="ws-c1-stat-chip !items-center">
+                <div key={role} className="ws-c1-stat-chip items-center!">
                   <span
                     className={cn("h-1.5 w-1.5 rounded-full", getRoleMeta(role).dotClassName)}
                     aria-hidden="true"
@@ -274,7 +274,7 @@ const AdminUsers: React.FC = () => {
       />
 
       <AdminFilterBar
-        className={cn("flex-none", selectedUsers.length > 0 && "!mb-2.5")}
+        className={cn("flex-none", selectedUsers.length > 0 && "mb-2.5!")}
         searchSlot={
           <div className="relative w-56 sm:w-64">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />

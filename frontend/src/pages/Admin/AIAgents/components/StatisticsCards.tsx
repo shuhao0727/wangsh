@@ -31,7 +31,7 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
       aria-label="智能体统计概览"
     >
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <div className="ws-c1-stat-chip !items-center">
+        <div className="ws-c1-stat-chip items-center!">
           <span
             className="grid h-6 w-6 place-content-center rounded-sm bg-[var(--ws-color-indigo-soft)] text-[var(--ws-color-indigo)]"
             aria-hidden="true"
@@ -40,7 +40,7 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
           </span>
           <dt className="text-sm text-text-secondary">智能体总数</dt>
           <dd className="m-0">
-            <strong className="!text-[var(--ws-color-indigo)]">{totalValue.toLocaleString("zh-CN")}</strong>
+            <strong className="text-[var(--ws-color-indigo)]!">{totalValue.toLocaleString("zh-CN")}</strong>
           </dd>
         </div>
 
@@ -49,7 +49,7 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
           aria-hidden="true"
         />
 
-        <div className="ws-c1-stat-chip !items-center">
+        <div className="ws-c1-stat-chip items-center!">
           <span
             className="h-2 w-2 rounded-full bg-success"
             aria-hidden="true"
@@ -61,34 +61,34 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
         </div>
 
         {inactiveValue > 0 ? (
-          <div className="ws-c1-stat-chip !items-center">
+          <div className="ws-c1-stat-chip items-center!">
             <span
               className="h-2 w-2 rounded-full bg-text-tertiary opacity-60"
               aria-hidden="true"
             />
             <dt className="text-sm text-text-tertiary">已停用</dt>
             <dd className="m-0">
-              <strong className="!text-text-secondary">{inactiveValue.toLocaleString("zh-CN")}</strong>
+              <strong className="text-text-secondary!">{inactiveValue.toLocaleString("zh-CN")}</strong>
             </dd>
           </div>
         ) : null}
 
         {apiErrors > 0 ? (
-          <div className="ws-c1-stat-chip !items-center">
+          <div className="ws-c1-stat-chip items-center!">
             <AlertTriangle
               className="h-3.5 w-3.5 text-warning"
               aria-hidden="true"
             />
             <dt className="text-sm text-warning">接口异常</dt>
             <dd className="m-0">
-              <strong className="!text-warning">{apiErrors.toLocaleString("zh-CN")}</strong>
+              <strong className="text-warning!">{apiErrors.toLocaleString("zh-CN")}</strong>
             </dd>
           </div>
         ) : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-        <div className="ws-c1-stat-chip !items-center">
+        <div className="ws-c1-stat-chip items-center!">
           <Zap className="h-3.5 w-3.5 text-[var(--ws-color-info)]" aria-hidden="true" />
           <dt className="text-sm text-text-secondary">通用型</dt>
           <dd className="m-0">
@@ -97,7 +97,7 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
         </div>
 
         {otherTypeCount > 0 ? (
-          <div className="ws-c1-stat-chip !items-center">
+          <div className="ws-c1-stat-chip items-center!">
             <Cpu className="h-3.5 w-3.5 text-[var(--ws-color-indigo)]" aria-hidden="true" />
             <dt className="text-sm text-text-secondary">OpenAI / 其他</dt>
             <dd className="m-0">
@@ -106,7 +106,7 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
           </div>
         ) : null}
 
-        <div className="ws-c1-stat-chip !items-center">
+        <div className="ws-c1-stat-chip items-center!">
           <Cloud className="h-3.5 w-3.5 text-[var(--ws-color-violet)]" aria-hidden="true" />
           <dt className="text-sm text-text-secondary">Dify</dt>
           <dd className="m-0">

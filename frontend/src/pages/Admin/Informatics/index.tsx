@@ -599,7 +599,7 @@ const AdminInformatics: React.FC = () => {
     <AdminPage scrollable={false}>
       {/* C1 去卡片一体化顶部摘要条（右侧集成 GitHub 同步状态） */}
       <div className="ws-c1-stat-inline">
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span
             className="grid h-6 w-6 place-content-center rounded-sm bg-primary-soft text-primary"
             aria-hidden="true"
@@ -607,20 +607,20 @@ const AdminInformatics: React.FC = () => {
             <FileCode2 className="h-3.5 w-3.5" />
           </span>
           <span>讲义总数</span>
-          <strong className="!text-primary">{items.length.toLocaleString("zh-CN")}</strong>
+          <strong className="text-primary!">{items.length.toLocaleString("zh-CN")}</strong>
         </span>
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
           <span>已发布</span>
           <strong>{publishedCount.toLocaleString("zh-CN")}</strong>
         </span>
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-info)]" aria-hidden="true" />
           <span>已编译</span>
           <strong>{compiledCount.toLocaleString("zh-CN")}</strong>
         </span>
         {categories.length > 0 ? (
-          <span className="ws-c1-stat-chip !items-center">
+          <span className="ws-c1-stat-chip items-center!">
             <span className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-violet)]" aria-hidden="true" />
             <span>分类</span>
             <strong>{categories.length.toLocaleString("zh-CN")}</strong>

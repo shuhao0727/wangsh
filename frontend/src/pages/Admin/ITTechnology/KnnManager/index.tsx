@@ -151,19 +151,19 @@ export default function KnnManager({ onBack, backLabel = "IT 应用" }: { onBack
       !batches.data.length ? <div className="flex flex-1 items-center justify-center py-16"><EmptyState description="还没有采集批次" action={<Button variant="outline" size="sm" onClick={() => setEditor("new")}>创建第一个批次</Button>} /></div> : !id ?
         <>
           <div className="ws-c1-stat-inline shrink-0">
-            <span className="ws-c1-stat-chip !items-center">
+            <span className="ws-c1-stat-chip items-center!">
               <span className="grid h-6 w-6 place-content-center rounded-sm bg-[var(--ws-color-info-soft)] text-[var(--ws-color-info)]" aria-hidden="true">
                 <ClipboardList className="h-3.5 w-3.5" />
               </span>
               <span>采集批次</span>
-              <strong className="!text-primary">{batches.data.length}</strong>
+              <strong className="text-primary!">{batches.data.length}</strong>
             </span>
-            <span className="ws-c1-stat-chip !items-center">
+            <span className="ws-c1-stat-chip items-center!">
               <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
               <span>收集中</span>
               <strong>{openCount}</strong>
             </span>
-            <span className="ws-c1-stat-chip !items-center">
+            <span className="ws-c1-stat-chip items-center!">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-indigo)]" aria-hidden="true" />
               <span>累计提交</span>
               <strong>{totalSubmitted}</strong>
@@ -223,22 +223,22 @@ export default function KnnManager({ onBack, backLabel = "IT 应用" }: { onBack
                 )}
               </div>
             </div>
-            <div className="ws-c1-stat-inline !mb-0 shrink-0 !py-3">
-              <span className="ws-c1-stat-chip !items-center">
+            <div className="ws-c1-stat-inline mb-0! shrink-0 py-3!">
+              <span className="ws-c1-stat-chip items-center!">
                 <span>应填</span>
                 <strong>{batch.expected}</strong>
               </span>
-              <span className="ws-c1-stat-chip !items-center">
+              <span className="ws-c1-stat-chip items-center!">
                 <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
                 <span>已填</span>
-                <strong className="!text-primary">{batch.submitted}</strong>
+                <strong className="text-primary!">{batch.submitted}</strong>
               </span>
-              <span className="ws-c1-stat-chip !items-center">
+              <span className="ws-c1-stat-chip items-center!">
                 <span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden="true" />
                 <span>未填</span>
                 <strong>{batch.missing}</strong>
               </span>
-              <span className="ws-c1-stat-chip !items-center">
+              <span className="ws-c1-stat-chip items-center!">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-info)]" aria-hidden="true" />
                 <span>待重填</span>
                 <strong>{batch.pending_refill}</strong>

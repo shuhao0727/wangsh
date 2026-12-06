@@ -128,10 +128,10 @@ export const BasicProfileView: React.FC<BasicProfileViewProps> = ({ data }) => {
           <div className="mt-0.5 font-mono text-xs tabular-nums text-text-tertiary">{new Date(data.created_at).toLocaleString("zh-CN")}</div>
         </div>
         {weakPoints.length > 0 && (
-          <div className="text-right flex-shrink-0">
+          <div className="text-right shrink-0">
             <div className="text-xs text-text-tertiary mb-1">薄弱知识点</div>
             <div className="flex flex-wrap gap-1 justify-end">
-              {weakPoints.map(p => <Badge key={p} variant="warning" className="!m-0">{p}</Badge>)}
+              {weakPoints.map(p => <Badge key={p} variant="warning" className="m-0!">{p}</Badge>)}
             </div>
           </div>
         )}
@@ -141,7 +141,7 @@ export const BasicProfileView: React.FC<BasicProfileViewProps> = ({ data }) => {
       {kpDetails.length > 0 && (
         <div className="flex gap-5 mb-6 items-start">
           {radarDims && (
-            <div className="flex-shrink-0 text-center">
+            <div className="shrink-0 text-center">
               {classRates ? (
                 <RadarChart series={[
                   { name: "学生水平", data: radarDims, color: "var(--ws-color-primary)" },

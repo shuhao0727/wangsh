@@ -46,7 +46,7 @@
 
 ## 二、响应式断点现状
 
-**项目未配置自定义 Tailwind `screens`**（`tailwind.config.js` 无 `screens` 键），
+**项目未配置自定义 Tailwind `screens`**（`src/styles/index.css` 的 `@theme inline` 未配置自定义 `--breakpoint-*`），
 因此 `sm/md/lg/xl/2xl` 全部是 Tailwind 默认断点。
 
 超宽屏适配走 **CSS 媒体查询**，位于 `frontend/src/styles/index.css`：

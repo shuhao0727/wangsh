@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/tooltip";
 
 const Divider = () => (
-  <div className="w-px h-3 bg-border mx-3.5 flex-shrink-0" />
+  <div className="w-px h-3 bg-border mx-3.5 shrink-0" />
 );
 
 // 按钮组：组内按钮紧凑，组间用 Divider

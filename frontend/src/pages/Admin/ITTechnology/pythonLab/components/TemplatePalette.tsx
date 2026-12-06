@@ -8,7 +8,7 @@ const NodeCard: React.FC<{ tpl: FlowNodeTemplate; badge?: boolean; onClick: () =
     onClick={onClick}
     className="flex items-center gap-2.5 p-2 rounded-lg cursor-pointer transition-all duration-150 hover:bg-primary-soft"
   >
-    <div className="flex items-center justify-center w-8 h-8 rounded-md bg-surface-2 text-text-base flex-shrink-0">
+    <div className="flex items-center justify-center w-8 h-8 rounded-md bg-surface-2 text-text-base shrink-0">
       <ShapeIcon shape={tpl.key} />
     </div>
     <div className="flex-1 min-w-0">
@@ -32,7 +32,7 @@ export function TemplatePalette(props: {
   return (
     <div className="flex flex-col h-full">
       {/* 标题 */}
-      <div className="flex-shrink-0 border-b border-border px-3 py-2.5 text-sm font-semibold text-text-base">
+      <div className="shrink-0 border-b border-border px-3 py-2.5 text-sm font-semibold text-text-base">
         流程图模块
       </div>
 

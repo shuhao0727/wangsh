@@ -283,7 +283,7 @@ const LockCrackerPage: React.FC = () => {
   return (
     <div className="flex min-h-dvh flex-col overflow-x-hidden bg-bg text-text-base">
       {/* Unified 56px Header */}
-      <header className="ws-dawn-band sticky top-0 z-sticky shrink-0 border-b border-[var(--ws-color-border-secondary)]">
+      <header className="ws-dawn-band sticky top-0 z-[var(--ws-z-sticky)] shrink-0 border-b border-[var(--ws-color-border-secondary)]">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 sm:px-6 lg:h-16 lg:flex-nowrap lg:py-0">
           {/* Left: Back + Title */}
           <div className="flex min-w-0 items-center gap-2.5">

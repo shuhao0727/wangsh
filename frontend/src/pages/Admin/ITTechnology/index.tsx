@@ -722,9 +722,9 @@ const AdminITTechnology: React.FC = () => {
   return (
     <AdminPage>
       <div className="ws-it-app-catalog">
-        <header className="ws-c1-stat-inline !mb-1">
+        <header className="ws-c1-stat-inline mb-1!">
           <h2 className="sr-only">应用管理</h2>
-          <span className="ws-c1-stat-chip !items-center">
+          <span className="ws-c1-stat-chip items-center!">
             <span
               className="grid h-6 w-6 place-content-center rounded-sm bg-primary-soft text-primary"
               aria-hidden="true"
@@ -732,9 +732,9 @@ const AdminITTechnology: React.FC = () => {
               <Cpu className="h-3.5 w-3.5" />
             </span>
             <span>应用总数</span>
-            <strong className="!text-primary">{appConfigs.length}</strong>
+            <strong className="text-primary!">{appConfigs.length}</strong>
           </span>
-          <span className="ws-c1-stat-chip !items-center">
+          <span className="ws-c1-stat-chip items-center!">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
                 !flagsLoading &&
@@ -757,7 +757,7 @@ const AdminITTechnology: React.FC = () => {
                     : `${enabledFlagCount}/${flaggedApps.length}`}
             </strong>
           </span>
-          <span className="ws-c1-stat-chip !items-center">
+          <span className="ws-c1-stat-chip items-center!">
             <span className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-violet)]" aria-hidden="true" />
             <span>分组</span>
             <strong>{appGroups.length}</strong>
@@ -868,7 +868,7 @@ const AdminITTechnology: React.FC = () => {
 
                 <div className="flex shrink-0 items-center gap-3 pr-1.5">
                   {groupMasterKey ? (
-                    <div className="ws-it-group-master-switch !border-r-0 !pr-0">
+                    <div className="ws-it-group-master-switch border-r-0! pr-0!">
                       <span className="text-xs text-text-secondary">{isExamGroup ? "会考前台总开关" : "公开课前台总开关"}</span>
                       {canToggleFlags && (
                         <Switch

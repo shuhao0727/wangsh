@@ -606,7 +606,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                           outlineOffset: 1,
                           opacity: isPending ? 0.5 : 1,
                         }}
-                        className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-all ${isPending ? "cursor-not-allowed" : "cursor-pointer"}`}
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-all ${isPending ? "cursor-not-allowed" : "cursor-pointer"}`}
                       >
                         {idx + 1}
                       </div>
@@ -705,7 +705,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                   ))}
                 </div>
               )}
-              <Button className="mt-5 w-full !border-[var(--ws-color-purple)] !bg-[var(--ws-color-purple)] hover:!bg-[var(--ws-color-purple-hover)]" onClick={handleSubmit} disabled={submitting}>
+              <Button className="mt-5 w-full border-[var(--ws-color-purple)]! bg-[var(--ws-color-purple)]! hover:bg-[var(--ws-color-purple-hover)]!" onClick={handleSubmit} disabled={submitting}>
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}提交答案
               </Button>
             </div>
@@ -740,7 +740,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                     <Input value={fillAnswers[idx] || ""} onChange={e => { const a = [...fillAnswers]; a[idx] = e.target.value; setFillAnswers(a); }} placeholder={`填写第 ${idx + 1} 处答案`} maxLength={120} className="bg-surface font-mono" />
                   </div>
                 ))}
-                <Button className="!mt-4 w-full !border-[var(--ws-color-purple)] !bg-[var(--ws-color-purple)] hover:!bg-[var(--ws-color-purple-hover)]" onClick={handleSubmit} disabled={submitting}>
+                <Button className="mt-4! w-full border-[var(--ws-color-purple)]! bg-[var(--ws-color-purple)]! hover:bg-[var(--ws-color-purple-hover)]!" onClick={handleSubmit} disabled={submitting}>
                   {submitting && <Loader2 className="h-4 w-4 animate-spin" />}提交答案
                 </Button>
               </div>
@@ -841,7 +841,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                   <Badge variant="purple" className="px-2 py-0.5 text-xs tabular-nums">
                     第 {globalIdx + 1} 题回顾
                   </Badge>
-                  <Button variant="ghost" size="sm" className="!text-xs !text-text-tertiary" onClick={() => { setView("idle"); setSelectedDoneActivityId(null); }}>关闭 x</Button>
+                  <Button variant="ghost" size="sm" className="text-xs! text-text-tertiary!" onClick={() => { setView("idle"); setSelectedDoneActivityId(null); }}>关闭 x</Button>
                 </div>
                 <div className="mb-3.5 text-base font-semibold leading-relaxed text-text-base">{reviewActivity.title}</div>
                 <div
@@ -914,7 +914,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                 {reviewStatsLoading && <div className="mb-3 text-center text-xs text-text-tertiary">加载班级数据中…</div>}
                 <div className="mt-2 flex gap-2 border-t border-[var(--ws-color-border-secondary)] pt-4">
                   <Button variant="outline" className="flex-1" disabled={curIdx <= 0} onClick={() => doneItems[curIdx - 1] && openReview(doneItems[curIdx - 1].activity!.id)}>&#8249; 上一题</Button>
-                  <Button className="flex-1 !border-[var(--ws-color-purple)] !bg-[var(--ws-color-purple)] hover:!bg-[var(--ws-color-purple-hover)]" disabled={curIdx >= doneItems.length - 1} onClick={() => doneItems[curIdx + 1] && openReview(doneItems[curIdx + 1].activity!.id)}>下一题 &#8250;</Button>
+                  <Button className="flex-1 border-[var(--ws-color-purple)]! bg-[var(--ws-color-purple)]! hover:bg-[var(--ws-color-purple-hover)]!" disabled={curIdx >= doneItems.length - 1} onClick={() => doneItems[curIdx + 1] && openReview(doneItems[curIdx + 1].activity!.id)}>下一题 &#8250;</Button>
                 </div>
               </div>
             );

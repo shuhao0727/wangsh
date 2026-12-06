@@ -53,7 +53,7 @@ Tailwind 将其映射为语义 class。业务组件不硬编码颜色；模块�
 | **terracotta** | `--ws-color-terracotta` / `--ws-color-terracotta-soft` | `#C97230` | 赤陶暖橙（小红狐、高噪音警戒与温暖强调） |
 
 > 注意：Tailwind 的 `accent` 语义类（`bg-accent`、`text-accent`）映射到
-> `--ws-color-hover-bg`（`tailwind.config.js` 的 `theme.extend.colors.accent`），
+> `--ws-color-hover-bg`（`src/styles/index.css` `@theme inline` 的 `--color-accent`），
 > 与上表的 `--ws-color-accent`（`#7C3AED`）不是同一变量。需要紫色强调时直接写
 > `var(--ws-color-accent)`，不要用 `bg-accent` 代替。
 
@@ -130,5 +130,5 @@ alphaColor("var(--ws-color-border)", 0.5);           // 在原 alpha 上相乘�
 
 1. 在 `index.css` 的 `:root` 块中定义
 2. 更新本文档
-3. 若需 Tailwind class 支持，同步 `tailwind.config.js` 的 `theme.extend.colors`
+3. 若需 Tailwind class 支持，同步 `src/styles/index.css` 的 `@theme inline` 映射
 4. 同步 `cssTokens.ts` 中对应 fallback；在 `frontend/` 运行 `npm run token:check:ci`、`npm test -- src/lib/cssTokens.contract.test.ts` 与 `npm run type-check`，再验证受影响页面

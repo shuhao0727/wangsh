@@ -383,7 +383,7 @@ const AdminClassroomInteractionPage: React.FC = () => {
           aria-label="课堂互动统计概览"
         >
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <div className="ws-c1-stat-chip !items-center">
+            <div className="ws-c1-stat-chip items-center!">
               <span
                 className="grid h-6 w-6 place-content-center rounded-sm bg-[var(--ws-color-violet-soft)] text-[var(--ws-color-violet)]"
                 aria-hidden="true"
@@ -394,7 +394,7 @@ const AdminClassroomInteractionPage: React.FC = () => {
                 {statusFilter ? "筛选活动" : "活动总数"}
               </dt>
               <dd className="m-0">
-                <strong className="!text-[var(--ws-color-violet)]">
+                <strong className="text-[var(--ws-color-violet)]!">
                   {total.toLocaleString("zh-CN")}
                 </strong>
               </dd>
@@ -408,7 +408,7 @@ const AdminClassroomInteractionPage: React.FC = () => {
                 />
 
                 {!statusFilter || statusFilter === "active" ? (
-                  <div className="ws-c1-stat-chip !items-center">
+                  <div className="ws-c1-stat-chip items-center!">
                     {summaryStats.activeCount > 0 ? (
                       <span
                         className="relative flex h-2 w-2 shrink-0"
@@ -430,8 +430,8 @@ const AdminClassroomInteractionPage: React.FC = () => {
                       <strong
                         className={
                           summaryStats.activeCount > 0
-                            ? "!text-success"
-                            : "!text-text-tertiary"
+                            ? "text-success!"
+                            : "text-text-tertiary!"
                         }
                       >
                         {summaryStats.activeCount.toLocaleString("zh-CN")}
@@ -441,7 +441,7 @@ const AdminClassroomInteractionPage: React.FC = () => {
                 ) : null}
 
                 {!statusFilter || statusFilter === "draft" ? (
-                  <div className="ws-c1-stat-chip !items-center">
+                  <div className="ws-c1-stat-chip items-center!">
                     <span
                       className="h-1.5 w-1.5 rounded-full bg-warning"
                       aria-hidden="true"
@@ -458,7 +458,7 @@ const AdminClassroomInteractionPage: React.FC = () => {
                 ) : null}
 
                 {!statusFilter || statusFilter === "ended" ? (
-                  <div className="ws-c1-stat-chip !items-center">
+                  <div className="ws-c1-stat-chip items-center!">
                     <span
                       className="h-1.5 w-1.5 rounded-full bg-text-tertiary opacity-65"
                       aria-hidden="true"
@@ -467,7 +467,7 @@ const AdminClassroomInteractionPage: React.FC = () => {
                       {pageScopePrefix}已结束
                     </dt>
                     <dd className="m-0">
-                      <strong className="!text-text-secondary">
+                      <strong className="text-text-secondary!">
                         {summaryStats.endedCount.toLocaleString("zh-CN")}
                       </strong>
                     </dd>
@@ -479,7 +479,7 @@ const AdminClassroomInteractionPage: React.FC = () => {
 
           {rawItems.length > 0 ? (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-              <div className="ws-c1-stat-chip !items-center">
+              <div className="ws-c1-stat-chip items-center!">
                 <span
                   className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-info)]"
                   aria-hidden="true"
@@ -494,7 +494,7 @@ const AdminClassroomInteractionPage: React.FC = () => {
                 </dd>
               </div>
 
-              <div className="ws-c1-stat-chip !items-center">
+              <div className="ws-c1-stat-chip items-center!">
                 <span
                   className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-violet)]"
                   aria-hidden="true"
@@ -509,7 +509,7 @@ const AdminClassroomInteractionPage: React.FC = () => {
                 </dd>
               </div>
 
-              <div className="ws-c1-stat-chip !items-center">
+              <div className="ws-c1-stat-chip items-center!">
                 <Users
                   className="h-3.5 w-3.5 text-primary"
                   aria-hidden="true"
@@ -521,8 +521,8 @@ const AdminClassroomInteractionPage: React.FC = () => {
                   <strong
                     className={
                       summaryStats.totalResponses > 0
-                        ? "!text-primary"
-                        : "!text-text-tertiary"
+                        ? "text-primary!"
+                        : "text-text-tertiary!"
                     }
                   >
                     {summaryStats.totalResponses.toLocaleString("zh-CN")}

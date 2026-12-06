@@ -57,7 +57,7 @@ const AdminPersonalPrograms: React.FC = () => {
       <div className="flex min-w-0 flex-1 flex-col" aria-label="个人程序入口管理">
         {/* C1 去卡片一体化顶部摘要条 */}
         <div className="ws-c1-stat-inline">
-          <span className="ws-c1-stat-chip !items-center">
+          <span className="ws-c1-stat-chip items-center!">
             <span
               className="grid h-6 w-6 place-content-center rounded-sm bg-warning-soft text-warning"
               aria-hidden="true"
@@ -65,9 +65,9 @@ const AdminPersonalPrograms: React.FC = () => {
               <LayoutGrid className="h-3.5 w-3.5" />
             </span>
             <span>个人程序</span>
-            <strong className="!text-primary">1</strong>
+            <strong className="text-primary!">1</strong>
           </span>
-          <span className="ws-c1-stat-chip !items-center">
+          <span className="ws-c1-stat-chip items-center!">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
                 loading
@@ -82,14 +82,14 @@ const AdminPersonalPrograms: React.FC = () => {
             />
             <span>前台入口</span>
             <strong
-              className={`!font-sans ${
+              className={`font-sans! ${
                 loading
-                  ? "!text-text-secondary"
+                  ? "text-text-secondary!"
                   : xbkEnabled === true
-                    ? "!text-success"
+                    ? "text-success!"
                     : xbkEnabled === false
-                      ? "!text-text-secondary"
-                      : "!text-warning"
+                      ? "text-text-secondary!"
+                      : "text-warning!"
               }`}
             >
               {loading ? "读取中" : xbkEnabled === true ? "已开启" : xbkEnabled === false ? "已关闭" : "状态未知"}

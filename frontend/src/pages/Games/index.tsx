@@ -63,7 +63,7 @@ const GamesPage: React.FC = () => {
 
   return (
     <div className="flex h-dvh flex-col overflow-x-hidden overflow-y-auto bg-bg text-text-base">
-      <header className="ws-dawn-band sticky top-0 z-sticky shrink-0 border-b border-[var(--ws-color-border-secondary)]">
+      <header className="ws-dawn-band sticky top-0 z-[var(--ws-z-sticky)] shrink-0 border-b border-[var(--ws-color-border-secondary)]">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0">
           <div className="flex min-w-0 items-center gap-2.5">
             <Button

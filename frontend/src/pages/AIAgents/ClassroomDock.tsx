@@ -156,7 +156,7 @@ export const ClassroomDockPane: React.FC<ClassroomDockPaneProps> = ({
               : "ai-c1-panel fixed right-4 top-20 bottom-4 z-[var(--ws-z-floating-panel)] w-[min(92vw,28rem)]",
         )}
       >
-        <div className="ai-c1-panel-header flex-shrink-0 select-none">
+        <div className="ai-c1-panel-header shrink-0 select-none">
           <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-[var(--ws-color-text)]">
             <span
               className={cn(

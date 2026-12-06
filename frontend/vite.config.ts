@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv, type PluginOption } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 import { aiPartnerTheme } from "./vite.ai-partner-theme";
 import path from "path";
 import { copyFileSync, rmSync } from "fs";
@@ -127,6 +128,7 @@ export default defineConfig(async ({ mode }) => {
 
   const plugins: PluginOption[] = [
     react(),
+    tailwindcss(),
     aiPartnerTheme(),
     {
       name: "ai-partner-classroom-source",
@@ -278,11 +280,6 @@ export default defineConfig(async ({ mode }) => {
 
     // 环境变量前缀 — 兼容 CRA 的 REACT_APP_ 和 Vite 的 VITE_
     envPrefix: ["VITE_", "REACT_APP_"],
-
-    // CSS 配置
-    css: {
-      // PostCSS 由 postcss.config.js 自动加载
-    },
 
     // 定义全局常量 — 兼容 CRA 的 process.env 用法
     define: {

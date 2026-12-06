@@ -782,7 +782,7 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
                           <span>{dayjs(item.session_date).format("MM-DD")}</span>
                         </div>
                       </div>
-                      <div className="flex-shrink-0">
+                      <div className="shrink-0">
                         {(() => {
                           const isJoining = joiningTarget !== null;
                           const isJoiningThis = joiningTarget === item.group_no;

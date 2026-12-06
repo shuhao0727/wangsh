@@ -366,7 +366,7 @@ const GamesManagerPage: React.FC = () => {
 
       {/* C1 去卡片一体化顶部摘要条 */}
       <div className="ws-c1-stat-inline">
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span
             className="grid h-6 w-6 place-content-center rounded-sm bg-[var(--ws-color-violet-soft)] text-[var(--ws-color-violet)]"
             aria-hidden="true"
@@ -374,19 +374,19 @@ const GamesManagerPage: React.FC = () => {
             <Gamepad2 className="h-3.5 w-3.5" />
           </span>
           <span>游戏总数</span>
-          <strong className="!text-primary">{total.toLocaleString("zh-CN")}</strong>
+          <strong className="text-primary!">{total.toLocaleString("zh-CN")}</strong>
         </span>
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
           <span>本页已上架</span>
           <strong>{activeOnPage.toLocaleString("zh-CN")}</strong>
         </span>
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-border-strong)]" aria-hidden="true" />
           <span>本页已下架</span>
           <strong>{inactiveOnPage.toLocaleString("zh-CN")}</strong>
         </span>
-        <span className="ws-c1-stat-chip !items-center">
+        <span className="ws-c1-stat-chip items-center!">
           <span className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-info)]" aria-hidden="true" />
           <span>本页下载</span>
           <strong>{downloadsOnPage.toLocaleString("zh-CN")}</strong>

@@ -314,7 +314,7 @@ const MindMapManager: React.FC<MindMapManagerProps> = ({ embedded = false }) => 
       {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab} className="flex flex-1 min-h-0 flex-col overflow-hidden">
         <div className={`flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] ${embedded ? "pb-0" : "px-4 pt-2"}`}>
-          <TabsList className="h-10 gap-5 !border-b-0">
+          <TabsList className="h-10 gap-5 border-b-0!">
             <TabsTrigger value="my" className="gap-1.5">
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
               <span>我的导图</span>
