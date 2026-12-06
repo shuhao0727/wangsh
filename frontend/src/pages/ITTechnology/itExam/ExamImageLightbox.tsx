@@ -21,7 +21,7 @@ const ExamImageLightbox: React.FC<ExamImageLightboxProps> = ({ src, onClose }) =
     return () => window.removeEventListener("keydown", onKey, true);
   }, [src, onClose]);
 
-  if (!src || typeof document === "undefined") return null;
+  if (!src) return null;
 
   return createPortal(
     <div

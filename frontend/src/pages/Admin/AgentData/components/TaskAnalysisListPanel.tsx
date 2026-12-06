@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DataTable } from "@/components/ui/data-table";
-import { AdminTablePanel } from "@components/Admin";
+import { AdminTablePanel, FloatingBulkBar } from "@components/Admin";
 import { ConfirmDialog } from "@components/Common/ConfirmDialog";
 import {
   AlertCircle,
@@ -460,6 +460,29 @@ const TaskAnalysisListPanel: React.FC<{ analysisType?: "hot" | "chains"; detailV
           />
         </AdminTablePanel>
       )}
+
+      <FloatingBulkBar
+        count={selectedIds.size}
+        unit="条分析"
+        onClear={() => setSelectedIds(new Set())}
+      >
+        <Button
+          type="button"
+          size="sm"
+          className="h-7 gap-1 px-2.5 text-xs"
+          disabled={selectedIds.size < 2}
+          title={selectedIds.size < 2 ? "至少选择 2 条记录才能对比分析" : "打开多记录对比视图"}
+          onClick={() =>
+            window.open(
+              `/task-analysis/compare?type=${isChain ? "chains" : "hot"}&ids=${[...selectedIds].join(",")}`,
+              "_blank",
+            )
+          }
+        >
+          <GitCompare className="h-3.5 w-3.5" />
+          {selectedIds.size < 2 ? "再选 1 条以对比" : `对比分析 (${selectedIds.size})`}
+        </Button>
+      </FloatingBulkBar>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

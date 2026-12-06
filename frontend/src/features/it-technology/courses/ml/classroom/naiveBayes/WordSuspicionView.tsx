@@ -1,6 +1,7 @@
 import React from "react";
 import { AlertTriangle, ShieldAlert, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MathFormula } from "../../../../classroom/MathFormula";
 import type { SmsScoreResult } from "./naiveBayesEngine";
 
 interface WordSuspicionViewProps {
@@ -47,11 +48,16 @@ export const WordSuspicionView: React.FC<WordSuspicionViewProps> = ({
                   : "防火墙判定：正常校园通知（放行）"}
             </div>
             <div className="text-xs text-[var(--ws-color-text-secondary)]">
-              {result.unseenTokens.length > 0
-                ? `检测到训练库未见生词：${result.unseenTokens.join("、")}`
-                : priorSpamPct !== undefined
-                  ? `先验 P(诈)=${priorSpamPct.toFixed(0)}% · 拦截阈值：${Math.round(threshold * 100)}%`
-                  : `拦截阈值：${Math.round(threshold * 100)}%`}
+              {result.unseenTokens.length > 0 ? (
+                `检测到训练库未见生词：${result.unseenTokens.join("、")}`
+              ) : priorSpamPct !== undefined ? (
+                <>
+                  先验 <MathFormula tex={String.raw`P(\text{诈})`} />={priorSpamPct.toFixed(0)}% ·
+                  拦截阈值：{Math.round(threshold * 100)}%
+                </>
+              ) : (
+                `拦截阈值：${Math.round(threshold * 100)}%`
+              )}
             </div>
           </div>
         </div>
@@ -138,7 +144,7 @@ export const WordSuspicionView: React.FC<WordSuspicionViewProps> = ({
                   >
                     {isZero ? (
                       <span className="font-semibold text-[var(--ws-color-warning)]">
-                        P=0 归零!
+                        <MathFormula tex="P = 0" /> 归零!
                       </span>
                     ) : (
                       <span>

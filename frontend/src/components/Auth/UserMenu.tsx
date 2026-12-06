@@ -97,7 +97,7 @@ const UserMenu: React.FC<UserMenuProps> = ({
 
   // 如果用户未登录，显示登录按钮
   if (!auth.isLoggedIn()) {
-    const isGuest = typeof window !== "undefined" && localStorage.getItem("ws_guest_mode") === "1";
+    const isGuest = localStorage.getItem("ws_guest_mode") === "1";
     const guestLabel = "访客模式";
     const loginLabel = "登录";
     if (mode === "button") {

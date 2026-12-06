@@ -249,18 +249,3 @@
     min-height: 28rem;
   }
 }
-
-@media (max-width: 48em) {
-  .typst-editor-content-row {
-    flex-direction: column;
-  }
-
-  .typst-preview-box {
-    border-left: 0;
-    border-top: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  }
-
-  .typst-editor-panel {
-    min-height: 22.5rem;
-  }
-}

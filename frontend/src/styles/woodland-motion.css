@@ -1,0 +1,799 @@
+/* ============================================
+ * 玉露晨光 · 全站灵动弹簧动效与活态微交互系统
+ * 严格遵循无 raw px 规范，全局响应 prefers-reduced-motion
+ * 缓动与晨光 token 统一定义在 src/styles/index.css
+ * ============================================ */
+
+/* ── 1. 核心关键帧库 ── */
+
+@keyframes ws-page-spring-in {
+  0% {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.994);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ws-stagger-in {
+  0% {
+    opacity: 0;
+    transform: translateY(0.7rem) scale(0.982);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ws-float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.22rem);
+  }
+}
+
+@keyframes ws-breathe-aura {
+  0%,
+  100% {
+    opacity: 0.76;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.045);
+  }
+}
+
+@keyframes ws-sprout-sway {
+  0%,
+  100% {
+    transform: rotate(-3.2deg);
+  }
+  50% {
+    transform: rotate(3.6deg);
+  }
+}
+
+@keyframes ws-sprout-sway-alt {
+  0%,
+  100% {
+    transform: rotate(2.8deg);
+  }
+  50% {
+    transform: rotate(-3.4deg);
+  }
+}
+
+@keyframes ws-eye-blink {
+  0%,
+  88%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  91.5% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes ws-ear-twitch-l {
+  0%,
+  78%,
+  100% {
+    transform: rotate(0deg);
+  }
+  82% {
+    transform: rotate(-7deg);
+  }
+  86% {
+    transform: rotate(2deg);
+  }
+  90% {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes ws-ear-twitch-r {
+  0%,
+  80%,
+  100% {
+    transform: rotate(0deg);
+  }
+  84% {
+    transform: rotate(7deg);
+  }
+  88% {
+    transform: rotate(-2deg);
+  }
+  92% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes ws-wing-flutter {
+  0%,
+  100% {
+    transform: translateY(0) scaleX(1) rotate(-3deg);
+  }
+  25% {
+    transform: translateY(-0.14rem) scaleX(0.55) rotate(2deg);
+  }
+  50% {
+    transform: translateY(-0.06rem) scaleX(1) rotate(4deg);
+  }
+  75% {
+    transform: translateY(-0.18rem) scaleX(0.58) rotate(-2deg);
+  }
+}
+
+@keyframes ws-note-drift {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0.25rem) scale(0.82) rotate(-8deg);
+  }
+  24% {
+    opacity: 0.95;
+  }
+  75% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-0.35rem, -0.75rem) scale(1.06) rotate(8deg);
+  }
+}
+
+@keyframes ws-cloud-drift {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(0.45rem);
+  }
+}
+
+@keyframes ws-bunny-hop {
+  0%,
+  56%,
+  100% {
+    transform: translateY(0) scaleX(1) scaleY(1);
+  }
+  62% {
+    transform: translateY(0.06rem) scaleX(1.08) scaleY(0.92);
+  }
+  74% {
+    transform: translateY(-0.34rem) scaleX(0.94) scaleY(1.07);
+  }
+  86% {
+    transform: translateY(0.04rem) scaleX(1.05) scaleY(0.95);
+  }
+}
+
+@keyframes ws-sparkle-twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.84);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes ws-peek-bob {
+  0%,
+  100% {
+    transform: translateY(0.06rem);
+  }
+  45% {
+    transform: translateY(-0.14rem);
+  }
+  55% {
+    transform: translateY(-0.14rem);
+  }
+}
+
+@keyframes ws-icon-pop {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  45% {
+    transform: scale(1.16) rotate(-5deg);
+  }
+  75% {
+    transform: scale(0.96) rotate(2deg);
+  }
+  100% {
+    transform: scale(1.06) rotate(0deg);
+  }
+}
+
+@keyframes ws-slot-pop {
+  0% {
+    transform: scale(0.88);
+  }
+  55% {
+    transform: scale(1.09);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes ws-loader-ring {
+  0% {
+    transform: scale(0.88);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.16;
+  }
+  100% {
+    transform: scale(0.88);
+    opacity: 0.55;
+  }
+}
+
+/* ── 2. 页面路由转场与阶梯入场类 ── */
+
+.ws-page-enter {
+  animation: ws-page-spring-in 0.34s var(--ws-ease-out-expo) both;
+}
+
+.ws-page-enter-fade {
+  animation: ws-page-spring-in 0.28s var(--ws-ease-gentle) both;
+}
+
+.ws-stagger-grid > *,
+.ws-stagger-list > * {
+  animation: ws-stagger-in 0.42s var(--ws-ease-out-expo) both;
+}
+
+.ws-stagger-grid > *:nth-child(1),
+.ws-stagger-list > *:nth-child(1) {
+  animation-delay: 0.02s;
+}
+.ws-stagger-grid > *:nth-child(2),
+.ws-stagger-list > *:nth-child(2) {
+  animation-delay: 0.06s;
+}
+.ws-stagger-grid > *:nth-child(3),
+.ws-stagger-list > *:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.ws-stagger-grid > *:nth-child(4),
+.ws-stagger-list > *:nth-child(4) {
+  animation-delay: 0.14s;
+}
+.ws-stagger-grid > *:nth-child(5),
+.ws-stagger-list > *:nth-child(5) {
+  animation-delay: 0.18s;
+}
+.ws-stagger-grid > *:nth-child(6),
+.ws-stagger-list > *:nth-child(6) {
+  animation-delay: 0.22s;
+}
+.ws-stagger-grid > *:nth-child(n + 7),
+.ws-stagger-list > *:nth-child(n + 7) {
+  animation-delay: 0.26s;
+}
+
+/* ── 3. 全站通用卡片/列表行/页头微动效类 ── */
+
+.ws-dawn-band {
+  background: var(--ws-dawn-header-glow);
+}
+
+.ws-spring-card {
+  transition:
+    transform 0.28s var(--ws-ease-spring),
+    border-color 0.22s ease,
+    box-shadow 0.28s var(--ws-ease-gentle),
+    background-color 0.2s ease;
+}
+
+.ws-spring-card:hover {
+  transform: translateY(-0.2rem);
+  border-color: color-mix(in srgb, var(--ws-color-primary) 26%, var(--ws-color-border));
+  box-shadow: var(--ws-dawn-card-hover-shadow);
+}
+
+.ws-spring-card:active {
+  transform: translateY(-0.04rem) scale(0.992);
+}
+
+.ws-spring-icon {
+  transition: transform 0.32s var(--ws-ease-spring), background-color 0.2s ease;
+}
+
+.ws-spring-card:hover .ws-spring-icon,
+.ws-spring-row:hover .ws-spring-icon {
+  transform: scale(1.1) rotate(-4deg);
+}
+
+.ws-spring-arrow {
+  transition: transform 0.28s var(--ws-ease-spring), color 0.2s ease, opacity 0.2s ease;
+}
+
+.ws-spring-card:hover .ws-spring-arrow,
+.ws-spring-row:hover .ws-spring-arrow {
+  transform: translate(0.18rem, -0.1rem);
+}
+
+/* ── 4. 林间 SVG 活态微动画部件 ── */
+
+.wl-sway {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: ws-sprout-sway 3.6s ease-in-out infinite;
+}
+
+.wl-sway-alt {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: ws-sprout-sway-alt 4.1s ease-in-out infinite;
+}
+
+.wl-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ws-eye-blink 4.6s ease-in-out infinite;
+}
+
+.wl-ear-l {
+  transform-box: fill-box;
+  transform-origin: bottom right;
+  animation: ws-ear-twitch-l 5.2s ease-in-out infinite;
+}
+
+.wl-ear-r {
+  transform-box: fill-box;
+  transform-origin: bottom left;
+  animation: ws-ear-twitch-r 5.8s ease-in-out infinite;
+}
+
+.wl-flutter {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ws-wing-flutter 2.2s ease-in-out infinite;
+}
+
+.wl-note {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ws-note-drift 3.4s ease-in-out infinite;
+}
+
+.wl-cloud {
+  animation: ws-cloud-drift 9.5s ease-in-out infinite;
+}
+
+.wl-hop {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: ws-bunny-hop 3.8s ease-in-out infinite;
+}
+
+.wl-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ws-sparkle-twinkle 2.8s ease-in-out infinite;
+}
+
+.wl-bob {
+  animation: ws-float-soft 3.2s ease-in-out infinite;
+}
+
+.wl-peek {
+  animation: ws-peek-bob 3.6s ease-in-out infinite;
+}
+
+/* ── 5. 全局加载器（玉露晨光呼吸嫩芽） ── */
+
+.ws-woodland-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 14rem;
+  padding: 2.5rem 1.5rem;
+  color: var(--ws-color-text-secondary);
+}
+
+.ws-woodland-loader__orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--ws-radius-pill);
+  background: var(--ws-dawn-header-glow);
+  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 18%, transparent);
+  box-shadow: var(--ws-dawn-pill-shadow);
+}
+
+.ws-woodland-loader__orb::after {
+  content: "";
+  position: absolute;
+  inset: -0.35rem;
+  border-radius: var(--ws-radius-pill);
+  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-leaf) 36%, transparent);
+  animation: ws-loader-ring 1.8s ease-in-out infinite;
+}
+
+.ws-woodland-loader__text {
+  font-size: var(--ws-text-xs);
+  font-weight: 500;
+  color: var(--ws-color-text-tertiary);
+  letter-spacing: 0.03em;
+}
+
+/* ── 6. 全站全局控件与后台/前台表格/选项卡丝滑触感 ── */
+
+.ws-embedded-controls [role="tab"] {
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.22s var(--ws-ease-spring),
+    box-shadow 0.22s ease;
+}
+
+.ws-embedded-controls [role="tab"]:active {
+  transform: scale(0.97);
+}
+
+.ws-embedded-controls [role="switch"] {
+  transition:
+    background-color 0.24s var(--ws-ease-gentle),
+    box-shadow 0.22s ease,
+    transform 0.22s var(--ws-ease-spring);
+}
+
+.ws-embedded-controls [role="switch"] > span {
+  transition: transform 0.28s var(--ws-ease-spring);
+}
+
+.ws-c1-stat-chip {
+  transition: transform 0.24s var(--ws-ease-spring), color 0.18s ease;
+}
+
+.ws-c1-stat-chip:hover {
+  transform: translateY(-0.0625rem);
+  color: var(--ws-color-text);
+}
+
+.ws-embedded-controls .ws-data-table tbody tr td:first-child {
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.22s var(--ws-ease-out-expo);
+}
+
+.ws-embedded-controls .ws-data-table tbody tr:not(.data-table-empty-row):hover td:first-child {
+  box-shadow: inset 0.1875rem 0 0 color-mix(in srgb, var(--ws-color-primary) 55%, transparent);
+}
+
+.ws-admin-app-row {
+  transition:
+    background-color 0.18s ease,
+    box-shadow 0.22s var(--ws-ease-out-expo);
+}
+
+.ws-admin-app-row:hover {
+  box-shadow: inset 0.1875rem 0 0 color-mix(in srgb, var(--ws-color-primary) 60%, transparent);
+}
+
+.ws-dialog-spring {
+  animation-timing-function: var(--ws-ease-spring);
+  box-shadow:
+    0 1.5rem 3.5rem -1rem rgba(14, 42, 36, 0.2),
+    0 0.5rem 1.25rem -0.5rem rgba(8, 111, 96, 0.1);
+}
+
+/* ── 7. 玉露晨光柔光骨架屏与全系后台统计条/表格焕活 ── */
+
+@keyframes ws-shimmer-wave {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.ws-skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--ws-color-surface-2) 20%,
+    color-mix(in srgb, var(--ws-color-dawn) 62%, var(--ws-color-surface-3)) 50%,
+    var(--ws-color-surface-2) 80%
+  );
+  background-size: 220% 100%;
+  animation: ws-shimmer-wave 1.85s ease-in-out infinite;
+}
+
+.ws-admin-page .ws-c1-stat-inline {
+  padding-block: calc(var(--ws-space-unit) * 2.5);
+  padding-inline: calc(var(--ws-space-unit) * 3.5);
+  border-radius: var(--ws-radius-md);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  background: var(--ws-dawn-header-glow);
+}
+
+.ws-admin-page .ws-c1-stat-inline > * {
+  animation: ws-stagger-in 0.34s var(--ws-ease-out-expo) both;
+}
+.ws-admin-page .ws-c1-stat-inline > *:nth-child(1) { animation-delay: 0.02s; }
+.ws-admin-page .ws-c1-stat-inline > *:nth-child(2) { animation-delay: 0.06s; }
+.ws-admin-page .ws-c1-stat-inline > *:nth-child(3) { animation-delay: 0.1s; }
+.ws-admin-page .ws-c1-stat-inline > *:nth-child(4) { animation-delay: 0.14s; }
+.ws-admin-page .ws-c1-stat-inline > *:nth-child(n + 5) { animation-delay: 0.18s; }
+
+.ws-admin-page .ws-data-table tbody tr {
+  animation: ws-stagger-in 0.3s var(--ws-ease-out-expo) both;
+}
+.ws-admin-page .ws-data-table tbody tr:nth-child(1) { animation-delay: 0.01s; }
+.ws-admin-page .ws-data-table tbody tr:nth-child(2) { animation-delay: 0.03s; }
+.ws-admin-page .ws-data-table tbody tr:nth-child(3) { animation-delay: 0.05s; }
+.ws-admin-page .ws-data-table tbody tr:nth-child(4) { animation-delay: 0.07s; }
+.ws-admin-page .ws-data-table tbody tr:nth-child(5) { animation-delay: 0.09s; }
+.ws-admin-page .ws-data-table tbody tr:nth-child(n + 6) { animation-delay: 0.11s; }
+
+/* ── 8. 浅色体系内的晨 / 午 / 暮细微时辰光线联动（永久高对比浅色） ── */
+
+:root[data-ws-daylight="morning"] {
+  --ws-dawn-header-glow: linear-gradient(
+    112deg,
+    color-mix(in srgb, var(--ws-color-dawn) 74%, var(--ws-color-surface)) 0%,
+    var(--ws-color-surface) 48%,
+    color-mix(in srgb, var(--ws-color-primary-soft) 56%, var(--ws-color-surface)) 100%
+  );
+}
+
+:root[data-ws-daylight="afternoon"] {
+  --ws-dawn-header-glow: linear-gradient(
+    112deg,
+    color-mix(in srgb, var(--ws-color-dawn) 86%, var(--ws-color-amber-warm-soft)) 0%,
+    var(--ws-color-surface) 50%,
+    color-mix(in srgb, var(--ws-color-primary-soft) 44%, var(--ws-color-surface)) 100%
+  );
+}
+
+:root[data-ws-daylight="evening"] {
+  --ws-dawn-header-glow: linear-gradient(
+    112deg,
+    color-mix(in srgb, var(--ws-color-fawn-soft) 62%, var(--ws-color-surface)) 0%,
+    var(--ws-color-surface) 48%,
+    color-mix(in srgb, var(--ws-color-primary-soft) 48%, var(--ws-color-surface)) 100%
+  );
+}
+
+/* ── 9. 教室大屏 / 投影高对比模式（抗教室前排强光反光） ── */
+
+:root[data-ws-projection="on"] {
+  --ws-color-border: rgba(15, 23, 42, 0.22);
+  --ws-color-border-secondary: rgba(15, 23, 42, 0.14);
+  --ws-color-text: #0C1F1C;
+  --ws-color-text-secondary: #2B3F3C;
+  --ws-color-text-tertiary: #475A57;
+}
+
+:root[data-ws-projection="on"] .it-player-name {
+  text-shadow: 0 0.125rem 0.75rem rgba(8, 111, 96, 0.14);
+}
+
+/* ── 10. 思维导图点阵画布纹理 ── */
+
+.ws-dot-grid {
+  background-color: color-mix(in srgb, var(--ws-color-dawn) 36%, var(--ws-color-surface));
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--ws-color-primary) 16%, transparent) 0.0625rem,
+    transparent 0.0625rem
+  );
+  background-size: 0.875rem 0.875rem;
+}
+
+/* ── 11. 底部悬浮玻璃批量操作岛 ── */
+
+@keyframes ws-bulk-island-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 1.25rem) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.ws-bulk-island {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  z-index: var(--ws-z-floating-panel);
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  max-width: calc(100vw - 2rem);
+  padding-block: 0.5rem;
+  padding-inline: 0.875rem;
+  border-radius: var(--ws-radius-pill);
+  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 26%, var(--ws-color-border));
+  background: color-mix(in srgb, var(--ws-color-surface) 90%, var(--ws-color-dawn));
+  backdrop-filter: blur(0.75rem);
+  -webkit-backdrop-filter: blur(0.75rem);
+  box-shadow:
+    0 1rem 2.5rem -0.75rem rgba(8, 111, 96, 0.24),
+    0 0.25rem 0.75rem -0.25rem rgba(15, 23, 42, 0.08);
+  animation: ws-bulk-island-in 0.28s var(--ws-ease-spring) both;
+}
+
+.ws-bulk-island__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--ws-text-xs);
+  font-weight: 550;
+  color: var(--ws-color-primary);
+  white-space: nowrap;
+}
+
+.ws-bulk-island__sep {
+  width: var(--ws-border-width);
+  height: 1rem;
+  background: var(--ws-color-border);
+  flex: none;
+}
+
+.ws-bulk-island__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+/* ── 12. 阅读进度顶部玉露渐变光带 ── */
+
+.ws-reading-progress-track {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 0.1875rem;
+  width: 100%;
+  background: transparent;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ws-reading-progress-fill {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: linear-gradient(
+    90deg,
+    var(--ws-color-leaf) 0%,
+    var(--ws-color-primary) 65%,
+    var(--ws-color-amber-warm) 100%
+  );
+  transition: transform 0.12s linear;
+}
+
+/* ── 13. AI 助教「玉露微光脉冲」思考态 ── */
+
+@keyframes ws-thinking-pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.32;
+    transform: scale(0.78) translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.16) translateY(-0.1875rem);
+  }
+}
+
+.ws-thinking-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.375rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--ws-radius-pill);
+  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 16%, transparent);
+  background: var(--ws-dawn-header-glow);
+  font-size: var(--ws-text-xs);
+  color: var(--ws-color-text-secondary);
+}
+
+.ws-thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.ws-thinking-dots span {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: var(--ws-radius-pill);
+  background: var(--ws-color-primary);
+  animation: ws-thinking-pulse 1.3s ease-in-out infinite;
+}
+
+.ws-thinking-dots span:nth-child(2) {
+  background: var(--ws-color-leaf);
+  animation-delay: 0.18s;
+}
+
+.ws-thinking-dots span:nth-child(3) {
+  background: var(--ws-color-amber-warm);
+  animation-delay: 0.36s;
+}
+
+/* ── 14. 会考答题错误微抖与正确弹性光环 ── */
+
+@keyframes ws-choice-shake {
+  0%,
+  100% { transform: translateX(0); }
+  22% { transform: translateX(-0.28rem); }
+  48% { transform: translateX(0.24rem); }
+  74% { transform: translateX(-0.14rem); }
+}
+
+.ws-choice-correct {
+  animation: ws-slot-pop 0.3s var(--ws-ease-spring);
+}
+
+.ws-choice-wrong {
+  animation: ws-choice-shake 0.36s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-skeleton-shimmer,
+  .ws-bulk-island,
+  .ws-thinking-dots span,
+  .ws-choice-correct,
+  .ws-choice-wrong,
+  .ws-admin-page .ws-c1-stat-inline > *,
+  .ws-admin-page .ws-data-table tbody tr {
+    animation: none !important;
+  }
+  .ws-page-enter,
+  .ws-page-enter-fade,
+  .ws-stagger-grid > *,
+  .ws-stagger-list > *,
+  .wl-sway,
+  .wl-sway-alt,
+  .wl-blink,
+  .wl-ear-l,
+  .wl-ear-r,
+  .wl-flutter,
+  .wl-note,
+  .wl-cloud,
+  .wl-hop,
+  .wl-sparkle,
+  .wl-bob,
+  .wl-peek,
+  .ws-woodland-loader__orb::after {
+    animation: none !important;
+  }
+
+  .ws-spring-card,
+  .ws-spring-icon,
+  .ws-spring-arrow,
+  .ws-c1-stat-chip {
+    transition: none !important;
+    transform: none !important;
+  }
+}

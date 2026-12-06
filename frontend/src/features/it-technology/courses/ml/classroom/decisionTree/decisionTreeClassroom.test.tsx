@@ -145,4 +145,47 @@ describe("机器学习第 5 课：决策树与集成学习引擎", () => {
     fireEvent.click(screen.getByRole("button", { name: "去编程" }));
     expect(screen.getByRole("button", { name: /自由 Python 试验场/ })).toBeInTheDocument();
   });
+
+  it("KaTeX 公式无错渲染、按需提示弹卡可展开、无残留离线术语且 Step 5 完成按钮默认可点", () => {
+    localStorage.clear();
+    const { container } = render(
+      <MemoryRouter initialEntries={["/it-technology/ml?lesson=decision-tree-ensemble"]}>
+        <MLLearningPage />
+      </MemoryRouter>,
+    );
+
+    // Step 3: 验证 4 页公式与独立弹卡
+    fireEvent.click(screen.getByRole("button", { name: /进入 ② 小组探究/ }));
+    fireEvent.click(screen.getByRole("button", { name: /进入 ③ 理论讲解/ }));
+
+    expect(container.querySelectorAll(".katex").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll(".katex-error")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: /信息熵 vs 基尼直觉/ }));
+    expect(screen.getByRole("dialog", { name: /信息熵与基尼不纯度怎么选/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /2. 浅树欠拟合 vs 深树过拟合与剪枝/ }));
+    expect(container.querySelectorAll(".katex-error")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: /剪枝防过拟合速查/ }));
+    expect(screen.getByRole("dialog", { name: /预剪枝双阀门/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /3. 随机森林 Bagging：臭皮匠投票/ }));
+    expect(container.querySelectorAll(".katex-error")).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", { name: /4. 梯度提升 Boosting：错题本残差接力/ }));
+    expect(container.querySelectorAll(".katex-error")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: /Bagging vs Boosting 区别/ }));
+    expect(screen.getByRole("dialog", { name: /随机森林与梯度提升核心对比/ })).toBeInTheDocument();
+
+    // Step 4: 验证「浏览器 Python」与「调参观察指南」弹卡
+    fireEvent.click(screen.getByRole("button", { name: /进入 ④ 试验探究/ }));
+    expect(screen.getByText(/浏览器 Python 接管/)).toBeInTheDocument();
+    expect(screen.queryByText(/离线 Python/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /调参观察指南/ }));
+    expect(screen.getByRole("dialog", { name: /双关卡与对照实验室操作提示/ })).toBeInTheDocument();
+
+    // Step 5: 验证完成按钮默认可点
+    fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
+    const finishBtn = screen.getByRole("button", { name: /完成本课并同步进度/ });
+    expect(finishBtn).toBeEnabled();
+  });
 });

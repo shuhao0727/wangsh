@@ -1,0 +1,1078 @@
+/* ============================================
+ * 玉露林间安静树 — 教室投影级专注守护舞台
+ * 融合 WangSh C1 玉露清岚与晨光青瓷浅色主题
+ * ============================================ */
+
+.qt-shell {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  color: var(--ws-color-text);
+  background: var(--ws-dawn-stage-bg);
+  user-select: none;
+  transition: background 0.8s ease;
+}
+
+.qt-shell[data-theme="sunroom"] {
+  background: var(--ws-dawn-sunroom-bg);
+}
+
+.qt-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.75s ease;
+  z-index: 0;
+}
+
+.qt-shell[data-state="warn"]::before {
+  background:
+    radial-gradient(ellipse 84% 72% at 20% 10%, rgba(255, 245, 198, 0.82) 0%, transparent 65%),
+    linear-gradient(155deg, #FAF7E7 0%, #F5EED0 52%, #F9F3DB 100%);
+  opacity: 1;
+}
+
+.qt-shell[data-state="danger"]::before {
+  background:
+    radial-gradient(ellipse 84% 72% at 24% 12%, rgba(255, 230, 185, 0.85) 0%, transparent 65%),
+    linear-gradient(155deg, #FBF1E2 0%, #F5E2C6 52%, #F7EAD4 100%);
+  opacity: 1;
+}
+
+.qt-shell[data-state="dying"]::before,
+.qt-shell[data-state="dead"]::before {
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 15%, rgba(235, 224, 198, 0.72) 0%, transparent 70%),
+    linear-gradient(160deg, #F3EFE4 0%, #E9E2D0 55%, #EDE8DC 100%);
+  opacity: 1;
+}
+
+.qt-paper-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.24;
+  background-image: radial-gradient(color-mix(in srgb, var(--ws-color-primary) 16%, transparent) 0.05rem, transparent 0.05rem);
+  background-size: 1rem 1rem;
+}
+
+.qt-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  display: block;
+  cursor: pointer;
+}
+
+/* 顶部悬浮毛玻璃控制栏 */
+.qt-topbar-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 22;
+  padding: 1rem 1.25rem 0;
+  pointer-events: none;
+}
+
+.qt-topbar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  min-height: 3.375rem;
+  padding: 0.45rem 0.75rem 0.45rem 0.875rem;
+  border-radius: var(--ws-radius-lg);
+  background: var(--ws-dawn-glass-bg);
+  backdrop-filter: blur(1.375rem) saturate(1.3);
+  -webkit-backdrop-filter: blur(1.375rem) saturate(1.3);
+  border: var(--ws-border-width) solid var(--ws-dawn-glass-border);
+  box-shadow: var(--ws-shadow-lg);
+}
+
+.qt-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-shrink: 0;
+}
+
+.qt-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: var(--ws-control-height);
+  padding-block: 0rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--ws-radius-pill);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  background: var(--ws-color-surface);
+  color: var(--ws-color-text-secondary);
+  font-size: var(--ws-text-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--ws-transition-fast);
+}
+
+.qt-back-btn:hover {
+  color: var(--ws-color-primary);
+  border-color: color-mix(in srgb, var(--ws-color-primary) 34%, var(--ws-color-border));
+}
+
+.qt-brand-icon {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  border-radius: var(--ws-radius-sm);
+  background: var(--ws-color-primary-muted);
+  color: var(--ws-color-primary);
+}
+
+.qt-brand-title {
+  font-family: var(--ws-font-serif);
+  font-size: var(--ws-text-xl);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ws-color-text);
+  line-height: 1.15;
+}
+
+.qt-brand-sub {
+  font-size: var(--ws-text-xs);
+  color: var(--ws-color-text-tertiary);
+  line-height: 1.2;
+}
+
+/* 中央班级与定时胶囊 */
+.qt-session-center {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.qt-session-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--ws-radius-pill);
+  background: var(--ws-color-surface);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.qt-session-pill:focus-within {
+  border-color: color-mix(in srgb, var(--ws-color-primary) 48%, transparent);
+  box-shadow: 0 0 0 0.1875rem var(--ws-color-primary-soft);
+}
+
+.qt-session-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--ws-color-text-tertiary);
+}
+
+.qt-class-input {
+  width: 7.5rem;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-family: var(--ws-font-family);
+  font-size: var(--ws-text-sm);
+  font-weight: 600;
+  color: var(--ws-color-text);
+  user-select: text;
+}
+
+.qt-session-divider {
+  width: var(--ws-border-width);
+  height: 1rem;
+  background: var(--ws-color-border-secondary);
+}
+
+.qt-time-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border: 0;
+  background: transparent;
+  color: var(--ws-color-text);
+  font-size: var(--ws-text-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--ws-radius-sm);
+  transition: background-color 0.15s ease;
+}
+
+.qt-time-trigger:hover {
+  background: var(--ws-color-primary-soft);
+}
+
+.qt-period-chip {
+  padding: 0.0625rem 0.5rem;
+  border-radius: var(--ws-radius-pill);
+  background: var(--ws-color-primary-muted);
+  color: var(--ws-color-primary);
+  font-size: var(--ws-text-xs);
+  font-weight: 600;
+}
+
+.qt-countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--ws-radius-pill);
+  background: var(--ws-color-primary-muted);
+  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 26%, transparent);
+  color: var(--ws-color-primary);
+  font-family: var(--ws-font-mono);
+  font-size: var(--ws-text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+/* 定时弹出层 */
+.qt-popover {
+  position: absolute;
+  top: calc(100% + 0.625rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(22.5rem, 92vw);
+  padding: 1rem 1.125rem;
+  border-radius: var(--ws-radius-lg);
+  background: var(--ws-dawn-glass-strong);
+  backdrop-filter: blur(1.5rem) saturate(1.35);
+  -webkit-backdrop-filter: blur(1.5rem) saturate(1.35);
+  border: var(--ws-border-width) solid var(--ws-dawn-glass-border);
+  box-shadow: var(--ws-shadow-xl);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.qt-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.qt-popover-title {
+  font-size: var(--ws-text-md);
+  font-weight: 650;
+  color: var(--ws-color-text);
+}
+
+.qt-popover-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: var(--ws-radius-md);
+  background: color-mix(in srgb, var(--ws-color-surface-2) 76%, var(--ws-color-dawn));
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+}
+
+.qt-popover-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--ws-text-xs);
+  font-weight: 600;
+  color: var(--ws-color-text-secondary);
+}
+
+.qt-timer-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.qt-compact-input {
+  height: var(--ws-control-height);
+  padding-block: 0rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--ws-radius-sm);
+  border: var(--ws-border-width) solid var(--ws-color-border);
+  background: var(--ws-color-surface);
+  color: var(--ws-color-text);
+  font-size: var(--ws-text-sm);
+  font-variant-numeric: tabular-nums;
+  width: 4.25rem;
+  text-align: center;
+  user-select: text;
+}
+
+/* 右侧工具按钮组 */
+.qt-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.qt-icon-btn {
+  position: relative;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--ws-radius-pill);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  background: var(--ws-color-surface);
+  color: var(--ws-color-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: var(--ws-transition-fast);
+}
+
+.qt-icon-btn:hover {
+  transform: translateY(-0.0625rem);
+  border-color: color-mix(in srgb, var(--ws-color-primary) 34%, var(--ws-color-border));
+}
+
+.qt-icon-btn.active {
+  background: var(--ws-color-primary-muted);
+  border-color: color-mix(in srgb, var(--ws-color-primary) 38%, transparent);
+  color: var(--ws-color-primary);
+}
+
+.qt-icon-btn.sim-active {
+  background: var(--ws-color-amber-warm-soft);
+  border-color: color-mix(in srgb, var(--ws-color-amber-warm) 48%, transparent);
+  color: var(--ws-color-warning);
+}
+
+.qt-icon-badge {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.25rem;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding-block: 0rem;
+  padding-inline: 0.25rem;
+  border-radius: var(--ws-radius-pill);
+  background: var(--ws-color-primary);
+  color: var(--primary-foreground);
+  font-size: var(--ws-text-xs);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 顶部提示与警戒浮条 */
+.qt-banner {
+  position: absolute;
+  top: 5.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 19;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.625rem 1.125rem;
+  border-radius: var(--ws-radius-lg);
+  background: var(--ws-dawn-glass-strong);
+  backdrop-filter: blur(1.25rem);
+  -webkit-backdrop-filter: blur(1.25rem);
+  border: var(--ws-border-width) solid var(--ws-color-border);
+  box-shadow: var(--ws-shadow-lg);
+  max-width: min(36rem, 92vw);
+}
+
+.qt-banner--danger {
+  border-color: color-mix(in srgb, var(--ws-color-terracotta) 42%, transparent);
+  background: color-mix(in srgb, var(--ws-color-terracotta-soft) 72%, var(--ws-color-surface));
+}
+
+.qt-banner--dead {
+  border-color: color-mix(in srgb, var(--ws-color-amber-warm) 48%, transparent);
+  background: color-mix(in srgb, var(--ws-color-dawn) 92%, var(--ws-color-surface));
+}
+
+.qt-banner-title {
+  font-size: var(--ws-text-sm);
+  font-weight: 650;
+  color: var(--ws-color-text);
+}
+
+.qt-banner-sub {
+  font-size: var(--ws-text-xs);
+  color: var(--ws-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 左下角声学仪表盘卡片 */
+.qt-gauge-card {
+  position: absolute;
+  left: 1.375rem;
+  bottom: 1.375rem;
+  z-index: 16;
+  width: 14.5rem;
+  padding: 1rem 1rem 0.875rem;
+  border-radius: var(--ws-radius-xl);
+  background: var(--ws-dawn-glass-bg);
+  backdrop-filter: blur(1.5rem) saturate(1.3);
+  -webkit-backdrop-filter: blur(1.5rem) saturate(1.3);
+  border: var(--ws-border-width) solid var(--ws-dawn-glass-border);
+  box-shadow: var(--ws-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.qt-gauge-wrap {
+  position: relative;
+  width: 10.75rem;
+  height: 8.75rem;
+  display: grid;
+  place-items: center;
+}
+
+.qt-gauge-svg {
+  width: 10.75rem;
+  height: 9rem;
+  overflow: visible;
+}
+
+.qt-gauge-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ws-color-text) 12%, transparent);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.qt-gauge-progress {
+  fill: none;
+  stroke: var(--ws-color-primary);
+  stroke-width: 7;
+  stroke-linecap: round;
+  transition: stroke 0.3s ease;
+}
+
+.qt-gauge-readout {
+  position: absolute;
+  top: 2.85rem;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.qt-db-value {
+  font-family: var(--ws-font-mono);
+  font-size: var(--ws-text-2xl);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ws-color-text);
+}
+
+.qt-db-unit {
+  font-size: var(--ws-text-xs);
+  color: var(--ws-color-text-tertiary);
+}
+
+.qt-wave-bars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  height: 1.25rem;
+  width: 100%;
+}
+
+.qt-wave-bar {
+  width: 0.2rem;
+  border-radius: var(--ws-radius-pill);
+  background: var(--ws-color-leaf);
+  opacity: 0.8;
+  transition: height 0.08s ease, background-color 0.3s ease;
+}
+
+.qt-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--ws-radius-pill);
+  font-size: var(--ws-text-xs);
+  font-weight: 600;
+  background: var(--ws-color-primary-muted);
+  color: var(--ws-color-primary);
+}
+
+.qt-status-pill[data-state="warn"] {
+  background: var(--ws-color-amber-warm-soft);
+  color: var(--ws-color-warning);
+}
+
+.qt-status-pill[data-state="danger"],
+.qt-status-pill[data-state="dying"],
+.qt-status-pill[data-state="dead"] {
+  background: var(--ws-color-terracotta-soft);
+  color: var(--ws-color-terracotta);
+}
+
+.qt-status-pill[data-state="paused"] {
+  background: var(--ws-color-surface-2);
+  color: var(--ws-color-text-secondary);
+}
+
+.qt-status-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: var(--ws-radius-pill);
+  background: currentColor;
+}
+
+.qt-sparkline-wrap {
+  width: 100%;
+  height: 2.25rem;
+  border-radius: var(--ws-radius-sm);
+  background: color-mix(in srgb, var(--ws-color-surface-2) 72%, var(--ws-color-dawn));
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  overflow: hidden;
+  padding: 0.125rem;
+}
+
+.qt-sparkline-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.qt-gauge-meta {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--ws-text-xs);
+  color: var(--ws-color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 右侧状态图例与动物生态徽章 */
+.qt-right-rail {
+  position: absolute;
+  right: 1.375rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  align-items: center;
+}
+
+.qt-legend-card {
+  padding: 0.625rem 0.5rem;
+  border-radius: var(--ws-radius-lg);
+  background: var(--ws-dawn-glass-bg);
+  backdrop-filter: blur(1.25rem);
+  -webkit-backdrop-filter: blur(1.25rem);
+  border: var(--ws-border-width) solid var(--ws-dawn-glass-border);
+  box-shadow: var(--ws-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 6.75rem;
+}
+
+.qt-legend-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.45rem 0.25rem;
+  border-radius: var(--ws-radius-md);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0.64;
+  transition: var(--ws-transition-fast);
+}
+
+.qt-legend-item:hover {
+  opacity: 0.92;
+}
+
+.qt-legend-item.active {
+  opacity: 1;
+  background: var(--ws-color-surface);
+  box-shadow: var(--ws-shadow-sm);
+}
+
+.qt-legend-range {
+  font-size: var(--ws-text-xs);
+  font-weight: 650;
+  color: var(--ws-color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.qt-legend-desc {
+  font-size: var(--ws-text-xs);
+  color: var(--ws-color-text-tertiary);
+}
+
+.qt-wildlife-pill {
+  width: 6.75rem;
+  padding: 0.5rem 0.375rem;
+  border-radius: var(--ws-radius-md);
+  background: var(--ws-dawn-glass-bg);
+  backdrop-filter: blur(1.125rem);
+  border: var(--ws-border-width) solid var(--ws-dawn-glass-border);
+  box-shadow: var(--ws-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  text-align: center;
+  font-size: var(--ws-text-xs);
+  color: var(--ws-color-text-secondary);
+  white-space: nowrap;
+}
+
+/* 模拟分贝浮卡 */
+.qt-sim-card {
+  position: absolute;
+  right: 8.75rem;
+  bottom: 5.75rem;
+  z-index: 17;
+  width: 19rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--ws-radius-lg);
+  background: var(--ws-dawn-glass-strong);
+  backdrop-filter: blur(1.375rem);
+  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-amber-warm) 42%, transparent);
+  box-shadow: var(--ws-shadow-xl);
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.qt-sim-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--ws-text-xs);
+  font-weight: 650;
+  color: var(--ws-color-warning);
+}
+
+.qt-sim-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.qt-sim-slider {
+  flex: 1;
+  accent-color: var(--ws-color-primary);
+}
+
+.qt-sim-db {
+  min-width: 3.75rem;
+  text-align: right;
+  font-family: var(--ws-font-mono);
+  font-size: var(--ws-text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.qt-sim-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.375rem;
+}
+
+.qt-chip {
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--ws-radius-sm);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  background: var(--ws-color-surface);
+  color: var(--ws-color-text-secondary);
+  font-size: var(--ws-text-xs);
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: var(--ws-transition-fast);
+}
+
+.qt-chip:hover {
+  border-color: color-mix(in srgb, var(--ws-color-primary) 35%, var(--ws-color-border));
+  color: var(--ws-color-text);
+}
+
+.qt-chip.active {
+  background: var(--ws-color-primary);
+  color: var(--primary-foreground);
+  border-color: var(--ws-color-primary);
+}
+
+/* 底部中央控制坞 */
+.qt-dock-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: 1.375rem;
+  transform: translateX(-50%);
+  z-index: 16;
+  max-width: calc(100% - 2rem);
+}
+
+.qt-dock {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.875rem 0.5rem 0.625rem;
+  border-radius: var(--ws-radius-xl);
+  background: var(--ws-dawn-glass-bg);
+  backdrop-filter: blur(1.375rem) saturate(1.3);
+  -webkit-backdrop-filter: blur(1.375rem) saturate(1.3);
+  border: var(--ws-border-width) solid var(--ws-dawn-glass-border);
+  box-shadow: var(--ws-shadow-lg);
+}
+
+.qt-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: var(--ws-control-height-lg);
+  padding-block: 0rem;
+  padding-inline: 0.875rem;
+  border-radius: var(--ws-radius-md);
+  border: var(--ws-border-width) solid transparent;
+  background: transparent;
+  color: var(--ws-color-text);
+  font-size: var(--ws-text-sm);
+  font-weight: 550;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: var(--ws-transition-fast);
+}
+
+.qt-dock-btn:hover {
+  background: var(--ws-color-surface);
+}
+
+.qt-dock-btn--primary {
+  background: var(--ws-color-primary-muted);
+  color: var(--ws-color-primary);
+  border-color: color-mix(in srgb, var(--ws-color-primary) 26%, transparent);
+  font-weight: 600;
+}
+
+.qt-dock-btn--paused {
+  background: var(--ws-color-primary);
+  color: var(--primary-foreground);
+}
+
+.qt-dock-sep {
+  width: var(--ws-border-width);
+  height: 1.25rem;
+  background: var(--ws-color-border-secondary);
+}
+
+.qt-growth-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 9.25rem;
+  padding-inline-start: 0.25rem;
+}
+
+.qt-growth-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--ws-text-xs);
+  color: var(--ws-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.qt-growth-stage {
+  font-weight: 650;
+  color: var(--ws-color-text);
+}
+
+.qt-growth-track {
+  width: 100%;
+  height: 0.45rem;
+  border-radius: var(--ws-radius-pill);
+  background: color-mix(in srgb, var(--ws-color-text) 14%, transparent);
+  overflow: hidden;
+}
+
+.qt-growth-fill {
+  height: 100%;
+  border-radius: var(--ws-radius-pill);
+  background: linear-gradient(90deg, var(--ws-color-leaf), var(--ws-color-primary));
+  transition: width 0.25s ease, background 0.4s ease;
+}
+
+.qt-shell[data-state="warn"] .qt-growth-fill {
+  background: linear-gradient(90deg, #E5D567, var(--ws-color-amber-warm));
+}
+
+.qt-shell[data-state="danger"] .qt-growth-fill,
+.qt-shell[data-state="dying"] .qt-growth-fill,
+.qt-shell[data-state="dead"] .qt-growth-fill {
+  background: linear-gradient(90deg, #DF9C4A, var(--ws-color-terracotta));
+}
+
+/* 抽屉与弹窗 */
+.qt-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: var(--ws-color-overlay);
+  backdrop-filter: blur(0.25rem);
+}
+
+.qt-drawer {
+  position: absolute;
+  top: 0.875rem;
+  right: 0.875rem;
+  bottom: 0.875rem;
+  width: min(26.5rem, calc(100% - 1.75rem));
+  z-index: 35;
+  border-radius: var(--ws-radius-xl);
+  background: var(--ws-dawn-glass-strong);
+  backdrop-filter: blur(1.75rem) saturate(1.35);
+  border: var(--ws-border-width) solid var(--ws-dawn-glass-border);
+  box-shadow: var(--ws-shadow-xl);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.qt-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.125rem 1.25rem 0.875rem;
+  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
+}
+
+.qt-drawer-title {
+  font-family: var(--ws-font-serif);
+  font-size: var(--ws-text-xl);
+  font-weight: 700;
+  color: var(--ws-color-text);
+}
+
+.qt-drawer-sub {
+  font-size: var(--ws-text-xs);
+  color: var(--ws-color-text-tertiary);
+}
+
+.qt-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.qt-drawer-foot {
+  padding: 0.875rem 1.25rem 1rem;
+  border-top: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+}
+
+.qt-section {
+  background: color-mix(in srgb, var(--ws-color-surface-2) 72%, var(--ws-color-dawn));
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-radius: var(--ws-radius-md);
+  padding: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.qt-section-title {
+  font-size: var(--ws-text-xs);
+  font-weight: 650;
+  color: var(--ws-color-text-secondary);
+}
+
+.qt-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  font-size: var(--ws-text-sm);
+}
+
+.qt-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+}
+
+.qt-theme-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.625rem;
+  border-radius: var(--ws-radius-md);
+  border: var(--ws-border-width) solid var(--ws-color-border);
+  background: var(--ws-color-surface);
+  color: var(--ws-color-text);
+  font-size: var(--ws-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.qt-theme-btn.active {
+  border-color: var(--ws-color-primary);
+  box-shadow: 0 0 0 0.1875rem var(--ws-color-primary-soft);
+}
+
+.qt-swatch-pill {
+  width: 3rem;
+  height: 1.25rem;
+  border-radius: var(--ws-radius-pill);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+}
+
+.qt-swatch-dawn {
+  background: linear-gradient(135deg, #FAF7EC, #C8E6D8);
+}
+
+.qt-swatch-sunroom {
+  background: linear-gradient(135deg, #FDF4DE, #F2D2A4);
+}
+
+.qt-threshold-strip {
+  display: flex;
+  height: 0.5rem;
+  border-radius: var(--ws-radius-pill);
+  overflow: hidden;
+  background: var(--ws-color-surface-3);
+}
+
+.qt-strip-quiet { background: var(--ws-color-leaf); }
+.qt-strip-warn { background: var(--ws-color-amber-warm); }
+.qt-strip-danger { background: var(--ws-color-terracotta); flex: 1; }
+
+.qt-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.qt-stat-tile {
+  padding: 0.625rem 0.5rem;
+  border-radius: var(--ws-radius-md);
+  background: var(--ws-color-surface);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  text-align: center;
+}
+
+.qt-stat-num {
+  font-family: var(--ws-font-mono);
+  font-size: var(--ws-text-lg);
+  font-weight: 700;
+  color: var(--ws-color-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.qt-stat-lbl {
+  font-size: var(--ws-text-xs);
+  color: var(--ws-color-text-tertiary);
+}
+
+.qt-record-card {
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--ws-radius-md);
+  background: var(--ws-color-surface);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.qt-record-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: var(--ws-text-sm);
+  font-weight: 650;
+}
+
+.qt-record-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: var(--ws-text-xs);
+  color: var(--ws-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.qt-modal-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: var(--ws-color-overlay);
+  backdrop-filter: blur(0.25rem);
+}
+
+.qt-modal-card {
+  width: min(26rem, 100%);
+  padding: 1.25rem 1.375rem;
+  border-radius: var(--ws-radius-xl);
+  background: var(--ws-color-surface);
+  border: var(--ws-border-width) solid var(--ws-color-border);
+  box-shadow: var(--ws-shadow-xl);
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+@media (max-width: 56rem) {
+  .qt-right-rail {
+    display: none;
+  }
+
+  .qt-gauge-card {
+    width: 12.5rem;
+    left: 0.75rem;
+    bottom: 6.25rem;
+  }
+
+  .qt-sim-card {
+    right: 0.75rem;
+    bottom: 6.25rem;
+  }
+}

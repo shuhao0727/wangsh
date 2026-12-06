@@ -14,7 +14,6 @@ const boundary = vi.hoisted(() => ({
 }));
 vi.mock("@hooks/useAuth", () => ({ default: () => boundary.auth }));
 vi.mock("@hooks/useAdminSSE", () => ({ useAdminSSE: () => undefined }));
-vi.mock("@/hooks/useBreakpoint", () => ({ useBreakpoint: () => ({ md: true }) }));
 vi.mock("./hooks/useStreamEngine", () => ({ useStreamEngine: () => ({ startStream: boundary.start, stopStream: boundary.stop }) }));
 vi.mock("@services", () => ({ config: { apiUrl: "/synthetic-api" } }));
 vi.mock("@services/logger", () => ({ logger: { error: vi.fn(), debug: vi.fn(), warn: vi.fn(), info: vi.fn() } }));

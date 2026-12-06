@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
+import { MathFormula } from "../../../../classroom/MathFormula";
 import type {
   AlphaSweepPoint,
   BayesianStepPoint,
@@ -456,12 +457,18 @@ export const LexiconOddsSvg: React.FC<LexiconOddsSvgProps> = ({
         {hoveredWord ? (
           <span>
             词「<strong className="text-[var(--ws-color-text)]">{hoveredWord.word}</strong>」：诈频{" "}
-            {hoveredWord.spamCount} / 正频 {hoveredWord.hamCount} · P(词|诈)=
-            {(hoveredWord.pGivenSpam * 100).toFixed(1)}% vs P(词|正)=
+            {hoveredWord.spamCount} / 正频 {hoveredWord.hamCount} ·{" "}
+            <MathFormula tex={String.raw`P(\text{词}\mid\text{诈})`} />=
+            {(hoveredWord.pGivenSpam * 100).toFixed(1)}% vs{" "}
+            <MathFormula tex={String.raw`P(\text{词}\mid\text{正})`} />=
             {(hoveredWord.pGivenHam * 100).toFixed(1)}%
           </span>
         ) : (
-          <span>悬停任意词条可查看精确条件概率 P(词|诈) 与 P(词|正)</span>
+          <span>
+            悬停任意词条可查看精确条件概率{" "}
+            <MathFormula tex={String.raw`P(\text{词}\mid\text{诈})`} /> 与{" "}
+            <MathFormula tex={String.raw`P(\text{词}\mid\text{正})`} />
+          </span>
         )}
       </div>
     </div>

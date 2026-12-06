@@ -575,7 +575,7 @@ const AgentExploration: React.FC<{ embedded?: boolean; onBackToClassroom?: () =>
 
         {/* Tab: 动手实验 */}
         <TabsContent value="experiments" className="mt-0 min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 outline-none data-[state=inactive]:hidden">
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5">
             <div className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3">
               <div className="grid gap-2.5 sm:grid-cols-[1fr_180px]">
                 <Input
@@ -711,7 +711,7 @@ const AgentExploration: React.FC<{ embedded?: boolean; onBackToClassroom?: () =>
 
         {/* Tab: 工具箱 */}
         <TabsContent value="tools" className="mt-0 min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 outline-none data-[state=inactive]:hidden">
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5">
             <div className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3">
               <div className="grid gap-2 sm:grid-cols-[1fr_180px]">
                 <Input

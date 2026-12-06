@@ -181,12 +181,12 @@ async def terminal_ws(websocket: WebSocket, session_id: str, db: AsyncSession = 
             latest["last_heartbeat_at"] = _compat_now_iso()
             latest["plain_exit_code"] = exit_code
             await cache_backend.set(session_key, latest, expire_seconds=60)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("terminal ws 更新会话终止状态失败: session_id={} error={}", session_id, exc)
         try:
             celery_backend.send_task("app.tasks.pythonlab.stop_session", args=[session_id])
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("terminal ws 派发 stop_session 任务失败: session_id={} error={}", session_id, exc)
 
     async def pump_ws_to_tty():
         """将 WebSocket 数据泵送到 TTY"""
@@ -365,18 +365,13 @@ async def dap_ws(websocket: WebSocket, session_id: str, db: AsyncSession = Depen
     try:
         ws_epoch = int(await redis_client.incr(ws_epoch_key) or 0)
         await redis_client.expire(ws_epoch_key, attached_ttl)
-    except Exception:
+    except Exception as exc:
+        logger.warning("debug ws 递增 ws_epoch 失败，回落 0: session_id={} error={}", session_id, exc)
         ws_epoch = 0
     owner_keepalive_task: Optional[asyncio.Task] = None
     _ws_log(
-        "ws_connected",
-        ws_epoch=ws_epoch,
-        ws_owner_mode=ws_owner_mode,
-        status=status,
-        dap_host_candidates=host_candidates,
-        dap_port=port,
-        connected_at=conn_started_at,
-        last_seq=last_seq,
+        "ws_connected", ws_epoch=ws_epoch, ws_owner_mode=ws_owner_mode, status=status,
+        dap_host_candidates=host_candidates, dap_port=port, connected_at=conn_started_at, last_seq=last_seq,
     )
 
     async def _owner_keepalive() -> None:
@@ -393,27 +388,23 @@ async def dap_ws(websocket: WebSocket, session_id: str, db: AsyncSession = Depen
                         pass
                     return
                 await redis_client.pexpire(ws_owner_key, ws_owner_ttl * 1000)
-            except Exception:
+            except Exception as exc:
+                logger.warning("debug ws owner keepalive 异常退出: session_id={} error={}", session_id, exc)
                 return
-
 
     async def _save_meta() -> None:
         """保存元数据到缓存"""
         try:
             ttl = int(meta.get("ttl_seconds") or attached_ttl)
             await cache_backend.set(session_key, meta, expire_seconds=ttl)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("debug ws 保存会话元数据失败: session_id={} error={}", session_id, exc)
 
     async def _set_debug_owner(state: str) -> None:
         """设置调试所有者信息"""
         meta["debug_owner"] = {
-            "state": state,
-            "user_id": int(user.get("id") or 0),
-            "conn_id": conn_id,
-            "client_conn_id": client_conn_id,
-            "ws_epoch": ws_epoch,
-            "updated_at": _compat_now_iso(),
+            "state": state, "user_id": int(user.get("id") or 0), "conn_id": conn_id,
+            "client_conn_id": client_conn_id, "ws_epoch": ws_epoch, "updated_at": _compat_now_iso(),
         }
         await _save_meta()
 
@@ -433,8 +424,8 @@ async def dap_ws(websocket: WebSocket, session_id: str, db: AsyncSession = Depen
             await redis_client.pexpire(ws_owner_key, ws_owner_ttl * 1000)
         except RuntimeError:
             raise
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("debug ws 心跳续期失败: session_id={} error={}", session_id, exc)
 
     bridge = None
     receive_task = None

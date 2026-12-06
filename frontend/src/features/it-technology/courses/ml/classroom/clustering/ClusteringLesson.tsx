@@ -20,11 +20,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -74,6 +76,7 @@ import {
   type KMeansInitMode,
   type PhotoSceneKey,
 } from "./clusteringEngine";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 interface ClusteringLessonProps {
   initialStep?: LessonStepKey;
@@ -122,26 +125,21 @@ const DEFAULT_PERSISTED: PersistedClusteringState = {
 };
 
 function loadPersisted(): PersistedClusteringState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_PERSISTED;
-    const parsed = JSON.parse(raw) as Partial<PersistedClusteringState>;
-    return {
-      ...DEFAULT_PERSISTED,
-      ...parsed,
-      reportDraft: {
-        ...DEFAULT_PERSISTED.reportDraft,
-        ...(parsed.reportDraft ?? {}),
-      },
-      labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
-      passedPythonLevels: Array.isArray(parsed.passedPythonLevels)
-        ? parsed.passedPythonLevels
-        : [],
-      quizAnswers: parsed.quizAnswers ?? {},
-    };
-  } catch {
-    return DEFAULT_PERSISTED;
-  }
+  const parsed = readStorageJson<Partial<PersistedClusteringState> | null>(STORAGE_KEY, null);
+  if (!parsed || typeof parsed !== "object") return DEFAULT_PERSISTED;
+  return {
+    ...DEFAULT_PERSISTED,
+    ...parsed,
+    reportDraft: {
+      ...DEFAULT_PERSISTED.reportDraft,
+      ...(parsed.reportDraft ?? {}),
+    },
+    labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
+    passedPythonLevels: Array.isArray(parsed.passedPythonLevels)
+      ? parsed.passedPythonLevels
+      : [],
+    quizAnswers: parsed.quizAnswers ?? {},
+  };
 }
 
 const PY_LEVELS: PythonChallengeLevel[] = [
@@ -413,11 +411,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-    } catch {
-      // ignore storage errors
-    }
+    writeStorageJson(STORAGE_KEY, persisted);
   }, [persisted]);
 
   const handleSelectStep = (next: LessonStepKey, subTab?: string) => {
@@ -772,11 +766,11 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
       );
     } else if (g1Quant.K > 6) {
       showMessage.warning(
-        `当前色卡数 K=${g1Quant.K} 超出精炼上限（目标 K ≤ 6 且 MSE ≤ 1200），虽 MSE=${g1Quant.mse} 很低但色卡偏多。试着减少色卡数，观察 MSE 从哪一档仍能守住 ≤ 1200？`,
+        `当前 K=${g1Quant.K} 超出精炼上限（需 K ≤ 6 且 MSE ≤ 1200），试着调小 K 看哪一档仍能保真。`,
       );
     } else {
       showMessage.warning(
-        `当前 K=${g1Quant.K} 色时重建均方误差 MSE=${g1Quant.mse}（目标 MSE ≤ 1200 且 K ≤ 6）。对比原图：哪些关键颜色被揉成了一团？需要多留几个主色中心才能保住层次？`,
+        `当前 K=${g1Quant.K} 色差 MSE=${g1Quant.mse} 偏高（目标 MSE ≤ 1200 且 K ≤ 6），试着增加主色数保留关键层次。`,
       );
     }
   };
@@ -794,11 +788,11 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
       );
     } else if (g2Algo === "kmeans") {
       showMessage.warning(
-        `当前 K-Means（ARI=${g2KmModel.ari}）按质心直线切分，把两弯月牙拦腰劈开。面对弯曲非凸分布，该改用哪种沿局部密集群蔓延的算法？`,
+        `当前 K-Means（ARI=${g2KmModel.ari}）按直线劈断了月牙，请切换到按局部密度蔓延的 DBSCAN。`,
       );
     } else {
       showMessage.warning(
-        `当前 DBSCAN（ε=${g2Eps} · MinPts=${g2MinPts}）得到 ${g2DbModel.clusterCount} 簇、${g2DbModel.noiseCount} 颗噪点、ARI=${g2DbModel.ari}（目标：2 簇、噪点 ≥ 3、ARI ≥ 0.90）。看图上点云是碎成过多噪点，还是跨缝粘连成了一团？半径 ε 该往哪边调？`,
+        `当前 DBSCAN（ε=${g2Eps}, MinPts=${g2MinPts}）得 ${g2DbModel.clusterCount} 簇 / ${g2DbModel.noiseCount} 噪点 / ARI=${g2DbModel.ari}（目标：2 簇、噪点 ≥ 3、ARI ≥ 0.90），请微调 ε。`,
       );
     }
   };
@@ -956,7 +950,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         <div
           className={cn(
-            "mx-auto w-full max-w-7xl space-y-6 pb-8",
+            "mx-auto w-full max-w-screen-2xl space-y-6 pb-8",
             projectorMode ? "text-base" : "text-sm",
           )}
         >
@@ -971,8 +965,8 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                   校园风景照里没有「标签」，机器怎么自己抽出 5 色主题色卡？
                 </h2>
                 <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                  无监督学习没有任何人工标签：把像素映射到三维{" "}
-                  <code className="font-mono">(R, G, B)</code> 空间自动聚团，再自选 5 颗种子与 K-Means++ 对比重建误差。
+                  先切换 <MathFormula tex={String.raw`K`} /> 看画质与体积变化，再点图自选 5 颗种子与 K-Means++ 比色差（三维{" "}
+                  <MathFormula tex={String.raw`(R, G, B)`} /> 空间无标签聚团）。
                 </p>
               </header>
 
@@ -1103,7 +1097,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                       <div className="grid gap-2 font-mono tabular-nums sm:grid-cols-3">
                         <div className="rounded bg-[var(--ws-color-surface)] p-2.5">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                            你选的颜色直接作色卡 MSE
+                            你选的颜色直接作色卡 <MathFormula tex={String.raw`\text{MSE}`} />
                           </div>
                           <div className="mt-1 text-base font-bold text-[var(--ws-color-error)]">
                             {manualSeedPk.directResult.mse}
@@ -1111,7 +1105,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                         </div>
                         <div className="rounded bg-[var(--ws-color-surface)] p-2.5">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                            从你选的起点迭代收敛后 MSE
+                            从你选的起点迭代收敛后 <MathFormula tex={String.raw`\text{MSE}`} />
                           </div>
                           <div className="mt-1 text-base font-bold text-[var(--ws-color-warning)]">
                             {manualSeedPk.convergedResult.mse}
@@ -1119,7 +1113,8 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                         </div>
                         <div className="rounded bg-[var(--ws-color-surface)] p-2.5">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                            K-Means++ ({pickedPixelIndices.length} 色) MSE
+                            K-Means++ ({pickedPixelIndices.length} 色){" "}
+                            <MathFormula tex={String.raw`\text{MSE}`} />
                           </div>
                           <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
                             {manualSeedPk.kmeansPpResult.mse}
@@ -1154,7 +1149,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                     </div>
                     <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
                       <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                        像素均方误差 MSE
+                        像素均方误差 <MathFormula tex={String.raw`\text{MSE}`} />
                       </div>
                       <div className="mt-1 text-lg font-bold text-[var(--ws-color-text)]">
                         {introQuant.mse}
@@ -1184,7 +1179,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                       </div>
                       <div className="flex justify-between">
                         <span className="font-sans">
-                          索引表 ({introScene.pixels.length} × {introCompression.bitsPerIndex}bit):
+                          索引表 ({introScene.pixels.length} ×{" "}
+                          <MathFormula tex={String.raw`\lceil\log_2 K\rceil`} /> ={" "}
+                          {introCompression.bitsPerIndex}bit):
                         </span>
                         <span>{introCompression.indexBytes} B</span>
                       </div>
@@ -1235,9 +1232,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
 
                     {persisted.pkPlayed && (
                       <div className="rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-3 text-xs leading-relaxed text-[var(--ws-color-text)]">
-                        <strong>揭秘：</strong>不用标签！把每个像素点看作三维颜色空间{" "}
-                        <code className="font-mono">(R, G, B)</code>{" "}
-                        中的一颗星，K-Means 自动算出最稠密的 K 个颜色中心，不仅还原度高，还能直接把图片体积压掉 80%+！
+                        <strong>揭秘：</strong>无需标签！K-Means 在{" "}
+                        <MathFormula tex={String.raw`(R, G, B)`} /> 空间找出{" "}
+                        <MathFormula tex={String.raw`K`} /> 个稠密色团中心，高保真同时压掉 80%+ 存储体积。
                       </div>
                     )}
                   </div>
@@ -1268,6 +1265,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                   <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
                     动态无监督聚类工作台：坏初始点卡死 &amp; 月牙 / 变密度大考验
                   </h2>
+                  <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
+                    先点右侧预设情景看两种算法何时翻车，再试「投毒离群点」或点击画布增删散点。
+                  </p>
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
@@ -1396,17 +1396,24 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                         <div>
                           <strong>毒点投毒前 → 后对比：</strong>
                           {exploreOutlierKmDiag.hijackedSingleton
-                            ? `K-Means 已被 1 颗毒点劫持整整 1 个质心（1 点独占 1 簇，迫使另两簇合并）！`
-                            : `K-Means 质心被大幅拉偏！`}
+                            ? "1 颗毒点劫持 1 个质心，迫使另两簇合并！"
+                            : "K-Means 质心被大幅拉偏！"}
                         </div>
                         <div className="font-mono text-xs tabular-nums text-[var(--ws-color-text-secondary)]">
-                          K-Means 质心最大漂移 Δ={exploreOutlierKmDiag.maxCentroidShift.toFixed(2)} · SSE:{" "}
-                          {cleanExploreKMeans.finalSse.toFixed(2)} → {exploreKMeans.finalSse.toFixed(2)} · ARI:{" "}
-                          {cleanExploreKMeans.ari} → {exploreKMeans.ari}
+                          质心漂移{" "}
+                          <MathFormula
+                            tex={String.raw`\Delta = ${exploreOutlierKmDiag.maxCentroidShift.toFixed(2)}`}
+                          />{" "}
+                          · <MathFormula tex={String.raw`\text{SSE}`} />:{" "}
+                          {cleanExploreKMeans.finalSse.toFixed(2)} →{" "}
+                          {exploreKMeans.finalSse.toFixed(2)} ·{" "}
+                          <MathFormula tex={String.raw`\text{ARI}`} />: {cleanExploreKMeans.ari} →{" "}
+                          {exploreKMeans.ari}
                         </div>
                         <div>
-                          DBSCAN：直接打上灰色 <code className="font-mono">×</code>{" "}
-                          噪点隔离，原簇 0 漂移（{exploreDbscan.clusterCount} 簇，ARI={exploreDbscan.ari}）！
+                          DBSCAN：标灰 <code className="font-mono">×</code> 隔离，原簇 0 漂移（
+                          {exploreDbscan.clusterCount} 簇，
+                          <MathFormula tex={String.raw`\text{ARI} = ${exploreDbscan.ari}`} />）。
                         </div>
                       </div>
                     )}
@@ -1437,7 +1444,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                     <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] p-3 text-xs">
                       <label className="block space-y-1">
                         <div className="flex justify-between">
-                          <span>簇数量 K</span>
+                          <span>
+                            簇数量 <MathFormula tex={String.raw`K`} />
+                          </span>
                           <span className="font-mono font-bold tabular-nums">{exploreK}</span>
                         </div>
                         <input
@@ -1476,7 +1485,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                     <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] p-3 text-xs">
                       <label className="block space-y-1">
                         <div className="flex justify-between">
-                          <span>邻域搜索半径 ε</span>
+                          <span>
+                            邻域搜索半径 <MathFormula tex={String.raw`\varepsilon`} />
+                          </span>
                           <span className="font-mono font-bold tabular-nums">{exploreEps}</span>
                         </div>
                         <input
@@ -1491,7 +1502,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                       </label>
                       <label className="block space-y-1">
                         <div className="flex justify-between">
-                          <span>核心点最少邻居数 MinPts</span>
+                          <span>
+                            核心点最少邻居数 <MathFormula tex={String.raw`\text{MinPts}`} />
+                          </span>
                           <span className="font-mono font-bold tabular-nums">{exploreMinPts}</span>
                         </div>
                         <input
@@ -1516,7 +1529,13 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                     </div>
                     <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                       <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                        {exploreAlgo === "kmeans" ? "误差 SSE" : "识别噪点"}
+                        {exploreAlgo === "kmeans" ? (
+                          <>
+                            误差 <MathFormula tex={String.raw`\text{SSE}`} />
+                          </>
+                        ) : (
+                          "识别噪点"
+                        )}
                       </div>
                       <div className="mt-1 text-base font-bold text-[var(--ws-color-text)]">
                         {exploreAlgo === "kmeans"
@@ -1526,7 +1545,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                     </div>
                     <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                       <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                        真实匹配 ARI
+                        真实匹配 <MathFormula tex={String.raw`\text{ARI}`} />
                       </div>
                       <div className="mt-1 text-base font-bold text-[var(--ws-color-indigo)]">
                         {exploreAlgo === "kmeans" ? exploreKMeans.ari : exploreDbscan.ari}
@@ -1544,7 +1563,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                       onChange={(e) =>
                         setPersisted((prev) => ({ ...prev, exploreGuess: e.target.value }))
                       }
-                      placeholder="记录你们对比「极端离群点劫持 K-Means vs DBSCAN 隔离」或「高低双密度簇 varied_density」的发现……"
+                      placeholder="用 1–2 句记下发现：离群毒点、双月牙或变密度场景下谁失效了？为什么？"
                       className="w-full rounded-lg border border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] p-2.5 text-xs text-[var(--ws-color-text)] outline-none focus:border-[var(--ws-color-primary)]"
                     />
                   </div>
@@ -1584,6 +1603,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                   <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
                     4 页互动图解：两步迭代 · K-Means++ 选种 · 肘部与轮廓刀锋 · k-距离与 DBSCAN
                   </h2>
+                  <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
+                    按 1→4 逐页操作画布并核对核心公式；符号或原理有疑问，随时点公式右上角或提示卡。
+                  </p>
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
@@ -1636,16 +1658,47 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                     />
                   </div>
                   <div className="space-y-4 lg:col-span-5">
-                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-4 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      <div className="mb-1.5 font-semibold text-[var(--ws-color-primary)]">
-                        真正的两步交替优化（每一步都单调降低 SSE）：
-                      </div>
-                      <p className="m-0">
-                        ① <strong>仅归队（Assign）</strong>：固定质心，让每个样本挑最近质心换队上色；
-                        <br />② <strong>仅移心（Update）</strong>：固定颜色，让质心挪到队内成员平均重心；
-                        <br />把“归队”与“移心”拆成独立半步，就能看清为什么两条曲线合力把 SSE 压到收敛！
-                      </p>
-                    </div>
+                    <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                      交替点击下方<strong>「仅归队 Assign」</strong>与<strong>「仅移心 Update」</strong>，看左图质心逐步到位、
+                      <MathFormula tex={String.raw`\text{SSE}`} /> 每半步单调不增直至收敛。
+                    </p>
+
+                    <MathFormulaCard
+                      label="核心公式 · 欧氏距离归队与质心更新"
+                      tex={String.raw`d(\mathbf{x}, \boldsymbol{\mu}_k) = \|\mathbf{x} - \boldsymbol{\mu}_k\|_2, \qquad \boldsymbol{\mu}_k = \frac{1}{|C_k|} \sum_{\mathbf{x} \in C_k} \mathbf{x}`}
+                      plainExplain="① 仅归队：固定质心，把每个点分给欧氏距离最近的簇；② 仅移心：固定分组，把质心挪到队内所有点的算术平均重心。"
+                      legend={[
+                        {
+                          tex: String.raw`d(\mathbf{x}, \boldsymbol{\mu}_k)`,
+                          meaning: "样本 x 到第 k 个质心的欧氏距离（三维 RGB 同理）",
+                        },
+                        {
+                          tex: String.raw`C_k,\, |C_k|`,
+                          meaning: "当前归入第 k 簇的样本集合及其样本个数",
+                        },
+                        {
+                          tex: String.raw`\boldsymbol{\mu}_k`,
+                          meaning: "第 k 簇更新后的质心坐标（队内各维均值）",
+                        },
+                      ]}
+                    />
+
+                    <MathFormulaCard
+                      label="优化目标 · 簇内误差平方和（SSE）"
+                      tex={String.raw`\text{SSE} = \sum_{k=1}^{K} \sum_{\mathbf{x} \in C_k} \|\mathbf{x} - \boldsymbol{\mu}_k\|^2`}
+                      plainExplain="所有样本到所属质心的距离平方和。归队找最近质心、移心取算术均值，这两步都保证 SSE 绝不上升。"
+                      legend={[
+                        { tex: String.raw`K`, meaning: "预先指定的聚类簇数" },
+                        {
+                          tex: String.raw`\|\mathbf{x} - \boldsymbol{\mu}_k\|^2`,
+                          meaning: "样本到所属质心的欧氏距离平方",
+                        },
+                        {
+                          tex: String.raw`\text{SSE}`,
+                          meaning: "簇内误差平方和，越小说明同簇样本越紧致",
+                        },
+                      ]}
+                    />
 
                     <div className="rounded-lg border border-[var(--ws-color-border-secondary)] p-3 text-xs">
                       <div className="flex items-center justify-between">
@@ -1659,7 +1712,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                                 : "已收敛 Converged"}
                         </span>
                         <span className="font-mono text-[var(--ws-color-text-secondary)] tabular-nums">
-                          SSE = {activeTraceFrame.sse.toFixed(3)}
+                          <MathFormula tex={String.raw`\text{SSE} = ${activeTraceFrame.sse.toFixed(3)}`} />
                         </span>
                       </div>
                       <div className="mt-2 font-medium text-[var(--ws-color-text)]">
@@ -1760,19 +1813,34 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                 <div className="space-y-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      左侧因初始质心扎堆在同一角，收敛时强行把一团劈成两半却合并另两簇；右侧{" "}
-                      <strong>K-Means++</strong> 按距离平方 <code className="font-mono">D(x)²</code>{" "}
-                      优先在最远处选下颗种子，一次即达全局最优！
+                      先对比左右两图收敛差异，再点右侧<strong>换种子</strong>与下方<strong>第 1–4 颗</strong>观察远距气泡演化。
                     </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setRandomSeedShift((s) => (s + 1) % 5)}
-                      className="h-8 text-xs"
-                    >
-                      换一批随机坏种子再比一次
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <ConceptTipPopover
+                        label="局部最优与 K-Means++ 原理"
+                        title="为什么扎堆种子会卡死？K-Means++ 如何破局？"
+                        align="right"
+                      >
+                        <p className="m-0">
+                          <strong>局部最优陷阱：</strong>
+                          <MathFormula tex={String.raw`\text{SSE}`} /> 是非凸目标，如果初始质心扎堆在同一角，迭代只能停在局部极小值（一团被硬劈两半、另两团被迫合并）。
+                        </p>
+                        <p className="m-0">
+                          <strong>K-Means++ 破局：</strong>先随机挑第 1 颗种子，其余每颗按{" "}
+                          <MathFormula tex={String.raw`P(\mathbf{x}) \propto D(\mathbf{x})^2`} />{" "}
+                          轮盘抽样——离已有种子越远的空白簇权重越大，天然把初始质心撑开！
+                        </p>
+                      </ConceptTipPopover>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setRandomSeedShift((s) => (s + 1) % 5)}
+                        className="h-8 text-xs"
+                      >
+                        换一批随机坏种子再比一次
+                      </Button>
+                    </div>
                   </div>
 
                   <div className="grid gap-5 lg:grid-cols-2">
@@ -1795,6 +1863,23 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                       />
                     </div>
                   </div>
+
+                  <MathFormulaCard
+                    label="核心公式 · K-Means++ 远距概率采样"
+                    tex={String.raw`P(\mathbf{x}) = \frac{D(\mathbf{x})^2}{\sum_{\mathbf{x}' \in \mathcal{D}} D(\mathbf{x}')^2} \propto D(\mathbf{x})^2`}
+                    plainExplain="每选下一颗初始质心前，先算每个样本到最近已有种子的距离平方；距离越远、抽中概率越大，显著降低扎堆概率。"
+                    legend={[
+                      {
+                        tex: String.raw`D(\mathbf{x})`,
+                        meaning: "样本 x 到当前已选种子集合中的最短欧氏距离",
+                      },
+                      {
+                        tex: String.raw`P(\mathbf{x})`,
+                        meaning: "样本 x 被抽中为下一颗初始质心的概率（全体之和为 1）",
+                      },
+                      { tex: String.raw`\mathcal{D}`, meaning: "全部待聚类样本集合" },
+                    ]}
+                  />
 
                   {/* 新增：K-Means++ D(x)² 选种气泡可视化 + 10 次随机 vs ++ 稳定性柱状图 */}
                   <div className="grid gap-5 border-t border-[var(--ws-color-border-secondary)] pt-5 lg:grid-cols-2">
@@ -1836,15 +1921,17 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
 
                     <div className="space-y-3">
                       <InitStabilityChartSvg benchmark={stabilityBenchmark} />
-                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                        <strong>10 轮盲测结论：</strong>纯随机初始化有{" "}
+                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                        <strong>10 轮盲测：</strong>纯随机有{" "}
                         <strong className="text-[var(--ws-color-error)]">
                           {10 - stabilityBenchmark.randomSuccessCount} 次
                         </strong>{" "}
-                        掉进高误差局部陷阱（最差 SSE={stabilityBenchmark.randomMaxSse}）；而 K-Means++ 凭借{" "}
-                        <code className="font-mono">D²</code> 远距排斥机制，
-                        {stabilityBenchmark.ppSuccessCount}/10 轮达到 ARI≥0.95（最高 SSE=
-                        {stabilityBenchmark.ppMaxSse}）！
+                        陷局部陷阱（最差{" "}
+                        <MathFormula tex={String.raw`\text{SSE} = ${stabilityBenchmark.randomMaxSse}`} />
+                        ）；K-Means++ 凭 <MathFormula tex={String.raw`D^2`} /> 排斥，
+                        {stabilityBenchmark.ppSuccessCount}/10 轮达{" "}
+                        <MathFormula tex={String.raw`\text{ARI} \ge 0.95`} />（最高{" "}
+                        <MathFormula tex={String.raw`\text{SSE} = ${stabilityBenchmark.ppMaxSse}`} />）。
                       </div>
                     </div>
                   </div>
@@ -1855,29 +1942,51 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
               {theorySlide === 2 && (
                 <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                   <div className="space-y-4 lg:col-span-6">
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                      <span className="font-semibold text-[var(--ws-color-text)]">
-                        快速对照 K=3/4/5：
-                      </span>
-                      {[
-                        { k: 3, label: "K=3 (欠分·负轮廓条)" },
-                        { k: 4, label: "K=4 (均衡厚刀锋)" },
-                        { k: 5, label: "K=5 (拆裂一簇)" },
-                      ].map((btn) => (
-                        <button
-                          key={btn.k}
-                          type="button"
-                          onClick={() => setElbowSelectedK(btn.k)}
-                          className={cn(
-                            "rounded-md border px-2.5 py-1 font-mono text-xs font-medium",
-                            elbowSelectedK === btn.k
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
-                              : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
-                          )}
-                        >
-                          {btn.label}
-                        </button>
-                      ))}
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-[var(--ws-color-text)]">
+                          快速对照 <MathFormula tex={String.raw`K = 3 / 4 / 5`} />：
+                        </span>
+                        {[
+                          { k: 3, label: "K=3 (欠分·负轮廓条)" },
+                          { k: 4, label: "K=4 (均衡厚刀锋)" },
+                          { k: 5, label: "K=5 (拆裂一簇)" },
+                        ].map((btn) => (
+                          <button
+                            key={btn.k}
+                            type="button"
+                            onClick={() => setElbowSelectedK(btn.k)}
+                            className={cn(
+                              "rounded-md border px-2.5 py-1 font-mono text-xs font-medium",
+                              elbowSelectedK === btn.k
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
+                            )}
+                          >
+                            {btn.label}
+                          </button>
+                        ))}
+                      </div>
+                      <ConceptTipPopover
+                        label="SSE 肘部法则与轮廓系数速查"
+                        title="手肘拐点怎么找？轮廓刀锋图怎么读？"
+                        align="right"
+                      >
+                        <p className="m-0">
+                          <strong>肘部法则：</strong>
+                          <MathFormula tex={String.raw`\text{SSE}`} /> 随{" "}
+                          <MathFormula tex={String.raw`K`} /> 增大必然下降（
+                          <MathFormula tex={String.raw`K = N`} /> 时降为 0 但失去聚类意义），应选降幅骤缓的「手肘拐点」。
+                        </p>
+                        <p className="m-0">
+                          <strong>轮廓刀锋图：</strong>每根横条对应 1 个样本的{" "}
+                          <MathFormula tex={String.raw`s(i)`} />。
+                          <MathFormula tex={String.raw`K = 3`} /> 冒出红色负条（错配）；
+                          <MathFormula tex={String.raw`K = 4`} /> 刀锋厚实均衡且{" "}
+                          <MathFormula tex={String.raw`\bar{s}`} /> 最高；
+                          <MathFormula tex={String.raw`K = 5`} /> 硬劈一簇导致刀锋变窄、均值回落。
+                        </p>
+                      </ConceptTipPopover>
                     </div>
 
                     <ElbowCurveSvg
@@ -1892,24 +2001,44 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                       selectedK={elbowSelectedK}
                     />
 
-                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      <strong>双曲线透视：</strong>
+                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                      <strong>当前诊断：</strong>
                       {elbowSelectedK === 3
-                        ? `K=3 时强行合并不同社团，刀锋图出现 ${silhouetteProfile.negativeCount} 个负值红色错配条（均值=${silhouetteProfile.avgScore}），说明簇数不足；`
+                        ? `K=3 强行合簇，出现 ${silhouetteProfile.negativeCount} 个负值红色错配条（均值=${silhouetteProfile.avgScore}），簇数不足。`
                         : elbowSelectedK === 4
-                          ? `K=4 处于 SSE 手肘拐点，4 把轮廓刀锋全部厚实饱满且 0 负值错配条（峰值均值=${silhouetteProfile.avgScore}）；`
+                          ? `K=4 落于手肘拐点，4 把刀锋厚实且 0 负值错配（峰值均值=${silhouetteProfile.avgScore}）。`
                           : elbowSelectedK >= 5
-                            ? `K=${elbowSelectedK} 已越过拐点，原本完整的一簇被硬劈成细窄薄片，轮廓均值下滑至 ${silhouetteProfile.avgScore}；`
-                            : "K=1 只有一个大团，无法计算簇间距离；请点击 K=3/4/5 对比！"}
+                            ? `K=${elbowSelectedK} 越过拐点，完整簇被劈窄，轮廓均值回落至 ${silhouetteProfile.avgScore}。`
+                            : "K=1 仅有一团无法算簇间距离，请点上方 K=3 / 4 / 5 对比。"}
                     </div>
                   </div>
-                  <div className="lg:col-span-6">
+                  <div className="space-y-4 lg:col-span-6">
                     <ClusterScatterSvg
                       points={fourBlobs}
                       mode="kmeans"
                       assignments={elbowModel.finalAssignments}
                       centroids={elbowModel.finalCentroids}
                       title={`当前选用 K=${elbowSelectedK}（轮廓系数=${elbowModel.silhouette.toFixed(3)} · SSE=${elbowModel.finalSse.toFixed(2)}）`}
+                    />
+
+                    <MathFormulaCard
+                      label="核心公式 · 轮廓系数与平均轮廓系数"
+                      tex={String.raw`s(i) = \frac{b(i) - a(i)}{\max\bigl(a(i),\, b(i)\bigr)}, \qquad \bar{s} = \frac{1}{N}\sum_{i=1}^{N} s(i)`}
+                      plainExplain="比较样本「到本簇有多近 a(i)」和「到最近邻簇有多远 b(i)」：越接近 +1 分簇越清晰；小于 0 说明离隔壁簇更近、很可能分错了簇。"
+                      legend={[
+                        {
+                          tex: String.raw`a(i)`,
+                          meaning: "簇内不相似度：样本 i 到同簇其他点的平均距离",
+                        },
+                        {
+                          tex: String.raw`b(i)`,
+                          meaning: "簇间分离度：样本 i 到最近其他簇所有点的平均距离",
+                        },
+                        {
+                          tex: String.raw`s(i) \in [-1, 1],\, \bar{s}`,
+                          meaning: "单点轮廓系数与全体平均轮廓系数（越高越优）",
+                        },
+                      ]}
                     />
                   </div>
                 </div>
@@ -2012,8 +2141,34 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
 
                   <div className="space-y-4 lg:col-span-5">
                     <div className="space-y-2">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">
-                        切换检验数据集（体验固定 ε 盲区）：
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-[var(--ws-color-text)]">
+                          切换检验数据集（体验固定 <MathFormula tex={String.raw`\varepsilon`} /> 盲区）：
+                        </span>
+                        <ConceptTipPopover
+                          label="核心点/边界点/噪声点速查"
+                          title="DBSCAN 三类点与密度可达定义"
+                          align="right"
+                        >
+                          <p className="m-0">
+                            <strong>核心点（Core）：</strong>
+                            <MathFormula tex={String.raw`|N_\varepsilon(p)| \ge \text{MinPts}`} />，可继续向外接力扩簇。
+                          </p>
+                          <p className="m-0">
+                            <strong>边界点（Border）：</strong>
+                            <MathFormula tex={String.raw`|N_\varepsilon(p)| < \text{MinPts}`} />，但落入某核心点{" "}
+                            <MathFormula tex={String.raw`q`} /> 的邻域{" "}
+                            <MathFormula tex={String.raw`p \in N_\varepsilon(q)`} />（直接密度可达）。
+                          </p>
+                          <p className="m-0">
+                            <strong>噪声点（Noise）：</strong>既非核心点、也无法由任何核心点通过核心链密度可达，标为离群点（
+                            <MathFormula tex={String.raw`-1`} />）。
+                          </p>
+                          <p className="m-0">
+                            <strong>科学定 <MathFormula tex={String.raw`\varepsilon`} />：</strong>在左下排序{" "}
+                            <MathFormula tex={String.raw`k = \text{MinPts} - 1`} /> 距离图找由平缓骤升的拐点划线即可。
+                          </p>
+                        </ConceptTipPopover>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {[
@@ -2042,20 +2197,40 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                       </div>
                     </div>
 
-                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      DBSCAN 如何科学挑选 <strong>ε</strong>？利用左下角的{" "}
-                      <strong>排序 k-距离图 (k=MinPts-1)</strong>：密度簇内部点在第 k 近邻距离上形成平缓低谷，离群噪点陡然翘起形成拐点，在拐点{" "}
-                      <strong className="text-[var(--ws-color-primary)]">
-                        ε ≈ {kDistResult.suggestedEps}
-                      </strong>{" "}
-                      处划线即可稳准狠分离簇与噪点！
-                    </div>
+                    <MathFormulaCard
+                      label="核心公式 · DBSCAN ε-邻域与核心点条件"
+                      tex={String.raw`N_\varepsilon(p) = \{\, q \in D \mid d(p, q) \le \varepsilon \,\}, \qquad |N_\varepsilon(p)| \ge \text{MinPts}`}
+                      plainExplain="以半径 ε 画圈数邻居（含自身）：人数够 MinPts 就是核心点，相邻核心点接力形成密度可达链，可沿任意弯曲形状扩簇。"
+                      legend={[
+                        {
+                          tex: String.raw`N_\varepsilon(p)`,
+                          meaning: "点 p 的 ε-邻域（距离不超过 ε 的所有样本集合）",
+                        },
+                        {
+                          tex: String.raw`|N_\varepsilon(p)| \ge \text{MinPts}`,
+                          meaning: "核心点判定门槛；不满足则按是否落入核心点邻域分边界点/噪声点",
+                        },
+                        {
+                          tex: String.raw`\text{密度可达}`,
+                          meaning: "经由一串核心点邻域相连，因此能串出双月牙与同心环",
+                        },
+                      ]}
+                    />
+
+                    <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                      点左侧<strong>「单步扩散 BFS」</strong>看核心点接力，或在左下{" "}
+                      <MathFormula tex={String.raw`k = \text{MinPts} - 1`} /> 图点击拐点（建议{" "}
+                      <MathFormula tex={String.raw`\varepsilon \approx ${kDistResult.suggestedEps}`} />）。
+                    </p>
 
                     {theoryDbDataset === "varied_density" && (
                       <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-3 text-xs leading-relaxed text-[var(--ws-color-text)]">
-                        <strong>变密度固定 ε 盲区警告：</strong>左团极紧密（需 ε≈0.14），右团极稀疏（需 ε≥0.34）。当你把 ε 调到能连通右团时，左团和右团已经隔空粘连成{" "}
-                        <strong>{slide3DbTrace.clusterCount} 团</strong>；调小 ε 又把右团全判成{" "}
-                        <strong>{slide3DbTrace.noiseCount} 颗噪点</strong>！
+                        <strong>变密度固定 ε 盲区警告：</strong>左团紧密（需{" "}
+                        <MathFormula tex={String.raw`\varepsilon \approx 0.14`} />）、右团稀疏（需{" "}
+                        <MathFormula tex={String.raw`\varepsilon \ge 0.34`} />）。放大{" "}
+                        <MathFormula tex={String.raw`\varepsilon`} /> 会把两团粘成{" "}
+                        <strong>{slide3DbTrace.clusterCount} 团</strong>，调小又把右团判成{" "}
+                        <strong>{slide3DbTrace.noiseCount} 颗噪点</strong>。
                       </div>
                     )}
 
@@ -2098,7 +2273,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                     <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] p-3.5 text-xs">
                       <label className="block space-y-1">
                         <div className="flex justify-between">
-                          <span>邻域半径 ε</span>
+                          <span>
+                            邻域半径 <MathFormula tex={String.raw`\varepsilon`} />
+                          </span>
                           <span className="font-mono font-bold tabular-nums">{theoryEps}</span>
                         </div>
                         <input
@@ -2117,7 +2294,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                       </label>
                       <label className="block space-y-1">
                         <div className="flex justify-between">
-                          <span>核心点阈值 MinPts</span>
+                          <span>
+                            核心点阈值 <MathFormula tex={String.raw`\text{MinPts}`} />
+                          </span>
                           <span className="font-mono font-bold tabular-nums">{theoryMinPts}</span>
                         </div>
                         <input
@@ -2160,7 +2339,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                         <div className="mt-1 text-base font-bold">{slide3DbTrace.noiseCount}</div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
-                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">ARI</div>
+                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">
+                          <MathFormula tex={String.raw`\text{ARI}`} />
+                        </div>
                         <div className="mt-1 text-base font-bold text-[var(--ws-color-success)]">
                           {slide3DbTrace.ari}
                         </div>
@@ -2203,6 +2384,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                   <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
                     色卡与月牙双关卡 · 聚类算法对照实验室 · Python 接管
                   </h2>
+                  <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
+                    按「双关卡 → 对照实验室 → 浏览器 Python」依次验证，调参遇到卡点可点右侧提示卡。
+                  </p>
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
@@ -2268,14 +2452,25 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                       </div>
                       <div className="space-y-4 lg:col-span-4">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>用尽量少的主题色保真重绘银杏教学楼：要求{" "}
-                          <strong>色卡数 K ≤ 6</strong> 且 <strong>均方色差 MSE ≤ 1200</strong>。
+                          <strong>通关条件：</strong>保真重绘银杏教学楼，同时满足{" "}
+                          <MathFormula tex={String.raw`K \le 6`} /> 且{" "}
+                          <MathFormula tex={String.raw`\text{MSE} \le 1200`} />。
                         </div>
+
+                        <MathFormulaCard
+                          label="量化指标 · 三维 RGB 均方误差"
+                          tex={String.raw`\text{MSE} = \frac{1}{N} \sum_{i=1}^{N} \|\mathbf{p}_i - \boldsymbol{\mu}_{c_i}\|_2^2`}
+                          plainExplain="把每个像素原色替换为所属主题色后的平均距离平方；K 越大色差越小，但色卡体积会上升。"
+                          legend={[
+                            { tex: String.raw`\mathbf{p}_i`, meaning: "第 i 个像素的原始 (R, G, B) 颜色向量" },
+                            { tex: String.raw`\boldsymbol{\mu}_{c_i}`, meaning: "该像素所归属的主题色卡质心" },
+                          ]}
+                        />
 
                         <div className="grid grid-cols-2 gap-3 font-mono text-xs tabular-nums">
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                              主题色卡数 K
+                              主题色卡数 <MathFormula tex={String.raw`K`} />
                             </div>
                             <div className="mt-1 text-lg font-bold text-[var(--ws-color-primary)]">
                               {g1Quant.K} 色
@@ -2283,7 +2478,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                              重建均方误差 MSE
+                              重建误差 <MathFormula tex={String.raw`\text{MSE}`} />
                             </div>
                             <div className="mt-1 text-lg font-bold text-[var(--ws-color-text)]">
                               {g1Quant.mse}
@@ -2297,7 +2492,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
 
                         <label className="block space-y-1 text-xs">
                           <div className="flex justify-between">
-                            <span>主题色卡数量 K</span>
+                            <span>
+                              主题色卡数量 <MathFormula tex={String.raw`K`} />
+                            </span>
                             <span className="font-mono font-bold tabular-nums">{g1K}</span>
                           </div>
                           <input
@@ -2356,10 +2553,33 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                         />
                       </div>
                       <div className="space-y-4 lg:col-span-5">
-                        <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>切到 DBSCAN 并调节密度参数，达成{" "}
-                          <strong>簇数 = 2</strong>、<strong>识别噪点 ≥ 3</strong> 且{" "}
-                          <strong>ARI ≥ 0.90</strong>。
+                        <div className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                          <div className="min-w-0 flex-1">
+                            <strong>通关条件：</strong>切到 DBSCAN 调参，达成{" "}
+                            <MathFormula tex={String.raw`\text{簇数} = 2`} />、
+                            <MathFormula tex={String.raw`\text{噪点} \ge 3`} /> 且{" "}
+                            <MathFormula tex={String.raw`\text{ARI} \ge 0.90`} />。
+                          </div>
+                          <ConceptTipPopover
+                            label="ε 与 MinPts 调参秘籍"
+                            title="DBSCAN 调参三步口诀"
+                            variant="tip"
+                            align="right"
+                          >
+                            <p className="m-0">
+                              <strong>1. 先定 <MathFormula tex={String.raw`\text{MinPts}`} />：</strong>
+                              二维平面常用经验值 <MathFormula tex={String.raw`\text{MinPts} \approx 2d = 4`} />，提高它能滤掉更多噪声。
+                            </p>
+                            <p className="m-0">
+                              <strong>2. 再调 <MathFormula tex={String.raw`\varepsilon`} />：</strong>
+                              过小（如 <MathFormula tex={String.raw`0.12`} />）会全变灰色噪点；过大（如{" "}
+                              <MathFormula tex={String.raw`0.60`} />）会让两弯月牙跨缝粘成 1 团。
+                            </p>
+                            <p className="m-0">
+                              <strong>3. 结合画布：</strong>悬停散点看{" "}
+                              <MathFormula tex={String.raw`\varepsilon`} /> 搜索圈，让圈刚好连住同弯相邻点、但不跨过月牙间空白带。
+                            </p>
+                          </ConceptTipPopover>
                         </div>
 
                         <div className="grid grid-cols-2 gap-1.5 text-xs">
@@ -2393,7 +2613,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] p-3 text-xs">
                             <label className="block space-y-1">
                               <div className="flex justify-between">
-                                <span>邻域半径 ε</span>
+                                <span>
+                                  邻域半径 <MathFormula tex={String.raw`\varepsilon`} />
+                                </span>
                                 <span className="font-mono font-bold tabular-nums">{g2Eps}</span>
                               </div>
                               <input
@@ -2408,7 +2630,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                             </label>
                             <label className="block space-y-1">
                               <div className="flex justify-between">
-                                <span>最小邻居数 MinPts</span>
+                                <span>
+                                  最小邻居数 <MathFormula tex={String.raw`\text{MinPts}`} />
+                                </span>
                                 <span className="font-mono font-bold tabular-nums">
                                   {g2MinPts}
                                 </span>
@@ -2445,7 +2669,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                              ARI 匹配
+                              <MathFormula tex={String.raw`\text{ARI}`} /> 匹配
                             </div>
                             <div className="mt-1 text-base font-bold text-[var(--ws-color-success)]">
                               {g2Algo === "kmeans" ? g2KmModel.ari : g2DbModel.ari}
@@ -2507,6 +2731,33 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                   </div>
 
                   <div className="space-y-4 lg:col-span-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-[var(--ws-color-text-secondary)]">
+                        同一数据集先记 K-Means 再记 DBSCAN，下方自动生成对照。
+                      </span>
+                      <ConceptTipPopover
+                        label="K-Means vs DBSCAN 选型速查"
+                        title="什么时候选 K-Means，什么时候选 DBSCAN？"
+                        variant="tip"
+                        align="right"
+                      >
+                        <p className="m-0">
+                          <strong>球状/近似凸簇（含 RGB 提色）：</strong>选{" "}
+                          <strong>K-Means++</strong>，配合肘部法则 + 轮廓系数{" "}
+                          <MathFormula tex={String.raw`\bar{s}`} /> 定{" "}
+                          <MathFormula tex={String.raw`K`} />。
+                        </p>
+                        <p className="m-0">
+                          <strong>弯曲月牙 / 同心环 / 含离群噪点：</strong>选{" "}
+                          <strong>DBSCAN</strong>，无需预设簇数且自动隔离噪点。
+                        </p>
+                        <p className="m-0">
+                          <strong>高低变密度簇：</strong>固定{" "}
+                          <MathFormula tex={String.raw`\varepsilon`} /> 的标准 DBSCAN 会失效，工程上改用变尺度算法（如 HDBSCAN / OPTICS）。
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
+
                     <div className="grid grid-cols-2 gap-1.5">
                       {(Object.keys(CLUSTER_PRESET_META) as ClusterPresetKey[]).map((key) => (
                         <button
@@ -2554,7 +2805,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                         <>
                           <label className="block space-y-1">
                             <div className="flex justify-between">
-                              <span>簇数量 K</span>
+                              <span>
+                                簇数量 <MathFormula tex={String.raw`K`} />
+                              </span>
                               <span className="font-mono tabular-nums">{labK}</span>
                             </div>
                             <input
@@ -2595,7 +2848,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                         <>
                           <label className="block space-y-1">
                             <div className="flex justify-between">
-                              <span>邻域半径 ε</span>
+                              <span>
+                                邻域半径 <MathFormula tex={String.raw`\varepsilon`} />
+                              </span>
                               <span className="font-mono tabular-nums">{labEps}</span>
                             </div>
                             <input
@@ -2610,7 +2865,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           </label>
                           <label className="block space-y-1">
                             <div className="flex justify-between">
-                              <span>核心门槛 MinPts</span>
+                              <span>
+                                核心门槛 <MathFormula tex={String.raw`\text{MinPts}`} />
+                              </span>
                               <span className="font-mono tabular-nums">{labMinPts}</span>
                             </div>
                             <input
@@ -2629,7 +2886,8 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
 
                     {labPreset === "varied_density" && labAlgo === "dbscan" && (
                       <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-2.5 text-xs text-[var(--ws-color-text)]">
-                        实验提示：尝试把 ε 从 0.14 一路拉到 0.40 并记入台账，亲眼验证没有任何一个固定 ε 能分出完整的 2 个高低密度簇！
+                        实验提示：把 <MathFormula tex={String.raw`\varepsilon`} /> 从 0.14 拉到 0.40 并分别入账，验证单一固定{" "}
+                        <MathFormula tex={String.raw`\varepsilon`} /> 无法同时分出两簇。
                       </div>
                     )}
 
@@ -2641,14 +2899,16 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
-                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">ARI</div>
+                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">
+                          <MathFormula tex={String.raw`\text{ARI}`} />
+                        </div>
                         <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
                           {labAlgo === "kmeans" ? labKmModel.ari : labDbModel.ari}
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                          轮廓系数
+                          轮廓系数 <MathFormula tex={String.raw`\bar{s}`} />
                         </div>
                         <div className="mt-1 text-base font-bold">
                           {labAlgo === "kmeans" ? labKmModel.silhouette : labDbModel.silhouette}
@@ -2702,7 +2962,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                 </div>
                 <LabLogCompareStrip
                   items={labCompareItems}
-                  emptyHint="切换 K-Means/DBSCAN、调整数据集或修改 K / ε 后再记入 1 组实验，即可自动对比 ARI、轮廓系数、簇数与噪点数的 Δ 变化。"
+                  emptyHint="切换算法、数据集或参数后再记入 1 组，下方自动对比 ARI、轮廓系数、簇数与噪点数变化。"
                 />
               </div>
               )}
@@ -2714,9 +2974,9 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                   sandboxTemplates={SANDBOX_TEMPLATES}
                   sandboxHeaderInfo={
                     <span>
-                      已自动注入步骤 ① 校园照像素 <code className="font-mono">PHOTO_PIXELS</code>、步骤 ② 工作台点云{" "}
-                      <code className="font-mono">CLUSTER_POINTS</code>（{explorePoints.length} 个点）与变密度陷阱{" "}
-                      <code className="font-mono">VARIED_DENSITY_POINTS</code>！
+                      浏览器 Python 已自动注入 <code className="font-mono">PHOTO_PIXELS</code>、
+                      <code className="font-mono">CLUSTER_POINTS</code>（{explorePoints.length} 点）与{" "}
+                      <code className="font-mono">VARIED_DENSITY_POINTS</code>，可直接浏览器实测！
                     </span>
                   }
                   buildSandboxScript={buildSandboxScript}

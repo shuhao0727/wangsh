@@ -18,11 +18,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -49,6 +51,7 @@ import {
   type MemoryLabLog,
   type MemorySlotProfile,
 } from "./memorySlotsEngine";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 interface MemorySlotsLessonProps {
   initialStep?: LessonStepKey;
@@ -86,21 +89,16 @@ const DEFAULT_STATE: PersistedMemoryState = {
 };
 
 function loadState(): PersistedMemoryState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const p = JSON.parse(raw) as Partial<PersistedMemoryState>;
-      return {
-        ...DEFAULT_STATE,
-        ...p,
-        labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
-        passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
-        reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
-        quizAnswers: p.quizAnswers ?? {},
-      };
-    }
-  } catch {
-    // 忽略损坏缓存
+  const p = readStorageJson<Partial<PersistedMemoryState> | null>(STORAGE_KEY, null);
+  if (p && typeof p === "object") {
+    return {
+      ...DEFAULT_STATE,
+      ...p,
+      labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
+      passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
+      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
+      quizAnswers: p.quizAnswers ?? {},
+    };
   }
   return DEFAULT_STATE;
 }
@@ -196,11 +194,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // 忽略配额异常
-    }
+    writeStorageJson(STORAGE_KEY, state);
   }, [state]);
 
   const goStep = (next: LessonStepKey, subTab?: string) => {
@@ -500,7 +494,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
         id: "sync-window",
         label: "带入当前实验室滑窗与附加槽位计算 Token",
         code: [
-          "# 已由沙箱自动注入 TURNS / SLOTS / EXTRA_SLOTS / WINDOW / PINNED",
+          "# 已由浏览器 Python 环境自动注入 TURNS / SLOTS / EXTRA_SLOTS / WINDOW / PINNED",
           "kept = TURNS[-WINDOW:] if WINDOW > 0 else []",
           "short_tokens = sum(t['tokens'] for t in kept)",
           "slot_tokens = (24 + len(EXTRA_SLOTS) * 8) if PINNED else 0",
@@ -639,22 +633,32 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
         {/* 01 情境导入 */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
-            <header className="space-y-2 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                01 · 情境导入（约 5 分钟 · 校园饮食危机对比）
-              </span>
-              <h1
-                className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-3xl" : "text-2xl",
-                )}
-              >
-                第 4 课《治好健忘症：别忘了我花生过敏》
-              </h1>
-              <p className="m-0 max-w-3xl text-sm text-[var(--ws-color-text-secondary)]">
-                第 1 轮已交代<strong>严重花生过敏</strong>，聊过 8 轮校园日常后第 10 轮让小智推荐夜宵——切换下方记忆开关，对比回答与发送载荷。
-              </p>
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
+            <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
+              <div className="space-y-1.5">
+                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  01 · 情境导入（校园饮食危机对比）
+                </span>
+                <h1
+                  className={cn(
+                    "m-0 font-semibold text-[var(--ws-color-text)]",
+                    projectorMode ? "text-3xl" : "text-2xl",
+                  )}
+                >
+                  第 4 课《治好健忘症：别忘了我花生过敏》
+                </h1>
+                <p className="m-0 max-w-3xl text-sm text-[var(--ws-color-text-secondary)]">
+                  T1 已交代<strong>严重花生过敏</strong> → 切换下方记忆开关，对比第 10 轮夜宵推荐与实际发送载荷。
+                </p>
+              </div>
+              <ConceptTipPopover label="为什么会失忆？" title="无状态模型与上下文窗口" align="right">
+                <p className="m-0">
+                  大语言模型本身<strong>没有内置记忆</strong>，每次回复都靠程序把历史对话拼成提示词重新发给它。
+                </p>
+                <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                  为防超出长度上限，普通滑窗只保留最近 <MathFormula tex={String.raw`W`} /> 轮，早期交代的花生过敏就会被挤出截断。
+                </p>
+              </ConceptTipPopover>
             </header>
 
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
@@ -797,19 +801,38 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
 
         {/* 02 小组探究 */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
-            <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                02 · 小组探究（约 7 分钟 · 滑窗大小 × 槽位开关控制台）
-              </span>
-              <h2
-                className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-2xl" : "text-xl",
-                )}
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
+            <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
+              <div className="space-y-1.5">
+                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  02 · 小组探究（滑窗大小 × 槽位开关控制台）
+                </span>
+                <h2
+                  className={cn(
+                    "m-0 font-semibold text-[var(--ws-color-text)]",
+                    projectorMode ? "text-2xl" : "text-xl",
+                  )}
+                >
+                  拖动左侧滑窗与槽位开关 → 观察右侧 T1 何时被挤出、Token 开销怎么变
+                </h2>
+              </div>
+              <ConceptTipPopover
+                label="术语速查"
+                title="滑动窗口 vs 长期记忆槽位"
+                align="right"
               >
-                调节 WINDOW_SIZE 与长期槽位开关，观察 T1 忌口何时被挤出、Token 开销如何变化
-              </h2>
+                <ul className="m-0 list-none space-y-1.5 p-0">
+                  <li>
+                    <strong>WINDOW_SIZE</strong>：短期滑窗保留的最近对话轮数，越早的消息越先被淘汰（Evicted）。
+                  </li>
+                  <li>
+                    <strong>Token</strong>：模型计费与容量单位，塞入轮数越多开销与延迟越高。
+                  </li>
+                  <li>
+                    <strong>长期记忆槽位</strong>：把过敏禁忌、班级等高价值事实抽成结构化键值，仅用约 24 Tokens 永久置顶。
+                  </li>
+                </ul>
+              </ConceptTipPopover>
             </header>
 
             <div className="grid gap-6 lg:grid-cols-12">
@@ -912,11 +935,26 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
 
         {/* 03 理论讲解 */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                03 · 理论讲解（约 8 分钟 · 大模型为什么健忘与双层记忆架构）
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  03 · 理论讲解（大模型为何健忘与双层记忆架构）
+                </span>
+                <ConceptTipPopover
+                  label="RAM vs 硬盘类比"
+                  title="双层记忆架构一眼看懂"
+                  variant="tip"
+                  align="right"
+                >
+                  <p className="m-0">
+                    <strong>短期滑窗 ≈ 内存 RAM</strong>：留住最近几轮承上启下，过期闲聊自动 <code className="font-mono">pop(0)</code> 淘汰。
+                  </p>
+                  <p className="m-0">
+                    <strong>长期槽位 ≈ 硬盘档案</strong>：把过敏禁忌、班级和目标抽成键值对，固定置顶且支持按字段 Upsert 覆写。
+                  </p>
+                </ConceptTipPopover>
+              </div>
               <h2
                 className={cn(
                   "m-0 font-semibold text-[var(--ws-color-text)]",
@@ -951,90 +989,112 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
             </header>
 
             {slideIdx === 0 && (
-              <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
-                <div className="space-y-3 lg:col-span-5">
-                  <div className="font-mono font-bold text-[var(--ws-color-error)]">痛点：无状态模型</div>
-                  <h3 className="m-0 text-base font-semibold text-[var(--ws-color-text)]">
-                    大模型每次都在「重读小抄」
-                  </h3>
-                  <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
-                    大语言模型本身没有持久化内存。每一次回复，客户端都必须把当轮要看的上下文拼成{" "}
-                    <code className="rounded bg-[var(--ws-color-surface-2)] px-1 font-mono">messages</code>{" "}
-                    数组重新发过去。一旦早期轮次在客户端被截断，模型对它就彻底失明。
-                  </p>
-                  <div className="grid grid-cols-2 gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setTheoryPayloadTurn(1)}
-                      className={cn(
-                        "rounded-lg border px-3 py-2 font-medium transition-colors",
-                        theoryPayloadTurn === 1
-                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                          : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)]",
-                      )}
-                    >
-                      查看第 1 轮消息载荷
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTheoryPayloadTurn(10)}
-                      className={cn(
-                        "rounded-lg border px-3 py-2 font-medium transition-colors",
-                        theoryPayloadTurn === 10
-                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                          : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)]",
-                      )}
-                    >
-                      查看第 10 轮载荷（滑窗=4）
-                    </button>
-                  </div>
-                </div>
-                <div className="space-y-2 lg:col-span-7">
-                  <div className="flex items-center justify-between font-semibold text-[var(--ws-color-text)]">
-                    <span>
-                      {theoryPayloadTurn === 1
-                        ? "第 1 轮实际发送给模型的 JSON 载荷："
-                        : "第 10 轮实际发送给模型的 JSON 载荷（无长期槽位）："}
-                    </span>
-                    <span
-                      className={cn(
-                        "rounded px-2 py-0.5 font-mono",
-                        theoryPayloadTurn === 1
-                          ? "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                          : "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
-                      )}
-                    >
-                      {theoryPayloadTurn === 1 ? "包含 T1 过敏信息 ✓" : "T1~T6 已从载荷消失 ✕"}
-                    </span>
-                  </div>
-                  <pre className="m-0 overflow-x-auto whitespace-pre-wrap rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 font-mono text-xs text-[var(--ws-color-text)]">
-                    {theoryPayloadTurn === 1
-                      ? JSON.stringify(
-                          [
-                            { role: "system", content: "你是校园助手小智。" },
-                            { role: "user", content: "T1: 我是高一(3)班的，严重花生过敏！" },
-                          ],
-                          null,
-                          2,
-                        )
-                      : JSON.stringify(
-                          [
-                            { role: "system", content: "你是校园助手小智。（未置顶长期档案）" },
-                            { role: "user", content: "T7: 物理实验课去教务台带什么表？" },
-                            { role: "assistant", content: "T8: 带校园卡和预习报告首页即可。" },
-                            { role: "user", content: "T9: 图书馆清凉自习区开到几点？" },
-                            { role: "user", content: "T10: 跑完步好饿，快推荐今晚食堂加餐！" },
-                          ],
-                          null,
-                          2,
+              <div className="space-y-4 text-xs">
+                <MathFormulaCard
+                  label="上下文窗口 Token 预算约束"
+                  tex={String.raw`T_{\mathrm{total}} = T_{\mathrm{slots}} + \sum_{i=\max(1,\,N-W+1)}^{N} T_i \;\le\; T_{\max}`}
+                  plainExplain="大模型本身无记忆，每轮都必须把「置顶长期槽位 + 最近 W 轮对话」拼成完整输入；总 Token 必须控制在窗口预算上限 T_max 之内。"
+                  legend={[
+                    { tex: String.raw`T_{\mathrm{slots}}`, meaning: "长期记忆槽位置顶开销（本课基础 3 槽固定 24 Tokens）" },
+                    { tex: String.raw`W`, meaning: "短期滑动窗口轮数 WINDOW_SIZE" },
+                    { tex: String.raw`T_{\max}`, meaning: "模型上下文窗口或成本预算上限" },
+                  ]}
+                />
+                <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
+                  <div className="space-y-3 lg:col-span-5">
+                    <div className="font-mono font-bold text-[var(--ws-color-error)]">痛点：无状态模型</div>
+                    <h3 className="m-0 text-base font-semibold text-[var(--ws-color-text)]">
+                      大模型每次都在「重读小抄」
+                    </h3>
+                    <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
+                      客户端每次请求都要把上下文重新拼进{" "}
+                      <code className="rounded bg-[var(--ws-color-surface-2)] px-1 font-mono">messages</code>{" "}
+                      数组。一旦早期轮次被截断，模型便对其彻底失明。
+                    </p>
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setTheoryPayloadTurn(1)}
+                        className={cn(
+                          "rounded-lg border px-3 py-2 font-medium transition-colors",
+                          theoryPayloadTurn === 1
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                            : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)]",
                         )}
-                  </pre>
+                      >
+                        查看第 1 轮消息载荷
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTheoryPayloadTurn(10)}
+                        className={cn(
+                          "rounded-lg border px-3 py-2 font-medium transition-colors",
+                          theoryPayloadTurn === 10
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                            : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)]",
+                        )}
+                      >
+                        查看第 10 轮载荷（滑窗=4）
+                      </button>
+                    </div>
+                  </div>
+                  <div className="space-y-2 lg:col-span-7">
+                    <div className="flex items-center justify-between font-semibold text-[var(--ws-color-text)]">
+                      <span>
+                        {theoryPayloadTurn === 1
+                          ? "第 1 轮实际发送给模型的 JSON 载荷："
+                          : "第 10 轮实际发送给模型的 JSON 载荷（无长期槽位）："}
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded px-2 py-0.5 font-mono",
+                          theoryPayloadTurn === 1
+                            ? "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                            : "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
+                        )}
+                      >
+                        {theoryPayloadTurn === 1 ? "包含 T1 过敏信息 ✓" : "T1~T6 已从载荷消失 ✕"}
+                      </span>
+                    </div>
+                    <pre className="m-0 overflow-x-auto whitespace-pre-wrap rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 font-mono text-xs text-[var(--ws-color-text)]">
+                      {theoryPayloadTurn === 1
+                        ? JSON.stringify(
+                            [
+                              { role: "system", content: "你是校园助手小智。" },
+                              { role: "user", content: "T1: 我是高一(3)班的，严重花生过敏！" },
+                            ],
+                            null,
+                            2,
+                          )
+                        : JSON.stringify(
+                            [
+                              { role: "system", content: "你是校园助手小智。（未置顶长期档案）" },
+                              { role: "user", content: "T7: 物理实验课去教务台带什么表？" },
+                              { role: "assistant", content: "T8: 带校园卡和预习报告首页即可。" },
+                              { role: "user", content: "T9: 图书馆清凉自习区开到几点？" },
+                              { role: "user", content: "T10: 跑完步好饿，快推荐今晚食堂加餐！" },
+                            ],
+                            null,
+                            2,
+                          )}
+                    </pre>
+                  </div>
                 </div>
               </div>
             )}
 
             {slideIdx === 1 && (
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
+                <MathFormulaCard
+                  label="先进先出（FIFO）滑动窗口截断规则"
+                  tex={String.raw`H_{\mathrm{win}} = H\big[\max(0,\; N - W) : N\big], \quad W < N \implies T_1 \notin H_{\mathrm{win}}`}
+                  plainExplain="短期滑窗像定长队列一样只保留末尾最近 W 轮；一旦总轮数 N 大于 W，最早的第 1 轮过敏交代便被队首弹出淘汰。"
+                  legend={[
+                    { tex: String.raw`H_{\mathrm{win}}`, meaning: "保留在短期滑窗内的近期对话切片" },
+                    { tex: String.raw`N`, meaning: "累计历史对话总轮数" },
+                    { tex: String.raw`T_1 \notin H_{\mathrm{win}}`, meaning: "T1 已落入 Evicted 丢弃区" },
+                  ]}
+                />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="font-mono font-bold text-[var(--ws-color-indigo)]">短期：滑动窗口（RAM 先进先出队列）</div>
@@ -1125,6 +1185,16 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
 
             {slideIdx === 2 && (
               <div className="space-y-4 text-xs">
+                <MathFormulaCard
+                  label="长期槽位 Upsert 覆写与 Token 省流率"
+                  tex={String.raw`\mathrm{slots}[k] \leftarrow v_{\mathrm{new}}, \quad \mathrm{Saved} = \frac{T_{\mathrm{full}} - T_{\mathrm{total}}}{T_{\mathrm{full}}} \times 100\%`}
+                  plainExplain="按字段键名原位覆写（Upsert）始终只保留最新唯一事实，杜绝新旧规则打架；搭配 4 轮短窗可省掉近一半 Token 成本。"
+                  legend={[
+                    { tex: String.raw`\mathrm{slots}[k] \leftarrow v_{\mathrm{new}}`, meaning: "按字段键名（如 allergy）用新值原位覆盖旧值" },
+                    { tex: String.raw`T_{\mathrm{full}}`, meaning: "全量塞入全部历史对话的 Token 基线" },
+                    { tex: String.raw`\mathrm{Saved}`, meaning: "分层记忆相比全量硬塞节省的上下文开销比例" },
+                  ]}
+                />
                 <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -1328,11 +1398,29 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
 
         {/* 04 试验探究 */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                04 · 试验探究（约 15 分钟 · 闯关游戏 + 自定义记忆实验室 + 真 Python 代码接管）
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  04 · 试验探究（闯关游戏 + 自定义记忆实验室 + 浏览器 Python 接管）
+                </span>
+                <ConceptTipPopover
+                  label="实验怎么玩？"
+                  title="三舞台控变量与闯关攻略"
+                  variant="tip"
+                  align="right"
+                >
+                  <p className="m-0">
+                    <strong>A 双关</strong>：关卡 1 压低滑窗 ≤ 4 轮并开启槽位置顶保安全；关卡 2 用新过敏指令完成原位覆写。
+                  </p>
+                  <p className="m-0">
+                    <strong>B 实验室</strong>：调整滑窗 / 置顶开关或追加个人槽位 → 点「记台账」对比 Token 与省流率 Δ 变化。
+                  </p>
+                  <p className="m-0">
+                    <strong>C 编程</strong>：用浏览器 Python 手写滑窗切片、槽位覆写与分层拼接函数。
+                  </p>
+                </ConceptTipPopover>
+              </div>
               <div className="grid gap-3 md:grid-cols-3">
                 {[
                   {
@@ -1351,7 +1439,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                     id: "python" as const,
                     icon: Code2,
                     label: "C. 真 Python 代码接管",
-                    sub: "3 关滑窗/槽位/拼接 + Pyodide 沙箱",
+                    sub: "3 关滑窗/槽位/拼接 + 浏览器实测",
                   },
                 ].map((m) => {
                   const Icon = m.icon;
@@ -1675,6 +1763,13 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                       />
                     </div>
 
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-2 text-xs">
+                      <span className="font-semibold text-[var(--ws-color-text-secondary)]">实时 Token 预算核算</span>
+                      <MathFormula
+                        tex={String.raw`T_{\mathrm{total}} = ${labSim.longTermSlotTokens}_{\text{槽}} + ${labSim.shortTermTokens}_{\text{窗}} = ${labSim.totalPromptTokens}\;${labSim.totalPromptTokens <= labSim.fullHistoryTokens ? "\\le" : ">"}\;T_{\mathrm{full}}=${labSim.fullHistoryTokens}\;(\text{省流 } ${labSim.tokenSavedPct}\%)`}
+                      />
+                    </div>
+
                     <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
                       <div className="mb-1.5 font-semibold text-[var(--ws-color-text)]">
                         第 10 轮实时拼接发送窗口预览（共 {labSim.totalPromptTokens} Tokens）
@@ -1746,7 +1841,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                       : { ...prev, passedPythonLevels: [...prev.passedPythonLevels, lv].sort() },
                   )
                 }
-                consoleRightMeta="离线 Pyodide 真跑"
+                consoleRightMeta="浏览器 Python 实测"
               />
             )}
           </div>
@@ -1814,7 +1909,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
       </div>
 
       <footer className="flex shrink-0 items-center justify-between border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-2 text-xs text-[var(--ws-color-text-tertiary)]">
-        <span>第 4 课 · 短期滑窗切片、长期记忆槽位与槽位覆写全在本地实时运行</span>
+        <span>第 4 课 · 短期滑窗切片、长期记忆槽位与槽位覆写实时交互实验</span>
         <div className="flex items-center gap-3">
           {state.exploreNote && (
             <span className="hidden items-center gap-1 text-[var(--ws-color-primary)] sm:inline-flex">

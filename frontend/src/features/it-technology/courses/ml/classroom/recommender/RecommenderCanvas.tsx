@@ -7,6 +7,7 @@
 
 import React, { useId } from "react";
 import { cn } from "@/lib/utils";
+import { MathFormula } from "../../../../classroom/MathFormula";
 import {
   REC_CATEGORY_META,
   REC_ITEMS,
@@ -354,7 +355,7 @@ export const TasteVectorAngleSvg: React.FC<TasteVectorAngleSvgProps> = ({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="text-xs font-semibold text-[var(--ws-color-text)]">{title}</div>
         <div className="font-mono text-xs tabular-nums text-[var(--ws-color-text-secondary)]">
-          2D 切片 cos = {cosine2d.toFixed(3)} · 夹角 {angle.toFixed(1)}°
+          2D 切片 <MathFormula tex={`\\cos\\theta = ${cosine2d.toFixed(3)}`} /> · 夹角 {angle.toFixed(1)}°
         </div>
       </div>
       <svg
@@ -518,7 +519,7 @@ export const TasteVectorAngleSvg: React.FC<TasteVectorAngleSvgProps> = ({
         </text>
       </svg>
       <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
-        这是「科幻偏好 × 运动偏好」的二维切片，用来直观理解方向与夹角；真实系统会用全部 11 个物品计算完整相似度。
+        科幻 × 运动二维切片用于直观观察夹角；真实相似度由全部 11 件作品计算。
       </p>
     </div>
   );
@@ -705,7 +706,7 @@ export const NeighborContributionSvg: React.FC<NeighborContributionSvgProps> = (
         )}
       </svg>
       <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
-        每位邻居的圆点是 TA 给《{itemTitle}》的评分，横条长度代表评分高低，颜色深浅代表相似度权重；紫色虚线是加权后的预测值。
+        圆点为邻居对《{itemTitle}》的评分，颜色深浅代表相似度权重，紫色虚线为加权预测值。
       </p>
     </div>
   );

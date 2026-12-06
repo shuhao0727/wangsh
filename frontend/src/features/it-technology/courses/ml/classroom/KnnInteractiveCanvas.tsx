@@ -46,9 +46,12 @@ interface KnnInteractiveCanvasProps {
 
 const SVG_W = 580;
 const SVG_H = 420;
-const PAD = { top: 24, right: 24, bottom: 52, left: 68 };
-const PLOT_W = SVG_W - PAD.left - PAD.right;
-const PLOT_H = SVG_H - PAD.top - PAD.bottom;
+const PAD_T = 24;
+const PAD_R = 24;
+const PAD_B = 52;
+const PAD_L = 68;
+const PLOT_W = SVG_W - PAD_L - PAD_R;
+const PLOT_H = SVG_H - PAD_T - PAD_B;
 
 /** 同一整数格点上多个同学的确定性微偏移（仅视觉错开，不影响任何真实数学计算） */
 function visualJitter(id: string): { dx: number; dy: number } {
@@ -63,20 +66,20 @@ function visualJitter(id: string): { dx: number; dy: number } {
 
 function toPxX(val0to7: number): number {
   const clamped = Math.max(-0.35, Math.min(7.35, val0to7));
-  return PAD.left + ((clamped + 0.35) / 7.7) * PLOT_W;
+  return PAD_L + ((clamped + 0.35) / 7.7) * PLOT_W;
 }
 
 function toPxY(val0to7: number): number {
   const clamped = Math.max(-0.35, Math.min(7.35, val0to7));
-  return PAD.top + PLOT_H - ((clamped + 0.35) / 7.7) * PLOT_H;
+  return PAD_T + PLOT_H - ((clamped + 0.35) / 7.7) * PLOT_H;
 }
 
 function fromPx(clientX: number, clientY: number, svgEl: SVGSVGElement): { x: number; y: number } {
   const rect = svgEl.getBoundingClientRect();
   const sx = ((clientX - rect.left) / rect.width) * SVG_W;
   const sy = ((clientY - rect.top) / rect.height) * SVG_H;
-  const xRatio = (sx - PAD.left) / PLOT_W;
-  const yRatio = (PAD.top + PLOT_H - sy) / PLOT_H;
+  const xRatio = (sx - PAD_L) / PLOT_W;
+  const yRatio = (PAD_T + PLOT_H - sy) / PLOT_H;
   const x = Math.max(0, Math.min(7, Number((xRatio * 7.7 - 0.35).toFixed(1))));
   const y = Math.max(0, Math.min(7, Number((yRatio * 7.7 - 0.35).toFixed(1))));
   return { x, y };
@@ -324,8 +327,8 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
       let by = candidates[0][1];
       let found = false;
       for (const [cx, cy] of candidates) {
-        const clampedX = Math.max(PAD.left + 26, Math.min(PAD.left + PLOT_W - 26, cx));
-        const clampedY = Math.max(PAD.top + 14, Math.min(PAD.top + PLOT_H - 14, cy));
+        const clampedX = Math.max(PAD_L + 26, Math.min(PAD_L + PLOT_W - 26, cx));
+        const clampedY = Math.max(PAD_T + 14, Math.min(PAD_T + PLOT_H - 14, cy));
         if (!hasCollision(clampedX, clampedY)) {
           bx = clampedX;
           by = clampedY;
@@ -334,8 +337,8 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
         }
       }
       if (!found) {
-        bx = Math.max(PAD.left + 26, Math.min(PAD.left + PLOT_W - 26, candidates[3][0]));
-        by = Math.max(PAD.top + 14, Math.min(PAD.top + PLOT_H - 14, candidates[3][1]));
+        bx = Math.max(PAD_L + 26, Math.min(PAD_L + PLOT_W - 26, candidates[3][0]));
+        by = Math.max(PAD_T + 14, Math.min(PAD_T + PLOT_H - 14, candidates[3][1]));
       }
       placed.push({ id: dot.id, x: bx, y: by });
     }
@@ -399,8 +402,8 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
         >
           {/* 绘图区底色 */}
           <rect
-            x={PAD.left}
-            y={PAD.top}
+            x={PAD_L}
+            y={PAD_T}
             width={PLOT_W}
             height={PLOT_H}
             fill="#FAFCFC"
@@ -436,23 +439,23 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
               <g key={tick}>
                 <line
                   x1={px}
-                  y1={PAD.top}
+                  y1={PAD_T}
                   x2={px}
-                  y2={PAD.top + PLOT_H}
+                  y2={PAD_T + PLOT_H}
                   stroke="#E5ECEB"
                   strokeWidth={1}
                 />
                 <line
-                  x1={PAD.left}
+                  x1={PAD_L}
                   y1={py}
-                  x2={PAD.left + PLOT_W}
+                  x2={PAD_L + PLOT_W}
                   y2={py}
                   stroke="#E5ECEB"
                   strokeWidth={1}
                 />
                 <text
                   x={px}
-                  y={PAD.top + PLOT_H + 18}
+                  y={PAD_T + PLOT_H + 18}
                   textAnchor="middle"
                   fontSize={fontSizeTick}
                   fill="#64748B"
@@ -461,7 +464,7 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
                   {xDisp >= 1000 ? `${xDisp / 1000}k` : xDisp}
                 </text>
                 <text
-                  x={PAD.left - 10}
+                  x={PAD_L - 10}
                   y={py + 4}
                   textAnchor="end"
                   fontSize={fontSizeTick}
@@ -476,7 +479,7 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
 
           {/* 坐标轴名称 */}
           <text
-            x={PAD.left + PLOT_W / 2}
+            x={PAD_L + PLOT_W / 2}
             y={SVG_H - 10}
             textAnchor="middle"
             fontSize={fontSizeAxis}
@@ -487,12 +490,12 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
           </text>
           <text
             x={18}
-            y={PAD.top + PLOT_H / 2}
+            y={PAD_T + PLOT_H / 2}
             textAnchor="middle"
             fontSize={fontSizeAxis}
             fontWeight={600}
             fill="#1E293B"
-            transform={`rotate(-90 18 ${PAD.top + PLOT_H / 2})`}
+            transform={`rotate(-90 18 ${PAD_T + PLOT_H / 2})`}
           >
             {yDim.name}（{yUnit}，0~{yMaxDisplay}）
           </text>

@@ -795,29 +795,6 @@
   }
 }
 
-@media (max-width: 48rem) {
-  .hd-head,
-  .hd-foot {
-    padding-inline: var(--ws-panel-padding);
-  }
-  .hd-steps {
-    border-radius: var(--ws-radius-md);
-  }
-  .hd-summary-row {
-    grid-template-columns: 1fr;
-  }
-  .hd-notes {
-    justify-self: start;
-  }
-  .hd-diagram {
-    min-width: calc(var(--ws-control-height-sm) * 1120 / 23);
-    max-height: none;
-  }
-  .hd-notes-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .hd-board,
   .hd-focus-band,

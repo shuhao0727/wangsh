@@ -20,7 +20,9 @@ import {
   RefreshCw,
   Search,
   Settings,
+  Sparkles,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import { AdminFilterBar, AdminPage } from "@/components/Admin";
@@ -51,12 +53,14 @@ import {
   OPEN_LESSON_ICON_OPTIONS,
   openLessonsApi,
   resolveOpenLessonIcon,
+  type OpenLessonBindableAgent,
   type OpenLessonCategory,
   type OpenLessonItem,
 } from "@/services/it/openLessons";
 
 type ActiveTab = "lessons" | "categories";
 const UNCAT_VALUE = "__none__";
+const NO_AGENT_VALUE = "__no_agent__";
 
 const extractError = (err: unknown, fallback: string): string => {
   const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
@@ -72,6 +76,7 @@ const OpenLessonsManager: React.FC = () => {
 
   const [categories, setCategories] = useState<OpenLessonCategory[]>([]);
   const [lessons, setLessons] = useState<OpenLessonItem[]>([]);
+  const [bindableAgents, setBindableAgents] = useState<OpenLessonBindableAgent[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filterCatId, setFilterCatId] = useState<string>("all");
@@ -92,13 +97,16 @@ const OpenLessonsManager: React.FC = () => {
   // Lesson dialog
   const [lessonDialogOpen, setLessonDialogOpen] = useState(false);
   const [editingLesson, setEditingLesson] = useState<OpenLessonItem | null>(null);
+  const [pendingZipFile, setPendingZipFile] = useState<File | null>(null);
   const [lessonForm, setLessonForm] = useState({
     title: "",
     subtitle: "",
     category_id: UNCAT_VALUE,
+    lesson_type: "link" as "link" | "package",
     href: "",
     open_in_new_tab: false,
     icon_key: "presentation",
+    tutor_agent_id: NO_AGENT_VALUE,
     sort_order: 10,
     is_enabled: true,
   });
@@ -119,9 +127,13 @@ const OpenLessonsManager: React.FC = () => {
     if (isInitial) setLoading(true);
     else setRefreshing(true);
     try {
-      const data = await openLessonsApi.getAdminCatalog();
+      const [data, agents] = await Promise.all([
+        openLessonsApi.getAdminCatalog(),
+        openLessonsApi.listBindableAgents().catch(() => [] as OpenLessonBindableAgent[]),
+      ]);
       setCategories(data.categories);
       setLessons(data.lessons);
+      setBindableAgents(agents);
     } catch (err) {
       showMessage.error(extractError(err, "公开课目录加载失败"));
     } finally {
@@ -258,13 +270,16 @@ const OpenLessonsManager: React.FC = () => {
         : categories[0]
           ? String(categories[0].id)
           : UNCAT_VALUE;
+    setPendingZipFile(null);
     setLessonForm({
       title: "",
       subtitle: "",
       category_id: defaultCat,
+      lesson_type: "package",
       href: "",
-      open_in_new_tab: false,
+      open_in_new_tab: true,
       icon_key: "presentation",
+      tutor_agent_id: NO_AGENT_VALUE,
       sort_order: nextSort,
       is_enabled: true,
     });
@@ -273,13 +288,16 @@ const OpenLessonsManager: React.FC = () => {
 
   const openEditLesson = (lesson: OpenLessonItem) => {
     setEditingLesson(lesson);
+    setPendingZipFile(null);
     setLessonForm({
       title: lesson.title,
       subtitle: lesson.subtitle || "",
       category_id: lesson.category_id != null ? String(lesson.category_id) : UNCAT_VALUE,
+      lesson_type: lesson.lesson_type === "package" ? "package" : "link",
       href: lesson.href,
       open_in_new_tab: lesson.open_in_new_tab,
       icon_key: lesson.icon_key || "presentation",
+      tutor_agent_id: lesson.tutor_agent_id != null ? String(lesson.tutor_agent_id) : NO_AGENT_VALUE,
       sort_order: lesson.sort_order,
       is_enabled: lesson.is_enabled,
     });
@@ -292,40 +310,54 @@ const OpenLessonsManager: React.FC = () => {
       showMessage.warning("请输入公开课名称");
       return;
     }
-    if (!editingLesson?.is_builtin && !lessonForm.href.trim()) {
+    const isPackage = lessonForm.lesson_type === "package";
+    if (!editingLesson?.is_builtin && !isPackage && !lessonForm.href.trim()) {
       showMessage.warning("请输入公开课链接（站内路径或 http(s):// 地址）");
       return;
     }
     setBusyId("save-lesson");
     try {
       const parsedCatId = lessonForm.category_id !== UNCAT_VALUE ? Number(lessonForm.category_id) : null;
+      const parsedAgentId = lessonForm.tutor_agent_id !== NO_AGENT_VALUE ? Number(lessonForm.tutor_agent_id) : null;
+      let targetLessonId: number;
       if (editingLesson) {
         await openLessonsApi.updateLesson(editingLesson.id, {
           title: lessonForm.title.trim(),
           subtitle: lessonForm.subtitle.trim() || null,
           category_id: parsedCatId,
           clear_category: parsedCatId === null,
-          href: editingLesson.is_builtin ? undefined : lessonForm.href.trim(),
+          href: editingLesson.is_builtin || isPackage ? undefined : lessonForm.href.trim(),
           open_in_new_tab: lessonForm.open_in_new_tab,
           icon_key: lessonForm.icon_key,
+          tutor_agent_id: parsedAgentId,
+          clear_tutor_agent: parsedAgentId === null,
           sort_order: Number(lessonForm.sort_order) || 0,
           is_enabled: lessonForm.is_enabled,
         });
-        showMessage.success("公开课已更新");
+        targetLessonId = editingLesson.id;
       } else {
-        await openLessonsApi.createLesson({
+        const created = await openLessonsApi.createLesson({
           title: lessonForm.title.trim(),
           subtitle: lessonForm.subtitle.trim() || null,
           category_id: parsedCatId,
-          href: lessonForm.href.trim(),
-          open_in_new_tab: lessonForm.open_in_new_tab,
+          lesson_type: lessonForm.lesson_type,
+          href: isPackage ? undefined : lessonForm.href.trim(),
+          open_in_new_tab: isPackage ? true : lessonForm.open_in_new_tab,
           icon_key: lessonForm.icon_key,
+          tutor_agent_id: parsedAgentId,
           sort_order: Number(lessonForm.sort_order) || 0,
           is_enabled: lessonForm.is_enabled,
         });
-        showMessage.success("公开课已新增");
+        targetLessonId = created.id;
+      }
+      if (isPackage && pendingZipFile) {
+        await openLessonsApi.uploadPackage(targetLessonId, pendingZipFile);
+        showMessage.success(editingLesson ? "公开课与课件包已更新" : "公开课已创建并上传课件包");
+      } else {
+        showMessage.success(editingLesson ? "公开课已更新" : "公开课已新增");
       }
       setLessonDialogOpen(false);
+      setPendingZipFile(null);
       await loadCatalog(false);
     } catch (err) {
       showMessage.error(extractError(err, "保存公开课失败"));
@@ -560,8 +592,8 @@ const OpenLessonsManager: React.FC = () => {
             className="h-[var(--ws-control-height)]"
             onClick={openCreateLesson}
           >
-            <Plus className="h-3.5 w-3.5" />
-            新增公开课
+            <Upload className="h-3.5 w-3.5" />
+            上传双端课件 / 新增公开课
           </Button>
         </div>
       </AdminFilterBar>
@@ -700,6 +732,17 @@ const OpenLessonsManager: React.FC = () => {
                           {lesson.is_builtin && (
                             <span className="rounded-sm bg-[var(--ws-color-surface-2)] px-1.5 py-0.5 text-xs font-medium text-text-secondary">
                               内置互动
+                            </span>
+                          )}
+                          {lesson.lesson_type === "package" && (
+                            <span className="rounded-sm bg-[var(--ws-color-primary-soft)] px-1.5 py-0.5 text-xs font-medium text-primary">
+                              课件包{lesson.package_version ? ` v${lesson.package_version}` : "（待上传）"}
+                            </span>
+                          )}
+                          {lesson.tutor_agent_name && (
+                            <span className="inline-flex items-center gap-1 rounded-sm bg-[var(--ws-color-indigo-soft)] px-1.5 py-0.5 text-xs font-medium text-[var(--ws-color-indigo)]">
+                              <Sparkles className="h-3 w-3" aria-hidden="true" />
+                              {lesson.tutor_agent_name}
                             </span>
                           )}
                           {(lesson.open_in_new_tab || isExternal) && (
@@ -1029,10 +1072,38 @@ const OpenLessonsManager: React.FC = () => {
           <DialogHeader>
             <DialogTitle>{editingLesson ? "编辑公开课" : "新增公开课"}</DialogTitle>
             <DialogDescription>
-              支持站内互动页面路径（如 /games/xxx）或外部教学网址（https://...）。
+              支持直接上传双端 HTML 课件包（.zip，零部署即传即用）或配置站内/外部链接。
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={(e) => void saveLesson(e)} className="space-y-4">
+            {!editingLesson && (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setLessonForm((f) => ({ ...f, lesson_type: "package", open_in_new_tab: true }))}
+                  className={`flex items-center justify-center gap-1.5 rounded-[var(--ws-radius-sm)] border px-3 py-2 text-xs font-medium transition-colors ${
+                    lessonForm.lesson_type === "package"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-primary"
+                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary"
+                  }`}
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  上传双端 HTML 课件包（.zip）
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLessonForm((f) => ({ ...f, lesson_type: "link" }))}
+                  className={`flex items-center justify-center gap-1.5 rounded-[var(--ws-radius-sm)] border px-3 py-2 text-xs font-medium transition-colors ${
+                    lessonForm.lesson_type === "link"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-primary"
+                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary"
+                  }`}
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  站内 / 外部链接
+                </button>
+              </div>
+            )}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="lesson-title">公开课名称</Label>
@@ -1075,20 +1146,58 @@ const OpenLessonsManager: React.FC = () => {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="lesson-href">访问链接</Label>
-              <Input
-                id="lesson-href"
-                value={lessonForm.href}
-                disabled={!!editingLesson?.is_builtin}
-                onChange={(e) => setLessonForm((f) => ({ ...f, href: e.target.value }))}
-                placeholder="/games/xxx 或 https://example.com/lesson"
-                required={!editingLesson?.is_builtin}
-              />
-              {editingLesson?.is_builtin && (
-                <p className="m-0 text-xs text-text-tertiary">内置互动课的站内路径固定，不可修改</p>
-              )}
-            </div>
+            {lessonForm.lesson_type === "package" ? (
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="lesson-zip">课件资源包（.zip，含 student.html / teacher.html）</Label>
+                  <Input
+                    id="lesson-zip"
+                    type="file"
+                    accept=".zip"
+                    onChange={(e) => setPendingZipFile(e.target.files?.[0] || null)}
+                  />
+                  <p className="m-0 text-xs text-text-tertiary">
+                    {editingLesson?.package_version
+                      ? `当前已上传 v${editingLesson.package_version}（学生端：${editingLesson.student_entry || "未设"}）；重新选择 .zip 可热覆盖更新，也可前往「联调工作台」双窗调试。`
+                      : "上传后立即生效，免打包免重启；保存后可进入「联调工作台」使用 AI 适配排错。"}
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="lesson-tutor">课堂 AI 学习助教（选填，集成在学生页右侧）</Label>
+                  <Select
+                    value={lessonForm.tutor_agent_id}
+                    onValueChange={(value) => setLessonForm((f) => ({ ...f, tutor_agent_id: value }))}
+                  >
+                    <SelectTrigger id="lesson-tutor" className="h-9 text-sm">
+                      <SelectValue placeholder="不绑定学习助教" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_AGENT_VALUE}>不绑定学习助教</SelectItem>
+                      {bindableAgents.map((agent) => (
+                        <SelectItem key={agent.id} value={String(agent.id)}>
+                          {agent.name}{agent.is_active ? "" : "（隐藏）"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <Label htmlFor="lesson-href">访问链接</Label>
+                <Input
+                  id="lesson-href"
+                  value={lessonForm.href}
+                  disabled={!!editingLesson?.is_builtin}
+                  onChange={(e) => setLessonForm((f) => ({ ...f, href: e.target.value }))}
+                  placeholder="/games/xxx 或 https://example.com/lesson"
+                  required={!editingLesson?.is_builtin}
+                />
+                {editingLesson?.is_builtin && (
+                  <p className="m-0 text-xs text-text-tertiary">内置互动课的站内路径固定，不可修改</p>
+                )}
+              </div>
+            )}
 
             {/* 可视化图标选择器 */}
             <div className="space-y-1.5">

@@ -62,7 +62,16 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/constants/tableDefaults";
-import { getCategoryVisual } from "@pages/Articles/components/ArticleItem";
+import {
+  CATEGORY_TONE_OPTIONS,
+  type CategoryToneKey,
+  getAutoCategoryVisual,
+  getCategoryCustomTone,
+  getCategoryVisual,
+  getCategoryVisualByTone,
+  setCategoryCustomTone,
+  useCategoryToneVersion,
+} from "@pages/Articles/components/ArticleItem";
 
 type CategoryManageModalProps = {
   visible: boolean;
@@ -106,6 +115,7 @@ const CategoryEditDialog: React.FC<{
     resolver: zodResolver(categoryFormSchema),
     defaultValues: emptyFormValues,
   });
+  const [selectedTone, setSelectedTone] = useState<CategoryToneKey | "auto">("auto");
 
   useEffect(() => {
     if (!open) return;
@@ -115,14 +125,22 @@ const CategoryEditDialog: React.FC<{
         slug: category.slug || "",
         description: category.description || "",
       });
+      setSelectedTone(getCategoryCustomTone(category) ?? "auto");
       return;
     }
     form.reset(emptyFormValues);
+    setSelectedTone("auto");
   }, [category, form, open]);
 
   const name = form.watch("name");
+  const slugValue = form.watch("slug");
   const description = form.watch("description") || "";
-  const visual = !isCreateMode && category ? getCategoryVisual(category) : null;
+  const autoVisual = getAutoCategoryVisual({
+    name: name || category?.name || "",
+    slug: slugValue || category?.slug || "",
+  });
+  const visual =
+    selectedTone === "auto" ? autoVisual : getCategoryVisualByTone(selectedTone);
 
   const generateSlug = () => {
     if (!name.trim()) return;
@@ -142,9 +160,18 @@ const CategoryEditDialog: React.FC<{
       };
       if (isCreateMode) {
         await categoryApi.createCategory(payload);
+        setCategoryCustomTone(
+          { slug: payload.slug, name: payload.name },
+          selectedTone === "auto" ? null : selectedTone,
+        );
         showMessage.success("分类创建成功");
       } else if (category) {
         await categoryApi.updateCategory(category.id, payload);
+        setCategoryCustomTone(
+          { slug: payload.slug, name: payload.name },
+          selectedTone === "auto" ? null : selectedTone,
+          category,
+        );
         showMessage.success("分类更新成功");
       }
       onSave();
@@ -165,11 +192,7 @@ const CategoryEditDialog: React.FC<{
         <DialogHeader className="pb-1">
           <DialogTitle className="flex items-center gap-2.5 text-lg font-semibold text-text-base">
             <span
-              className={`grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] ${
-                visual
-                  ? visual.iconBoxClassName
-                  : "bg-primary-soft text-primary ring-1 ring-inset ring-[var(--ws-color-border-secondary)]"
-              }`}
+              className={`grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] transition-colors duration-200 ${visual.iconBoxClassName}`}
               aria-hidden="true"
             >
               <FolderOpen className="h-4 w-4" />
@@ -177,9 +200,66 @@ const CategoryEditDialog: React.FC<{
             <span>{isCreateMode ? "新增分类" : "编辑分类"}</span>
           </DialogTitle>
           <DialogDescription className="text-sm text-text-secondary">
-            分类用于文章归档、前台展示与列表筛选。
+            分类用于文章归档、前台展示与列表筛选，可自动匹配语义色标，也可手动指定专属色。
           </DialogDescription>
         </DialogHeader>
+
+        <div className="ws-dawn-band space-y-2.5 rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-medium text-text-secondary">前台与列表色标预览</span>
+            <Badge
+              variant={visual.badgeVariant}
+              className="max-w-[12rem] gap-1.5 text-xs font-medium transition-colors duration-200"
+            >
+              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${visual.dotClassName}`} aria-hidden="true" />
+              <span className="truncate">{name.trim() || category?.name || "新分类"}</span>
+            </Badge>
+          </div>
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="radiogroup"
+            aria-label="选择分类色标"
+          >
+            <span className="mr-1 text-xs text-text-tertiary">色标偏好</span>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={selectedTone === "auto"}
+              onClick={() => setSelectedTone("auto")}
+              className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors ${
+                selectedTone === "auto"
+                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                  : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary hover:border-[var(--ws-color-border-strong)]"
+              }`}
+            >
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              自动
+            </button>
+            {CATEGORY_TONE_OPTIONS.map((opt) => {
+              const active = selectedTone === opt.key;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setSelectedTone(opt.key)}
+                  className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors ${
+                    active
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary hover:border-[var(--ws-color-border-strong)]"
+                  }`}
+                >
+                  <span
+                    className={`h-2.5 w-2.5 shrink-0 rounded-full ${opt.swatchClassName}`}
+                    aria-hidden="true"
+                  />
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         <Form {...form}>
           <form className="space-y-4" onSubmit={form.handleSubmit(handleSubmit)}>
@@ -295,6 +375,7 @@ const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
   onClose,
   onCategoryChange,
 }) => {
+  const categoryToneVersion = useCategoryToneVersion();
   const [loading, setLoading] = useState(false);
   const [rawCategories, setRawCategories] = useState<CategoryWithUsage[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -602,7 +683,7 @@ const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
           const visual = getCategoryVisual(row.original);
           return (
             <Badge
-              variant={count > 0 ? visual.badgeVariant : "neutral"}
+              variant={visual.badgeVariant}
               className="gap-1 font-mono text-xs font-medium tabular-nums"
             >
               <FileText className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -673,7 +754,7 @@ const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
         ),
       },
     ],
-    [handleDelete, handleEdit],
+    [categoryToneVersion, handleDelete, handleEdit],
   );
 
   const table = useReactTable({
@@ -695,7 +776,7 @@ const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
         }}
       >
         <DialogContent className="w-[95vw] gap-0 overflow-hidden p-0 sm:max-w-5xl">
-          <DialogHeader className="border-b border-[var(--ws-color-border-secondary)] bg-surface px-6 py-4 pr-12">
+          <DialogHeader className="ws-dawn-band border-b border-[var(--ws-color-border-secondary)] px-6 py-4 pr-12">
             <DialogTitle className="flex items-center gap-2.5 text-lg font-semibold leading-6 text-text-base">
               <span
                 className="grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] bg-primary-soft text-primary ring-1 ring-inset ring-[var(--ws-color-border-secondary)]"

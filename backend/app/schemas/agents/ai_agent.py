@@ -411,8 +411,7 @@ class TaskAnalysisRecord(BaseModel):
     result: Dict[str, Any] = {}
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class TaskAnalysisListItem(BaseModel):
@@ -422,8 +421,7 @@ class TaskAnalysisListItem(BaseModel):
     class_name: Optional[str] = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ── 热点问题分析专用 Schema ──
@@ -473,8 +471,7 @@ class HotQuestionAnalysisRecord(BaseModel):
     result: Dict[str, Any] = {}
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class HotQuestionAnalysisListItem(BaseModel):
@@ -484,8 +481,7 @@ class HotQuestionAnalysisListItem(BaseModel):
     class_name: Optional[str] = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ── 学生问题链分析专用 Schema ──
@@ -530,8 +526,7 @@ class StudentChainAnalysisRecord(BaseModel):
     result: Dict[str, Any] = {}
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class StudentChainAnalysisListItem(BaseModel):
@@ -541,5 +536,4 @@ class StudentChainAnalysisListItem(BaseModel):
     class_name: Optional[str] = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

@@ -194,7 +194,7 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
   ).length;
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 pb-10">
+    <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-10 pb-10">
       <header className="space-y-2 border-b border-[var(--ws-color-border-secondary)] pb-5">
         <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
           02 · 小组探究（约 8 分钟）

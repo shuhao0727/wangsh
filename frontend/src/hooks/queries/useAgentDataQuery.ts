@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { agentDataApi, groupDiscussionApi } from "@services/agents";
 import { aiAgentsApi } from "@services/agents";
 import type { SearchFilterParams } from "@services/znt/types";
@@ -29,6 +29,23 @@ export function useAgentDataList(params: {
       }
       return res.data;
     },
+    staleTime: 30_000,
+  });
+}
+
+// ---- AgentData - Statistics ----
+
+export function useAgentDataStatistics(params: SearchFilterParams) {
+  return useQuery({
+    queryKey: queryKeys.agentData.statistics(params as Record<string, unknown>),
+    queryFn: async () => {
+      const res = await agentDataApi.getStatistics(params);
+      if (!res.success) {
+        throw new Error(res.message || "加载统计数据失败");
+      }
+      return res.data;
+    },
+    placeholderData: keepPreviousData,
     staleTime: 30_000,
   });
 }

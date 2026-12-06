@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { CheckCircle2, Dices, ListChecks, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { MathFormula } from "../../../../classroom/MathFormula";
 
 interface VoteBallot {
   pathId: number;
@@ -65,7 +66,7 @@ export const CotLiveVoterCard: React.FC = () => {
             <span>自己出题 + 5 路自洽投票实时开票器</span>
           </div>
           <p className="m-0 text-[var(--ws-color-text-secondary)]">
-            改写校园球拍陷阱题的金额，对比直觉快答（{intuitionTrap} 元）与逐步 CoT 推导 + 5 路多数投票的纠错效果。
+            自定义球拍题金额，对比直觉快答（{intuitionTrap} 元）与 CoT + 5 路多数投票纠错效果。
           </p>
         </div>
 
@@ -137,7 +138,13 @@ export const CotLiveVoterCard: React.FC = () => {
 
         <div className="space-y-2.5 md:col-span-7">
           <div className="space-y-1.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3">
-            <div className="font-semibold text-[var(--ws-color-text)]">CoT 思维链外部草稿纸</div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-semibold text-[var(--ws-color-text)]">CoT 思维链外部草稿纸</span>
+              <MathFormula
+                tex={String.raw`x + (x + ${diffYuan}) = ${totalYuan} \implies x = \frac{${totalYuan} - ${diffYuan}}{2} = ${exactBall}`}
+                className="text-xs text-[var(--ws-color-primary)]"
+              />
+            </div>
             {cotSteps.slice(0, revealedSteps).map((line) => (
               <div key={line} className="rounded bg-[var(--ws-color-surface)] px-2.5 py-1.5 text-[var(--ws-color-text)]">
                 {line}

@@ -41,11 +41,38 @@ test("主站 SPA 回退仍然保留，目录路由不被破坏", () => {
   assert.match(spa, /try_files\s+\{path\}\s+\{path\}\/index\.html\s+\/index\.html/);
 });
 
-test("CSP 仍允许内容运行时所需的 jsdelivr 脚本源", () => {
+test("CSP 仍允许内容运行时所需的 jsdelivr 脚本源与 blob 连接源", () => {
   // KaTeX / highlight.js / Mermaid / Markmap 由 contentRuntimeLoader 动态注入
   assert.match(config, /script-src[^;]*https:\/\/cdn\.jsdelivr\.net/);
+  assert.match(config, /connect-src[^;]*blob:/);
+  assert.match(config, /Permissions-Policy\s+"camera=\(\), microphone=\(self\), geolocation=\(\)"/);
   // 其他边界保持收紧
+  assert.match(config, /frame-ancestors 'none';/);
   assert.match(config, /object-src 'none';/);
   assert.match(config, /base-uri 'self';/);
   assert.match(config, /form-action 'self';/);
+});
+
+test("网关生产 Caddyfile 对托管公开课互斥放行 SAMEORIGIN + frame-ancestors 'self' 且使用 defer", () => {
+  const gatewayConfig = readFileSync(new URL("../../gateway/Caddyfile", import.meta.url), "utf8");
+  const hostedBlock =
+    gatewayConfig.match(/header\s+@open_lesson_hosted\s*\{([\s\S]*?)\n\t\}/)?.[1] ?? "";
+  const defaultBlock =
+    gatewayConfig.match(/header\s+@default_framing\s*\{([\s\S]*?)\n\t\}/)?.[1] ?? "";
+
+  assert.match(gatewayConfig, /@open_lesson_hosted\s+path\s+\/api\/v1\/it\/open-lessons\/hosted\/\*/);
+  assert.match(gatewayConfig, /@default_framing\s+not\s+path\s+\/api\/v1\/it\/open-lessons\/hosted\/\*/);
+  assert.ok(hostedBlock, "找不到 header @open_lesson_hosted 块");
+  assert.ok(defaultBlock, "找不到 header @default_framing 块");
+
+  assert.match(hostedBlock, /\bdefer\b/);
+  assert.match(hostedBlock, /X-Frame-Options\s+"SAMEORIGIN"/);
+  assert.match(hostedBlock, /frame-ancestors 'self';/);
+  assert.match(hostedBlock, /connect-src[^;]*blob:/);
+
+  assert.match(defaultBlock, /\bdefer\b/);
+  assert.match(defaultBlock, /X-Frame-Options\s+"DENY"/);
+  assert.match(defaultBlock, /frame-ancestors 'none';/);
+  assert.match(defaultBlock, /connect-src[^;]*blob:/);
+  assert.match(gatewayConfig, /Permissions-Policy\s+"camera=\(\), microphone=\(self\), geolocation=\(\)"/);
 });

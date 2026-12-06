@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Clapperboard, Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
+import { MathFormula } from "../../../../classroom/MathFormula";
 
 interface DirectorFrame {
   step: number;
@@ -125,12 +127,28 @@ export const ReactDirectorPlayerCard: React.FC<ReactDirectorPlayerCardProps> = (
     <section className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
         <div className="space-y-0.5">
-          <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
-            <Clapperboard className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
-            <span>突发事件导演台 + ReAct 单步播放器</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+              <Clapperboard className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
+              <span>突发事件导演台 + ReAct 单步播放器</span>
+            </div>
+            <ConceptTipPopover
+              label="玩法提示"
+              title="如何用导演台做控制变量实验？"
+              variant="tip"
+            >
+              <p className="m-0">
+                点击下方意外标签叠加冲突，再按「单步执行下一步」观察{" "}
+                <strong>Thought → Action → Observation</strong> 如何逐轮改道。
+              </p>
+              <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                当所需循环轮数超过 <MathFormula tex="\text{MAX\_STEPS}" /> 时，最后一步会触发护栏熔断止损。
+              </p>
+            </ConceptTipPopover>
           </div>
           <p className="m-0 text-[var(--ws-color-text-secondary)]">
-            自由叠加多种校园意外，逐帧播放 Thought → Action → Observation，亲眼看动态改签与 MAX_STEPS={maxSteps} 护栏如何交锋。
+            叠加意外标签并逐帧播放，观察动态改签与{" "}
+            <MathFormula tex={`t \\le \\text{MAX\\_STEPS} = ${maxSteps}`} /> 护栏的临界交锋。
           </p>
         </div>
 
@@ -213,10 +231,10 @@ export const ReactDirectorPlayerCard: React.FC<ReactDirectorPlayerCardProps> = (
               "flex items-start gap-2 rounded-lg border px-3 py-2",
               f.phase === "Final"
                 ? f.alert
-                  ? "border-red-300 bg-red-50 text-red-900"
+                  ? "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]"
                   : "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-text)]"
                 : f.alert
-                  ? "border-amber-300 bg-amber-50 text-amber-950"
+                  ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-text)]"
                   : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)]",
             )}
           >

@@ -28,6 +28,7 @@ import {
   RefreshCw,
   CheckCircle2,
   ArrowLeft,
+  TreePine,
 } from "lucide-react";
 import { AdminPage } from "@/components/Admin";
 import DianmingManager from "./DianmingManager";
@@ -60,15 +61,16 @@ type AppConfig = {
   managerLabel?: string;
   hasFeatureFlag?: boolean;
   frontHref?: string;
+  frontNewTab?: boolean;
   actionHref?: string;
   subLinks?: SubLink[];
 };
 
 const buildLearningSubLinks = (mod: "ml" | "ai" | "agents"): SubLink[] => [
-  { icon: <BookOpen className="h-3.5 w-3.5" />, label: "学习书", href: `/admin/it-technology/learning/${mod}` },
-  { icon: <Brain className="h-3.5 w-3.5" />, label: "学习地图", href: `/admin/it-technology/mindmap/${mod}` },
-  { icon: <FlaskConical className="h-3.5 w-3.5" />, label: "动手实验", href: `/admin/it-technology/learning/${mod}/experiments` },
-  { icon: <Wrench className="h-3.5 w-3.5" />, label: "工具箱", href: `/admin/it-technology/learning/${mod}/tools` },
+  { icon: <BookOpen className="h-3.5 w-3.5" />, label: "归档·学习书", href: `/admin/it-technology/learning/${mod}` },
+  { icon: <Brain className="h-3.5 w-3.5" />, label: "归档·学习地图", href: `/admin/it-technology/mindmap/${mod}` },
+  { icon: <FlaskConical className="h-3.5 w-3.5" />, label: "归档·动手实验", href: `/admin/it-technology/learning/${mod}/experiments` },
+  { icon: <Wrench className="h-3.5 w-3.5" />, label: "归档·工具箱", href: `/admin/it-technology/learning/${mod}/tools` },
 ];
 
 const appConfigs: AppConfig[] = [
@@ -97,6 +99,20 @@ const appConfigs: AppConfig[] = [
     frontHref: "/it-technology?view=rollcall",
   },
   {
+    key: "it_quiet_tree",
+    title: "安静树",
+    subtitle: "林间分贝监测、成长小树与静音守护",
+    icon: <TreePine className="h-4 w-4" />,
+    color: "var(--ws-color-success)",
+    bg: "var(--ws-color-success-soft)",
+    category: "工具与娱乐",
+    hasManager: true,
+    managerLabel: "打开工具",
+    frontHref: "/it-technology/quiet-tree",
+    frontNewTab: true,
+    actionHref: "/it-technology/quiet-tree",
+  },
+  {
     key: "it_game_repo",
     title: "游戏资源",
     subtitle: "课堂教学游戏安装包上传与分类管理",
@@ -123,13 +139,14 @@ const appConfigs: AppConfig[] = [
   {
     key: "it_machine_learning",
     title: "机器学习",
-    subtitle: "17 章学习书、知识地图、实验与工具箱",
+    subtitle: "9 节五步交互课堂与 17 章原资料归档",
     icon: <Cpu className="h-4 w-4" />,
     color: "var(--ws-color-indigo)",
     bg: "var(--ws-color-indigo-soft)",
     category: "AI课程",
     hasManager: false,
     frontHref: "/it-technology/ml",
+    frontNewTab: true,
     subLinks: [
       ...buildLearningSubLinks("ml"),
       { icon: <BookOpen className="h-3.5 w-3.5" />, label: "百科编辑器", href: "/admin/it-technology/ml-book-editor" },
@@ -145,6 +162,7 @@ const appConfigs: AppConfig[] = [
     category: "AI课程",
     hasManager: false,
     frontHref: "/it-technology/ai",
+    frontNewTab: true,
     subLinks: buildLearningSubLinks("ai"),
   },
   {
@@ -157,6 +175,7 @@ const appConfigs: AppConfig[] = [
     category: "AI课程",
     hasManager: false,
     frontHref: "/it-technology/agents",
+    frontNewTab: true,
     subLinks: buildLearningSubLinks("agents"),
   },
   {
@@ -349,17 +368,26 @@ const AdminITTechnology: React.FC = () => {
           const byKey = new Map(results.map((flag) => [flag.key, flag]));
           flaggedApps.forEach((app) => {
             const flagKey = `${app.key}_enabled`;
-            newFlags[flagKey] = byKey.get(flagKey)?.value?.enabled === true;
+            const storedEnabled = byKey.get(flagKey)?.value?.enabled;
+            newFlags[flagKey] = storedEnabled === true;
           });
+          if (byKey.get("it_quiet_tree_enabled")?.value?.enabled === undefined) {
+            newFlags.it_quiet_tree_enabled = newFlags.it_dianming_enabled === true;
+          }
         } else {
           const results = await Promise.allSettled(
             flaggedApps.map((app) => featureFlagsApi.getPublic(`${app.key}_enabled`)),
           );
           if (!mountedRef.current || seq !== loadSeqRef.current) return;
           let failedCount = 0;
+          let quietTreeExplicit = false;
           results.forEach((result, index) => {
             if (result.status === "fulfilled") {
-              newFlags[result.value.key] = result.value.value?.enabled === true;
+              const enabledVal = result.value.value?.enabled;
+              if (result.value.key === "it_quiet_tree_enabled" && typeof enabledVal === "boolean") {
+                quietTreeExplicit = true;
+              }
+              newFlags[result.value.key] = enabledVal === true;
             } else {
               failedCount += 1;
               logger.error(
@@ -368,6 +396,13 @@ const AdminITTechnology: React.FC = () => {
               );
             }
           });
+          if (
+            !quietTreeExplicit &&
+            Object.prototype.hasOwnProperty.call(newFlags, "it_quiet_tree_enabled") &&
+            Object.prototype.hasOwnProperty.call(newFlags, "it_dianming_enabled")
+          ) {
+            newFlags.it_quiet_tree_enabled = newFlags.it_dianming_enabled;
+          }
           if (failedCount > 0) {
             setFlagLoadError(
               failedCount === results.length
@@ -912,24 +947,27 @@ const AdminITTechnology: React.FC = () => {
                                 >
                                   {app.title}
                                 </h3>
-                                {app.frontHref && (
-                                  <a
-                                    href={app.frontHref}
-                                    target={app.frontHref.endsWith(".html") ? "_blank" : undefined}
-                                    rel={app.frontHref.endsWith(".html") ? "noopener noreferrer" : undefined}
-                                    onClick={(e) => {
-                                      if (!app.frontHref?.endsWith(".html")) {
-                                        e.preventDefault();
-                                        void navigate(app.frontHref!);
-                                      }
-                                    }}
-                                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-text-tertiary transition-colors hover:bg-primary-soft hover:text-primary no-underline"
-                                    title={`前往前台：${app.title}`}
-                                    aria-label={`前往前台：${app.title}`}
-                                  >
-                                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                                  </a>
-                                )}
+                                {app.frontHref && (() => {
+                                  const openInNewTab = Boolean(app.frontNewTab || app.frontHref.endsWith(".html"));
+                                  return (
+                                    <a
+                                      href={app.frontHref}
+                                      target={openInNewTab ? "_blank" : undefined}
+                                      rel={openInNewTab ? "noopener noreferrer" : undefined}
+                                      onClick={(e) => {
+                                        if (!openInNewTab) {
+                                          e.preventDefault();
+                                          void navigate(app.frontHref!);
+                                        }
+                                      }}
+                                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-text-tertiary transition-colors hover:bg-primary-soft hover:text-primary no-underline"
+                                      title={`前往前台：${app.title}`}
+                                      aria-label={`前往前台：${app.title}`}
+                                    >
+                                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                    </a>
+                                  );
+                                })()}
                               </div>
                               <p className="mt-0.5 truncate text-xs text-text-tertiary">
                                 {app.subtitle}

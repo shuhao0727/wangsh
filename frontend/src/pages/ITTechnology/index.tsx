@@ -4,7 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Laptop, RotateCcw, Settings2, Volume2, Code, GitBranch, ChevronRight, TriangleAlert,
-  Cpu, Sparkles, Network, Gamepad2, ClipboardList, LockKeyhole, ClipboardCheck, Layers, Clock,
+  Cpu, Sparkles, Network, Gamepad2, ClipboardList, LockKeyhole, ClipboardCheck, Layers, Clock, TreePine,
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import RollCallPlayer from './RollCallPlayer';
@@ -26,17 +26,17 @@ import './ITTechnology.css';
 const APPS: DirectoryResource[] = [
   {
     id: 'it_machine_learning', flagKey: 'it_machine_learning_enabled', group: 'courses',
-    title: '机器学习', meta: '分类、预测与模型实验', icon: Cpu, href: '/it-technology/ml',
+    title: '机器学习', meta: '分类、预测与模型实验', icon: Cpu, href: '/it-technology/ml', newTab: true,
     book: { englishTitle: 'Machine Learning', art: 'waves' },
   },
   {
     id: 'it_ai_exploration', flagKey: 'it_ai_exploration_enabled', group: 'courses',
-    title: '深度学习与大模型', meta: '神经网络、扩散与大模型交互课堂', icon: Sparkles, href: '/it-technology/ai',
+    title: '深度学习与大模型', meta: '神经网络、扩散与大模型交互课堂', icon: Sparkles, href: '/it-technology/ai', newTab: true,
     book: { englishTitle: 'Deep Learning & LLMs', art: 'rings' },
   },
   {
     id: 'it_agent_exploration', flagKey: 'it_agent_exploration_enabled', group: 'courses',
-    title: 'AI 智能体', meta: '工具调用与多智能体协作', icon: Network, href: '/it-technology/agents',
+    title: 'AI 智能体', meta: '工具调用与多智能体协作', icon: Network, href: '/it-technology/agents', newTab: true,
     book: { englishTitle: 'Intelligent Agents', art: 'network' },
   },
   {
@@ -46,6 +46,10 @@ const APPS: DirectoryResource[] = [
   {
     id: 'it_dianming', flagKey: 'it_dianming_enabled', group: 'tools',
     title: '随机点名', meta: '班级随机抽签', icon: Volume2, href: null,
+  },
+  {
+    id: 'it_quiet_tree', flagKey: 'it_quiet_tree_enabled', group: 'tools',
+    title: '安静树', meta: '林间静音守护', icon: TreePine, href: '/it-technology/quiet-tree', newTab: true,
   },
   {
     id: 'it_game_repo', flagKey: 'it_game_repo_enabled', group: 'tools',
@@ -144,11 +148,21 @@ export default function ITTechnologyPage() {
       }
       setPartial(results.some(isLoadFailure));
       const newFlags: Record<string, boolean> = {};
+      let quietTreeExplicit = false;
       results.forEach((result, i) => {
         const key = flagKeys[i];
         const enabled = result.status === 'fulfilled' ? result.value?.value?.enabled : undefined;
+        if (key === 'it_quiet_tree_enabled' && typeof enabled === 'boolean') {
+          quietTreeExplicit = true;
+        }
         newFlags[key] = result.status === 'fulfilled' && (key === 'it_exam_enabled' ? enabled !== false : enabled === true);
       });
+      if (!quietTreeExplicit && newFlags.it_quiet_tree_enabled === false && newFlags.it_dianming_enabled === true) {
+        const qtIdx = flagKeys.indexOf('it_quiet_tree_enabled');
+        if (qtIdx >= 0 && results[qtIdx]?.status === 'fulfilled') {
+          newFlags.it_quiet_tree_enabled = true;
+        }
+      }
       setFlags(newFlags);
       if (openCatalogResult.ok && Array.isArray(openCatalogResult.data?.lessons)) {
         setLessonCategories(openCatalogResult.data.categories ?? []);
@@ -164,6 +178,10 @@ export default function ITTechnologyPage() {
             newTab: lesson.open_in_new_tab,
             lessonCategorySlug: lesson.category_slug ?? '__uncategorized__',
             lessonCategoryName: lesson.category_name ?? '未分类',
+            teacherHref: lesson.hosted_teacher_url
+              ? `/it-technology/open-lesson/${lesson.code}/teacher`
+              : undefined,
+            hasTutor: Boolean(lesson.tutor_agent_id),
           })),
         );
       } else {
@@ -428,7 +446,9 @@ export default function ITTechnologyPage() {
             resources={[
               ...APPS.filter(app => app.group !== 'lessons' && flags[app.flagKey]),
               ...(flags.it_game_lock_cracker_enabled
-                ? (dynamicLessons ?? APPS.filter(app => app.group === 'lessons'))
+                ? (dynamicLessons
+                  ? dynamicLessons.map(item => (canManageIT ? item : { ...item, teacherHref: undefined }))
+                  : APPS.filter(app => app.group === 'lessons'))
                 : []),
             ]}
             lessonCategories={lessonCategories}

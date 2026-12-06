@@ -12,6 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import { DoodlePad, DoodleThumb } from "./DoodlePad";
 import {
   buildDiverseSupplementSamples,
@@ -82,22 +84,31 @@ export const ShortcutTrapLab: React.FC<ShortcutTrapLabProps> = ({
     <div className="grid gap-6 text-xs lg:grid-cols-12">
       <div className="space-y-4 lg:col-span-5">
         <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
               <AlertTriangle className="h-4 w-4 text-[var(--ws-color-warning)]" />
               复刻经典 AI 翻车：雪地水印捷径陷阱
             </span>
-            {completed && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2 py-0.5 font-semibold text-[var(--ws-color-success)]">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                已破案
-              </span>
-            )}
+            <div className="flex items-center gap-1.5">
+              <ConceptTipPopover label="热力图怎么看？" title="像素视线热力图读法" align="right">
+                <p className="m-0">
+                  每个格子显示{" "}
+                  <MathFormula tex={String.raw`h_i = \bar{x}_i^{(+)} - \bar{x}_i^{(-)}`} />
+                  ：<strong>越红</strong>说明该像素在「爱心」样本里出现频率远高于其他类，AI 就会死盯这个位置。
+                </p>
+              </ConceptTipPopover>
+              {completed && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2 py-0.5 font-semibold text-[var(--ws-color-success)]">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  已破案
+                </span>
+              )}
+            </div>
           </div>
 
           <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
-            训练库里所有「爱心」左下角都碰巧盖了一个 <strong>4×4 小印章</strong>（就像医院 X 光片的水印、或狼照片里的雪地）。这个 AI 在训练集上拿了{" "}
-            <strong className="font-mono">100%</strong> 满分！
+            训练库所有「爱心」左下角都意外带有 <strong>4×4 水印</strong>，模型在训练集上拿了{" "}
+            <strong className="font-mono">100%</strong> 满分——点下方按钮测它是否真懂图形。
           </p>
 
           <div className="space-y-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3">
@@ -234,11 +245,17 @@ export const ShortcutTrapLab: React.FC<ShortcutTrapLabProps> = ({
           />
         </div>
 
-        <div className="w-full rounded-lg bg-[var(--ws-color-surface-2)] px-4 py-3 leading-relaxed text-[var(--ws-color-text-secondary)]">
-          <strong className="text-[var(--ws-color-text)]">深刻启发：</strong>
-          现实中很多号称「99% 准确率」的医疗/安防 AI 上线翻车，正是因为模型走捷径记住了拍摄机器水印或背景光线。
-          <strong>可解释性热力图 + 跨场景压力测试</strong>，是科学家拆穿“假学霸 AI”的必备照妖镜！
-        </div>
+        <MathFormulaCard
+          className="w-full"
+          label="可解释性热力图 · 像素关注度"
+          tex={String.raw`h_i = \bar{x}_i^{(\text{爱心})} - \bar{x}_i^{(\text{其他})} \in [-1, 1]`}
+          plainExplain="若左下角水印只在爱心类出现，则对应像素的均值差直接逼近 +1（飙红），暴露 AI 正在走捷径；清洗水印重训后，高热区才会回到爱心轮廓本身。"
+          legend={[
+            { tex: String.raw`\bar{x}_i^{(\text{爱心})}`, meaning: "第 i 个像素在爱心训练样本中的平均墨水值" },
+            { tex: String.raw`\bar{x}_i^{(\text{其他})}`, meaning: "第 i 个像素在闪电/笑脸样本中的平均墨水值" },
+            { tex: String.raw`h_i > 0`, meaning: "标红显示：AI 识别爱心时重点依赖的像素位置" },
+          ]}
+        />
       </div>
     </div>
   );
@@ -294,21 +311,29 @@ export const DiversityFairnessLab: React.FC<DiversityFairnessLabProps> = ({
     <div className="grid gap-6 text-xs lg:grid-cols-12">
       <div className="space-y-4 lg:col-span-5">
         <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
               <Scale className="h-4 w-4 text-[var(--ws-color-primary)]" />
               偏食数据与算法公平性实验室
             </span>
-            {completed && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2 py-0.5 font-semibold text-[var(--ws-color-success)]">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                已通关
-              </span>
-            )}
+            <div className="flex items-center gap-1.5">
+              <ConceptTipPopover label="两种纠偏有何不同？" title="数据扩充 vs 特征工程" align="right">
+                <p className="m-0">
+                  <strong>方案 A（补多元样本）</strong>从源头丰富数据覆盖面；<strong>方案 B（居中归一化）</strong>通过预处理消除位移差异。工程上常双管齐下。
+                </p>
+              </ConceptTipPopover>
+              {completed && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2 py-0.5 font-semibold text-[var(--ws-color-success)]">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  已通关
+                </span>
+              )}
+            </div>
           </div>
 
           <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
-            如果全班只采集「标准居中大画风（多数派）」训练 AI，上线后遇到喜欢画在角落、画迷你小图的同学（少数派），看看会发生什么？
+            只喂「居中大画风」训练后，点下方任一纠偏方案，观察右侧多数派与少数派准确率及公平差距{" "}
+            <MathFormula tex={String.raw`\text{Gap} = |\text{Acc}_{\text{多}} - \text{Acc}_{\text{少}}|`} /> 的变化。
           </p>
 
           {/* 公平性三指标 */}
@@ -349,7 +374,9 @@ export const DiversityFairnessLab: React.FC<DiversityFairnessLabProps> = ({
 
           <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
             <div className="font-semibold text-[var(--ws-color-text)]">
-              试试两种现实世界的“纠偏手术”（目标：少数派 ≥ 83% 且差距 ≤ 17%）：
+              选择纠偏方案（目标：
+              <MathFormula tex={String.raw`\text{Acc}_{\text{少}} \ge 83\%,\;\text{Gap} \le 17\%`} />
+              ）：
             </div>
 
             <Button
@@ -501,10 +528,9 @@ export const DiversityFairnessLab: React.FC<DiversityFairnessLabProps> = ({
           </div>
         ))}
 
-        <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-4 py-3 leading-relaxed text-[var(--ws-color-text-secondary)]">
-          <strong className="text-[var(--ws-color-text)]">人文与工程启示：</strong>
-          真实世界的人脸识别、语音方言识别、招聘筛选系统，都曾因为训练数据“偏食”导致少数群体被系统性误判。
-          <strong>好 AI 不只追求总分高，更要追问“它有没有落下谁？”</strong>
+        <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-4 py-2.5 leading-relaxed text-[var(--ws-color-text-secondary)]">
+          <strong className="text-[var(--ws-color-text)]">核心结论：</strong>
+          好 AI 不只看总准确率，更要拆群检验「有没有系统性落下少数群体」。
         </div>
       </div>
     </div>

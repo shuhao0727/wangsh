@@ -44,19 +44,27 @@ describe('信息技术学习目录', () => {
     expect(await screen.findByRole('link', { name: '机器学习' })).not.toHaveAccessibleDescription(/已学/);
     expect(getProgress).not.toHaveBeenCalled();
   });
-  it('按实际分组显示全开的 14 个入口，课程保留进度，各项沿用正式目的地', async () => {
+  it('按实际分组显示全开的 15 个入口，课程保留进度，各项沿用正式目的地', async () => {
     showDirectory();
     const menu = await screen.findByRole('navigation', { name: '学习目录' });
-    expect(within(menu).getByRole('button', { name: /全部资源\s*14/, pressed: true })).toBeInTheDocument();
-    expect(screen.getByText('14 个入口')).toBeInTheDocument();
+    expect(within(menu).getByRole('button', { name: /全部资源\s*15/, pressed: true })).toBeInTheDocument();
+    expect(screen.getByText('15 个入口')).toBeInTheDocument();
     const courses = within(screen.getByRole('region', { name: 'AI 课程' }));
     expect(courses.getAllByRole('link')).toHaveLength(3);
     await waitFor(() => expect(courses.getByRole('link', { name: '机器学习' })).toHaveAccessibleDescription(/已学 25%/));
-    expect(courses.getByRole('link', { name: '机器学习' })).toHaveAttribute('href', '/it-technology/ml');
-    expect(courses.getByRole('link', { name: '深度学习与大模型' })).toHaveAttribute('href', '/it-technology/ai');
-    expect(courses.getByRole('link', { name: 'AI 智能体' })).toHaveAttribute('href', '/it-technology/agents');
+    for (const [name, href] of [
+      ['机器学习', '/it-technology/ml'],
+      ['深度学习与大模型', '/it-technology/ai'],
+      ['AI 智能体', '/it-technology/agents'],
+    ] as const) {
+      const link = courses.getByRole('link', { name });
+      expect(link).toHaveAttribute('href', href);
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    }
     const tools = within(screen.getByRole('region', { name: '课堂工具' }));
     expect(tools.getByRole('button', { name: '随机点名' })).toBeEnabled();
+    expect(tools.getByRole('link', { name: '安静树' })).toHaveAttribute('href', '/it-technology/quiet-tree');
     expect(tools.getByRole('link', { name: 'Python 实验室' })).toHaveAttribute('href', '/it-technology/python-lab');
     expect(tools.getByRole('link', { name: '思维导图' })).toHaveAttribute('href', '/mindmaps');
     expect(tools.getByRole('link', { name: '游戏资源' })).toHaveAttribute('href', '/it-technology/games');
@@ -89,13 +97,13 @@ describe('信息技术学习目录', () => {
     });
     const router = showDirectory('/it-technology?source=home');
     const menu = await screen.findByRole('navigation', { name: '学习目录' });
-    expect(within(menu).getByRole('button', { name: /全部资源\s*6/ })).toBeInTheDocument();
+    expect(within(menu).getByRole('button', { name: /全部资源\s*7/ })).toBeInTheDocument();
     expect(within(menu).getByRole('button', { name: /AI 课程\s*2/ })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: '公开课' })).not.toBeInTheDocument();
     expect(getProgress).not.toHaveBeenCalledWith('/learning/progress/ml');
     fireEvent.click(within(menu).getByRole('button', { name: /会考练习\s*0/ }));
     expect(screen.getByText('该分类暂无已启用的资源')).toBeInTheDocument();
-    fireEvent.click(within(menu).getByRole('button', { name: /课堂工具\s*4/ }));
+    fireEvent.click(within(menu).getByRole('button', { name: /课堂工具\s*5/ }));
     const search = screen.getByRole('searchbox');
     fireEvent.change(search, { target: { value: ' dap ' } });
     expect(screen.getByText('1 个入口')).toBeInTheDocument();
@@ -106,7 +114,7 @@ describe('信息技术学习目录', () => {
     fireEvent.click(screen.getByRole('button', { name: '查看全部资源' }));
     expect(search).toHaveValue('');
     expect(search).toHaveFocus();
-    expect(screen.getByText('6 个入口')).toBeInTheDocument();
+    expect(screen.getByText('7 个入口')).toBeInTheDocument();
     expect(router.state.location.search).toBe('?source=home');
     fireEvent.change(search, { target: { value: '机器学习' } });
     expect(screen.getByText('0 个入口')).toBeInTheDocument();
@@ -121,7 +129,7 @@ describe('信息技术学习目录', () => {
     expect(screen.getByText('1 个入口')).toBeInTheDocument();
     const initialFlags = getPublic.mock.calls.map(call => call[0]);
     expect(initialFlags.length).toBe(new Set(initialFlags).size);
-    fireEvent.click(screen.getByRole('button', { name: /课堂工具\s*4/ }));
+    fireEvent.click(screen.getByRole('button', { name: /课堂工具\s*5/ }));
     await act(() => router.navigate('/it-technology?q=模拟考试'));
     expect(search).toHaveValue('模拟考试');
     expect(screen.getByRole('link', { name: '模拟考试' })).toBeInTheDocument();
@@ -153,7 +161,7 @@ describe('信息技术学习目录', () => {
     expect(screen.queryByRole('button', { name: '管理班级名单' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '信息技术' }));
     expect(await screen.findByRole('searchbox')).toHaveValue('抽签');
-    expect(screen.getByRole('button', { name: /课堂工具\s*4/, pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /课堂工具\s*5/, pressed: true })).toBeInTheDocument();
     expect(screen.getByText('1 个入口')).toBeInTheDocument();
     expect(Object.fromEntries(new URLSearchParams(router.state.location.search))).toEqual({ source: 'home', category: 'tools', q: '抽签' });
     expect(listStudents).toHaveBeenCalledWith(2026, '测试班');
@@ -244,12 +252,12 @@ describe('信息技术学习目录', () => {
     });
     const router = showDirectory();
     const menu = await screen.findByRole('navigation', { name: '学习目录' });
-    expect(within(menu).getByRole('button', { name: /全部资源\s*10/, pressed: true })).toBeInTheDocument();
+    expect(within(menu).getByRole('button', { name: /全部资源\s*11/, pressed: true })).toBeInTheDocument();
     expect(within(menu).getByRole('button', { name: /AI 课程\s*3/ })).toBeInTheDocument();
-    expect(within(menu).getByRole('button', { name: /课堂工具\s*4/ })).toBeInTheDocument();
+    expect(within(menu).getByRole('button', { name: /课堂工具\s*5/ })).toBeInTheDocument();
     expect(within(menu).getByRole('button', { name: /公开课\s*3/ })).toBeInTheDocument();
     expect(within(menu).getByRole('button', { name: /会考练习\s*0/ })).toBeInTheDocument();
-    expect(screen.getByText('10 个入口')).toBeInTheDocument();
+    expect(screen.getByText('11 个入口')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: '会考练习' })).not.toBeInTheDocument();
     expect(screen.queryByText('部分入口配置未加载。')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '重试配置' })).not.toBeInTheDocument();
@@ -304,10 +312,27 @@ describe('信息技术学习目录', () => {
     fireEvent.click(screen.getByRole('button', { name: '停止抽取' }));
     expect(screen.getByText('已选中')).toBeInTheDocument();
     expect(screen.getByText('已抽 1 次')).toBeInTheDocument();
+    expect(screen.getByText('· 剩 1 人')).toBeInTheDocument();
     expect(screen.getByLabelText('最近抽中记录')).toBeInTheDocument();
 
+    // 再抽一次：本轮 2 人全部抽完（剩 0 人），且两名学生互不重复
+    const firstPicked = screen.getByRole('heading', { level: 1 }).textContent;
+    fireEvent.click(screen.getByRole('button', { name: '开始点名' }));
+    fireEvent.click(screen.getByRole('button', { name: '停止抽取' }));
+    const secondPicked = screen.getByRole('heading', { level: 1 }).textContent;
+    expect(secondPicked).not.toBe(firstPicked);
+    expect(screen.getByText('已抽 2 次')).toBeInTheDocument();
+    expect(screen.getByText('· 剩 0 人')).toBeInTheDocument();
+
+    // 切换关闭“不重复”后不再显示剩余人数
+    const noRepeatBtn = screen.getByRole('button', { name: '不重复' });
+    expect(noRepeatBtn).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(noRepeatBtn);
+    expect(noRepeatBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByText('· 剩 0 人')).not.toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: '清空抽签记录' }));
-    expect(screen.queryByText('已抽 1 次')).not.toBeInTheDocument();
+    expect(screen.queryByText('已抽 2 次')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('最近抽中记录')).not.toBeInTheDocument();
   });
 

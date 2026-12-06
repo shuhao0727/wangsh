@@ -1,7 +1,7 @@
-"""信息科技公开课分类与课程 Pydantic Schema。"""
+"""信息科技公开课分类、课程托管、通用中转与调试工作台 Schema。"""
 
 from datetime import datetime
-from typing import List, Optional
+from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -92,9 +92,11 @@ class OpenLessonCreate(BaseModel):
     title: str = Field(..., min_length=1, max_length=120)
     subtitle: Optional[str] = Field(default=None, max_length=240)
     category_id: Optional[int] = None
-    href: str = Field(..., min_length=1, max_length=500)
+    lesson_type: Literal["link", "package"] = "link"
+    href: Optional[str] = Field(default=None, max_length=500)
     open_in_new_tab: bool = False
     icon_key: str = Field(default="presentation", max_length=48)
+    tutor_agent_id: Optional[int] = None
     sort_order: int = Field(default=0, ge=-9999, le=9999)
     is_enabled: bool = True
 
@@ -108,7 +110,9 @@ class OpenLessonCreate(BaseModel):
 
     @field_validator("href")
     @classmethod
-    def check_href(cls, v: str) -> str:
+    def check_href(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return None
         return _validate_safe_href(v)
 
     @field_validator("icon_key")
@@ -125,6 +129,11 @@ class OpenLessonUpdate(BaseModel):
     href: Optional[str] = Field(default=None, min_length=1, max_length=500)
     open_in_new_tab: Optional[bool] = None
     icon_key: Optional[str] = Field(default=None, max_length=48)
+    student_entry: Optional[str] = Field(default=None, max_length=255)
+    teacher_entry: Optional[str] = Field(default=None, max_length=255)
+    clear_teacher_entry: bool = False
+    tutor_agent_id: Optional[int] = None
+    clear_tutor_agent: bool = False
     sort_order: Optional[int] = Field(default=None, ge=-9999, le=9999)
     is_enabled: Optional[bool] = None
 
@@ -169,6 +178,15 @@ class OpenLessonOut(BaseModel):
     manager_label: Optional[str] = None
     sort_order: int
     is_enabled: bool
+    lesson_type: str = "link"
+    package_version: int = 0
+    student_entry: Optional[str] = None
+    teacher_entry: Optional[str] = None
+    tutor_agent_id: Optional[int] = None
+    tutor_agent_name: Optional[str] = None
+    active_batch_id: Optional[int] = None
+    hosted_student_url: Optional[str] = None
+    hosted_teacher_url: Optional[str] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
@@ -176,3 +194,70 @@ class OpenLessonOut(BaseModel):
 class OpenLessonsCatalogResponse(BaseModel):
     categories: List[OpenLessonCategoryOut]
     lessons: List[OpenLessonOut]
+
+
+class OpenLessonBindableAgent(BaseModel):
+    id: int
+    name: str
+    agent_type: str
+    model_name: Optional[str] = None
+    is_active: bool
+
+
+class RelayPushRequest(BaseModel):
+    student_name: Optional[str] = Field(default=None, max_length=80)
+    client_id: Optional[str] = Field(default=None, max_length=64)
+    payload: Any = Field(default_factory=dict)
+
+
+class RelayStateUpdateRequest(BaseModel):
+    state: Dict[str, Any] = Field(default_factory=dict)
+    merge: bool = False
+    batch_id: Optional[int] = None
+
+
+class RelayBatchCreateRequest(BaseModel):
+    label: str = Field(..., min_length=1, max_length=120)
+    activate: bool = True
+
+
+class RelayBatchActivateRequest(BaseModel):
+    batch_id: int
+
+
+class RelayTutorMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., max_length=4000)
+
+
+class RelayTutorChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+    history: List[RelayTutorMessage] = Field(default_factory=list, max_length=32)
+    client_id: Optional[str] = Field(default=None, max_length=64)
+
+
+class StudioPatchItem(BaseModel):
+    file: str = Field(..., min_length=1, max_length=255)
+    find: str = Field(..., min_length=1)
+    replace: str = Field(default="")
+    reason: Optional[str] = None
+
+
+class StudioApplyPatchesRequest(BaseModel):
+    patches: List[StudioPatchItem] = Field(..., min_length=1, max_length=30)
+
+
+class StudioSaveFileRequest(BaseModel):
+    path: str = Field(..., min_length=1, max_length=255)
+    content: str
+
+
+class StudioAiDebugRequest(BaseModel):
+    agent_id: int
+    instruction: str = Field(..., min_length=1, max_length=4000)
+    target_files: List[str] = Field(default_factory=list)
+    console_logs: Optional[str] = Field(default=None, max_length=4000)
+
+
+class StudioRestoreRequest(BaseModel):
+    target: Literal["prev", "orig"] = "prev"

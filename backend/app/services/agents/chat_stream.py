@@ -55,10 +55,12 @@ class PreparedAgentStream:
     model: str
 
 
-async def _prepare_stream(db, agent_id: int, message: str, history):
+async def _prepare_stream(db, agent_id: int, message: str, history, *, allow_inactive: bool = False):
     """加载智能体与 Provider 并完成前置校验；失败时抛出 _StreamSetupError。"""
     try:
-        ctx = await prepare_chat_context(db, agent_id, message, history, use_cache=True)
+        ctx = await prepare_chat_context(
+            db, agent_id, message, history, use_cache=True, allow_inactive=allow_inactive
+        )
     except ValueError as e:
         error_msg = str(e)
         if "不存在或已删除" in error_msg:
@@ -109,9 +111,16 @@ async def _prepare_stream(db, agent_id: int, message: str, history):
     )
 
 
-async def prepare_agent_stream(db, agent_id: int, message: str, *, history: Optional[list] = None) -> PreparedAgentStream:
+async def prepare_agent_stream(
+    db,
+    agent_id: int,
+    message: str,
+    *,
+    history: Optional[list] = None,
+    allow_inactive: bool = False,
+) -> PreparedAgentStream:
     """Prepare all DB-backed stream state before the response starts."""
-    return await _prepare_stream(db, agent_id, message, history)
+    return await _prepare_stream(db, agent_id, message, history, allow_inactive=allow_inactive)
 
 
 async def stream_agent_chat(

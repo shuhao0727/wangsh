@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import get_db
-from app.core.deps import require_staff, require_student
+from app.core.deps import is_admin_user, require_staff, require_student
 from app.schemas.user_info import UserInfo
 from app.services import classroom_plan as svc
 from app.services import classroom as activity_svc
@@ -32,7 +32,7 @@ class PlanUpdate(BaseModel):
 
 
 def _is_global_manager(current_user: UserInfo) -> bool:
-    return current_user.get("role_code") in {"admin", "super_admin"}
+    return is_admin_user(current_user)
 
 
 def _plan_http_error(exc: ValueError) -> HTTPException:

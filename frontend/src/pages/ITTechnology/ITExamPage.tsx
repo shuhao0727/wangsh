@@ -21,6 +21,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AnimatedNumber } from "@/components/Common/AnimatedNumber";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -83,6 +84,8 @@ import {
   renderSafeHtml,
 } from "./itExam/utils";
 import "./itExam/itExam.css";
+import { CelebrationBurst } from "@/features/woodland/CelebrationBurst";
+import { HomeMorningSproutIcon } from "@/features/woodland/WoodlandIllustrations";
 
 type ExamTab = "choice" | "operation" | "comprehensive" | "mock" | "knowledge" | "records";
 
@@ -173,6 +176,7 @@ const ITExamPage: React.FC = () => {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewDetail, setReviewDetail] = useState<AttemptDetailResponse | null>(null);
+  const [celebrateSignal, setCelebrateSignal] = useState(0);
 
   const [timerNowMs, setTimerNowMs] = useState<number>(() => Date.now());
 
@@ -1361,6 +1365,9 @@ const ITExamPage: React.FC = () => {
         showMessage.warning("考试时间已到，系统已按截止前云端暂存进度自动结算：" + res.earned_score + " / " + res.total_score);
       } else {
         showMessage.success("交卷成功！本次得分 " + res.earned_score + " / " + res.total_score);
+        if (res.total_score > 0 && res.earned_score / res.total_score >= 0.85) {
+          setCelebrateSignal((c) => c + 1);
+        }
       }
       void loadOverview();
       void loadRecords();
@@ -1521,7 +1528,7 @@ const ITExamPage: React.FC = () => {
                 <span className="it-exam-topbar-divider" aria-hidden="true" />
                 <h1 className="it-exam-topbar-title">信息技术会考</h1>
                 {overview && (
-                  <span className="it-exam-stats-pill hidden lg:inline-flex">
+                  <span className="it-exam-stats-pill inline-flex">
                     母题 {overview.bank_stats.total_unique} 道 · 真题 {overview.papers.length} 套
                   </span>
                 )}
@@ -1668,40 +1675,119 @@ const ITExamPage: React.FC = () => {
           </div>
         )}
 
-        {/* 整卷提交成绩条 */}
-        {paperResult && isWorkspaceShowingSession && (
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-primary-soft)] px-5 py-3">
-            <div className="space-y-0.5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-text-base">
-                <Award className="h-4 w-4 text-primary" />
-                <span>{paperResult.title} · 得分</span>
-                <span className="font-mono text-base font-bold tabular-nums text-primary">
-                  {paperResult.earned_score} / {paperResult.total_score}
-                </span>
+        {/* 整卷提交玉露学情成绩单 */}
+        {paperResult && isWorkspaceShowingSession && (() => {
+          const scorePct =
+            paperResult.total_score > 0
+              ? Math.round((paperResult.earned_score / paperResult.total_score) * 100)
+              : 0;
+          const moduleMap = new Map<string, { label: string; correct: number; total: number }>();
+          let firstWrongIndex = -1;
+          (session?.questions || []).forEach((q, idx) => {
+            const g = grades[q.id];
+            const modLabel =
+              q.knowledge_tag?.trim() ||
+              getSectionLabel(q.section_type, q.question_type);
+            const cur = moduleMap.get(modLabel) ?? { label: modLabel, correct: 0, total: 0 };
+            cur.total += 1;
+            if (g?.is_correct) {
+              cur.correct += 1;
+            } else if (firstWrongIndex < 0) {
+              firstWrongIndex = idx;
+            }
+            moduleMap.set(modLabel, cur);
+          });
+          const moduleStats = Array.from(moduleMap.values())
+            .sort((a, b) => a.correct / a.total - b.correct / b.total)
+            .slice(0, 4);
+
+          return (
+            <div
+              className="it-exam-report-card shrink-0 border-b border-[var(--ws-color-border-secondary)] px-5 py-3.5"
+              role="region"
+              aria-label="玉露学情成绩单"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-text-base">
+                    <Award className="h-4 w-4 text-primary" />
+                    <span>{paperResult.title} · 得分</span>
+                    <span className="font-mono text-base font-bold tabular-nums text-primary">
+                      <AnimatedNumber
+                        value={paperResult.earned_score}
+                        decimals={Number.isInteger(paperResult.earned_score) ? 0 : 1}
+                      />{" "}
+                      / {paperResult.total_score}
+                    </span>
+                    <span className="inline-flex items-center rounded-full border border-[color-mix(in_srgb,var(--ws-color-primary)_24%,transparent)] bg-[var(--ws-color-surface)] px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-primary">
+                      得分率 <AnimatedNumber value={scorePct} suffix="%" />
+                    </span>
+                    {paperResult.total_score > 0 &&
+                      paperResult.earned_score / paperResult.total_score >= 0.85 && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--ws-color-dawn)_38%,transparent)] bg-[var(--ws-color-dawn-soft)] px-2 py-0.5 text-xs font-medium text-[var(--ws-color-primary)]">
+                          <HomeMorningSproutIcon className="h-3.5 w-3.5" />
+                          {paperResult.earned_score >= paperResult.total_score ? "满分通关" : "高分通过"}
+                        </span>
+                      )}
+                  </div>
+                  <p className="text-xs text-text-secondary">{paperResult.ai_summary}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {firstWrongIndex >= 0 && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-[var(--ws-control-height)] px-3 text-xs text-[var(--ws-color-warning)] border-[color-mix(in_srgb,var(--ws-color-warning)_36%,transparent)] hover:bg-[var(--ws-color-warning-soft)]"
+                      onClick={() => setIndexInTab(firstWrongIndex)}
+                    >
+                      跳至首道错题
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-[var(--ws-control-height)] px-3 text-xs"
+                    onClick={() => void handleOpenReview(paperResult.attempt_id)}
+                  >
+                    <Eye className="mr-1.5 h-3.5 w-3.5" />
+                    逐题复盘
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="h-[var(--ws-control-height)] px-3.5 text-xs"
+                    onClick={() => void handleClearCurrentSession()}
+                  >
+                    <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                    返回大厅
+                  </Button>
+                </div>
               </div>
-              <p className="text-xs text-text-secondary">{paperResult.ai_summary}</p>
+
+              {moduleStats.length > 0 && (
+                <div className="it-exam-report-bars mt-3">
+                  {moduleStats.map((mod) => {
+                    const ratio = mod.total > 0 ? Math.round((mod.correct / mod.total) * 100) : 0;
+                    const tone = ratio >= 80 ? "good" : ratio >= 50 ? "mid" : "weak";
+                    return (
+                      <div key={mod.label} className="it-exam-report-bar-item">
+                        <div className="it-exam-report-bar-head">
+                          <span className="truncate" title={mod.label}>{mod.label}</span>
+                          <span className="font-mono tabular-nums">{mod.correct}/{mod.total}</span>
+                        </div>
+                        <div className="it-exam-report-bar-track" aria-hidden="true">
+                          <div
+                            className={`it-exam-report-bar-fill it-exam-report-bar-fill--${tone}`}
+                            style={{ transform: `scaleX(${Math.max(0.06, ratio / 100)})` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-[var(--ws-control-height)] px-3 text-xs"
-                onClick={() => void handleOpenReview(paperResult.attempt_id)}
-              >
-                <Eye className="mr-1.5 h-3.5 w-3.5" />
-                逐题复盘
-              </Button>
-              <Button
-                size="sm"
-                className="h-[var(--ws-control-height)] px-3.5 text-xs"
-                onClick={() => void handleClearCurrentSession()}
-              >
-                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-                返回大厅
-              </Button>
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* 主体内容区（独立滚动，绝不裁切！） */}
         {activeTab === "mock" && !isWorkspaceShowingSession && (
@@ -2181,6 +2267,7 @@ const ITExamPage: React.FC = () => {
         onClose={() => setReviewOpen(false)}
         onPreviewImage={setLightboxSrc}
       />
+      <CelebrationBurst trigger={celebrateSignal} sound="milestone" />
     </div>
   );
 };

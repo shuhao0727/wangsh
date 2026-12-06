@@ -216,7 +216,7 @@ const MindmapPreview: React.FC = () => {
                 className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-text-secondary transition-colors hover:bg-surface hover:text-text-base"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">自适应</span>
+                <span>自适应</span>
               </button>
             </div>
 
@@ -231,12 +231,12 @@ const MindmapPreview: React.FC = () => {
               {isFullscreen ? (
                 <>
                   <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">退出全屏</span>
+                  <span>退出全屏</span>
                 </>
               ) : (
                 <>
                   <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">全屏</span>
+                  <span>全屏</span>
                 </>
               )}
             </Button>

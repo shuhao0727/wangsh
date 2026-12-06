@@ -18,11 +18,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -100,21 +102,16 @@ const DEFAULT_STATE: PersistedLogisticState = {
 };
 
 function loadState(): PersistedLogisticState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedLogisticState>;
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
-      passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
-      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
-      quizAnswers: parsed.quizAnswers ?? {},
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
+  const parsed = readStorageJson<Partial<PersistedLogisticState> | null>(STORAGE_KEY, null);
+  if (!parsed || typeof parsed !== "object") return DEFAULT_STATE;
+  return {
+    ...DEFAULT_STATE,
+    ...parsed,
+    labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
+    passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
+    reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
+    quizAnswers: parsed.quizAnswers ?? {},
+  };
 }
 
 const PY_LEVELS: PythonChallengeLevel[] = [
@@ -224,6 +221,7 @@ else:
 `,
   },
 ];
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 const SANDBOX_TEMPLATES: PythonSandboxTemplate[] = [
   {
@@ -369,11 +367,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-    } catch {
-      // ignore storage quota errors
-    }
+    writeStorageJson(STORAGE_KEY, persisted);
   }, [persisted]);
 
   const handleSelectStep = (next: LessonStepKey, subTab?: string) => {
@@ -773,7 +767,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         <div
           className={cn(
-            "mx-auto w-full max-w-7xl space-y-6 pb-8",
+            "mx-auto w-full max-w-screen-2xl space-y-6 pb-8",
             projectorMode ? "text-base" : "text-sm",
           )}
         >
@@ -781,14 +775,23 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
           {step === "intro" && (
             <div className="space-y-6">
               <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                  01 · 情景引入（约 4 分钟）
-                </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                    01 · 情景引入（约 4 分钟）
+                  </span>
+                  <ConceptTipPopover label="为何 95% 可能是废品？" title="类别不平衡与准确率假象" variant="tip" align="right">
+                    <p className="m-0">
+                      100 人中仅 5 人高危，全猜健康也有{" "}
+                      <MathFormula tex={String.raw`\text{Acc} = \frac{95}{100} = 95\%`} />，但召回率{" "}
+                      <MathFormula tex={String.raw`\text{Recall} = \frac{0}{5} = 0\%`} />，高危全部漏诊。
+                    </p>
+                  </ConceptTipPopover>
+                </div>
                 <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
                   体检初筛值班挑战：95% 准确率的「废品模型」为什么会漏诊？
                 </h2>
                 <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                  先扮演校医完成 5 位新生复查初判，再对比「全猜健康」拆解 95% 准确率的假象。
+                  先当校医判完 5 位新生 → 点右侧「一键对比」，拆穿 95% 准确率的假象。
                 </p>
               </header>
 
@@ -987,9 +990,13 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                       ))}
                     </div>
                     <div className="text-xs text-[var(--ws-color-text-tertiary)]">
-                      {trapRevealed
-                        ? "设置合理阈值 τ=0.25 后，5 名红色高危同学全部被及时拦截复查（零漏诊）！"
-                        : "全猜健康时，右下角这 5 名红色高危同学将被 100% 放走！"}
+                      {trapRevealed ? (
+                        <span>
+                          设置阈值 <MathFormula tex={String.raw`\tau = 0.25`} /> 后，5 名高危同学全部及时拦截复查（零漏诊）！
+                        </span>
+                      ) : (
+                        "全猜健康时，右下角 5 名红色高危同学将被 100% 放走！"
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1103,8 +1110,23 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                 {/* 右侧阈值预设 + 混淆矩阵 + 猜想 */}
                 <div className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="text-xs font-semibold text-[var(--ws-color-text)]">
-                      一键对比 4 档典型判定门槛：
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                        一键对比 4 档典型判定门槛：
+                      </span>
+                      <ConceptTipPopover label="阈值怎么影响结果？" title="概率阈值判定规则" align="right">
+                        <p className="m-0">
+                          模型先输出概率 <MathFormula tex={String.raw`p = P(y=1\mid x)`} />，再按门槛判定{" "}
+                          <MathFormula tex={String.raw`\hat{y} = \mathbb{I}(p \ge \tau)`} />。降{" "}
+                          <MathFormula tex={String.raw`\tau`} /> 减少漏诊但增加复查，升{" "}
+                          <MathFormula tex={String.raw`\tau`} /> 则相反。
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
+                    <div className="rounded-md bg-[var(--ws-color-surface-2)] px-3 py-1.5 text-center text-xs">
+                      <MathFormula
+                        tex={String.raw`\hat{y} = \mathbb{I}\!\left(P(y=1\mid x) \ge ${exploreThreshold > 1 ? "1.01" : exploreThreshold.toFixed(2)}\right)`}
+                      />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       {[
@@ -1244,13 +1266,23 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                     />
                   </div>
                   <div className="space-y-4 lg:col-span-5">
-                    <div className="space-y-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
-                        核心公式：P(y=1) = 1 / (1 + e^-(w·x + b))
-                      </div>
-                      <p className="m-0">
-                        线性回归直线不仅会冲破 0%~100% 越界，一旦出现指标 130 的极端样本还会被狠狠拽歪；Sigmoid 把任意线性得分温柔压进 (0, 1) 概率区间。
-                      </p>
+                    <MathFormulaCard
+                      label="核心公式 · Sigmoid 概率映射"
+                      tex={String.raw`P(y=1 \mid x) = \sigma(w x + b) = \frac{1}{1 + e^{-(w x + b)}}`}
+                      plainExplain="线性回归不仅会冲破 0%~100% 越界，一旦出现 130 分极端离群点还会被狠狠拽歪；Sigmoid 把任意线性得分温柔压进 (0, 1) 概率区间。"
+                      legend={[
+                        { tex: String.raw`w`, meaning: "斜率陡峭度：决定分界带过渡有多急剧" },
+                        { tex: String.raw`b`, meaning: "截距偏置：控制 S 曲线整体左右平移" },
+                        { tex: String.raw`P(y=1\mid x)`, meaning: "异常指数为 x 时属于高危的预测概率" },
+                      ]}
+                    />
+
+                    <div className="rounded-md bg-[var(--ws-color-surface-2)] px-3 py-2 text-center text-xs">
+                      <span className="mr-2 text-[var(--ws-color-text-tertiary)]">当前线性得分：</span>
+                      <MathFormula
+                        tex={String.raw`z = ${theoryW.toFixed(1)}\cdot\frac{x}{100} ${theoryB >= 0 ? "+" : "-"} ${Math.abs(theoryB).toFixed(1)}`}
+                        className="font-semibold text-[var(--ws-color-primary)]"
+                      />
                     </div>
 
                     <div className="flex flex-wrap gap-2">
@@ -1336,13 +1368,25 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                     <CrossEntropyCurveSvg actual={ceActual} prob={ceProb} />
                   </div>
                   <div className="space-y-4 lg:col-span-5">
-                    <div className="space-y-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
-                        为什么不用 MSE 而是用交叉熵 -[y·ln(p) + (1-y)·ln(1-p)]？
-                      </div>
-                      <p className="m-0">
-                        面对「明明是高危却自信满满猜成 1% 概率」的致命误判，MSE 最多只扣 1 分，而交叉熵的 -ln(0.01) 直接暴涨到 4.61 分并趋近无穷大，逼迫梯度快速纠错。
-                      </p>
+                    <MathFormulaCard
+                      label="二元交叉熵损失（Binary Cross-Entropy）"
+                      tex={String.raw`\text{BCE}(y, p) = -\bigl[y\ln(p) + (1 - y)\ln(1 - p)\bigr]`}
+                      plainExplain="面对「真实高危却自信猜 1% 概率」的致命误判，MSE 最多只扣 1 分，而交叉熵 −ln(0.01) ≈ 4.61 直接暴涨并趋近无穷大，逼迫梯度快速纠错。"
+                      legend={[
+                        { tex: String.raw`y \in \{0, 1\}`, meaning: "真实类别标签（1=高危，0=健康）" },
+                        { tex: String.raw`p \in (0, 1)`, meaning: "模型预测为高危的概率" },
+                      ]}
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs">
+                      <span className="text-[var(--ws-color-text-secondary)]">当前样本单点惩罚：</span>
+                      <MathFormula
+                        tex={
+                          ceActual === 1
+                            ? String.raw`-\ln(${ceProb.toFixed(2)}) = ${binaryCrossEntropy(1, ceProb).toFixed(3)}`
+                            : String.raw`-\ln(1 - ${ceProb.toFixed(2)}) = ${binaryCrossEntropy(0, ceProb).toFixed(3)}`
+                        }
+                        className="font-semibold text-[var(--ws-color-error)]"
+                      />
                     </div>
 
                     <div className="flex gap-2 text-xs">
@@ -1459,37 +1503,63 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                       />
                     </label>
 
-                    <div className="space-y-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs">
-                      <div className="flex items-center justify-between font-mono tabular-nums">
-                        <span>精确率 Precision = TP/(TP+FP)</span>
+                    <div className="space-y-2.5 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs">
+                      <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 font-sans">
+                          精确率 <MathFormula tex={String.raw`\text{Precision} = \frac{TP}{TP + FP}`} />
+                        </span>
                         <strong className="text-[var(--ws-color-warning)]">
                           {theoryEval.tp}/{theoryEval.tp + theoryEval.fp} ={" "}
                           {theoryEval.precision.toFixed(1)}%
                         </strong>
                       </div>
-                      <div className="flex items-center justify-between font-mono tabular-nums">
-                        <span>召回率 Recall = TP/(TP+FN)</span>
+                      <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 font-sans">
+                          召回率 <MathFormula tex={String.raw`\text{Recall} = \frac{TP}{TP + FN}`} />
+                        </span>
                         <strong className="text-[var(--ws-color-success)]">
                           {theoryEval.tp}/{theoryEval.positives} = {theoryEval.recall.toFixed(1)}%
                         </strong>
                       </div>
-                      <div className="flex items-center justify-between font-mono tabular-nums">
-                        <span>F1 = 2PR / (P+R)（短板敏感）</span>
+                      <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 font-sans">
+                          调和平均 <MathFormula tex={String.raw`F_1 = \frac{2PR}{P + R}`} />
+                        </span>
                         <strong className="text-[var(--ws-color-primary)]">
                           {theoryEval.f1.toFixed(1)}%
                         </strong>
                       </div>
+                      <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 font-sans">
+                          准确率 <MathFormula tex={String.raw`\text{Acc} = \frac{TP + TN}{N}`} />
+                        </span>
+                        <strong className="text-[var(--ws-color-text)]">
+                          {theoryEval.accuracy.toFixed(1)}%
+                        </strong>
+                      </div>
                       <div className="flex items-center justify-between font-mono tabular-nums">
-                        <span>ROC 全阈值排序能力 AUC</span>
+                        <span className="font-sans">ROC 全阈值排序能力 AUC</span>
                         <strong className="text-[var(--ws-color-indigo)]">
                           {theorySweepData.aucRoc.toFixed(3)}
                         </strong>
                       </div>
                     </div>
 
-                    <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      为什么算 F1 要用调和平均？如果精确率 100% 但召回率只有 10%，算术平均会骗出 55%，而调和平均直接压到 18.2%，逼迫模型两条腿走路。
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3.5 py-2.5 text-xs">
+                      <span className="text-[var(--ws-color-text-secondary)]">
+                        调和平均 <MathFormula tex={String.raw`F_1`} /> 防止单科偏科虚高。
+                      </span>
+                      <ConceptTipPopover label="为何用调和平均 & ROC 怎么看？" title="F1 与 ROC/AUC 速查" align="right">
+                        <p className="m-0">
+                          若 <MathFormula tex={String.raw`P=100\%,\; R=10\%`} />，算术平均会骗出 55%，而{" "}
+                          <MathFormula tex={String.raw`F_1 = \frac{2PR}{P+R} = 18.2\%`} /> 直接拉低，逼模型两条腿走路。
+                        </p>
+                        <p className="m-0">
+                          ROC 曲线横轴为 <MathFormula tex={String.raw`\text{FPR} = \frac{FP}{FP+TN}`} />，纵轴为{" "}
+                          <MathFormula tex={String.raw`\text{TPR} = \frac{TP}{TP+FN}`} />，面积 AUC 越接近 1 排序越强。
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1535,6 +1605,17 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                   </div>
 
                   <div className="space-y-4 lg:col-span-5">
+                    <MathFormulaCard
+                      label="代价敏感决策公式（Cost-Sensitive Decision）"
+                      tex={String.raw`\text{Cost}(\tau) = C_{\text{FN}}\cdot \text{FN}(\tau) + C_{\text{FP}}\cdot \text{FP}(\tau),\qquad \tau^* = \arg\min_{\tau}\,\text{Cost}(\tau)`}
+                      plainExplain="体检初筛重罚漏诊（高 C_FN），反诈自动封号重罚误杀（高 C_FP）；同一条概率曲线，代入业务代价矩阵就能算出全局最优阈值。"
+                      legend={[
+                        { tex: String.raw`C_{\text{FN}}, C_{\text{FP}}`, meaning: "单次漏诊代价与单次误报代价" },
+                        { tex: String.raw`\text{FN}(\tau), \text{FP}(\tau)`, meaning: "在阈值 τ 下的漏诊数与误报数" },
+                        { tex: String.raw`\tau^*`, meaning: "令全班总代价最小的最优阈值" },
+                      ]}
+                    />
+
                     <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] p-4 text-xs">
                       <label className="block space-y-1">
                         <div className="flex justify-between">
@@ -1590,21 +1671,27 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                     </div>
 
                     <div className="space-y-2 rounded-lg bg-[var(--ws-color-surface-2)] p-4 text-xs font-mono tabular-nums">
-                      <div className="flex justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="font-sans text-[var(--ws-color-text-secondary)]">
-                          当前方案总代价（FN={theoryCostEval.fn}, FP={theoryCostEval.fp}）
+                          当前总代价（
+                          <MathFormula
+                            tex={String.raw`${theoryFnCost}\times ${theoryCostEval.fn} + ${theoryFpCost}\times ${theoryCostEval.fp}`}
+                          />
+                          ）
                         </span>
                         <strong className="text-base text-[var(--ws-color-text)]">
                           {theoryCostEval.totalCost}
                         </strong>
                       </div>
-                      <div className="flex justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="font-sans text-[var(--ws-color-primary)]">
                           该代价矩阵下全局最优阈值
                         </span>
                         <strong className="text-[var(--ws-color-primary)]">
-                          τ = {theorySweepData.lowestCostPoint.threshold.toFixed(2)}（代价{" "}
-                          {theorySweepData.lowestCostPoint.totalCost}）
+                          <MathFormula
+                            tex={String.raw`\tau^* = ${theorySweepData.lowestCostPoint.threshold.toFixed(2)}`}
+                          />
+                          （代价 {theorySweepData.lowestCostPoint.totalCost}）
                         </strong>
                       </div>
                     </div>
@@ -1659,7 +1746,18 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                   </h2>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ConceptTipPopover label="实验三步走" title="试验探究操作引导" variant="tip" align="right">
+                    <p className="m-0">
+                      1. <strong>双战场攻防</strong>：关卡 1 降阈值守住零漏诊，关卡 2 升阈值守住高精确防误杀。
+                    </p>
+                    <p className="m-0">
+                      2. <strong>评估实验室</strong>：每次只改 1 项参数并「记入评估对照台账」，对照 P/R/F1 与总代价 Δ 变化。
+                    </p>
+                    <p className="m-0">
+                      3. <strong>浏览器 Python</strong>：手写 Sigmoid、P/R/F1 并调阈值救高危。
+                    </p>
+                  </ConceptTipPopover>
                   {[
                     { key: "game" as const, icon: Gamepad2, label: "攻防破局双战场" },
                     { key: "lab" as const, icon: FlaskConical, label: "评估与代价实验室" },
@@ -1727,11 +1825,15 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                         />
                       </div>
                       <div className="space-y-4 lg:col-span-5">
-                        <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>在 100 名新生体检初筛中，达成{" "}
-                          <strong>漏诊 FN = 0</strong>（找回全部 5 名高危）且{" "}
-                          <strong>精确率 ≥ 30%</strong>（不要把全校都拉去复查）。
-                        </div>
+                        <MathFormulaCard
+                          label="通关目标 · 零漏诊体检初筛"
+                          tex={String.raw`\text{FN} = 0 \quad\land\quad \text{Precision} = \frac{TP}{TP + FP} \ge 30\%`}
+                          plainExplain="在 100 名新生里找回全部 5 名高危且不把全校都拉去复查：调高正类权重 w+ 或调低预警阈值 τ，看左图高危红点全部进入右侧预警区。"
+                          legend={[
+                            { tex: String.raw`w_+`, meaning: "高危样本训练权重（classWeightPos）" },
+                            { tex: String.raw`\tau`, meaning: "复查预警概率门槛" },
+                          ]}
+                        />
 
                         <div className="grid grid-cols-3 gap-2 text-center font-mono text-xs tabular-nums">
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
@@ -1830,11 +1932,11 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                         />
                       </div>
                       <div className="space-y-4 lg:col-span-5">
-                        <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>切到「自动冻结高危账号」等高误报代价场景，必须保证{" "}
-                          <strong>精确率 ≥ 85%</strong>（宁慢勿误杀正常同学），同时{" "}
-                          <strong>召回率 ≥ 40%</strong>（不能全不处理）。
-                        </div>
+                        <MathFormulaCard
+                          label="通关目标 · 反诈自动封号防误杀"
+                          tex={String.raw`\text{Precision} \ge 85\% \quad\land\quad \text{Recall} = \frac{TP}{TP + FN} \ge 40\%`}
+                          plainExplain="自动封号等高误报代价场景必须宁慢勿误杀正常同学，同时保持有效检出；试着把严格处置阈值 τ 往上调，观察误报 FP 如何归零。"
+                        />
 
                         <div className="grid grid-cols-3 gap-2 text-center font-mono text-xs tabular-nums">
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
@@ -2039,6 +2141,18 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                       </div>
                     </div>
 
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs">
+                      <MathFormula
+                        tex={String.raw`\text{Cost} = ${labFnCost}\cdot ${labEval.fn} + ${labFpCost}\cdot ${labEval.fp} = ${labEval.totalCost}`}
+                      />
+                      <ConceptTipPopover label="权重 w+ vs 阈值 τ" title="调训练权重与调阈值的区别" align="right">
+                        <p className="m-0">
+                          <strong>正类权重 <MathFormula tex={String.raw`w_+`} /></strong> 改变模型训练时的损失加权（整体移动 S 曲线）；
+                          <strong>阈值 <MathFormula tex={String.raw`\tau`} /></strong> 不重训模型，直接移动判定门槛线，适合上线后按代价灵活切换。
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
+
                     <ConfusionMatrixCard
                       evalResult={labEval}
                       dummyResult={labDummy}
@@ -2105,7 +2219,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
               </div>
               )}
 
-              {/* 子标签 3：离线 Python 代码接管 */}
+              {/* 子标签 3：浏览器 Python 代码接管 */}
               {expTab === "python" && (
                 <PythonArenaShell
                   helperName="ml_lab"
@@ -2115,7 +2229,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                     <span className="inline-flex items-center gap-1.5">
                       <Sparkles className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
                       已自动注入步骤 ② 当前人群 <code className="font-mono">SCREENING_DATA</code>（共{" "}
-                      {explorePoints.length} 人），自由调整权重与阈值实时离线验证！
+                      {explorePoints.length} 人），在浏览器 Python 中自由调整权重与阈值实时验证！
                     </span>
                   }
                   buildSandboxScript={buildSandboxScript}

@@ -8,7 +8,7 @@ from fastapi import Depends, HTTPException, status
 from sqlalchemy import and_, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import get_current_user_or_none
+from app.core.deps import get_current_user_or_none, is_admin_user
 from app.db.database import get_db
 from app.models import FeatureFlag, XbkCourse, XbkStudent
 from app.schemas.xbk.academic_year import AcademicYear
@@ -32,7 +32,7 @@ async def require_xbk_access(
     enabled = bool((flag.value or {}).get("enabled", False)) if flag else False
     if enabled:
         return user
-    if user and user.get("role_code") in ["admin", "super_admin"]:
+    if is_admin_user(user):
         return user
     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="XBK 未开放")
 

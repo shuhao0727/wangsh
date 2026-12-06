@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Award, CheckCircle2, Copy, Maximize2, Wand2 } from "lucide-react";
+import { Award, CheckCircle2, ChevronDown, Copy, Maximize2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { showMessage } from "@/lib/toast";
@@ -86,7 +86,7 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
       progress.bestLabAcc !== undefined
         ? `真实实验室已记录 ${progress.labLogs.length} 组对照，最高 LOOCV ${progress.bestLabAcc.toFixed(1)}%（${progress.bestLabSummary}）`
         : `真实实验室已记录 ${progress.labLogs.length} 组对照`,
-      `离线 Python 挑战通过 ${progress.passedPythonLevels.length}/3 关`,
+      `浏览器 Python 挑战通过 ${progress.passedPythonLevels.length}/3 关`,
     ];
 
     onChangeReportDraft({
@@ -124,10 +124,8 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
     });
   };
 
-  const canComplete = quizAllAnswered;
-
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-9 pb-10">
+    <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-9 pb-10">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-5">
         <div className="space-y-1">
           <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
@@ -230,7 +228,7 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
             {progress.passedPythonLevels.length} / 3 关
           </div>
           <div className="mt-0.5 text-xs text-[var(--ws-color-text-secondary)]">
-            离线 Pyodide 全班真跑验证
+            浏览器 Python 全班真跑验证
           </div>
         </div>
       </section>
@@ -307,20 +305,49 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
         </label>
       </section>
 
-      {/* 当堂微检验 */}
-      <section className="space-y-4 border-t border-[var(--ws-color-border-secondary)] pt-6">
-        <div className="flex items-center justify-between">
-          <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-            当堂微检验（5 题 · 检验核心概念掌握）
-          </h3>
-          {quizAllAnswered && (
-            <span className="font-mono text-xs font-semibold tabular-nums text-[var(--ws-color-primary)]">
-              答对 {quizCorrectCount} / {KNN_QUIZ_QUESTIONS.length}
-            </span>
+      {/* 完成本课直接打卡条（不强制 5 题微检验） */}
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-4">
+        <span className="text-xs text-[var(--ws-color-text-secondary)]">
+          {lessonCompleted
+            ? "第 1 课已点亮完成并同步进度！"
+            : "完成实验数据汇总与结论整理后，点击右侧按钮直接点亮本课。"}
+        </span>
+        <Button
+          type="button"
+          onClick={() =>
+            onMarkLessonComplete({
+              quizCorrect: quizCorrectCount,
+              quizTotal: KNN_QUIZ_QUESTIONS.length,
+              quizAnswers,
+            })
+          }
+          variant={lessonCompleted ? "secondary" : "default"}
+          className="h-9 gap-1.5 px-4 text-xs font-semibold"
+        >
+          {lessonCompleted ? (
+            <>
+              <CheckCircle2 className="h-4 w-4 text-[var(--ws-color-success)]" />
+              <span>本课已点亮完成</span>
+            </>
+          ) : (
+            <>
+              <Award className="h-4 w-4" />
+              <span>完成本课并同步进度</span>
+            </>
           )}
-        </div>
+        </Button>
+      </section>
 
-        <div className="grid gap-4 md:grid-cols-2">
+      {/* 可选当堂微检验（默认折叠） */}
+      <details className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-3.5">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]">
+          <span>
+            选做自测 · 当堂微检验（5 题 · 检验核心概念掌握{quizAllAnswered ? ` · 已答对 ${quizCorrectCount}/${KNN_QUIZ_QUESTIONS.length}` : ""}）
+          </span>
+          <ChevronDown className="h-4 w-4 shrink-0" />
+        </summary>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
           {KNN_QUIZ_QUESTIONS.map((q, qIdx) => {
             const picked = quizAnswers[q.id];
             const isCorrect = picked === q.answer;
@@ -371,42 +398,7 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
             );
           })}
         </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <span className="text-xs text-[var(--ws-color-text-secondary)]">
-            {lessonCompleted
-              ? "第 1 课已点亮完成并同步进度！"
-              : canComplete
-                ? "你们已完成课堂探究与检验，点击右侧按钮点亮本课。"
-                : `完成上方全部 ${KNN_QUIZ_QUESTIONS.length} 道微检验即可点亮本课；答错可修改，不要求一次全对。`}
-          </span>
-          <Button
-            type="button"
-            disabled={!canComplete && !lessonCompleted}
-            onClick={() =>
-              onMarkLessonComplete({
-                quizCorrect: quizCorrectCount,
-                quizTotal: KNN_QUIZ_QUESTIONS.length,
-                quizAnswers,
-              })
-            }
-            variant={lessonCompleted ? "secondary" : "default"}
-            className="h-9 gap-1.5 px-4 text-xs font-semibold"
-          >
-            {lessonCompleted ? (
-              <>
-                <CheckCircle2 className="h-4 w-4 text-[var(--ws-color-success)]" />
-                <span>本课已点亮完成</span>
-              </>
-            ) : (
-              <>
-                <Award className="h-4 w-4" />
-                <span>完成本课并同步进度</span>
-              </>
-            )}
-          </Button>
-        </div>
-      </section>
+      </details>
 
       {/* 大屏汇报弹窗 */}
       <Dialog open={presentOpen} onOpenChange={setPresentOpen}>

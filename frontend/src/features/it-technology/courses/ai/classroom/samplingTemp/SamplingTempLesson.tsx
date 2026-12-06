@@ -15,11 +15,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -47,6 +49,7 @@ import {
   SAMPLING_TEMP_QUIZ_QUESTIONS,
   type SamplingPromptId,
 } from "./samplingTempEngine";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 interface SamplingTempLessonProps {
   initialStep?: LessonStepKey;
@@ -98,26 +101,21 @@ const DEFAULT_STATE: PersistedSamplingState = {
 };
 
 function loadState(): PersistedSamplingState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedSamplingState>;
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      introTriedTemps: Array.isArray(parsed.introTriedTemps)
-        ? parsed.introTriedTemps
-        : DEFAULT_STATE.introTriedTemps,
-      labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
-      passedPythonLevels: Array.isArray(parsed.passedPythonLevels)
-        ? parsed.passedPythonLevels
-        : [],
-      quizAnswers: parsed.quizAnswers ?? {},
-      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
+  const parsed = readStorageJson<Partial<PersistedSamplingState> | null>(STORAGE_KEY, null);
+  if (!parsed || typeof parsed !== "object") return DEFAULT_STATE;
+  return {
+    ...DEFAULT_STATE,
+    ...parsed,
+    introTriedTemps: Array.isArray(parsed.introTriedTemps)
+      ? parsed.introTriedTemps
+      : DEFAULT_STATE.introTriedTemps,
+    labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
+    passedPythonLevels: Array.isArray(parsed.passedPythonLevels)
+      ? parsed.passedPythonLevels
+      : [],
+    quizAnswers: parsed.quizAnswers ?? {},
+    reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
+  };
 }
 
 const INTRO_TEMP_PRESETS = [
@@ -125,73 +123,101 @@ const INTRO_TEMP_PRESETS = [
     temp: 0.1,
     badge: "T = 0.1 · 极低温",
     title: "死板复读机",
-    desc: "几乎 100% 锁死最高分词，再怎么重新抽签结果都一模一样。",
+    desc: "几乎锁死最高分词，多次抽签结果一致。",
   },
   {
     temp: 0.8,
     badge: "T = 0.8 · 黄金平衡",
     title: "灵动自然派",
-    desc: "兼顾常识主干与生动用词，每次抽签都能写出自然的新变化。",
+    desc: "兼顾主干常识与表达变化，续写自然。",
   },
   {
     temp: 2.2,
     badge: "T = 2.2 · 超高温",
     title: "放飞胡说态",
-    desc: "强行压平所有得分差，把低分荒诞词抬进抽奖池造成翻车。",
+    desc: "压平分差，低分荒诞词混入抽奖池。",
   },
 ] as const;
 
 const THEORY_SLIDES = [
   {
     badge: "原理 1 · 自回归下一词接龙",
-    title: "大模型不是背完整段话，而是每一步都在「算分 → 抽签 → 拼回去」",
-    desc: "每生成一个词元（Token），模型会给词表里所有候选词打出原始分数 logit，经归一化变成概率分布后再抽签选出 1 个词，把它拼到上下文末尾继续预测下一词。",
-    keyTakeaway:
-      "同一句话问大模型两次答案不同，不是因为它「忘记了」，而是概率抽签天然具有可控随机性。",
+    title: "每步循环「算分 → 抽签 → 拼回上文」",
+    desc: "模型给候选词打出原始分 logit，归一化成概率后抽签选 1 词，拼回末尾继续预测。",
+    keyTakeaway: "同题多次回答不同，源于概率抽签的可控随机性，而非模型忘记答案。",
+    formulaLabel: "自回归条件概率链式法则",
+    formulaTex: String.raw`P(w_1, w_2, \dots, w_t) = \prod_{k=1}^{t} P(w_k \mid w_{<k})`,
+    formulaExplain: "整段回复的概率等于每一步在已有上文条件下选出下一个词的概率连乘，因此每一步采样都会影响后续走向。",
+    formulaLegend: [
+      { tex: String.raw`w_k`, meaning: "第 k 步生成出的词元（Token）" },
+      { tex: String.raw`w_{<k}`, meaning: "第 k 步之前已有的全部上下文词元" },
+      { tex: String.raw`P(w_k \mid w_{<k})`, meaning: "给定上文后，当前步抽中词 w_k 的条件概率" },
+    ],
   },
   {
     badge: "原理 2 · 控温公式 softmax(z / T)",
-    title: "温度 T 在指数放大前先把原始分除以 T：低温拉开差距，高温抹平差距",
-    desc: "当 T < 1（如 0.1）时，原本 0.6 分的差距被放大成 6.0，exp(6)≈403 倍，赢家通吃；当 T > 1（如 2.2）时，分数差被缩小，长尾冷门词的概率迅速抬头。",
-    keyTakeaway:
-      "只调 Temperature 不会把尾部荒诞词彻底清零——只要它的概率大于 0，高温下依然可能被抽中。",
+    title: "指数放大前先除以温度 T：低温拉差距，高温抹差距",
+    desc: "T < 1 会放大分差形成赢家通吃；T > 1 会压扁分布，让长尾冷门词概率抬头。",
+    keyTakeaway: "仅调高或调低 T 不会把长尾概率清零，高温下低分词仍可能中签。",
+    formulaLabel: "温度缩放 Softmax 概率分布",
+    formulaTex: String.raw`P_T(w_i) = \frac{\exp(z_i / T)}{\sum_{j=1}^{V} \exp(z_j / T)}`,
+    formulaExplain: "先把每个候选词的原始得分 z_i 除以温度 T 再做指数归一化：T 越小，最高分越一家独大；T 越大，所有词越趋近均分。",
+    formulaLegend: [
+      { tex: String.raw`z_i`, meaning: "模型为第 i 个候选词打出的原始得分（Logit）" },
+      { tex: String.raw`T > 0`, meaning: "温度参数（T→0 近似贪心，T>1 分布变平）" },
+      { tex: String.raw`V`, meaning: "候选词表大小（本课演示池为 8 个词）" },
+    ],
   },
   {
     badge: "原理 3 · Top-K 固定名额 vs Top-P 核采样",
-    title: "两道安全阀门：先按比例控温，再用 Top-K / Top-P 物理剪掉荒诞长尾",
-    desc: "Top-K 每步死板保留前 K 名，遇到模型很笃定时会多放进杂质词；Top-P（核采样）按概率从高到低累计达到 P 即截断，只留高置信候选并重新归一化到 100%。",
-    keyTakeaway:
-      "工程里常把 Top-P=0.90 作为默认安全网，既保护丰富表达，又从根源掐断「青蛙/火锅」式胡言。",
+    title: "先控温，再用 Top-K / Top-P 物理剪掉荒诞长尾",
+    desc: "Top-K 固定保留前 K 名；Top-P 按概率累加达阈值 p 即截断，并把留下来的词重归一化。",
+    keyTakeaway: "工程常用 Top-P = 0.90 作为安全网：既保表达丰富，又彻底清零荒诞尾部。",
+    formulaLabel: "Top-P 核采样截断与重归一化",
+    formulaTex: String.raw`V^{(p)} = \min\Bigl\{V' \subseteq V : \sum_{w \in V'} P_T(w) \ge p\Bigr\},\quad \tilde{P}(w_i) = \frac{P_T(w_i)}{\sum_{w \in V^{(p)}} P_T(w)}`,
+    formulaExplain: "把候选词按概率从大到小排队累加，刚凑够目标概率 p 就画线截断，线外全部归零，线内按比例放大回总和 100%。",
+    formulaLegend: [
+      { tex: String.raw`V^{(p)}`, meaning: "满足累计概率不低于 p 的最小核心候选词集合" },
+      { tex: String.raw`p \in (0, 1]`, meaning: "核采样阈值（例如 0.85 或 0.90）" },
+      { tex: String.raw`\tilde{P}(w_i)`, meaning: "截断并重新归一化后的最终抽签概率" },
+    ],
   },
   {
     badge: "原理 4 · 工程分场景选温规范",
-    title: "没有万能温度：写代码要 0.1 稳如磐石，写故事可调 0.8–1.1 保持新意",
-    desc: "数学求解与 JSON/代码生成追求确定性与逻辑连贯，需要极低 T 和严格截断；日常对话与创意写作则需要适中熵值，避免每次都套用千篇一律的模板词。",
-    keyTakeaway:
-      "在真实 AI 应用开发中，开发者往往在接口层为「批改」「翻译」「创作」分别配置独立的 T 与 Top-P。",
+    title: "按任务定温：写代码用低温保稳，创作调中温保灵动",
+    desc: "解题与代码追求确定性，需低 T 严截断；写作与脑暴需适中分布熵，避免模板复读。",
+    keyTakeaway: "真实应用常按场景分接口配参，用分布熵 H 监控输出是死板还是失控。",
+    formulaLabel: "归一化信息熵（分布随机度指标）",
+    formulaTex: String.raw`H_{\text{norm}} = -\frac{1}{\ln V}\sum_{i=1}^{V} \tilde{P}(w_i)\ln \tilde{P}(w_i) \in [0, 1]`,
+    formulaExplain: "归一化熵把分布的不确定性压缩到 0 到 1：接近 0 表示几乎确定只选 1 个词，接近 1 表示每个候选词机会差不多。",
+    formulaLegend: [
+      { tex: String.raw`\tilde{P}(w_i)`, meaning: "经过控温与截断后的第 i 词最终概率" },
+      { tex: String.raw`\ln V`, meaning: "均匀分布的最大熵，用于把指标归一到 [0, 1]" },
+      { tex: String.raw`H_{\text{norm}}`, meaning: "越低越稳健，越高越随机发散" },
+    ],
   },
 ] as const;
 
 const ENGINEERING_SCENARIOS = [
   {
     scene: "数学证明 / 代码生成",
-    params: "T = 0.1–0.2 · Top-K = 2 · Top-P = 0.85",
-    goal: "锁定唯一正解与严格语法，杜绝幻觉跑偏",
+    params: "T = 0.1–0.2 · K = 2 · P = 0.85",
+    goal: "锁定唯一正解与严格语法",
   },
   {
-    scene: "校园知识问答 / 翻译",
-    params: "T = 0.5–0.7 · Top-K = 4 · Top-P = 0.90",
-    goal: "事实准确的前提下保持自然流畅句式",
+    scene: "校园问答 / 翻译",
+    params: "T = 0.5–0.7 · K = 4 · P = 0.90",
+    goal: "事实准确且句式自然",
   },
   {
-    scene: "科幻小说 / 活动取名",
-    params: "T = 0.8–1.1 · Top-K = 5 · Top-P = 0.92",
-    goal: "激发生动联想，同时用截断线挡住噪音胡言",
+    scene: "科幻小说 / 创意命名",
+    params: "T = 0.8–1.1 · K = 5 · P = 0.92",
+    goal: "激发联想并挡住噪音词",
   },
   {
     scene: "反面案例（失控发散）",
-    params: "T ≥ 1.8 · Top-K = 8 · Top-P = 1.00",
-    goal: "长尾噪音大涨，文本结构与常识快速崩坏",
+    params: "T ≥ 1.8 · K = 8 · P = 1.00",
+    goal: "长尾噪音大涨，语意崩坏",
   },
 ] as const;
 
@@ -258,11 +284,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
+    writeStorageJson(STORAGE_KEY, state);
   }, [state]);
 
   const goStep = (next: LessonStepKey, subTab?: string) => {
@@ -807,11 +829,18 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         {/* ================= ① 情景引入 ================= */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                01 · 情景引入（约 4 分钟 · T=0.1 死板复读 vs T=2.2 放飞胡说）
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  01 · 情景引入（约 4 分钟 · T=0.1 死板复读 vs T=2.2 放飞胡说）
+                </span>
+                <ConceptTipPopover label="为什么叫「温度」？" title="采样温度 T 的物理比喻" variant="help">
+                  <p className="m-0">
+                    借用热力学中的玻尔兹曼分布：<strong>低温</strong>分子安静排列，模型只挑最稳的头号词；<strong>高温</strong>热运动剧烈，冷门词也有机会跳进输出。
+                  </p>
+                </ConceptTipPopover>
+              </div>
               <h2
                 className={cn(
                   "m-0 font-semibold text-[var(--ws-color-text)]",
@@ -821,7 +850,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                 为什么有时像死板复读机，有时却一本正经胡说？
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                切换三档温度并多次「再抽签接龙一次」，观察候选词概率柱与 4 步续写的波动幅度。
+                切换三档温度并连点「再抽签接龙一次」，对比候选概率柱与续写波动。
               </p>
             </header>
 
@@ -924,10 +953,10 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                   </p>
                   <div className="text-[var(--ws-color-text-tertiary)]">
                     {introTemp <= 0.2
-                      ? `当前 Top-1 占比 ${(introDist.top1Prob * 100).toFixed(1)}%、熵 ${introDist.normalizedEntropy.toFixed(2)}：连点几次「再抽签」，观察结果会不会变化？`
+                      ? `Top-1 ${(introDist.top1Prob * 100).toFixed(1)}% · 熵 ${introDist.normalizedEntropy.toFixed(2)}：连点抽签看结果是否锁定？`
                       : introTemp >= 1.8
-                        ? `当前 Top-1 降至 ${(introDist.top1Prob * 100).toFixed(1)}%、熵升至 ${introDist.normalizedEntropy.toFixed(2)}：留意红色长尾词为何开始中签。`
-                        : `当前 Top-1 占比 ${(introDist.top1Prob * 100).toFixed(1)}%、熵 ${introDist.normalizedEntropy.toFixed(2)}：连点几次「再抽签」，对比换词幅度。`}
+                        ? `Top-1 ${(introDist.top1Prob * 100).toFixed(1)}% · 熵 ${introDist.normalizedEntropy.toFixed(2)}：留意红色长尾词中签。`
+                        : `Top-1 ${(introDist.top1Prob * 100).toFixed(1)}% · 熵 ${introDist.normalizedEntropy.toFixed(2)}：连点抽签看换词幅度。`}
                   </div>
                 </div>
 
@@ -951,12 +980,21 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
 
         {/* ================= ② 小组探究 ================= */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  02 · 小组探究（约 8 分钟 · Temperature × Top-K × Top-P 概率重排透视台）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    02 · 小组探究（约 8 分钟 · Temperature × Top-K × Top-P 概率重排透视台）
+                  </span>
+                  <ConceptTipPopover label="三道阀门怎么分工？" title="Temperature / Top-K / Top-P 速查" variant="tip">
+                    <ul className="m-0 list-disc space-y-1 pl-4">
+                      <li><strong>Temperature (<MathFormula tex={String.raw`T`} />)</strong>：重塑整条概率分布的陡峭程度，但不会清零尾部。</li>
+                      <li><strong>Top-K</strong>：硬性只留概率前 <MathFormula tex={String.raw`K`} /> 名，名额固定。</li>
+                      <li><strong>Top-P（核采样）</strong>：按累计概率达到 <MathFormula tex={String.raw`p`} /> 自动划线，名额随把握动态伸缩。</li>
+                    </ul>
+                  </ConceptTipPopover>
+                </div>
                 <h2
                   className={cn(
                     "m-0 font-semibold text-[var(--ws-color-text)]",
@@ -1084,15 +1122,17 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                   </div>
                 </div>
 
-                <div className="space-y-1 rounded-lg bg-[var(--ws-color-surface-2)] p-3 font-mono text-[var(--ws-color-text-secondary)]">
-                  <div className="font-sans font-semibold text-[var(--ws-color-text)]">
-                    点击右侧柱状图词元解剖（当前：「{exploreSelectedItem.token}」）
+                <div className="space-y-1.5 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-[var(--ws-color-text-secondary)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[var(--ws-color-text)]">
+                    <span>点击右侧柱状图解剖：「{exploreSelectedItem.token}」</span>
+                    <MathFormula
+                      tex={String.raw`\frac{z_i}{T} = \frac{${exploreSelectedItem.logit.toFixed(1)}}{${expTemp.toFixed(1)}} = ${exploreSelectedItem.scaledLogit.toFixed(2)}`}
+                      className="text-xs text-[var(--ws-color-primary)]"
+                    />
                   </div>
-                  <div>
-                    原始分 z={exploreSelectedItem.logit.toFixed(1)} → z/T={exploreSelectedItem.scaledLogit.toFixed(2)} → 截断前 {(exploreSelectedItem.rawProb * 100).toFixed(1)}%
-                  </div>
-                  <div>
-                    状态：{formatCutReasonText(exploreSelectedItem.cutReason)} → 终概率{" "}
+                  <div className="font-mono">
+                    截断前 {(exploreSelectedItem.rawProb * 100).toFixed(1)}% ·{" "}
+                    {formatCutReasonText(exploreSelectedItem.cutReason)} → 终概率{" "}
                     <strong className="text-[var(--ws-color-primary)]">
                       {(exploreSelectedItem.finalProb * 100).toFixed(1)}%
                     </strong>
@@ -1103,7 +1143,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                   rows={2}
                   value={state.exploreNote}
                   onChange={(e) => setState((prev) => ({ ...prev, exploreNote: e.target.value }))}
-                  placeholder="小组猜想：如果温度高达 2.2 但同时打开 Top-K=4 或 Top-P=0.85，荒诞词还能混进输出吗？"
+                  placeholder="猜想：T=2.2 时打开 Top-K=4 或 Top-P=0.85，荒诞词还能混进输出吗？"
                   className="w-full rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2.5 text-xs focus:border-[var(--ws-color-primary)] focus:outline-none"
                 />
               </div>
@@ -1128,19 +1168,32 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
 
         {/* ================= ③ 理论讲解 ================= */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  03 · 理论讲解（约 8 分钟 · 四步拆解控温与截断数学机制）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    03 · 理论讲解（约 8 分钟 · 四步拆解控温与截断数学机制）
+                  </span>
+                  <ConceptTipPopover label="术语速查" title="解码采样核心术语" variant="tip">
+                    <ul className="m-0 list-disc space-y-1 pl-4">
+                      <li><strong>Logit (<MathFormula tex={String.raw`z_i`} />)</strong>：模型给候选词打出的未归一化原始分数。</li>
+                      <li><strong>贪心解码</strong>：相当于 <MathFormula tex={String.raw`T \to 0`} />，每次必选最高分词。</li>
+                      <li><strong>Top-P 核采样</strong>：按概率从高到低凑满 <MathFormula tex={String.raw`p`} /> 截断，兼顾灵活与防胡说。</li>
+                      <li><strong>分布熵 (<MathFormula tex={String.raw`H_{\text{norm}}`} />)</strong>：接近 0 表示高度确定，接近 1 表示接近随机乱猜。</li>
+                    </ul>
+                  </ConceptTipPopover>
+                </div>
                 <h2
                   className={cn(
-                    "m-0 font-semibold text-[var(--ws-color-text)]",
+                    "m-0 flex flex-wrap items-center gap-2 font-semibold text-[var(--ws-color-text)]",
                     projectorMode ? "text-3xl" : "text-2xl",
                   )}
                 >
-                  P(w_i) = exp(z_i / T) / Σ exp(z_j / T) · 再经 Top-K / Top-P 过滤重归一化
+                  <MathFormula tex={String.raw`P_T(w_i) = \frac{\exp(z_i / T)}{\sum_{j} \exp(z_j / T)}`} />
+                  <span className="text-base font-medium text-[var(--ws-color-text-secondary)]">
+                    · 再经 Top-K / Top-P 过滤重归一化
+                  </span>
                 </h2>
               </div>
               <div className="flex items-center gap-1.5">
@@ -1173,6 +1226,12 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
                   {THEORY_SLIDES[slideIdx].desc}
                 </p>
+                <MathFormulaCard
+                  label={THEORY_SLIDES[slideIdx].formulaLabel}
+                  tex={THEORY_SLIDES[slideIdx].formulaTex}
+                  plainExplain={THEORY_SLIDES[slideIdx].formulaExplain}
+                  legend={[...THEORY_SLIDES[slideIdx].formulaLegend]}
+                />
                 <div className="rounded-lg border-l-4 border-[var(--ws-color-primary)] bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text)]">
                   <strong>课堂要点：</strong>
                   {THEORY_SLIDES[slideIdx].keyTakeaway}
@@ -1314,12 +1373,21 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
 
         {/* ================= ④ 试验探究 ================= */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  04 · 试验探究（约 12 分钟 · 数学保稳 + 科幻创作双挑战 + Python 真代码）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    04 · 试验探究（约 12 分钟 · 数学保稳 + 科幻创作双挑战 + Python 真代码）
+                  </span>
+                  <ConceptTipPopover label="调参攻略" title="稳健与灵动双关调参思路" variant="tip">
+                    <ol className="m-0 list-decimal space-y-1 pl-4">
+                      <li><strong>关卡 1（数学保稳）</strong>：先降 <MathFormula tex={String.raw`T \le 0.8`} /> 拉高「5」的概率，再收紧 Top-K/Top-P 压小词表。</li>
+                      <li><strong>关卡 2（科幻灵动）</strong>：先用 Top-K/Top-P 清零红色尾部词，再把 <MathFormula tex={String.raw`T`} /> 调到适中区间避免死板。</li>
+                      <li><strong>B 全景台 &amp; C 代码关</strong>：保存 2 组台账对比 <MathFormula tex={String.raw`\Delta H`} />，并在浏览器完成 3 关 Python 编码。</li>
+                    </ol>
+                  </ConceptTipPopover>
+                </div>
                 <h2
                   className={cn(
                     "m-0 font-semibold text-[var(--ws-color-text)]",
@@ -1357,7 +1425,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                   id: "python" as const,
                   icon: Code2,
                   title: "C. 真 Python 代码接管",
-                  sub: "3 关控温/Top-K/Top-P + 沙箱",
+                  sub: "3 关控温/Top-K/Top-P + 自由试验场",
                 },
               ].map((tab) => {
                 const Icon = tab.icon;
@@ -1426,13 +1494,21 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                           任务目标：修复高温失控的「勾股定理斜边」采样分布
                         </h3>
                         <p className="m-0 text-[var(--ws-color-text-secondary)]">
-                          当前处于 T=2.2 故障态，「7」「西瓜」等错误词都有机会中签。调节 T / Top-K / Top-P，使右侧分布同时满足三项稳健指标：
+                          调节 <MathFormula tex={String.raw`T`} /> / Top-K / Top-P，同时达成三项稳健指标：
                         </p>
+                      </div>
+
+                      <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-1.5">
+                        <MathFormula
+                          tex={String.raw`P_T(w_i) = \frac{e^{z_i / T}}{\sum_j e^{z_j / T}} \quad (T = ${c1Temp.toFixed(1)},\; K = ${c1TopK},\; p = ${c1TopP.toFixed(2)})`}
+                          display
+                          className="[&_.katex]:text-xs sm:[&_.katex]:text-sm"
+                        />
                       </div>
 
                       <div className="space-y-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3">
                         <div className="flex items-center justify-between">
-                          <span>① 采样温度压低至 T ≤ 0.8</span>
+                          <span>① 温度压低至 <MathFormula tex={String.raw`T \le 0.8`} /></span>
                           <span
                             className={cn(
                               "font-mono font-bold",
@@ -1441,11 +1517,11 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                                 : "text-[var(--ws-color-error)]",
                             )}
                           >
-                            当前 T={c1Temp.toFixed(1)} {c1Temp <= 0.8 ? "✓" : "✗"}
+                            T={c1Temp.toFixed(1)} {c1Temp <= 0.8 ? "✓" : "✗"}
                           </span>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span>② 最高词「5」概率 ≥ 85%</span>
+                          <span>② 最高词「5」 <MathFormula tex={String.raw`P_{\text{top-1}} \ge 85\%`} /></span>
                           <span
                             className={cn(
                               "font-mono font-bold",
@@ -1454,12 +1530,12 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                                 : "text-[var(--ws-color-error)]",
                             )}
                           >
-                            当前 {(c1Dist.top1Prob * 100).toFixed(1)}%{" "}
+                            {(c1Dist.top1Prob * 100).toFixed(1)}%{" "}
                             {c1Dist.top1Prob >= 0.85 ? "✓" : "✗"}
                           </span>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span>③ 有效候选词表 ≤ 3</span>
+                          <span>③ 有效候选词表 <MathFormula tex={String.raw`|V_{\text{eff}}| \le 3`} /></span>
                           <span
                             className={cn(
                               "font-mono font-bold",
@@ -1468,7 +1544,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                                 : "text-[var(--ws-color-error)]",
                             )}
                           >
-                            当前 {c1Dist.effectiveVocabSize} 词{" "}
+                            {c1Dist.effectiveVocabSize} 词{" "}
                             {c1Dist.effectiveVocabSize <= 3 ? "✓" : "✗"}
                           </span>
                         </div>
@@ -1557,12 +1633,12 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                           <span className="inline-flex items-center gap-1 font-medium text-[var(--ws-color-text-tertiary)]">
                             <span>
                               {c1Temp > 0.8 && c1Dist.effectiveVocabSize <= 3
-                                ? `候选池已缩到 ${c1Dist.effectiveVocabSize} 词，但 T=${c1Temp.toFixed(1)} 仍偏高：为什么不能只靠截断而不先降温？`
+                                ? `词表已达标，但 T=${c1Temp.toFixed(1)} 仍偏高，先降温试试。`
                                 : c1Dist.top1Prob < 0.85
-                                  ? `当前最高词「5」仅占 ${(c1Dist.top1Prob * 100).toFixed(1)}%（熵 ${c1Dist.normalizedEntropy.toFixed(2)}）：温度往哪边调才能拉大分差？`
+                                  ? `「5」占 ${(c1Dist.top1Prob * 100).toFixed(1)}%（熵 ${c1Dist.normalizedEntropy.toFixed(2)}），试试降温拉大分差。`
                                   : c1Dist.effectiveVocabSize > 3
-                                    ? `最高词已达 ${(c1Dist.top1Prob * 100).toFixed(1)}%，有效词表仍有 ${c1Dist.effectiveVocabSize} 词：哪两道截断阀门能清掉尾部干扰词？`
-                                    : `当前 T=${c1Temp.toFixed(1)} 仍在偏高区：继续降温会对分数差距产生什么变化？`}
+                                    ? `有效词表仍有 ${c1Dist.effectiveVocabSize} 词，收紧 Top-K 或 Top-P。`
+                                    : `T=${c1Temp.toFixed(1)} 偏高，继续降温达标。`}
                             </span>
                           </span>
                         )}
@@ -1583,16 +1659,24 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                     <div className="space-y-4 text-xs lg:col-span-5">
                       <div className="space-y-1">
                         <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-                          任务目标：为「2099 太空校园」调出灵动且零噪音的采样分布
+                          任务目标：为「2099 太空校园」调出灵动且零噪音分布
                         </h3>
                         <p className="m-0 text-[var(--ws-color-text-secondary)]">
-                          温度过低会死板复读，过高会把「跳舞/炖汤/黑洞」混进剧情。调节三道阀门同时达成：
+                          兼顾文采与去噪，调三道阀门同时达成：
                         </p>
+                      </div>
+
+                      <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-1.5">
+                        <MathFormula
+                          tex={String.raw`\sum_{w \in V^{(p)}} P_T(w) \ge ${c2TopP.toFixed(2)},\quad H_{\text{norm}} = ${c2Dist.normalizedEntropy.toFixed(2)}`}
+                          display
+                          className="[&_.katex]:text-xs sm:[&_.katex]:text-sm"
+                        />
                       </div>
 
                       <div className="space-y-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3">
                         <div className="flex items-center justify-between">
-                          <span>① 35% ≤ Top-1 概率 ≤ 72%</span>
+                          <span>① <MathFormula tex={String.raw`35\% \le P_{\text{top-1}} \le 72\%`} /></span>
                           <span
                             className={cn(
                               "font-mono font-bold",
@@ -1601,12 +1685,12 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                                 : "text-[var(--ws-color-error)]",
                             )}
                           >
-                            当前 {(c2Dist.top1Prob * 100).toFixed(1)}%{" "}
+                            {(c2Dist.top1Prob * 100).toFixed(1)}%{" "}
                             {c2Dist.top1Prob >= 0.35 && c2Dist.top1Prob <= 0.72 ? "✓" : "✗"}
                           </span>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span>② 全部高噪长尾词已被截断（0 残留）</span>
+                          <span>② 高噪长尾词零残留 <MathFormula tex={String.raw`|\text{Tail}| = 0`} /></span>
                           <span
                             className={cn(
                               "font-mono font-bold",
@@ -1716,10 +1800,10 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                           <span className="inline-flex items-center gap-1 font-medium text-[var(--ws-color-text-tertiary)]">
                             <span>
                               {c2Dist.tailKeptCount > 0
-                                ? `候选池仍有 ${c2Dist.tailKeptCount} 个荒诞长尾词（Top-1=${(c2Dist.top1Prob * 100).toFixed(1)}%）：单靠调温度能彻底清零尾部吗？试试收紧截断阀。`
+                                ? `仍有 ${c2Dist.tailKeptCount} 个长尾词，收紧 Top-K / Top-P 截断。`
                                 : c2Dist.top1Prob > 0.72
-                                  ? `长尾已清零，但 Top-1 高达 ${(c2Dist.top1Prob * 100).toFixed(1)}%：现在是否偏死板？往哪边调温度能让次优创意词有抽中机会？`
-                                  : `当前 Top-1 仅 ${(c2Dist.top1Prob * 100).toFixed(1)}%，主干偏散：如何微调温度与核阈值兼顾主线与文采？`}
+                                  ? `Top-1 达 ${(c2Dist.top1Prob * 100).toFixed(1)}% 偏死板，适当升温。`
+                                  : `Top-1 仅 ${(c2Dist.top1Prob * 100).toFixed(1)}% 偏散，略降温度。`}
                             </span>
                           </span>
                         )}
@@ -1845,6 +1929,21 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                     </label>
                   </div>
 
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-[var(--ws-color-text-secondary)]">
+                    <MathFormula
+                      tex={String.raw`P_{\text{top-1}} = ${(labDist.top1Prob * 100).toFixed(1)}\%`}
+                      className="font-semibold text-[var(--ws-color-primary)]"
+                    />
+                    <MathFormula
+                      tex={String.raw`H_{\text{norm}} = ${labDist.normalizedEntropy.toFixed(2)}`}
+                      className="font-semibold text-[var(--ws-color-text)]"
+                    />
+                    <MathFormula
+                      tex={String.raw`|V_{\text{eff}}| = ${labDist.effectiveVocabSize}`}
+                      className="font-semibold text-[var(--ws-color-indigo)]"
+                    />
+                  </div>
+
                   <div className="flex gap-2">
                     <Button
                       type="button"
@@ -1937,7 +2036,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
               <LabLogCompareStrip
                 items={labCompareItems}
                 title="采样参数控制变量对照（选任意两组台账对比 Δ 变化）"
-                emptyHint="只改 1 个参数（如固定 K/P 只改温度 T，或固定 T 只改 Top-P）再保存 1 组实验，即可自动对比 Δ 差值。"
+                emptyHint="每次只改 1 个参数再保存 1 组台账，即可自动对比 Δ 差值。"
               />
             </div>
             )}
@@ -1982,7 +2081,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                     passedPythonLevels: Array.from(new Set([...prev.passedPythonLevels, lv])).sort(),
                   }))
                 }
-                consoleRightMeta="Pyodide 离线自动批改"
+                consoleRightMeta="浏览器 Python 自动批改"
               />
             )}
           </div>
@@ -2025,7 +2124,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
       <footer className="flex shrink-0 items-center justify-between border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-2 text-xs text-[var(--ws-color-text-tertiary)]">
         <div className="flex items-center gap-2">
           <Sparkles className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
-          <span>第 7 课 · Temperature 控温与 Top-K / Top-P 截断全在本地实时演算</span>
+          <span>第 7 课 · Temperature 控温与 Top-K / Top-P 截断全在浏览器实时演算</span>
         </div>
         <button
           type="button"

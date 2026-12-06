@@ -17,6 +17,7 @@ const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [isFocused, setIsFocused] = useState(false);
+  const [isPasswordFocused, setIsPasswordFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const redirect = useMemo(() => {
     const sp = new URLSearchParams(location.search);
@@ -93,48 +94,39 @@ const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen max-h-screen overflow-hidden grid lg:grid-cols-2">
-      {/* ── Left: Brand / Visual Panel ── */}
-      <div className="relative hidden lg:flex flex-col justify-between p-10 overflow-hidden"
-        style={{ background: "linear-gradient(160deg, #0D9488 0%, #14B8A6 35%, #7C3AED 100%)" }}>
-        {/* Logo */}
-        <div className="relative z-20">
-          <div className="flex items-center gap-3 text-lg font-semibold text-white">
-            <div className="grid h-9 w-9 shrink-0 place-content-center rounded-xl text-sm font-bold"
-              style={{ background: "rgba(255,255,255,0.18)", backdropFilter: "blur(8px)" }}>
+    <div className="min-h-screen max-h-screen overflow-hidden grid grid-cols-2">
+      {/* ── Left: Full-bleed Living Woodland Visual Panel (玉露晨光) ── */}
+      <div className="login-woodland-panel flex flex-col justify-between p-8 overflow-hidden">
+        <div className="login-woodland-grain" aria-hidden="true" />
+
+        {/* Logo floating frosted badge */}
+        <div className="relative z-20 pointer-events-none">
+          <div className="login-woodland-brand-pill">
+            <div
+              className="grid h-9 w-9 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] text-sm font-bold text-primary-foreground shadow-sm"
+              style={{ background: "var(--ws-brand-mark-bg)" }}
+            >
               W
             </div>
-            <span>WangSh 平台</span>
+            <div className="flex flex-col">
+              <span className="text-base font-semibold leading-tight text-text-base">WangSh 平台</span>
+              <span className="text-xs font-normal text-text-tertiary">高中信息技术教学与智能探索</span>
+            </div>
           </div>
         </div>
 
-        {/* Center: animated characters */}
-        <div className="relative z-20 flex items-center justify-center" style={{ height: 400 }}>
-          <AnimatedLoginCharacters isFocused={isFocused} showPassword={showPassword} passwordLength={password.length} />
-        </div>
-
-        {/* Bottom spacer for balance */}
-        <div className="relative z-20 h-9" />
-
-        {/* Decorative blobs */}
-        <div className="absolute top-1/4 right-1/4 size-64 bg-white/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 left-1/4 size-96 bg-white/8 rounded-full blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 size-48 bg-violet-400/20 rounded-full blur-2xl" />
+        {/* Full-bleed 60fps living woodland canvas + bottom caption */}
+        <AnimatedLoginCharacters
+          isFocused={isFocused}
+          isPasswordFocused={isPasswordFocused}
+          showPassword={showPassword}
+          passwordLength={password.length}
+        />
       </div>
 
       {/* ── Right: Login Form ── */}
-      <div className="flex items-center justify-center p-8"
-        style={{ background: "var(--ws-color-bg)" }}>
-        <div className="w-full max-w-[400px]">
-          {/* Mobile logo */}
-          <div className="lg:hidden flex items-center justify-center gap-2 mb-10">
-            <div className="grid h-9 w-9 shrink-0 place-content-center rounded-xl text-sm font-bold text-white"
-              style={{ background: "var(--ws-gradient-primary)" }}>
-              W
-            </div>
-            <span className="text-lg font-semibold">WangSh 平台</span>
-          </div>
-
+      <div className="flex items-center justify-center p-8 bg-bg">
+        <div className="w-full max-w-sm">
           {/* Header */}
           <div className="text-center mb-8">
             <h1 className="text-2xl font-bold tracking-tight">
@@ -176,7 +168,10 @@ const LoginPage: React.FC = () => {
                   className="h-11 pl-9 pr-10"
                   placeholder="请输入密码"
                   autoComplete="current-password"
-                  {...register("password")}
+                  {...register("password", {
+                    onBlur: () => setIsPasswordFocused(false),
+                  })}
+                  onFocus={() => setIsPasswordFocused(true)}
                 />
                 <button
                   type="button"

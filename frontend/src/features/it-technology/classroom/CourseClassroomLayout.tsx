@@ -6,16 +6,16 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
-  Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@services";
 import { useOptionalAuth } from "@hooks/useAuth";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { CelebrationBurst } from "@/features/woodland/CelebrationBurst";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 import {
   FIVE_STEP_FLOW,
   type ClassroomLessonMeta,
@@ -56,16 +56,8 @@ function parseStep(raw: string | null): LessonStepKey {
 }
 
 function loadLocalCompleted(storageKey: string): Record<string, boolean> {
-  try {
-    const raw = localStorage.getItem(storageKey);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Record<string, boolean>;
-      if (parsed && typeof parsed === "object") return parsed;
-    }
-  } catch {
-    /* ignore */
-  }
-  return {};
+  const parsed = readStorageJson<Record<string, boolean> | null>(storageKey, null);
+  return parsed && typeof parsed === "object" ? parsed : {};
 }
 
 const PlannedLessonView: React.FC<{
@@ -166,16 +158,7 @@ export const CourseClassroomLayout: React.FC<CourseClassroomLayoutProps> = ({
   );
   const [rawCompletedItems, setRawCompletedItems] = useState<Record<string, boolean>>({});
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-
-  useEffect(() => {
-    if (!mobileDrawerOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileDrawerOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileDrawerOpen]);
+  const [celebrateSignal, setCelebrateSignal] = useState(0);
 
   useEffect(() => {
     if (isArchiveView || authLoading || !isAuthenticated) {
@@ -228,11 +211,8 @@ export const CourseClassroomLayout: React.FC<CourseClassroomLayoutProps> = ({
     async (lessonId: string, evidence?: LessonCompletionEvidence) => {
       const nextCompleted = { ...completedLessons, [lessonId]: true };
       setCompletedLessons(nextCompleted);
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(nextCompleted));
-      } catch {
-        /* ignore */
-      }
+      setCelebrateSignal((c) => c + 1);
+      writeStorageJson(storageKey, nextCompleted);
 
       const nextItems: Record<string, boolean> = { ...rawCompletedItems };
       for (const [id, done] of Object.entries(nextCompleted)) {
@@ -274,7 +254,6 @@ export const CourseClassroomLayout: React.FC<CourseClassroomLayoutProps> = ({
     const target = lessons.find((l) => l.id === lessonId);
     if (target?.status === "ready") next.set("step", "intro");
     setSearchParams(next, { replace: false });
-    setMobileDrawerOpen(false);
   };
 
   const updateStepUrl = (step: LessonStepKey) => {
@@ -321,9 +300,9 @@ export const CourseClassroomLayout: React.FC<CourseClassroomLayoutProps> = ({
   const doneCount = lessons.filter((l) => completedLessons[l.id]).length;
   const hasPlannedLessons = lessons.some((l) => l.status !== "ready");
 
-  const renderSidebarBody = (isMobileDrawer: boolean) => (
+  const renderSidebarBody = () => (
     <>
-      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] px-3.5">
+      <div className="ws-dawn-band flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] px-3.5">
         <div className="flex min-w-0 items-center gap-2">
           {!embedded && (
             <Button
@@ -352,30 +331,17 @@ export const CourseClassroomLayout: React.FC<CourseClassroomLayoutProps> = ({
             </div>
           </div>
         </div>
-        {isMobileDrawer ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => setMobileDrawerOpen(false)}
-            aria-label="关闭课程目录"
-            className="h-8 w-8 shrink-0 text-[var(--ws-color-text-secondary)]"
-          >
-            <X className="h-4 w-4" />
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => setDesktopSidebarOpen(false)}
-            aria-label="收起课程目录"
-            title="收起左侧目录以扩大实验区视野"
-            className="h-7 w-7 shrink-0 text-[var(--ws-color-text-secondary)]"
-          >
-            <PanelLeftClose className="h-4 w-4" />
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={() => setDesktopSidebarOpen(false)}
+          aria-label="收起课程目录"
+          title="收起左侧目录以扩大实验区视野"
+          className="h-7 w-7 shrink-0 text-[var(--ws-color-text-secondary)]"
+        >
+          <PanelLeftClose className="h-4 w-4" />
+        </Button>
       </div>
 
       <nav aria-label={`${courseTitle}课程目录`} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-2.5 py-3.5">
@@ -401,10 +367,10 @@ export const CourseClassroomLayout: React.FC<CourseClassroomLayoutProps> = ({
                         type="button"
                         onClick={() => selectLesson(lesson.id)}
                         className={cn(
-                          "flex w-full items-start gap-2 rounded-md px-2 py-2 text-left transition-colors",
+                          "flex w-full items-start gap-2 rounded-md px-2 py-2 text-left transition-all duration-200",
                           selected
-                            ? "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                            : "text-[var(--ws-color-text-secondary)] hover:bg-[var(--ws-color-surface-2)] hover:text-[var(--ws-color-text)]",
+                            ? "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)] [box-shadow:var(--ws-dawn-pill-shadow)]"
+                            : "text-[var(--ws-color-text-secondary)] hover:translate-x-0.5 hover:bg-[var(--ws-color-surface-2)] hover:text-[var(--ws-color-text)]",
                         )}
                       >
                         <span
@@ -450,10 +416,7 @@ export const CourseClassroomLayout: React.FC<CourseClassroomLayoutProps> = ({
       <div className="border-t border-[var(--ws-color-border-secondary)] px-3 py-2.5">
         <button
           type="button"
-          onClick={() => {
-            setMobileDrawerOpen(false);
-            openArchive();
-          }}
+          onClick={openArchive}
           className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-xs text-[var(--ws-color-text-secondary)] transition-colors hover:bg-[var(--ws-color-surface-2)] hover:text-[var(--ws-color-text)]"
         >
           <Archive className="h-3.5 w-3.5 shrink-0" />
@@ -472,60 +435,34 @@ export const CourseClassroomLayout: React.FC<CourseClassroomLayoutProps> = ({
     >
       {/* ── 桌面端左侧课程目录（可一键收起扩大实验区） ── */}
       {desktopSidebarOpen && (
-        <aside className="hidden w-64 shrink-0 flex-col border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] lg:flex">
-          {renderSidebarBody(false)}
+        <aside className="flex w-64 shrink-0 flex-col border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
+          {renderSidebarBody()}
         </aside>
-      )}
-
-      {/* ── 平板 / 手机端滑出式课程目录抽屉 ── */}
-      {mobileDrawerOpen && (
-        <div className="fixed inset-0 z-40 flex lg:hidden" role="dialog" aria-modal="true" aria-label={`${courseTitle}课程目录抽屉`}>
-          <div
-            className="fixed inset-0 bg-black/30"
-            onClick={() => setMobileDrawerOpen(false)}
-          />
-          <aside className="relative z-10 flex w-64 max-w-xs flex-col border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] shadow-xl">
-            {renderSidebarBody(true)}
-          </aside>
-        </div>
       )}
 
       {/* ── 右侧：当前课内容区 ── */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {/* 平板/手机端顶部目录条 + 桌面端收起后的展开条 */}
-        <div
-          className={cn(
-            "flex shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 py-1.5 text-xs",
-            desktopSidebarOpen ? "lg:hidden" : "flex",
-          )}
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setMobileDrawerOpen(true)}
-              className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 text-xs font-medium text-[var(--ws-color-text)] hover:border-[var(--ws-color-primary)] lg:hidden"
-            >
-              <Menu className="h-3.5 w-3.5 shrink-0 text-[var(--ws-color-primary)]" />
-              <span>课程目录</span>
-            </button>
-            {!desktopSidebarOpen && (
+        {/* 桌面端目录收起后的展开条 */}
+        {!desktopSidebarOpen && (
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 py-1.5 text-xs">
+            <div className="flex min-w-0 items-center gap-2">
               <button
                 type="button"
                 onClick={() => setDesktopSidebarOpen(true)}
-                className="hidden h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 text-xs font-medium text-[var(--ws-color-text)] hover:border-[var(--ws-color-primary)] lg:inline-flex"
+                className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 text-xs font-medium text-[var(--ws-color-text)] hover:border-[var(--ws-color-primary)]"
               >
                 <PanelLeftOpen className="h-3.5 w-3.5 shrink-0 text-[var(--ws-color-primary)]" />
                 <span>展开课程目录</span>
               </button>
-            )}
-            <span className="truncate font-medium text-[var(--ws-color-text)]">
-              {courseTitle} · 第 {activeLesson.number} 课 {activeLesson.shortTitle}
+              <span className="truncate font-medium text-[var(--ws-color-text)]">
+                {courseTitle} · 第 {activeLesson.number} 课 {activeLesson.shortTitle}
+              </span>
+            </div>
+            <span className="shrink-0 font-mono text-xs text-[var(--ws-color-text-secondary)] tabular-nums">
+              {doneCount}/{lessons.length}
             </span>
           </div>
-          <span className="shrink-0 font-mono text-xs text-[var(--ws-color-text-secondary)] tabular-nums">
-            {doneCount}/{lessons.length}
-          </span>
-        </div>
+        )}
         {activeLesson.status === "ready" ? (
           renderLesson({
             lesson: activeLesson,
@@ -543,6 +480,7 @@ export const CourseClassroomLayout: React.FC<CourseClassroomLayoutProps> = ({
           />
         )}
       </div>
+      <CelebrationBurst trigger={celebrateSignal} sound="bloom" />
     </div>
   );
 };

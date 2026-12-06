@@ -27,8 +27,19 @@
   text-align: left;
   color: inherit;
   cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
+  animation: ws-stagger-in 0.42s var(--ws-ease-out-expo) both;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.28s var(--ws-ease-spring),
+    box-shadow 0.26s var(--ws-ease-gentle);
 }
+
+.home-module:nth-child(1) { animation-delay: 0.03s; }
+.home-module:nth-child(2) { animation-delay: 0.07s; }
+.home-module:nth-child(3) { animation-delay: 0.11s; }
+.home-module:nth-child(4) { animation-delay: 0.15s; }
+.home-module:nth-child(5) { animation-delay: 0.19s; }
 
 .home-module[data-tone="primary"] {
   --mod-tone: var(--ws-color-primary);
@@ -58,8 +69,13 @@
 .home-module:hover,
 .home-module:focus-visible {
   background: var(--ws-color-surface);
-  border-color: var(--ws-color-border-secondary);
-  box-shadow: none;
+  border-color: color-mix(in srgb, var(--mod-tone) 26%, var(--ws-color-border-secondary));
+  box-shadow: var(--ws-dawn-card-hover-shadow);
+  transform: translateY(-0.1875rem);
+}
+
+.home-module:active {
+  transform: translateY(-0.04rem) scale(0.985);
 }
 
 .home-module-icon {
@@ -71,7 +87,7 @@
   border-radius: var(--ws-radius-sm);
   background: var(--mod-soft);
   color: var(--mod-tone);
-  transition: background-color 0.16s ease;
+  transition: background-color 0.18s ease, transform 0.32s var(--ws-ease-spring);
 }
 
 .home-module-icon svg {
@@ -82,7 +98,8 @@
 
 .home-module:hover .home-module-icon,
 .home-module:focus-visible .home-module-icon {
-  background: color-mix(in srgb, var(--mod-tone) 15%, var(--ws-color-surface));
+  background: color-mix(in srgb, var(--mod-tone) 16%, var(--ws-color-surface));
+  transform: scale(1.12) rotate(-5deg);
 }
 
 .home-module-body {
@@ -133,8 +150,8 @@
 .home-module:hover .home-module-arrow,
 .home-module:focus-visible .home-module-arrow {
   color: var(--mod-tone);
-  opacity: 0.9;
-  transform: translateX(2px);
+  opacity: 0.95;
+  transform: translateX(0.2rem);
 }
 
 @media (max-width: 56rem) {
@@ -143,15 +160,6 @@
   }
   .home-module:last-child:nth-child(odd) {
     grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 32rem) {
-  .home-modules {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .home-module:last-child:nth-child(odd) {
-    grid-column: auto;
   }
 }
 

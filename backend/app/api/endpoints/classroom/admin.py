@@ -5,7 +5,7 @@ from fastapi import Request, APIRouter, Depends, HTTPException, Query, Body
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import get_db
-from app.core.deps import ADMIN_ROLES, STAFF_ROLES, require_staff
+from app.core.deps import ADMIN_ROLES, STAFF_ROLES, is_admin_user, require_staff
 from app.core.sse import sse_response
 from app.schemas.user_info import UserInfo
 from app.schemas.classroom import ActivityCreate, ActivityUpdate, ActivityEndRequest
@@ -16,7 +16,7 @@ router = APIRouter()
 
 
 def _is_global_manager(current_user: UserInfo) -> bool:
-    return current_user.get("role_code") in ADMIN_ROLES
+    return is_admin_user(current_user)
 
 
 async def _publish_activity_changed(action: str, activity_id: int) -> None:

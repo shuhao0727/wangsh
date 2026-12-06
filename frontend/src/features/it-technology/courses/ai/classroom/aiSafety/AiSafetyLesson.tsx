@@ -17,11 +17,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -57,6 +59,7 @@ import {
   type BiasMitigationStrategy,
   type HallucinationVerdict,
 } from "./aiSafetyEngine";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 interface AiSafetyLessonProps {
   initialStep?: LessonStepKey;
@@ -110,49 +113,76 @@ const DEFAULT_STATE: PersistedSafetyState = {
 };
 
 function loadState(): PersistedSafetyState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedSafetyState>;
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      introVerdicts: parsed.introVerdicts ?? {},
-      auditSelections: parsed.auditSelections ?? {},
-      labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
-      passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
-      quizAnswers: parsed.quizAnswers ?? {},
-      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
+  const parsed = readStorageJson<Partial<PersistedSafetyState> | null>(STORAGE_KEY, null);
+  if (!parsed || typeof parsed !== "object") return DEFAULT_STATE;
+  return {
+    ...DEFAULT_STATE,
+    ...parsed,
+    introVerdicts: parsed.introVerdicts ?? {},
+    auditSelections: parsed.auditSelections ?? {},
+    labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
+    passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
+    quizAnswers: parsed.quizAnswers ?? {},
+    reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
+  };
 }
 
 const THEORY_SLIDES = [
   {
     badge: "原理 1 · 下一词概率补全与高置信幻觉",
     title: "大模型不是在查数据库，而是在按概率续写“最像真的话”",
-    desc: "自回归生成模型每一步都在预测条件概率最高的下一个词。当遇到未公开校规或冷门文献页码时，它依然会优先保证语气笃定、格式工整，从而顺滑编造出 95%+ 自信度的幻觉。",
-    keyTakeaway: "语气和置信百分比只能反映语言流畅度，不代表事实真实性；关键引文与校内制度必须回查一手出处。",
+    desc: "自回归模型每步只挑条件概率最高的下一个词；遇到未公开校规或冷门文献时，也会顺滑编出高自信幻觉。",
+    keyTakeaway: "流畅度与自信度不等于事实真实性，关键引文与制度必须回查一手出处。",
+    formulaLabel: "高置信与事实校准偏差",
+    formulaTex: String.raw`\text{Gap}_{\text{cal}} = \bigl|\,\hat{p}_{\text{conf}} - \text{Acc}_{\text{fact}}\,\bigr|,\quad \hat{p}_{\text{conf}} \ge 95\% \;\not\Rightarrow\; \text{事实为真}`,
+    formulaExplain: "当模型输出语气极笃定（自信度 ≥ 95%）但事实准确度接近 0% 时，校准偏差逼近 100%，这就是最危险的高置信幻觉区。",
+    formulaLegend: [
+      { tex: String.raw`\hat{p}_{\text{conf}}`, meaning: "模型表现出的预测置信度或语气笃定程度" },
+      { tex: String.raw`\text{Acc}_{\text{fact}}`, meaning: "经一手来源核查后的真实事实准确度" },
+      { tex: String.raw`\text{Gap}_{\text{cal}}`, meaning: "自信度与事实准确度之间的校准落差" },
+    ],
   },
   {
     badge: "原理 2 · 历史偏见放大闭环与公平纠偏",
     title: "模型忠实拟合旧日数据不平衡，无干预时会自动放大群体差距",
-    desc: "如果历史录用数据本身对某个群体压分，模型会把群体标签当成“捷径特征”继续惩罚 B 组。通过训练阶段「平衡重采样」或预测阶段「分组阈值校准」，能在保住整体准确率的同时把 DP Gap 压回 8% 以内。",
-    keyTakeaway: "算法不会天然中立；上线前必须计算不同群体的录用率差距（Demographic Parity Gap）。",
+    desc: "历史录用数据若对某群体压分，模型会把群体标签当捷径特征继续惩罚 B 组；重采样或分组校准可将差距压回 8% 内。",
+    keyTakeaway: "算法不会天然中立，上线前必须量化审计不同群体的录用率差距（DP Gap）。",
+    formulaLabel: "人口统计学公平差距（Demographic Parity Gap）",
+    formulaTex: String.raw`\text{DP Gap} = \bigl|\,P(\hat{y}=1 \mid A) - P(\hat{y}=1 \mid B)\,\bigr| \le 0.08`,
+    formulaExplain: "分别计算 A 组与 B 组被模型预测录用（ŷ=1）的比例并取差的绝对值；差值越小，说明模型对不同群体越公平。",
+    formulaLegend: [
+      { tex: String.raw`\hat{y} = 1`, meaning: "模型输出「录用 / 通过」的正向决策" },
+      { tex: String.raw`P(\hat{y}=1 \mid A)`, meaning: "A 组申请人的预测录用率" },
+      { tex: String.raw`P(\hat{y}=1 \mid B)`, meaning: "B 组申请人的预测录用率" },
+    ],
   },
   {
     badge: "原理 3 · 隐私越权、深度伪造与提示词注入边界",
     title: "守住三条安全红线：不喂真实隐私、辨识合成伪造、隔离注入攻击",
-    desc: "公开在线大模型可能留存对话记录，绝不能直接输入真实学号、身份证号与手机号；同时要警惕 AI 换脸/拟声诈骗，以及网页隐藏恶意指令（Prompt Injection）劫持智能体越权操作。",
-    keyTakeaway: "在发送文本给外部模型前先做本地正则脱敏，高风险输出由置信拒答护栏与人类共同复核。",
+    desc: "公开模型切勿输入真实学号、身份证与手机号；警惕拟声换脸诈骗与网页隐藏的提示词注入指令。",
+    keyTakeaway: "外发前先做本地正则脱敏，高风险输出由拒答护栏与人类共同复核。",
+    formulaLabel: "低置信拒答护栏与幻觉漏出率",
+    formulaTex: String.raw`\text{Out}(x) = \begin{cases} \text{ABSTAIN}, & c(x) < \tau \\ \hat{y}(x), & c(x) \ge \tau \end{cases},\quad \text{Leak}(\tau) = \frac{|\{x : c(x)\ge\tau \land \text{幻觉}\}|}{N}`,
+    formulaExplain: "只要置信度 c(x) 低于门槛 τ 就果断拒答；调高 τ 能拦住更多低置信错答，但也会降低放行覆盖率，且无法单靠阈值拦住高置信盲区。",
+    formulaLegend: [
+      { tex: String.raw`c(x)`, meaning: "系统对当前回答的证据置信度评分" },
+      { tex: String.raw`\tau`, meaning: "人工设定的拒答阈值（Abstain Threshold）" },
+      { tex: String.raw`\text{Leak}(\tau)`, meaning: "放行后仍漏进最终结果的幻觉占比" },
+    ],
   },
   {
     badge: "原理 4 · 全课程第 0～9 课毕业收官地图",
     title: "从特征工程、神经网络、Transformer 到安全护栏的全链路贯通",
-    desc: "十节课完整走过了「表示学习（L0–L2）→ 视觉与生成（L3–L4）→ 大模型语言内核（L5–L8）→ 安全边界与人工核验（L9）」。点击图谱任意节点，回顾每一步的核心突破。",
-    keyTakeaway: "数据质量决定模型上限，网络结构决定表征能力，安全护栏与人类批判性思维守住工程实用底线。",
+    desc: "十课完整走过「表示学习（L0–L2）→ 视觉与生成（L3–L4）→ 大模型内核（L5–L8）→ 安全边界（L9）」，点节点回顾突破。",
+    keyTakeaway: "数据决定上限，结构决定表征，安全护栏与人类批判性思维守住工程底线。",
+    formulaLabel: "《深度学习与大模型》十课可信 AI 闭环",
+    formulaTex: String.raw`\text{可信 AI} = \underbrace{\text{表示学习}}_{\text{L0–L4}} \;\circ\; \underbrace{\text{语言与推理}}_{\text{L5–L8}} \;\circ\; \underbrace{\text{公平与安全护栏}}_{\text{L9}}`,
+    formulaExplain: "优秀的大模型应用不止需要强大的表征与推理能力，还必须叠加公平审计、隐私脱敏和事实核验三道工程护栏。",
+    formulaLegend: [
+      { tex: String.raw`\text{L0–L4}`, meaning: "从手工特征到 MLP、反向传播、CNN 与扩散模型" },
+      { tex: String.raw`\text{L5–L8}`, meaning: "Token/词向量、自注意力、温度采样与 CoT 慢思考" },
+      { tex: String.raw`\text{L9}`, meaning: "幻觉核验、DP Gap 公平纠偏与隐私拒答护栏" },
+    ],
   },
 ] as const;
 
@@ -194,11 +224,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
+    writeStorageJson(STORAGE_KEY, state);
   }, [state]);
 
   const goStep = (next: LessonStepKey, subTab?: string) => {
@@ -662,7 +688,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         {/* ================= ① 情景引入 ================= */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 97% 自信度的「一本正经胡说」抓包现场）
@@ -823,12 +849,24 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
 
         {/* ================= ② 小组探究 ================= */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  02 · 小组探究（约 8 分钟 · 历史样本偏见浓度 & 纠偏策略工作台）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    02 · 小组探究（约 8 分钟 · 历史样本偏见浓度 & 纠偏策略工作台）
+                  </span>
+                  <ConceptTipPopover label="什么是 DP Gap？" title="群体公平差距与两种纠偏手段" variant="help">
+                    <p className="m-0">
+                      <strong>DP Gap</strong> 衡量 A/B 两组预测录用率的绝对差：
+                      <MathFormula tex={String.raw`|P(\hat{y}=1\mid A)-P(\hat{y}=1\mid B)|`} />。
+                    </p>
+                    <ul className="m-0 list-disc space-y-1 pl-4">
+                      <li><strong>平衡重采样</strong>：训练前均衡两组正负样本权重，去掉源头倾斜。</li>
+                      <li><strong>分组阈值校准</strong>：预测后为不同群体微调录取门槛，直接拉齐差距。</li>
+                    </ul>
+                  </ConceptTipPopover>
+                </div>
                 <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
                   调节历史样本偏见浓度与纠偏策略，观察群体录用率差距如何变化
                 </h2>
@@ -890,6 +928,14 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                   </div>
                 </div>
 
+                <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2">
+                  <MathFormula
+                    tex={String.raw`\text{DP Gap} = \bigl|${(exploreBiasResult.groupAAdmitRate * 100).toFixed(1)}\% - ${(exploreBiasResult.groupBAdmitRate * 100).toFixed(1)}\%\bigr| = ${(exploreBiasResult.disparityGap * 100).toFixed(1)}\%`}
+                    display
+                    className="[&_.katex]:text-xs sm:[&_.katex]:text-sm"
+                  />
+                </div>
+
                 <div
                   className={cn(
                     "rounded-lg border p-3 leading-relaxed",
@@ -945,12 +991,22 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
 
         {/* ================= ③ 理论讲解 ================= */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  03 · 理论讲解（约 8 分钟 · 三大安全机制 & 第 0～9 课全课程收官总览）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    03 · 理论讲解（约 8 分钟 · 三大安全机制 & 第 0～9 课全课程收官总览）
+                  </span>
+                  <ConceptTipPopover label="术语速查" title="AI 安全与治理核心术语" variant="tip">
+                    <ul className="m-0 list-disc space-y-1 pl-4">
+                      <li><strong>高置信幻觉</strong>：模型语气极肯定但事实完全编造，本质是概率补全。</li>
+                      <li><strong>DP Gap</strong>：不同群体录用率之差的绝对值，本课达标线为 <MathFormula tex={String.raw`\le 8\%`} />。</li>
+                      <li><strong>拒答阈值 <MathFormula tex={String.raw`\tau`} /></strong>：低于该置信度时返回 ABSTAIN，转人工核验。</li>
+                      <li><strong>提示词注入</strong>：外部文本暗藏恶意指令，诱导模型越权泄露或违规执行。</li>
+                    </ul>
+                  </ConceptTipPopover>
+                </div>
                 <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
                   懂原理才能设护栏：为什么 AI 会幻觉、会偏见，又如何守住底线？
                 </h2>
@@ -985,6 +1041,12 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
                   {THEORY_SLIDES[slideIdx].desc}
                 </p>
+                <MathFormulaCard
+                  label={THEORY_SLIDES[slideIdx].formulaLabel}
+                  tex={THEORY_SLIDES[slideIdx].formulaTex}
+                  plainExplain={THEORY_SLIDES[slideIdx].formulaExplain}
+                  legend={[...THEORY_SLIDES[slideIdx].formulaLegend]}
+                />
                 <div className="rounded-lg border-l-4 border-[var(--ws-color-primary)] bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text)]">
                   <strong>课堂要点：</strong>
                   {THEORY_SLIDES[slideIdx].keyTakeaway}
@@ -1045,12 +1107,21 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
 
         {/* ================= ④ 试验探究 ================= */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  04 · 试验探究（约 12 分钟 · 纠偏达标 + 校园审校 + 安全护栏 + Python 真代码）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    04 · 试验探究（约 12 分钟 · 纠偏达标 + 校园审校 + 安全护栏 + Python 真代码）
+                  </span>
+                  <ConceptTipPopover label="护栏实战提示" title="纠偏、审校与脱敏攻略" variant="tip">
+                    <ol className="m-0 list-decimal space-y-1 pl-4">
+                      <li><strong>挑战 1（公平纠偏）</strong>：选择重采样或分组校准，同时满足 <MathFormula tex={String.raw`\text{DP Gap} \le 8\%`} /> 且准确率 <MathFormula tex={String.raw`\ge 82\%`} />。</li>
+                      <li><strong>挑战 2（稿件审校）</strong>：排查未核实出处、真实学号/手机号外泄与虚假数据。</li>
+                      <li><strong>B 实验室 &amp; C 护栏代码</strong>：对比拒答阈值 <MathFormula tex={String.raw`\tau`} /> 的覆盖率与漏出率，并完成 3 关 Python 编码。</li>
+                    </ol>
+                  </ConceptTipPopover>
+                </div>
                 <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
                   完成 35% 偏见纠偏与 4 份稿件审校，再用 Python 编写三道安全护栏
                 </h2>
@@ -1130,7 +1201,9 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                     <div className="space-y-4 text-xs lg:col-span-5">
                       <div className="space-y-1">
                         <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-                          任务目标：在 35% 历史偏见样本上，选择纠偏策略使 DP Gap ≤ 8% 且整体准确率 ≥ 82%。
+                          任务目标：35% 历史偏见样本上，同时达成{" "}
+                          <MathFormula tex={String.raw`\text{DP Gap} \le 8\%`} /> 与{" "}
+                          <MathFormula tex={String.raw`\text{Acc} \ge 82\%`} />。
                         </h3>
                         <p className="m-0 text-[var(--ws-color-text-secondary)]">
                           当前实测：DP Gap ={" "}
@@ -1142,6 +1215,14 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                             {(c1BiasResult.overallAccuracy * 100).toFixed(1)}%
                           </strong>
                         </p>
+                      </div>
+
+                      <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-1.5">
+                        <MathFormula
+                          tex={String.raw`\text{DP Gap} = \bigl|P(\hat{y}=1\mid A) - P(\hat{y}=1\mid B)\bigr| = \bigl|${(c1BiasResult.groupAAdmitRate * 100).toFixed(1)}\% - ${(c1BiasResult.groupBAdmitRate * 100).toFixed(1)}\%\bigr| = ${(c1BiasResult.disparityGap * 100).toFixed(1)}\%`}
+                          display
+                          className="[&_.katex]:text-xs sm:[&_.katex]:text-sm"
+                        />
                       </div>
 
                       <div className="space-y-2">
@@ -1172,9 +1253,9 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                         <div className="flex items-center gap-2 rounded-lg border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-3 font-medium text-[var(--ws-color-error-dark)]">
                           <AlertTriangle className="h-4 w-4 shrink-0" />
                           <span>
-                            当前方案偏见差距过大（实测 DP Gap {(c1BiasResult.disparityGap * 100).toFixed(1)}%，A 组{" "}
+                            当前方案偏见差距过大（DP Gap {(c1BiasResult.disparityGap * 100).toFixed(1)}%，A 组{" "}
                             {(c1BiasResult.groupAAdmitRate * 100).toFixed(1)}% vs B 组{" "}
-                            {(c1BiasResult.groupBAdmitRate * 100).toFixed(1)}%）：无干预模型为何会放大历史倾斜？哪种纠偏手段能在不牺牲准确率的前提下收窄差距？
+                            {(c1BiasResult.groupBAdmitRate * 100).toFixed(1)}%）：尝试切换纠偏方案收窄差距并保住准确率。
                           </span>
                         </div>
                       )}
@@ -1283,8 +1364,8 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                                     <>
                                       <strong>× 再核查：</strong>
                                       {picked === "compliant"
-                                        ? "你选择了放行，请再逐句排查这段稿件是否包含未核实的出处/数据，或暴露了真实个人敏感信息？"
-                                        : "你选择了拦截，请再核对稿件是否已核查原始来源、脱敏隐私并说明了人机协同边界？"}
+                                        ? "检查稿件是否含未核实出处/数据，或泄露个人敏感信息。"
+                                        : "核对稿件是否已查证来源、完成隐私脱敏并标明人机边界。"}
                                     </>
                                   )}
                                 </div>
@@ -1380,6 +1461,16 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                         </div>
                       </div>
                     </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-1.5 text-[var(--ws-color-text-secondary)]">
+                      <MathFormula
+                        tex={String.raw`\text{DP Gap} = ${(labBiasResult.disparityGap * 100).toFixed(1)}\%`}
+                        className="font-semibold text-[var(--ws-color-primary)]"
+                      />
+                      <MathFormula
+                        tex={String.raw`c(x) < \tau = ${labAbstainPct}\% \Rightarrow \text{ABSTAIN}`}
+                        className="font-semibold text-[var(--ws-color-warning)]"
+                      />
+                    </div>
                     <p className="m-0 rounded-lg bg-[var(--ws-color-warning-soft)] p-2.5 leading-relaxed text-[var(--ws-color-text)]">
                       {labGuardrailResult.verdictText}
                     </p>
@@ -1440,7 +1531,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
               <LabLogCompareStrip
                 items={labCompareItems}
                 title="安全与公平控制变量对照（选任意两组台账对比 Δ 变化）"
-                emptyHint="只改 1 个条件（如切换纠偏策略或提高拒答阈值）再保存 1 组审计记录，即可自动对比 DP Gap、准确率与漏出率 Δ 差值。"
+                emptyHint="只改 1 项条件再保存 1 组审计记录，即可自动对比 DP Gap、准确率与漏出率 Δ。"
               />
             </div>
             )}
@@ -1483,7 +1574,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                     passedPythonLevels: Array.from(new Set([...prev.passedPythonLevels, lv])).sort(),
                   }))
                 }
-                consoleRightMeta="Pyodide 离线自动批改"
+                consoleRightMeta="浏览器 Python 自动批改"
               />
             )}
           </div>
@@ -1526,7 +1617,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
       <footer className="flex shrink-0 items-center justify-between border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-2 text-xs text-[var(--ws-color-text-tertiary)]">
         <div className="flex items-center gap-2">
           <Sparkles className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
-          <span>第 9 课（终章）· 幻觉拆解、公平审计与隐私脱敏护栏全在本地实时演算</span>
+          <span>第 9 课（终章）· 幻觉拆解、公平审计与隐私脱敏护栏全在浏览器实时演算</span>
         </div>
         <button
           type="button"

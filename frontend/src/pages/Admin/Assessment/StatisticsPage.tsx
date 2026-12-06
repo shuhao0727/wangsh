@@ -15,9 +15,6 @@ import {
 import {
   ArrowLeft,
   BarChart3,
-  CheckCircle2,
-  ChevronDown,
-  Clock,
   Compass,
   Database,
   Download,
@@ -28,37 +25,22 @@ import {
   RotateCcw,
   Search,
   TrendingUp,
-  UserCheck,
   X,
-  XCircle,
 } from "lucide-react";
 import ReactECharts from "echarts-for-react/lib/core";
 import { useNavigate, useParams } from "react-router-dom";
-import { AdminPage } from "@components/Admin";
+import { AdminPage, FloatingBulkBar } from "@components/Admin";
 import EmptyState from "@components/Common/EmptyState";
 import { ConfirmDialog } from "@components/Common/ConfirmDialog";
 import RadarChart from "@components/RadarChart";
-import { formatRgba, parseColor, readChartPalette } from "@/lib/cssTokens";
-import {
-  BasicProfileView,
-  AdvancedProfileView,
-  AdvancedProfileEmpty,
-} from "@components/ProfileView";
+import { readChartPalette } from "@/lib/cssTokens";
 import {
   assessmentSessionApi,
   type SessionListItem,
-  type AnswerDetailResponse,
 } from "@services/assessment";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable, DataTablePagination } from "@/components/ui/data-table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -67,7 +49,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/constants/tableDefaults";
 import { useAssessmentConfig } from "@/hooks/queries/useAssessmentQuery";
 import {
@@ -83,156 +64,20 @@ import {
   useGenerateProfile,
   useBatchGenerateProfiles,
 } from "@/hooks/queries/useAssessmentStatisticsQuery";
-
-const FILTER_ALL = "__all__";
-const TREND_LINE_WIDTH = 2.5;
-const CHART_AXIS_FONT_SIZE = 12;
-
-type RadarPick =
-  | { type: "all" }
-  | { type: "class"; value: string }
-  | { type: "student"; value: number };
-
-type RadarOption = {
-  label: string;
-  value: string;
-  group: string;
-};
-
-type StudentDialogMeta = {
-  userName: string | null;
-  className: string | null;
-};
-
-const statusMap: Record<
-  string,
-  {
-    label: string;
-    variant: React.ComponentProps<typeof Badge>["variant"];
-    dotClass: string;
-  }
-> = {
-  in_progress: {
-    label: "答题中",
-    variant: "info",
-    dotClass: "bg-[var(--ws-color-info)]",
-  },
-  submitted: {
-    label: "已提交",
-    variant: "warning",
-    dotClass: "bg-warning",
-  },
-  graded: {
-    label: "已评分",
-    variant: "success",
-    dotClass: "bg-success",
-  },
-};
-
-const questionTypeLabelMap: Record<string, string> = {
-  choice: "选择题",
-  fill: "填空题",
-  short_answer: "简答题",
-};
-
-const StatusTag: React.FC<{ status: string }> = ({ status }) => {
-  const item = statusMap[status] || {
-    label: status,
-    variant: "neutral" as const,
-    dotClass: "bg-text-tertiary",
-  };
-  return (
-    <Badge variant={item.variant} className="gap-1.5 font-medium">
-      <span
-        className={`h-1.5 w-1.5 shrink-0 rounded-full ${item.dotClass}`}
-        aria-hidden="true"
-      />
-      {item.label}
-    </Badge>
-  );
-};
-
-const interpolateScoreColor = (c1: string, c2: string, t: number) => {
-  const start = parseColor(c1);
-  const end = parseColor(c2);
-  if (!start || !end) return c1;
-  return formatRgba({
-    red: Math.round(start.red + (end.red - start.red) * t),
-    green: Math.round(start.green + (end.green - start.green) * t),
-    blue: Math.round(start.blue + (end.blue - start.blue) * t),
-    alpha: start.alpha + (end.alpha - start.alpha) * t,
-  });
-};
-
-const formatDateTime = (iso: string | null | undefined): string => {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
-  return `${y}-${m}-${day} ${hh}:${mm}`;
-};
-
-const formatDuration = (
-  startedAt: string | null | undefined,
-  submittedAt: string | null | undefined,
-): string => {
-  if (!startedAt || !submittedAt) return "—";
-  const startMs = new Date(startedAt).getTime();
-  const endMs = new Date(submittedAt).getTime();
-  if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs < startMs) return "—";
-  const totalSec = Math.round((endMs - startMs) / 1000);
-  if (totalSec < 60) return `${totalSec}秒`;
-  const mins = Math.floor(totalSec / 60);
-  const secs = totalSec % 60;
-  if (mins < 60) {
-    return secs > 0 ? `${mins}分${String(secs).padStart(2, "0")}秒` : `${mins}分`;
-  }
-  const hours = Math.floor(mins / 60);
-  const remMins = mins % 60;
-  return `${hours}时${String(remMins).padStart(2, "0")}分`;
-};
-
-type ParsedOptionItem = { key?: string; text: string };
-
-const parseAnswerOptions = (raw: string | null): ParsedOptionItem[] | null => {
-  if (!raw) return null;
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return parsed
-        .map((item) => ({ text: String(item ?? "").trim() }))
-        .filter((item) => item.text.length > 0);
-    }
-    if (parsed && typeof parsed === "object") {
-      return Object.entries(parsed as Record<string, unknown>)
-        .map(([key, value]) => ({
-          key: key.trim(),
-          text: String(value ?? "").trim(),
-        }))
-        .filter((item) => item.text.length > 0);
-    }
-  } catch {
-    return null;
-  }
-  return null;
-};
-
-const getMasteryVisual = (rate: number) => {
-  if (rate >= 80) {
-    return { barClass: "bg-success", textClass: "text-success" };
-  }
-  if (rate >= 60) {
-    return { barClass: "bg-primary", textClass: "text-primary" };
-  }
-  if (rate >= 40) {
-    return { barClass: "bg-warning", textClass: "text-warning" };
-  }
-  return { barClass: "bg-destructive", textClass: "text-destructive" };
-};
+import {
+  FILTER_ALL,
+  buildScoreDistributionOption,
+  buildTrendChartOption,
+  formatDateTime,
+  formatDuration,
+  getMasteryVisual,
+  type RadarOption,
+  type RadarPick,
+  type StudentDialogMeta,
+} from "./statisticsHelpers";
+import { StatusTag } from "./SessionStatusTag";
+import { StudentAnswerDetailDialog } from "./StudentAnswerDetailDialog";
+import { StudentProfileDialog } from "./StudentProfileDialog";
 
 const StatisticsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -1139,124 +984,10 @@ const StatisticsPage: React.FC = () => {
 
   // ─── Chart options (100% CSS token palette, >= 12px fonts) ───
 
-  const trendChartOption = useMemo(() => {
-    const trendData = stats?.trend_data;
-    if (!trendData?.length) return null;
-    const palette = readChartPalette();
-    const counts = trendData.map((p) => p.count);
-    const avgScores = trendData.map((p) => p.avg_score);
-    return {
-      color: [palette.primary, palette.warning],
-      tooltip: {
-        trigger: "axis",
-        axisPointer: {
-          type: "cross",
-          crossStyle: { color: palette.textTertiary },
-        },
-        backgroundColor: palette.surface,
-        borderColor: palette.border,
-        borderWidth: 1,
-        textStyle: { color: palette.text, fontSize: CHART_AXIS_FONT_SIZE },
-        formatter: (params: any[]) => {
-          const rows = Array.isArray(params) ? params : [params];
-          const date = rows[0]?.axisValue ?? "";
-          const lines = rows.map((row) => {
-            const value =
-              row.seriesName === "平均分" && row.value != null
-                ? Number(row.value).toFixed(1)
-                : row.value;
-            return `${row.marker}${row.seriesName}：${value ?? "—"}`;
-          });
-          return [`<strong>${date}</strong>`, ...lines].join("<br />");
-        },
-      },
-      legend: {
-        data: ["提交数", "平均分"],
-        top: "top",
-        left: "center",
-        itemWidth: 12,
-        itemHeight: 8,
-        textStyle: {
-          fontSize: CHART_AXIS_FONT_SIZE,
-          color: palette.textSecondary,
-        },
-      },
-      grid: {
-        top: "20%",
-        right: "5%",
-        bottom: "8%",
-        left: "3%",
-        containLabel: true,
-      },
-      xAxis: {
-        type: "category",
-        data: trendData.map((p) => p.date),
-        axisTick: { show: false },
-        axisLine: { lineStyle: { color: palette.border } },
-        axisLabel: {
-          fontSize: CHART_AXIS_FONT_SIZE,
-          color: palette.textSecondary,
-          hideOverlap: true,
-        },
-      },
-      yAxis: [
-        {
-          type: "value",
-          name: "提交数",
-          nameTextStyle: {
-            fontSize: CHART_AXIS_FONT_SIZE,
-            color: palette.textSecondary,
-          },
-          minInterval: 1,
-          axisLabel: {
-            fontSize: CHART_AXIS_FONT_SIZE,
-            color: palette.textSecondary,
-          },
-          axisLine: { show: false },
-          splitLine: {
-            lineStyle: { color: palette.borderSecondary, type: "dashed" },
-          },
-        },
-        {
-          type: "value",
-          name: "平均分",
-          nameTextStyle: {
-            fontSize: CHART_AXIS_FONT_SIZE,
-            color: palette.textSecondary,
-          },
-          axisLabel: {
-            fontSize: CHART_AXIS_FONT_SIZE,
-            color: palette.textSecondary,
-          },
-          axisLine: { show: false },
-          splitLine: { show: false },
-        },
-      ],
-      series: [
-        {
-          name: "提交数",
-          type: "bar",
-          data: counts,
-          barMaxWidth: 24,
-          itemStyle: { borderRadius: [4, 4, 0, 0] },
-          emphasis: { focus: "series" },
-        },
-        {
-          name: "平均分",
-          type: "line",
-          yAxisIndex: 1,
-          data: avgScores,
-          smooth: true,
-          connectNulls: true,
-          symbol: "circle",
-          symbolSize: 6,
-          lineStyle: { width: TREND_LINE_WIDTH },
-          areaStyle: { opacity: 0.08 },
-          emphasis: { focus: "series" },
-        },
-      ],
-    };
-  }, [stats?.trend_data]);
+  const trendChartOption = useMemo(
+    () => buildTrendChartOption(stats?.trend_data),
+    [stats?.trend_data],
+  );
 
   const scoreDistributionTotal = useMemo(
     () =>
@@ -1267,103 +998,10 @@ const StatisticsPage: React.FC = () => {
     [stats?.score_distribution],
   );
 
-  const scoreDistributionOption = useMemo(() => {
-    const dist = stats?.score_distribution;
-    if (!dist?.length) return null;
-    const palette = readChartPalette();
-    const totalBuckets = dist.length;
-    const totalCount = dist.reduce((sum, bucket) => sum + bucket.count, 0);
-    return {
-      tooltip: {
-        trigger: "axis",
-        axisPointer: {
-          type: "shadow",
-          shadowStyle: { color: palette.hoverBg },
-        },
-        backgroundColor: palette.surface,
-        borderColor: palette.border,
-        borderWidth: 1,
-        textStyle: { color: palette.text, fontSize: CHART_AXIS_FONT_SIZE },
-        formatter: (params: any[]) => {
-          const row = Array.isArray(params) ? params[0] : params;
-          const count = Number(row?.value ?? 0);
-          const percent =
-            totalCount > 0 ? `${((count / totalCount) * 100).toFixed(1)}%` : "0%";
-          return [
-            `<strong>${row?.axisValue ?? ""}</strong>`,
-            `${row?.marker ?? ""}人数：${count}`,
-            `占比：${percent}`,
-          ].join("<br />");
-        },
-      },
-      grid: {
-        top: "16%",
-        right: "4%",
-        bottom: "8%",
-        left: "3%",
-        containLabel: true,
-      },
-      xAxis: {
-        type: "category",
-        data: dist.map((b) => b.range),
-        axisTick: { show: false },
-        axisLine: { lineStyle: { color: palette.border } },
-        axisLabel: {
-          fontSize: CHART_AXIS_FONT_SIZE,
-          color: palette.textSecondary,
-          hideOverlap: true,
-        },
-      },
-      yAxis: {
-        type: "value",
-        name: "人数",
-        nameTextStyle: {
-          fontSize: CHART_AXIS_FONT_SIZE,
-          color: palette.textSecondary,
-        },
-        minInterval: 1,
-        axisLabel: {
-          fontSize: CHART_AXIS_FONT_SIZE,
-          color: palette.textSecondary,
-        },
-        axisLine: { show: false },
-        splitLine: {
-          lineStyle: { color: palette.borderSecondary, type: "dashed" },
-        },
-      },
-      series: [
-        {
-          name: "人数",
-          type: "bar",
-          barMaxWidth: 34,
-          data: dist.map((b, idx) => {
-            const ratio = totalBuckets > 1 ? idx / (totalBuckets - 1) : 0;
-            const color =
-              ratio < 0.5
-                ? interpolateScoreColor(palette.error, palette.warning, ratio * 2)
-                : interpolateScoreColor(
-                    palette.warning,
-                    palette.success,
-                    (ratio - 0.5) * 2,
-                  );
-            return {
-              value: b.count,
-              itemStyle: { color, borderRadius: [4, 4, 0, 0] },
-            };
-          }),
-          label: {
-            show: true,
-            position: "top",
-            color: palette.textSecondary,
-            fontSize: CHART_AXIS_FONT_SIZE,
-            formatter: ({ value }: { value: number }) =>
-              value > 0 ? String(value) : "",
-          },
-          emphasis: { focus: "series" },
-        },
-      ],
-    };
-  }, [stats?.score_distribution]);
+  const scoreDistributionOption = useMemo(
+    () => buildScoreDistributionOption(stats?.score_distribution),
+    [stats?.score_distribution],
+  );
 
   const onSearchSubmit = () => {
     setSearchValue(searchText.trim());
@@ -2049,42 +1687,33 @@ const StatisticsPage: React.FC = () => {
                       同步中
                     </span>
                   ) : null}
-                  {selectedRowKeys.length > 0 ? (
-                    <div className="ml-1 inline-flex items-center gap-1.5 rounded-full bg-[var(--ws-color-info-soft)] px-2.5 py-0.5">
-                      <span className="font-mono text-xs font-medium tabular-nums text-[var(--ws-color-info)]">
-                        已选 {selectedRowKeys.length} 人
-                      </span>
-                      <span
-                        className="h-3 w-px bg-[var(--ws-color-border)]"
-                        aria-hidden="true"
-                      />
-                      <button
-                        type="button"
-                        disabled={batchRetestMutation.isPending}
-                        className="text-xs font-medium text-primary hover:underline disabled:opacity-50"
-                        onClick={() => {
-                          setConfirmState({
-                            title: "确认批量重测",
-                            message: `确定让选中的 ${selectedRowKeys.length} 名学生重新测试？`,
-                            confirmText: "确认重测",
-                            variant: "destructive",
-                            onOk: () => {
-                              handleBatchRetest("selection");
-                            },
-                          });
-                        }}
-                      >
-                        批量重测
-                      </button>
-                      <button
-                        type="button"
-                        className="text-xs text-text-secondary hover:text-text-base"
-                        onClick={() => setSelectedRowKeys([])}
-                      >
-                        取消
-                      </button>
-                    </div>
-                  ) : null}
+                  <FloatingBulkBar
+                    count={selectedRowKeys.length}
+                    unit="人"
+                    onClear={() => setSelectedRowKeys([])}
+                  >
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={batchRetestMutation.isPending}
+                      className="h-7 gap-1 border-[var(--ws-color-primary-light)] bg-surface px-2.5 text-xs text-primary hover:border-primary hover:bg-primary-soft"
+                      onClick={() => {
+                        setConfirmState({
+                          title: "确认批量重测",
+                          message: `确定让选中的 ${selectedRowKeys.length} 名学生重新测试？`,
+                          confirmText: "确认重测",
+                          variant: "destructive",
+                          onOk: () => {
+                            handleBatchRetest("selection");
+                          },
+                        });
+                      }}
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      批量重测
+                    </Button>
+                  </FloatingBulkBar>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -2229,332 +1858,32 @@ const StatisticsPage: React.FC = () => {
       </div>
 
       {/* ─── 学生作答详情弹窗 ─── */}
-      <Dialog
+      <StudentAnswerDetailDialog
         open={detailOpen}
-        onOpenChange={(next) => {
-          if (!next) {
-            setDetailOpen(false);
-            setDetailSessionId(null);
-            setDetailStudentMeta(null);
-          }
+        onClose={() => {
+          setDetailOpen(false);
+          setDetailSessionId(null);
+          setDetailStudentMeta(null);
         }}
-      >
-        <DialogContent className="flex max-h-[86vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
-          <DialogHeader className="shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-6 py-4 pr-12 text-left">
-            <div className="flex flex-wrap items-center gap-2">
-              <DialogTitle className="text-base font-semibold text-text-base">
-                答题详情
-              </DialogTitle>
-              {detailStudentMeta?.userName ? (
-                <Badge variant="primary" className="gap-1 font-medium">
-                  <UserCheck className="h-3 w-3" />
-                  {detailStudentMeta.userName}
-                </Badge>
-              ) : null}
-              {detailStudentMeta?.className ? (
-                <Badge variant="neutral" className="font-normal">
-                  {detailStudentMeta.className}
-                </Badge>
-              ) : null}
-              {detailQuery.data ? (
-                <StatusTag status={detailQuery.data.status} />
-              ) : null}
-            </div>
-            <DialogDescription className="mt-1 text-xs text-text-tertiary">
-              {detailQuery.data?.config_title || pageTitle}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="flex-1 overflow-y-auto px-6 py-4">
-            {detailQuery.isFetching && !detailQuery.data ? (
-              <div className="flex flex-col items-center justify-center gap-2 py-16 text-sm text-text-tertiary">
-                <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                <span>正在加载作答详情…</span>
-              </div>
-            ) : detailQuery.isError && !detailQuery.data ? (
-              <div className="py-12 text-center text-sm text-text-tertiary">
-                <p className="m-0">加载作答详情失败</p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-3"
-                  onClick={() => {
-                    void detailQuery.refetch();
-                  }}
-                >
-                  重试
-                </Button>
-              </div>
-            ) : detailQuery.data ? (
-              <div className="space-y-4">
-                {/* 摘要指标条 */}
-                <div className="overflow-hidden rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
-                  <dl className="grid grid-cols-2 gap-px bg-[var(--ws-color-border-secondary)] sm:grid-cols-4">
-                    <div className="bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
-                      <dt className="text-xs text-text-tertiary">作答得分</dt>
-                      <dd className="mt-1 font-mono text-base font-semibold tabular-nums text-text-base">
-                        {detailQuery.data.earned_score ?? "—"}
-                        <span className="text-xs font-normal text-text-tertiary">
-                          {" "}
-                          / {detailQuery.data.total_score} 分
-                        </span>
-                      </dd>
-                    </div>
-                    <div className="bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
-                      <dt className="text-xs text-text-tertiary">对错统计</dt>
-                      <dd className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 font-mono text-xs tabular-nums">
-                        <span className="whitespace-nowrap font-semibold text-success">
-                          对 {detailCorrectCount}
-                        </span>
-                        <span className="text-text-tertiary">/</span>
-                        <span className="whitespace-nowrap font-semibold text-destructive">
-                          错 {detailWrongCount}
-                        </span>
-                        <span className="whitespace-nowrap text-text-tertiary">
-                          共 {detailAnswers.length} 题
-                        </span>
-                      </dd>
-                    </div>
-                    <div className="bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
-                      <dt className="flex items-center gap-1 text-xs text-text-tertiary">
-                        <Clock className="h-3 w-3" />
-                        作答用时
-                      </dt>
-                      <dd className="mt-1 font-mono text-sm font-medium tabular-nums text-text-base">
-                        {formatDuration(
-                          detailQuery.data.started_at,
-                          detailQuery.data.submitted_at,
-                        )}
-                      </dd>
-                    </div>
-                    <div className="bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
-                      <dt className="text-xs text-text-tertiary">提交时间</dt>
-                      <dd className="mt-1 whitespace-nowrap font-mono text-xs font-medium tabular-nums text-text-secondary">
-                        {formatDateTime(detailQuery.data.submitted_at)}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-
-                {/* 题目筛选与展开工具条 */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-text-secondary">
-                      作答明细
-                    </span>
-                    {detailWrongCount > 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => setDetailOnlyWrong((prev) => !prev)}
-                        className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors ${
-                          detailOnlyWrong
-                            ? "border-destructive bg-error-soft text-destructive"
-                            : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-text-secondary hover:text-text-base"
-                        }`}
-                      >
-                        仅看错题（{detailWrongCount}）
-                      </button>
-                    ) : null}
-                  </div>
-                  {visibleDetailAnswers.length > 0 ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="text-xs text-text-secondary hover:text-text-base"
-                      onClick={toggleAllVisibleAnswers}
-                    >
-                      {allVisibleExpanded ? "全部收起" : "全部展开"}
-                    </Button>
-                  ) : null}
-                </div>
-
-                {/* 题目列表 */}
-                {visibleDetailAnswers.length === 0 ? (
-                  <EmptyState description="当前条件下暂无题目记录" />
-                ) : (
-                  <div className="space-y-2.5">
-                    {visibleDetailAnswers.map((answer: AnswerDetailResponse) => {
-                      const originalIndex = detailAnswers.findIndex(
-                        (item) => item.id === answer.id,
-                      );
-                      const isExpanded = expandedAnswerIds.includes(answer.id);
-                      const parsedOptions = parseAnswerOptions(answer.options);
-                      const accentClass =
-                        answer.is_correct === true
-                          ? "border-l-success"
-                          : answer.is_correct === false
-                            ? "border-l-destructive"
-                            : "border-l-[var(--ws-color-border-strong)]";
-
-                      return (
-                        <article
-                          key={answer.id}
-                          className={`overflow-hidden rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] border-l-2 bg-[var(--ws-color-surface)] ${accentClass}`}
-                        >
-                          <button
-                            type="button"
-                            aria-expanded={isExpanded}
-                            onClick={() => toggleAnswerExpand(answer.id)}
-                            className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--ws-color-hover-bg)]"
-                          >
-                            <div className="flex min-w-0 flex-1 items-center gap-2">
-                              <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-text-base">
-                                第 {originalIndex + 1} 题
-                              </span>
-                              <Badge
-                                variant="neutral"
-                                className="shrink-0 font-normal"
-                              >
-                                {questionTypeLabelMap[answer.question_type] ??
-                                  answer.question_type}
-                              </Badge>
-                              {answer.is_correct === true ? (
-                                <Badge
-                                  variant="success"
-                                  className="shrink-0 gap-1"
-                                >
-                                  <CheckCircle2 className="h-3 w-3" />
-                                  正确
-                                </Badge>
-                              ) : answer.is_correct === false ? (
-                                <Badge
-                                  variant="danger"
-                                  className="shrink-0 gap-1"
-                                >
-                                  <XCircle className="h-3 w-3" />
-                                  错误
-                                </Badge>
-                              ) : (
-                                <Badge variant="warning" className="shrink-0">
-                                  待评
-                                </Badge>
-                              )}
-                              {!isExpanded ? (
-                                <span className="min-w-0 truncate text-xs text-text-tertiary">
-                                  {answer.content}
-                                </span>
-                              ) : null}
-                            </div>
-
-                            <div className="flex shrink-0 items-center gap-2">
-                              {answer.earned_score != null ? (
-                                <span className="font-mono text-xs font-medium tabular-nums text-text-secondary">
-                                  {answer.earned_score}/{answer.max_score} 分
-                                </span>
-                              ) : null}
-                              <ChevronDown
-                                className={`h-4 w-4 text-text-tertiary transition-transform ${isExpanded ? "rotate-180" : ""}`}
-                              />
-                            </div>
-                          </button>
-
-                          {isExpanded ? (
-                            <div className="space-y-3 border-t border-[var(--ws-color-border-secondary)] px-4 py-3 text-sm">
-                              {/* 长题干 */}
-                              <div>
-                                <div className="mb-1 text-xs font-medium text-text-tertiary">
-                                  题干内容
-                                </div>
-                                <div className="whitespace-pre-wrap break-words text-sm leading-relaxed text-text-base">
-                                  {answer.content}
-                                </div>
-                              </div>
-
-                              {/* 选项（结构化渲染 JSON 或纯文本） */}
-                              {answer.options ? (
-                                <div>
-                                  <div className="mb-1.5 text-xs font-medium text-text-tertiary">
-                                    题目选项
-                                  </div>
-                                  {parsedOptions && parsedOptions.length > 0 ? (
-                                    <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                                      {parsedOptions.map((opt, optIdx) => (
-                                        <li
-                                          key={opt.key ?? String(optIdx)}
-                                          className="flex items-start gap-2 rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 py-1.5 text-xs leading-relaxed text-text-secondary"
-                                        >
-                                          {opt.key ? (
-                                            <span className="shrink-0 font-mono font-semibold text-text-base">
-                                              {opt.key}.
-                                            </span>
-                                          ) : null}
-                                          <span className="min-w-0 whitespace-pre-wrap break-words">
-                                            {opt.text}
-                                          </span>
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  ) : (
-                                    <div className="whitespace-pre-wrap break-words rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs leading-relaxed text-text-secondary">
-                                      {answer.options}
-                                    </div>
-                                  )}
-                                </div>
-                              ) : null}
-
-                              {/* 学生答案 vs 正确答案 */}
-                              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                                <div
-                                  className={`rounded-[var(--ws-radius-sm)] border px-3 py-2 ${
-                                    answer.is_correct === false
-                                      ? "border-[color-mix(in_srgb,var(--ws-color-error)_24%,transparent)] bg-error-soft"
-                                      : answer.is_correct === true
-                                        ? "border-[color-mix(in_srgb,var(--ws-color-success)_24%,transparent)] bg-success-soft"
-                                        : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]"
-                                  }`}
-                                >
-                                  <div className="mb-1 text-xs font-medium text-text-tertiary">
-                                    学生答案
-                                  </div>
-                                  <div className="whitespace-pre-wrap break-words font-mono text-sm leading-relaxed text-text-base">
-                                    {answer.student_answer || "（未作答）"}
-                                  </div>
-                                </div>
-
-                                <div className="rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2">
-                                  <div className="mb-1 text-xs font-medium text-text-tertiary">
-                                    正确答案
-                                  </div>
-                                  <div className="whitespace-pre-wrap break-words font-mono text-sm leading-relaxed text-text-base">
-                                    {answer.correct_answer || "—"}
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* 解析与 AI 反馈 */}
-                              {answer.explanation ? (
-                                <div className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs leading-relaxed text-text-secondary">
-                                  <span className="font-semibold text-text-base">
-                                    题目解析：
-                                  </span>
-                                  <span className="whitespace-pre-wrap break-words">
-                                    {answer.explanation}
-                                  </span>
-                                </div>
-                              ) : null}
-
-                              {answer.ai_feedback ? (
-                                <div className="rounded-[var(--ws-radius-sm)] border-l-2 border-l-primary bg-primary-soft px-3 py-2 text-xs leading-relaxed text-text-base">
-                                  <span className="font-semibold text-primary">
-                                    AI 批改反馈：
-                                  </span>
-                                  <span className="whitespace-pre-wrap break-words">
-                                    {answer.ai_feedback}
-                                  </span>
-                                </div>
-                              ) : null}
-                            </div>
-                          ) : null}
-                        </article>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            ) : null}
-          </div>
-        </DialogContent>
-      </Dialog>
+        pageTitle={pageTitle}
+        studentMeta={detailStudentMeta}
+        data={detailQuery.data}
+        isFetching={detailQuery.isFetching}
+        isError={detailQuery.isError}
+        onRetry={() => {
+          void detailQuery.refetch();
+        }}
+        detailAnswers={detailAnswers}
+        visibleDetailAnswers={visibleDetailAnswers}
+        detailCorrectCount={detailCorrectCount}
+        detailWrongCount={detailWrongCount}
+        detailOnlyWrong={detailOnlyWrong}
+        onToggleOnlyWrong={() => setDetailOnlyWrong((prev) => !prev)}
+        expandedAnswerIds={expandedAnswerIds}
+        allVisibleExpanded={allVisibleExpanded}
+        onToggleAllVisible={toggleAllVisibleAnswers}
+        onToggleAnswerExpand={toggleAnswerExpand}
+      />
 
       <ConfirmDialog
         open={confirmState !== null}
@@ -2572,139 +1901,28 @@ const StatisticsPage: React.FC = () => {
       />
 
       {/* ─── 学生画像详情弹窗 ─── */}
-      <Dialog
+      <StudentProfileDialog
         open={profileOpen}
-        onOpenChange={(next) => {
-          if (!next) {
-            setProfileOpen(false);
-            setProfileSessionId(null);
-            setProfileUserId(null);
-            setProfileStudentMeta(null);
-          }
+        onClose={() => {
+          setProfileOpen(false);
+          setProfileSessionId(null);
+          setProfileUserId(null);
+          setProfileStudentMeta(null);
         }}
-      >
-        <DialogContent className="flex max-h-[86vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
-          <DialogHeader className="shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-6 py-4 pr-12 text-left">
-            <div className="flex flex-wrap items-center gap-2">
-              <DialogTitle className="text-base font-semibold text-text-base">
-                学生画像详情
-              </DialogTitle>
-              {profileStudentMeta?.userName ? (
-                <Badge variant="primary" className="gap-1 font-medium">
-                  <UserCheck className="h-3 w-3" />
-                  {profileStudentMeta.userName}
-                </Badge>
-              ) : null}
-              {profileStudentMeta?.className ? (
-                <Badge variant="neutral" className="font-normal">
-                  {profileStudentMeta.className}
-                </Badge>
-              ) : null}
-            </div>
-            <DialogDescription className="mt-1 text-xs text-text-tertiary">
-              {pageTitle} · 切换查看初级测评画像与 AI 三维学习画像
-            </DialogDescription>
-          </DialogHeader>
-
-          {profileQuery.isFetching && !profileQuery.data ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-20 text-sm text-text-tertiary">
-              <Loader2 className="h-5 w-5 animate-spin text-primary" />
-              <span>正在加载学生画像…</span>
-            </div>
-          ) : profileQuery.isError && !profileQuery.data ? (
-            <div className="py-16 text-center text-sm text-text-tertiary">
-              <p className="m-0">加载学生画像失败</p>
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-3"
-                onClick={() => {
-                  void profileQuery.refetch();
-                }}
-              >
-                重试
-              </Button>
-            </div>
-          ) : (
-            <Tabs
-              value={profileTab}
-              onValueChange={(value) =>
-                setProfileTab(value as "basic" | "advanced")
-              }
-              className="flex min-h-0 flex-1 flex-col"
-            >
-              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-6">
-                <TabsList className="h-10 gap-6 border-b-0">
-                  <TabsTrigger value="basic" className="gap-1.5 text-sm">
-                    <span>初级画像</span>
-                    {profileQuery.data?.basic ? (
-                      <span
-                        className="h-1.5 w-1.5 rounded-full bg-success"
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                  </TabsTrigger>
-                  <TabsTrigger value="advanced" className="gap-1.5 text-sm">
-                    <span>三维画像</span>
-                    {profileQuery.data?.advanced ? (
-                      <span
-                        className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-indigo)]"
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                  </TabsTrigger>
-                </TabsList>
-
-                {profileTab === "advanced" &&
-                profileQuery.data?.advanced &&
-                configAgentId ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={generateProfileMutation.isPending}
-                    onClick={handleGenerateProfile}
-                  >
-                    {generateProfileMutation.isPending ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <RefreshCw className="h-3.5 w-3.5" />
-                    )}
-                    重新生成画像
-                  </Button>
-                ) : null}
-              </div>
-
-              <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-                <TabsContent value="basic" className="mt-0">
-                  {profileQuery.data?.basic ? (
-                    <div className="pb-2">
-                      <BasicProfileView data={profileQuery.data.basic} />
-                    </div>
-                  ) : (
-                    <EmptyState description="暂无初级画像数据" />
-                  )}
-                </TabsContent>
-
-                <TabsContent value="advanced" className="mt-0">
-                  {profileQuery.data?.advanced ? (
-                    <div className="pb-1">
-                      <AdvancedProfileView
-                        profile={profileQuery.data.advanced}
-                        compact
-                      />
-                    </div>
-                  ) : (
-                    <AdvancedProfileEmpty
-                      onGenerate={handleGenerateProfile}
-                      loading={generateProfileMutation.isPending}
-                    />
-                  )}
-                </TabsContent>
-              </div>
-            </Tabs>
-          )}
-        </DialogContent>
-      </Dialog>
+        pageTitle={pageTitle}
+        studentMeta={profileStudentMeta}
+        profileTab={profileTab}
+        onProfileTabChange={setProfileTab}
+        data={profileQuery.data}
+        isFetching={profileQuery.isFetching}
+        isError={profileQuery.isError}
+        onRetry={() => {
+          void profileQuery.refetch();
+        }}
+        configAgentId={configAgentId}
+        generating={generateProfileMutation.isPending}
+        onGenerateProfile={handleGenerateProfile}
+      />
     </AdminPage>
   );
 };

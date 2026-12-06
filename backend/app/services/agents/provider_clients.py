@@ -9,6 +9,7 @@
 from typing import List
 
 import httpx
+from loguru import logger
 
 from app.schemas.agents import (
     AIServiceProvider,
@@ -121,8 +122,8 @@ async def discover_models_deepseek(config: ServiceProviderConfig) -> List[AIMode
                     )
                     models.append(model_info)
 
-    except Exception:
-        # 如果API调用失败，返回预设模型
+    except Exception as exc:
+        logger.warning("发现 DeepSeek 模型列表失败，回落预设列表: {}", exc)
         models = COMMON_MODEL_PRESETS.get(AIServiceProvider.DEEPSEEK, [])
 
     return models
@@ -160,8 +161,8 @@ async def discover_models_anthropic(config: ServiceProviderConfig) -> List[AIMod
                     )
                     models.append(model_info)
 
-    except Exception:
-        # 如果API调用失败，返回预设模型
+    except Exception as exc:
+        logger.warning("发现 Anthropic 模型列表失败，回落预设列表: {}", exc)
         models = COMMON_MODEL_PRESETS.get(AIServiceProvider.ANTHROPIC, [])
 
     return models
@@ -194,7 +195,8 @@ async def discover_models_openrouter(config: ServiceProviderConfig) -> List[AIMo
                         is_audio=False,
                         is_reasoning="reason" in model_id.lower(),
                     ))
-    except Exception:
+    except Exception as exc:
+        logger.warning("发现 OpenRouter 模型列表失败，回落预设列表: {}", exc)
         models = COMMON_MODEL_PRESETS.get(AIServiceProvider.OPENROUTER, [])
     return models
 
@@ -226,7 +228,8 @@ async def discover_models_siliconflow(config: ServiceProviderConfig) -> List[AIM
                         is_audio=False,
                         is_reasoning="reason" in model_id.lower(),
                     ))
-    except Exception:
+    except Exception as exc:
+        logger.warning("发现 SiliconFlow 模型列表失败，回落预设列表: {}", exc)
         models = COMMON_MODEL_PRESETS.get(AIServiceProvider.SILICONFLOW, [])
     return models
 
@@ -258,7 +261,8 @@ async def discover_models_volcengine(config: ServiceProviderConfig) -> List[AIMo
                         is_audio=False,
                         is_reasoning="reason" in model_id.lower(),
                     ))
-    except Exception:
+    except Exception as exc:
+        logger.warning("发现 Volcengine 模型列表失败，回落预设列表: {}", exc)
         models = COMMON_MODEL_PRESETS.get(AIServiceProvider.VOLCENGINE, [])
     return models
 
@@ -291,7 +295,8 @@ async def discover_models_aliyun(config: ServiceProviderConfig) -> List[AIModelI
                         is_audio=False,
                         is_reasoning="reason" in model_id.lower(),
                     ))
-    except Exception:
+    except Exception as exc:
+        logger.warning("发现 Aliyun 模型列表失败，回落预设列表: {}", exc)
         models = COMMON_MODEL_PRESETS.get(AIServiceProvider.ALIYUN, [])
     return models
 
@@ -318,8 +323,8 @@ async def discover_models_ollama(config: ServiceProviderConfig) -> List[AIModelI
                     )
                     models.append(model_info)
 
-    except Exception:
-        # Ollama默认没有预设模型
+    except Exception as exc:
+        logger.warning("发现 Ollama 模型列表失败: {}", exc)
         models = []
 
     return models

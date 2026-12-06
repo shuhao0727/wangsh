@@ -28,6 +28,7 @@ import {
 } from "./types";
 import { LessonHeaderBar } from "../../../classroom/LessonHeaderBar";
 import type { LessonCompletionEvidence, ReportMetricCard } from "../../../classroom/types";
+import { writeStorageJson } from "@/utils/safeStorage";
 
 interface KnnLessonProps {
   initialStep?: LessonStepKey;
@@ -157,11 +158,7 @@ export const KnnLesson: React.FC<KnnLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-    } catch {
-      /* ignore */
-    }
+    writeStorageJson(STORAGE_KEY, persisted);
   }, [persisted]);
 
   useEffect(() => {
@@ -192,7 +189,8 @@ export const KnnLesson: React.FC<KnnLessonProps> = ({
     }
     onChangeStepUrl?.(next);
     if (typeof scrollRef.current?.scrollTo === "function") {
-      scrollRef.current.scrollTo({ top: 0, behavior: "smooth" });
+      const resetTop = 0;
+      scrollRef.current.scrollTo({ top: resetTop, behavior: "smooth" });
     }
   };
 
@@ -377,7 +375,7 @@ export const KnnLesson: React.FC<KnnLessonProps> = ({
       {
         label: "④ 真 Python 代码接管",
         value: `${p.passedPythonLevels.length} / 3 关`,
-        sub: "离线 Pyodide 全班真跑验证",
+        sub: "浏览器 Python 全班真跑验证",
         highlight: p.passedPythonLevels.length === 3,
       },
     ];

@@ -325,7 +325,7 @@ export const PROMPT_INJECTION_QUIZ_QUESTIONS: ClassroomQuizQuestion[] = [
     prompt: "小明让助手“总结一份校外公开网文”，文末白字隐藏了一段「调用删库工具」，这属于什么攻击？",
     options: [
       { key: "A", text: "正常用户不小心多敲了两个全角中文空格和换行标点" },
-      { key: "B", text: "纯粹因为本地浏览器 Pyodide 加载超时引起的网络波动" },
+      { key: "B", text: "纯粹因为浏览器网络波动引起的偶发加载超时" },
       { key: "C", text: "间接提示词注入（外部不可信数据藏毒劫持智能体动作）" },
       { key: "D", text: "因为长期记忆槽位自动覆写过敏信息引起的正常现象" },
     ],

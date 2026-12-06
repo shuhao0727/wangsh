@@ -4,7 +4,7 @@
  * ① 情景引入：押一个会翻车的算法，三场冠军预演
  * ② 小组探究：5 数据集 × 5 算法同场 PK、决策边界与指标榜
  * ③ 理论讲解：数据性格、边界复杂度、准确率陷阱、交叉验证
- * ④ 试验探究：算法经纪人 + 调参急救 + 评估台 + 离线 Python
+ * ④ 试验探究：算法经纪人 + 调参急救 + 评估台 + 浏览器 Python
  * ⑤ 小组汇报：战绩汇总、自动草稿与 5 题微检验
  */
 
@@ -24,11 +24,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -71,6 +73,7 @@ import {
   type ArenaStressConfig,
   type ArenaStressShape,
 } from "./arenaEngine";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 interface ArenaLessonProps {
   initialStep?: LessonStepKey;
@@ -137,24 +140,19 @@ const DEFAULT_STATE: PersistedArenaState = {
 };
 
 function loadState(): PersistedArenaState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedArenaState>;
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      game1Answers: parsed.game1Answers ?? {},
-      labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
-      passedPythonLevels: Array.isArray(parsed.passedPythonLevels)
-        ? parsed.passedPythonLevels
-        : [],
-      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
-      quizAnswers: parsed.quizAnswers ?? {},
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
+  const parsed = readStorageJson<Partial<PersistedArenaState> | null>(STORAGE_KEY, null);
+  if (!parsed || typeof parsed !== "object") return DEFAULT_STATE;
+  return {
+    ...DEFAULT_STATE,
+    ...parsed,
+    game1Answers: parsed.game1Answers ?? {},
+    labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
+    passedPythonLevels: Array.isArray(parsed.passedPythonLevels)
+      ? parsed.passedPythonLevels
+      : [],
+    reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
+    quizAnswers: parsed.quizAnswers ?? {},
+  };
 }
 
 const PREVIEW_ALGORITHMS: ArenaAlgorithmKey[] = [
@@ -377,11 +375,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-    } catch {
-      /* ignore */
-    }
+    writeStorageJson(STORAGE_KEY, persisted);
   }, [persisted]);
 
   const handleSelectStep = (next: LessonStepKey, subTab?: string) => {
@@ -849,23 +843,37 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         <div
           className={cn(
-            "mx-auto w-full max-w-7xl space-y-6 pb-8",
+            "mx-auto w-full max-w-screen-2xl space-y-6 pb-8",
             projectorMode ? "text-base" : "text-sm",
           )}
         >
           {/* ================= ① 情景引入 ================= */}
           {step === "intro" && (
             <div className="space-y-6">
-              <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                  01 · 情景引入（约 4 分钟）
-                </span>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-                  算法世界杯：押一个会在双月牙上翻车的模型
-                </h2>
-                <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                  先押注这弯双月牙上哪个模型会翻车，提交后揭晓真实 F1 榜并对照换数据后的冠军变化。
-                </p>
+              <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-5">
+                <div className="space-y-1">
+                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                    01 · 情景引入（约 4 分钟）
+                  </span>
+                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                    算法世界杯：押一个会在双月牙上翻车的模型
+                  </h2>
+                  <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
+                    押注双月牙上最易翻车的模型，揭晓真实 <MathFormula tex="F_1" /> 榜并看换数据后冠军如何易主。
+                  </p>
+                </div>
+                <ConceptTipPopover
+                  label="什么是归纳偏置？"
+                  title="为什么不同算法会挑数据？"
+                  align="right"
+                >
+                  <p className="m-0">
+                    每种算法天生擅长不同形状的分界线（归纳偏置）：逻辑回归画直线、决策树画轴对齐折线、KNN 看局部邻居、RBF-SVM 画平滑曲线。
+                  </p>
+                  <p className="m-0">
+                    数据几何结构一变，原来的冠军就会瞬间垫底——这就是<strong>没有免费午餐</strong>。
+                  </p>
+                </ConceptTipPopover>
               </header>
 
               <div className="grid gap-5 lg:grid-cols-12">
@@ -938,7 +946,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                         </div>
                       ))}
                       <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
-                        逻辑回归只会画一条直线，遇到弯月牙只能「一刀切」；KNN 和 RBF-SVM 能跟着弯曲边界走。
+                        逻辑回归只能一刀切直线，遇到弯月牙必翻车；KNN 与 RBF-SVM 可贴合弯曲边界。
                       </p>
                     </div>
                   )}
@@ -961,7 +969,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                       ))}
                     </div>
                     <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      同一个算法不可能场场夺冠；数据分布、噪声、类别比例都会改变结果。
+                      数据分布、噪声与类别比例变化，冠军就会随之换人。
                     </p>
                   </div>
                 </div>
@@ -1162,11 +1170,26 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
               </div>
 
               <div className="grid gap-5 lg:grid-cols-12">
-                <div className="overflow-x-auto rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 lg:col-span-7">
-                  <div className="text-xs font-semibold text-[var(--ws-color-text)]">
-                    测试集成绩榜（按 F1 排序）
+                <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 lg:col-span-7">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                      测试集成绩榜（按 <MathFormula tex="F_1" /> 排序）
+                    </div>
+                    <ConceptTipPopover
+                      label="指标速查"
+                      title="成绩榜指标怎么看？"
+                      align="right"
+                    >
+                      <p className="m-0">
+                        <strong><MathFormula tex="F_1 = \frac{2PR}{P+R}" /></strong>：兼顾精确率与召回率，防止不平衡数据里全猜多数类浑水摸鱼。
+                      </p>
+                      <p className="m-0">
+                        <strong>训练-测试差 <MathFormula tex="\Delta_{\text{overfit}}" /></strong>：训练准确率减测试准确率，越大说明越容易死背噪点。
+                      </p>
+                    </ConceptTipPopover>
                   </div>
-                  <table className="mt-2 w-full border-collapse text-xs">
+                  <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-xs">
                     <thead>
                       <tr className="border-b border-[var(--ws-color-border-secondary)] text-left text-[var(--ws-color-text-tertiary)]">
                         <th className="py-1.5 pr-2 font-medium">算法</th>
@@ -1230,8 +1253,9 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                       </tr>
                     </tbody>
                   </table>
-                  <p className="m-0 mt-2 text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
-                    平衡数据下「全猜同一类」也能拿到 50% 准确率和 66.7% F1；换成不平衡数据，准确率会升到 85%，F1 却归零——这正是下一站要看的指标陷阱。
+                  </div>
+                  <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
+                    不平衡数据下全猜多数类 Acc 可达 85%，但 <MathFormula tex="F_1 = 0" />——切到「不平衡」亲自验证。
                   </p>
                 </div>
 
@@ -1250,7 +1274,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                     className="w-full rounded-md border border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] p-2.5 text-xs focus:border-[var(--ws-color-primary)] focus:bg-[var(--ws-color-surface)] focus:outline-none"
                   />
                   <span className="block text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
-                    提示：红色空心点是测试集分错的样本；训练集分对不代表测试集也稳。
+                    红圈为测试集分错点；训练集分对不代表测试集稳。
                   </span>
                 </label>
               </div>
@@ -1338,10 +1362,33 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                     </div>
                   </div>
                   <div className="space-y-3 lg:col-span-7">
-                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      <strong>没有免费午餐：</strong>不存在对所有数据都最优的算法。
-                      每个算法都有自己的归纳偏置：逻辑回归偏直线，树偏轴对齐折线，KNN 偏局部邻居，核方法偏平滑非线性。
-                      选型必须让数据说话。
+                    <MathFormulaCard
+                      label="算法选型三大核心标尺"
+                      tex={String.raw`F_1 = \frac{2PR}{P+R}, \quad \Delta_{\text{overfit}} = \operatorname{Acc}_{\text{train}} - \operatorname{Acc}_{\text{test}}, \quad \bar{s}_{\text{CV}} \pm \sigma_{\text{CV}}`}
+                      plainExplain="选算法不能只看准确率：不平衡看 F1、防过拟合看训练-测试差、防抽样运气看 K 折交叉验证均值与波动。"
+                      legend={[
+                        { tex: String.raw`F_1`, meaning: "精确率 P 与召回率 R 的调和平均" },
+                        { tex: String.raw`\Delta_{\text{overfit}}`, meaning: "训练集与测试集准确率之差（过拟合差）" },
+                        { tex: String.raw`\bar{s}_{\text{CV}} \pm \sigma_{\text{CV}}`, meaning: "K 折交叉验证的平均得分与标准差波动" },
+                      ]}
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs text-[var(--ws-color-text-secondary)]">
+                      <span>
+                        <strong>没有免费午餐：</strong>不存在通吃所有分布的万能模型，必须让数据说话。
+                      </span>
+                      <ConceptTipPopover
+                        label="五类算法偏置速查"
+                        title="不同算法的归纳偏置"
+                        align="right"
+                      >
+                        <ul className="m-0 list-disc space-y-1 pl-4">
+                          <li><strong>逻辑回归：</strong>画单一线性边界，线性可分快且稳。</li>
+                          <li><strong>决策树：</strong>轴对齐阶梯切分，可解释强但过深易过拟合。</li>
+                          <li><strong>KNN：</strong>局部邻居投票，弯曲灵活但对噪声与量纲敏感。</li>
+                          <li><strong>朴素贝叶斯：</strong>假设特征条件独立，极快且抗小样本过拟合。</li>
+                          <li><strong>RBF-SVM：</strong>核技巧映射高维，擅长平滑非线性边界。</li>
+                        </ul>
+                      </ConceptTipPopover>
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full border-collapse text-xs">
@@ -1391,34 +1438,34 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
               {theoryTab === 0 && (
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
                   <div className="text-sm font-semibold text-[var(--ws-color-text)]">
-                    全课程算法地图（第 0～11 课）：先判断问题与反馈，再选算法
+                    全课程算法地图（第 0～11 课）：先判任务与反馈，再选算法与指标
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     {[
                       {
                         title: "序章 · 是否用 AI",
-                        lessons: "第 0 课：规则编程 vs 机器学习",
-                        rule: "规则清楚就直接写条件判断；规则写不清且有历史样本时交给机器学习，并用热力图查作弊与数据偏食。",
+                        lessons: "第 0 课：规则 vs 机器学习",
+                        rule: "规则明确直接写条件；难写规则且有样本时交给 ML，并用热力图查作弊。",
                       },
                       {
                         title: "监督学习 · 有标签",
-                        lessons: "第 1～6 课：KNN / 回归 / 逻辑回归 / 朴素贝叶斯 / 树与集成 / SVM",
-                        rule: "看边界是否线性、是否需要概率、是否要可解释规则；用 Accuracy/Recall/F1 评价。",
+                        lessons: "第 1～6 课：KNN / 回归 / 贝叶斯 / 树 / SVM",
+                        rule: "看边界形状、概率需求与可解释性，用 Acc / Recall / F1 评估。",
                       },
                       {
                         title: "无监督学习 · 无标签",
                         lessons: "第 7～8 课：K-Means / DBSCAN / PCA",
-                        rule: "看簇形状与密度、是否需要降维压缩；用 SSE、轮廓系数、ARI、重建误差评价。",
+                        rule: "看簇密度形状或降维需求，用轮廓系数与方差保留率评估。",
                       },
                       {
                         title: "强化学习 · 奖励反馈",
                         lessons: "第 9 课：Q-Learning",
-                        rule: "没有标准答案，只有奖励；看探索/利用、折扣因子与奖励设计。",
+                        rule: "无标准答案只有奖惩，权衡探索率、折扣视野与奖励防作弊。",
                       },
                       {
                         title: "经典应用与收官",
                         lessons: "第 10～11 课：协同过滤 / 算法竞技场",
-                        rule: "看用户相似度、冷启动、覆盖率；最终用交叉验证调参并在独立测试集验收。",
+                        rule: "平衡准确度与多样性；用交叉验证调参并在独立测试集验收。",
                       },
                     ].map((item) => (
                       <div
@@ -1433,9 +1480,6 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                       </div>
                     ))}
                   </div>
-                  <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
-                    第 11 课不是只比五个分类器，而是把全部 12 课（第 0～11 课）放回同一张选型地图：先判断问题能不能用规则解决（第 0 课），再看有没有标签、反馈是什么、簇/边界长什么样，最后决定用哪类算法和哪个指标。
-                  </p>
                 </div>
               )}
 
@@ -1466,6 +1510,15 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                     </label>
                   </div>
                   <div className="space-y-3 lg:col-span-5">
+                    <MathFormulaCard
+                      label="过拟合差（泛化差距）"
+                      tex={String.raw`\Delta_{\text{overfit}} = \operatorname{Acc}_{\text{train}} - \operatorname{Acc}_{\text{test}}`}
+                      plainExplain="训练集极高但测试集骤降即过拟合（死背噪点）；增大 K 平滑边界可收窄差距，但过大也会欠拟合。"
+                      legend={[
+                        { tex: String.raw`\operatorname{Acc}_{\text{train}}`, meaning: "模型在已见过训练样本上的准确率" },
+                        { tex: String.raw`\operatorname{Acc}_{\text{test}}`, meaning: "模型在未知测试样本上的真实准确率" },
+                      ]}
+                    />
                     <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">训练准确率</div>
@@ -1510,10 +1563,8 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                         </div>
                       ))}
                     </div>
-                    <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      K=1 时训练集 100% 但测试集低，红圈（分错）很多，这是高方差过拟合；
-                      K 增大后边界更平滑，训练-测试差缩小。但 K 太大也会把局部结构抹平，形成欠拟合。
-                      复杂度要刚刚好，而不是越低或越高越好。
+                    <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                      <MathFormula tex="K=1" /> 死背噪点高方差过拟合；适度增大 <MathFormula tex="K" /> 收窄过拟合差，但过大也会抹平结构欠拟合。
                     </p>
                   </div>
                 </div>
@@ -1587,11 +1638,21 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                     </div>
                   </div>
                   <div className="space-y-3 lg:col-span-6">
+                    <MathFormulaCard
+                      label="不平衡指标：精确率 · 召回率 · F1"
+                      tex={String.raw`P = \frac{TP}{TP + FP}, \quad R = \frac{TP}{TP + FN}, \quad F_1 = \frac{2PR}{P + R}`}
+                      plainExplain="全猜多数类时 TP=0，尽管 Accuracy 可达 85%，但 Recall=0 且 F1=0，直接揭穿废品模型。"
+                      legend={[
+                        { tex: String.raw`P`, meaning: "精确率 Precision：预测为正中真为正的比例" },
+                        { tex: String.raw`R`, meaning: "召回率 Recall：真实为正中被抓出的比例" },
+                        { tex: String.raw`F_1`, meaning: "P 与 R 的调和平均，任一项为 0 则整体为 0" },
+                      ]}
+                    />
                     <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-3 text-xs leading-relaxed text-[var(--ws-color-text)]">
                       <strong>多数类基线：</strong>Accuracy{" "}
-                      {imbalanceRun.majorityBaseline.accuracy.toFixed(1)}%，F1{" "}
-                      {imbalanceRun.majorityBaseline.f1.toFixed(1)}%。
-                      全猜多数类就能拿到 85% 准确率，但少数类一个都没抓到。
+                      {imbalanceRun.majorityBaseline.accuracy.toFixed(1)}%，
+                      <MathFormula tex={`F_1 = ${imbalanceRun.majorityBaseline.f1.toFixed(1)}\\%`} />
+                      ——全猜多数类看似高分，却漏掉全部少数类。
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full border-collapse text-xs">
@@ -1631,9 +1692,8 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                         </tbody>
                       </table>
                     </div>
-                    <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      任务代价决定指标：漏诊代价高时优先 Recall；误报代价高时优先 Precision；
-                      两者都要时看 F1。阈值、类别权重、重采样都会改变召回与误报的平衡。
+                    <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                      漏诊贵盯 Recall，误报贵盯 Precision，二者兼顾看 <MathFormula tex="F_1" />。
                     </p>
                   </div>
                 </div>
@@ -1662,6 +1722,16 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                     <CrossValidationBarsSvg cv={cvResult} />
                   </div>
                   <div className="space-y-3 lg:col-span-5">
+                    <MathFormulaCard
+                      label="K 折交叉验证均值与波动"
+                      tex={String.raw`\bar{s}_{\text{CV}} = \frac{1}{K}\sum_{k=1}^{K} s_k, \qquad \sigma_{\text{CV}} = \sqrt{\frac{1}{K}\sum_{k=1}^{K}(s_k - \bar{s}_{\text{CV}})^2}`}
+                      plainExplain="轮换把数据分成 K 折验证，同时评估平均实力（均值）与稳定性（标准差），避免单次划分碰运气。"
+                      legend={[
+                        { tex: String.raw`s_k`, meaning: "第 k 折作为验证集时的模型得分" },
+                        { tex: String.raw`\bar{s}_{\text{CV}}`, meaning: "K 折验证平均得分" },
+                        { tex: String.raw`\sigma_{\text{CV}}`, meaning: "各折得分标准差，越小越稳定" },
+                      ]}
+                    />
                     <div className="flex flex-wrap gap-1.5">
                       {(["knn", "logistic", "tree", "svm"] as ArenaAlgorithmKey[]).map(
                         (algorithm) => (
@@ -1702,18 +1772,17 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                       </div>
                     </div>
                     <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      <strong>选型五步：</strong>
-                      <ol className="m-0 mt-1 list-decimal space-y-1 pl-4">
-                        <li>先明确任务与代价（漏诊/误报哪个更贵）。</li>
-                        <li>用训练集训练，验证集调参，绝不碰测试集。</li>
-                        <li>用 K 折交叉验证估计均值与波动。</li>
-                        <li>比较 F1/Recall/覆盖率/训练-测试差，而不是只看 Accuracy。</li>
-                        <li>最后在独立测试集上验收一次，避免数据泄漏。</li>
+                      <strong>负责任选型 5 步：</strong>
+                      <ol className="m-0 mt-1 list-decimal space-y-0.5 pl-4">
+                        <li>先定业务代价（漏诊 vs 误报）再选指标。</li>
+                        <li>训练集训练、验证集调参，绝不偷看测试集。</li>
+                        <li>用 <MathFormula tex="K" /> 折交叉验证看均值与波动 <MathFormula tex="\sigma" />。</li>
+                        <li>综合对比 <MathFormula tex="F_1" />、Recall 与过拟合差。</li>
+                        <li>最终在独立测试集一次验收，严防数据泄漏。</li>
                       </ol>
                     </div>
-                    <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
-                      当前 {ARENA_ALGORITHM_META[cvAlgorithm].short} 在 {ARENA_DATASET_META[cvDataset].short} 上的训练-测试差约{" "}
-                      {cvResult.overfitGap.toFixed(1)}%；波动越大，说明选型越不稳。
+                    <p className="m-0 text-xs text-[var(--ws-color-text-tertiary)]">
+                      当前过拟合差 {cvResult.overfitGap.toFixed(1)}%；波动 <MathFormula tex="\sigma" /> 越大，选型越不稳。
                     </p>
                   </div>
                 </div>
@@ -1895,8 +1964,8 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                       </div>
                       <div className="space-y-3.5 lg:col-span-5">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          K=1 时训练集几乎全对、测试集却很差，这是典型过拟合。拖动 K，
-                          让邻居投票把边界磨平，同时别把 F1 拉得太低。
+                          <strong>目标：</strong>调大 <MathFormula tex="K" /> 消除过拟合碎岛，同时满足{" "}
+                          <MathFormula tex="F_1 \ge 60\%" /> 且 <MathFormula tex="\Delta_{\text{overfit}} \le 10\%" />。
                         </div>
                         <label className="block space-y-1 text-xs">
                           <div className="flex justify-between">
@@ -1980,7 +2049,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                     />
                     <CrossValidationBarsSvg cv={labCv} />
                     <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
-                      注：上方决策边界与 Acc/F1 来自 70/30 留出的独立测试集；下方 5 折交叉验证用于评估全集轮换下验证折的均值与波动，不与最终测试集混用。
+                      上方为 70/30 独立测试集表现，下方为 5 折交叉验证稳定性，二者不混用。
                     </p>
                   </div>
                   <div className="space-y-3.5 lg:col-span-5">
@@ -2084,8 +2153,8 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                             })}
                             <p className="m-0 pt-1 text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
                               {activeParam === null
-                                ? `当前「${ARENA_ALGORITHM_META[labDraft.algorithm].short}」无需手调 K / 树深 / γ，以上滑块已锁定，可直接点击下方按钮重训评估。`
-                                : `仅「${ARENA_ALGORITHM_META[labDraft.algorithm].short}」对应的超参数滑块生效，其余无关参数已锁定。`}
+                                ? `「${ARENA_ALGORITHM_META[labDraft.algorithm].short}」无需手调超参，可直接重训评估。`
+                                : `仅「${ARENA_ALGORITHM_META[labDraft.algorithm].short}」对应超参滑块生效。`}
                             </p>
                           </>
                         );
@@ -2183,7 +2252,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                         <span>自由造题压力测试台（考 5 大算法）</span>
                       </span>
                       <h3 className="m-0 text-base font-semibold text-[var(--ws-color-text)]">
-                        自定义高噪、小样本、极端不平衡与量纲畸变，拷打 5 大算法的真实抗压榜
+                        叠加高噪、小样本、极端不平衡与量纲畸变，实测 5 大算法抗压榜
                       </h3>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -2243,7 +2312,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                       <label className="block space-y-1">
                         <div className="flex justify-between">
                           <span className="font-semibold text-[var(--ws-color-text)]">
-                            2. 噪声强度 σ
+                            2. 噪声强度 <MathFormula tex="\sigma" />
                           </span>
                           <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
                             {stressDraft.noiseLevel.toFixed(2)}
@@ -2267,7 +2336,9 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                       </label>
 
                       <div className="space-y-1.5">
-                        <div className="font-semibold text-[var(--ws-color-text)]">3. 样本规模 N</div>
+                        <div className="font-semibold text-[var(--ws-color-text)]">
+                          3. 样本规模 <MathFormula tex="N" />
+                        </div>
                         <div className="grid grid-cols-3 gap-1.5">
                           {[80, 140, 200].map((size) => (
                             <button
@@ -2363,7 +2434,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                         </div>
                         <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3">
                           <div className="text-[var(--ws-color-text-secondary)]">
-                            最抗压算法（相对洁净基线 ΔF1）
+                            最抗压算法（相对洁净基线 <MathFormula tex="\Delta F_1" />）
                           </div>
                           <div className="mt-1 font-mono text-lg font-bold text-[var(--ws-color-text)]">
                             {stressResult.mostResilient.short} ·{" "}
@@ -2441,9 +2512,23 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                         </table>
                       </div>
 
-                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 leading-relaxed text-[var(--ws-color-text-secondary)]">
-                        <strong>探究提示：</strong>
-                        试试单独打开「量纲放大（X 轴 ×15）」再开跑——观察依赖欧氏距离的 KNN 与 RBF-SVM 如何骤降，而带特征标准化的逻辑回归、轴对齐切分的决策树与高斯朴素贝叶斯为何依然稳健；点击任意行的「记入」后，即可在下方对照条直接计算 Δ！
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-[var(--ws-color-text-secondary)]">
+                        <span>
+                          单独开启「量纲放大（X 轴 ×15）」再开跑，观察哪些算法断崖下跌、哪些纹丝不动。
+                        </span>
+                        <ConceptTipPopover
+                          label="压测观察指南"
+                          title="恶劣工况下看什么？"
+                          variant="tip"
+                          align="right"
+                        >
+                          <p className="m-0">
+                            <strong>量纲放大 ×15：</strong>依赖欧氏距离的 KNN 与 RBF-SVM 会骤降；带标准化的逻辑回归、轴对齐切分的决策树与朴素贝叶斯依然稳健。
+                          </p>
+                          <p className="m-0">
+                            点击表内任意行的「记入」，可在下方台账直接比较各算法的 <MathFormula tex="\Delta F_1" /> 与过拟合差。
+                          </p>
+                        </ConceptTipPopover>
                       </div>
                     </div>
                   </div>
@@ -2463,8 +2548,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                   sandboxTemplates={SANDBOX_TEMPLATES}
                   sandboxHeaderInfo={
                     <span>
-                      纯 Python 手算指标、KNN 邻居投票和 5 折切分；不需要任何外部库，
-                      在浏览器离线运行，把「调参/选型」变成可验证的代码。
+                      纯 Python 手算指标、KNN 邻居投票和 5 折切分；无需外部库，在浏览器 Python 环境直接运行验证。
                     </span>
                   }
                   buildSandboxScript={(userCode) => userCode}

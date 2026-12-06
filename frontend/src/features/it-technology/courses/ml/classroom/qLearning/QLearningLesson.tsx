@@ -4,7 +4,7 @@
  * ① 情景引入：迷雾盲走挑战 + AI 训练回放
  * ② 小组探究：迷宫 / 超参数对照工作台 + 训练快照
  * ③ 理论讲解：MDP、时序差分、探索利用、折扣与奖励设计
- * ④ 试验探究：双关卡 + Q-Learning 对照实验台 + 离线 Python 接管
+ * ④ 试验探究：双关卡 + Q-Learning 对照实验台 + 浏览器 Python 接管
  * ⑤ 小组汇报：战绩汇总、自动草稿与 5 题微检验
  */
 
@@ -27,11 +27,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -203,7 +205,7 @@ const EXPLORE_PRESETS: ExplorePreset[] = [
     tag: "ε=0.1 · γ=0.9",
     maze: "school",
     config: { alpha: 0.2, gamma: 0.9, epsilon: 0.1, episodes: 200 },
-    note: "适度的随机探索让智能体既有机会发现新路，又不会把时间全浪费在乱撞上；0.9 的折扣让终点奖励能逐步传回起点。",
+    note: "适度探索 + 高折扣，终点奖励能稳步回传起点并收敛到捷径。",
   },
   {
     key: "exploit",
@@ -211,7 +213,7 @@ const EXPLORE_PRESETS: ExplorePreset[] = [
     tag: "ε=0.1 · 奖励漏洞",
     maze: "hack",
     config: { alpha: 0.2, gamma: 0.9, epsilon: 0.1, episodes: 200 },
-    note: "智能体学会在起点旁两枚金币之间来回刷分后，贪心策略会一直重复这条高回报老路，再也不去尝试通往宝藏的新路。纯利用的老路不是捷径，而是被奖励漏洞焊死的循环。",
+    note: "起点旁两枚无限金币刷分更划算，贪心策略被奖励漏洞锁死在循环里。",
   },
   {
     key: "myopic",
@@ -219,7 +221,7 @@ const EXPLORE_PRESETS: ExplorePreset[] = [
     tag: "只看眼前一步",
     maze: "school",
     config: { alpha: 0.2, gamma: 0, epsilon: 0.1, episodes: 200 },
-    note: "γ=0 让 Q 目标退化为「即时奖励」，终点奖励只够影响最后一步，无法沿路径往回传播，智能体在长迷宫里失去方向。",
+    note: "γ=0 时只看即时奖励，远处宝藏信号传不回起点。",
   },
   {
     key: "random",
@@ -227,7 +229,7 @@ const EXPLORE_PRESETS: ExplorePreset[] = [
     tag: "训练期无头苍蝇",
     maze: "school",
     config: { alpha: 0.2, gamma: 0.9, epsilon: 1, episodes: 200 },
-    note: "ε=1 时每步都随机，单回合平均奖励很低；但 Q-Learning 是离策略算法，仍能从这些随机经验里学到可用的贪心策略。",
+    note: "每步随机导致训练均奖很低，但离策略 Q-Learning 仍能学出贪心路径。",
   },
   {
     key: "under-trained",
@@ -235,7 +237,7 @@ const EXPLORE_PRESETS: ExplorePreset[] = [
     tag: "120 回合 · ε=0.05",
     maze: "sparse",
     config: { alpha: 0.2, gamma: 0.9, epsilon: 0.05, episodes: 120 },
-    note: "深巷迷宫的安全路径长达 28 步。训练预算不足或探索太少时，智能体也许碰过一次宝藏，但 Q 信号还没传完，贪心策略仍会在岔路里打转。",
+    note: "28 步深巷预算与探索不足，Q 信号尚未传完，策略仍在岔路打转。",
   },
   {
     key: "sparse-trained",
@@ -243,7 +245,7 @@ const EXPLORE_PRESETS: ExplorePreset[] = [
     tag: "300 回合 · ε=0.1",
     maze: "sparse",
     config: { alpha: 0.2, gamma: 0.9, epsilon: 0.1, episodes: 300 },
-    note: "给足训练回合并保持适度探索后，稀疏奖励也能被一圈圈传回起点，最终学会 28 步的最短路径。",
+    note: "给足回合与适度探索，稀疏奖励逐格回传起点，学出 28 步最短路。",
   },
 ];
 
@@ -601,6 +603,7 @@ for gamma in [0, 0.5, 0.9, 0.99]:
 `,
   },
 ];
+import { writeStorageJson } from "@/utils/safeStorage";
 
 /* ────────────────────────────── 主体 ────────────────────────────── */
 
@@ -620,11 +623,7 @@ export const QLearningLesson: React.FC<QLearningLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-    } catch {
-      /* localStorage 不可用时不影响课堂 */
-    }
+    writeStorageJson(STORAGE_KEY, persisted);
   }, [persisted]);
 
   const handleSelectStep = (next: LessonStepKey, subTab?: string) => {
@@ -1254,23 +1253,37 @@ ${userCode}`;
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         <div
           className={cn(
-            "mx-auto w-full max-w-7xl space-y-6 pb-8",
+            "mx-auto w-full max-w-screen-2xl space-y-6 pb-8",
             projectorMode ? "text-base" : "text-sm",
           )}
         >
           {/* ================= ① 情景引入 ================= */}
           {step === "intro" && (
             <div className="space-y-6">
-              <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                  01 · 情景引入（约 4 分钟）
-                </span>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-                  迷雾盲走挑战：没有地图，你能找到宝藏吗？
-                </h2>
-                <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                  你只能看见身边一格，先亲手试错摸到宝藏，再对比 Q-Learning 智能体训练 200 回合后如何学会捷径。
-                </p>
+              <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-5">
+                <div className="space-y-1">
+                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                    01 · 情景引入（约 4 分钟）
+                  </span>
+                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                    迷雾盲走挑战：没有地图，你能找到宝藏吗？
+                  </h2>
+                  <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
+                    先在迷雾中试错寻宝，再观察 AI 训练 200 回合后如何长出最短路线。
+                  </p>
+                </div>
+                <ConceptTipPopover
+                  label="规则与术语"
+                  title="强化学习怎么学走迷宫？"
+                  align="right"
+                >
+                  <p className="m-0">
+                    迷宫里没有老师标出正确答案，每走一步环境只反馈一个<strong>奖励分 <MathFormula tex="r" /></strong>（每步微扣、陷阱大扣、宝藏大加）。
+                  </p>
+                  <p className="m-0">
+                    智能体靠反复试错填写一张<strong>Q 表 <MathFormula tex="Q(s,a)" /></strong>，记住「在每个格子往哪个方向走最划算」。
+                  </p>
+                </ConceptTipPopover>
               </header>
 
               <div className="grid gap-5 lg:grid-cols-12">
@@ -1469,7 +1482,7 @@ ${userCode}`;
                       <span>让 AI 通过试错自己学</span>
                     </div>
                     <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      AI 同样没有地图，每步只收到即时奖励，靠反复更新 Q 表估计每个动作的长期价值。
+                      AI 同样无地图，仅凭每步奖励更新 <MathFormula tex="Q(s,a)" /> 估计长期价值。
                     </p>
                     {introTraining ? (
                       <div className="grid grid-cols-3 gap-2 font-mono tabular-nums">
@@ -1670,8 +1683,25 @@ ${userCode}`;
                     </div>
 
                     <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">
-                        2. 一键预设（每组只改关键变量）：
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                          2. 一键预设（每组只改关键变量）：
+                        </div>
+                        <ConceptTipPopover
+                          label="参数速查"
+                          title="α · γ · ε 各自管什么？"
+                          align="right"
+                        >
+                          <p className="m-0">
+                            <strong>学习率 <MathFormula tex="\alpha" /></strong>：每次试错更新 Q 表的步幅大小。
+                          </p>
+                          <p className="m-0">
+                            <strong>折扣因子 <MathFormula tex="\gamma" /></strong>：重视未来奖励的程度；<MathFormula tex="\gamma=0" /> 只顾眼前一步。
+                          </p>
+                          <p className="m-0">
+                            <strong>探索率 <MathFormula tex="\varepsilon" /></strong>：随机尝试新方向的概率，防止死守次优老路。
+                          </p>
+                        </ConceptTipPopover>
                       </div>
                       <div className="grid grid-cols-2 gap-1.5">
                         {EXPLORE_PRESETS.map((preset) => (
@@ -1912,10 +1942,24 @@ ${userCode}`;
                   </div>
 
                   <div className="space-y-3 lg:col-span-5">
-                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      <strong>马尔可夫决策过程（MDP）五件套：</strong>
-                      状态 <code>S</code>、动作 <code>A</code>、奖励 <code>R</code>、转移 <code>P</code>、折扣 <code>γ</code>。
-                      Q 表就是一张「状态 × 动作」的估值表，记录在每个格子往哪走长期最划算。
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                      <span>
+                        <strong>MDP 五元组：</strong>
+                        <MathFormula tex="(S, A, R, P, \gamma)" />；Q 表记录每个状态的 4 方向长期估值。
+                      </span>
+                      <ConceptTipPopover
+                        label="MDP 术语速查"
+                        title="马尔可夫决策过程（MDP）五件套"
+                        align="right"
+                      >
+                        <ul className="m-0 list-disc space-y-1 pl-4">
+                          <li><MathFormula tex="S" />：状态集合（迷宫里的每个格子）</li>
+                          <li><MathFormula tex="A" />：动作集合（上、右、下、左）</li>
+                          <li><MathFormula tex="R" />：奖励函数（每步成本、宝藏与陷阱）</li>
+                          <li><MathFormula tex="P" />：状态转移规则（撞墙原地或大风打滑）</li>
+                          <li><MathFormula tex="\gamma" />：未来奖励的折扣系数</li>
+                        </ul>
+                      </ConceptTipPopover>
                     </div>
 
                     <div className="rounded-lg border border-[var(--ws-color-border-secondary)] p-3 text-xs">
@@ -1997,16 +2041,16 @@ ${userCode}`;
                       </div>
                     </div>
 
-                    <div className="rounded-lg border border-[var(--ws-color-border-secondary)] p-3 font-mono text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      <div className="font-sans font-semibold text-[var(--ws-color-text)]">
-                        策略 π 与价值 V：
-                      </div>
-                      <div>π(s) = argmax_a Q(s, a)</div>
-                      <div>V(s) = max_a Q(s, a)</div>
-                      <div className="mt-1 font-sans text-[var(--ws-color-text-tertiary)]">
-                        贪心策略不是提前写死的路线，而是每个状态临时查 Q 表选最高分动作。
-                      </div>
-                    </div>
+                    <MathFormulaCard
+                      label="贪心策略 π 与状态价值 V"
+                      tex={String.raw`\pi(s) = \arg\max_a Q(s, a), \qquad V(s) = \max_a Q(s, a)`}
+                      plainExplain="贪心策略不是写死的路线，而是在每个状态临时查 Q 表，选择估值最高的动作。"
+                      legend={[
+                        { tex: String.raw`Q(s, a)`, meaning: "在状态 s 执行动作 a 的预期长期回报" },
+                        { tex: String.raw`\pi(s)`, meaning: "当前状态下选出的最优动作" },
+                        { tex: String.raw`V(s)`, meaning: "该格子能拿到的最高动作估值" },
+                      ]}
+                    />
                   </div>
                 </div>
               )}
@@ -2017,30 +2061,36 @@ ${userCode}`;
                   <div className="space-y-4 lg:col-span-7">
                     <div className="flex flex-wrap items-center justify-center gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-4 text-xs">
                       <span className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 py-2 font-semibold text-[var(--ws-color-text)]">
-                        状态 s
+                        状态 <MathFormula tex="s" />
                       </span>
-                      <span className="text-[var(--ws-color-text-tertiary)]">— 动作 a →</span>
+                      <span className="text-[var(--ws-color-text-tertiary)]">
+                        — <MathFormula tex="a" /> →
+                      </span>
                       <span className="rounded-md border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] px-3 py-2 font-mono font-semibold text-[var(--ws-color-warning)]">
-                        r = {tdReward.toFixed(1)}
+                        <MathFormula tex={`r = ${tdReward.toFixed(1)}`} />
                       </span>
                       <span className="text-[var(--ws-color-text-tertiary)]">→</span>
                       <span className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 py-2 font-semibold text-[var(--ws-color-text)]">
-                        下一状态 s′
+                        下一状态 <MathFormula tex="s'" />
                       </span>
-                      <span className="text-[var(--ws-color-text-tertiary)]">max Q(s′,·) =</span>
+                      <span className="text-[var(--ws-color-text-tertiary)]">
+                        <MathFormula tex="\max_{a'} Q(s', a') =" />
+                      </span>
                       <span className="rounded-md border border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] px-3 py-2 font-mono font-semibold text-[var(--ws-color-indigo)]">
                         {tdNextMaxQ.toFixed(1)}
                       </span>
                     </div>
 
-                    <div className="rounded-lg border border-[var(--ws-color-border-secondary)] p-4 font-mono text-sm leading-relaxed">
-                      <div className="text-[var(--ws-color-text-secondary)]">
-                        Q(s,a) ← Q(s,a) + α · [ r + γ · max Q(s′,a′) − Q(s,a) ]
-                      </div>
-                      <div className="mt-2 text-xs text-[var(--ws-color-text-tertiary)]">
-                        绿色 = 当前 Q；橙色 = 目标 = r + γ·maxQ′；两者之差就是 TD 误差。
-                      </div>
-                    </div>
+                    <MathFormulaCard
+                      label="Q-Learning 时序差分更新（Bellman）"
+                      tex={String.raw`Q(s, a) \leftarrow Q(s, a) + \alpha \Bigl[\,\underbrace{r + \gamma \max_{a'} Q(s', a')}_{\text{TD 目标}} - Q(s, a)\,\Bigr]`}
+                      plainExplain="绿色当前 Q 朝着橙色 TD 目标挪动一小步；两者之差就是时序差分（TD）误差。"
+                      legend={[
+                        { tex: String.raw`\alpha`, meaning: "学习率，控制每步向目标逼近的步幅" },
+                        { tex: String.raw`\gamma`, meaning: "折扣因子，将下一状态最优价值打折回传" },
+                        { tex: String.raw`r + \gamma\max_{a'}Q(s',a')`, meaning: "时序差分（TD）目标值" },
+                      ]}
+                    />
 
                     <div className="space-y-2 rounded-lg bg-[var(--ws-color-surface-2)] p-4 text-xs">
                       <div className="flex justify-between">
@@ -2090,7 +2140,9 @@ ${userCode}`;
                   <div className="space-y-4 lg:col-span-5">
                     <div className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] p-3 text-xs">
                       <div className="flex justify-between">
-                        <span>学习率 α</span>
+                        <span>
+                          学习率 <MathFormula tex="\alpha" />
+                        </span>
                         <span className="font-mono font-bold tabular-nums">{tdAlpha.toFixed(2)}</span>
                       </div>
                       <input
@@ -2104,7 +2156,9 @@ ${userCode}`;
                         className="w-full accent-[var(--ws-color-primary)]"
                       />
                       <div className="flex justify-between pt-1">
-                        <span>折扣因子 γ</span>
+                        <span>
+                          折扣因子 <MathFormula tex="\gamma" />
+                        </span>
                         <span className="font-mono font-bold tabular-nums">{tdGamma.toFixed(2)}</span>
                       </div>
                       <input
@@ -2118,7 +2172,9 @@ ${userCode}`;
                         className="w-full accent-[var(--ws-color-primary)]"
                       />
                       <div className="flex justify-between pt-1">
-                        <span>下一状态最大 Q</span>
+                        <span>
+                          下一状态最优 <MathFormula tex="\max_{a'}Q(s',a')" />
+                        </span>
                         <span className="font-mono font-bold tabular-nums">{tdNextMaxQ.toFixed(1)}</span>
                       </div>
                       <input
@@ -2164,16 +2220,23 @@ ${userCode}`;
                       </Button>
                     </div>
 
-                    <div className="space-y-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      <p className="m-0">
-                        <strong>α 控制步子有多大：</strong>α 越大，Q 值越快冲向目标，但也容易在随机奖励下抖动；α 越小越稳，但学得慢。
-                      </p>
-                      <p className="m-0">
-                        <strong>γ 控制看得多远：</strong>目标里的 γ 把下一状态的价值打折后带回来。连乘很多步后，远处奖励会指数衰减。
-                      </p>
-                      <p className="m-0">
-                        <strong>自举（bootstrapping）：</strong>Q 表用自己当前对下一状态的估计来更新当前状态，不需要等到整局结束才学习。
-                      </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs text-[var(--ws-color-text-secondary)]">
+                      <span>点「单步更新」观察当前 Q 如何逼近 TD 目标。</span>
+                      <ConceptTipPopover
+                        label="看不懂 α / γ / 自举？"
+                        title="TD 更新三大核心机制"
+                        align="right"
+                      >
+                        <p className="m-0">
+                          <strong><MathFormula tex="\alpha" /> 步幅：</strong>越大逼近越快，但随机环境下易抖动；越小越稳。
+                        </p>
+                        <p className="m-0">
+                          <strong><MathFormula tex="\gamma" /> 视野：</strong>将下一格价值打折回传，远处奖励按 <MathFormula tex="\gamma^k" /> 衰减。
+                        </p>
+                        <p className="m-0">
+                          <strong>自举（bootstrapping）：</strong>用当前对下一状态的估计立刻更新当前格，无需等整局结束。
+                        </p>
+                      </ConceptTipPopover>
                     </div>
                   </div>
                 </div>
@@ -2192,10 +2255,18 @@ ${userCode}`;
                       />
                     </div>
                     <div className="space-y-3 lg:col-span-5">
-                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                        <strong>双门老虎机：</strong>A 门只有 40% 概率出奖励，B 门有 90%。
-                        智能体一开始不知道哪扇门更好，只能靠拉杆后的结果估计。
-                        ε 是每一步「随机试新门」的概率。
+                      <MathFormulaCard
+                        label="ε-贪婪（ε-greedy）动作选择"
+                        tex={String.raw`a = \begin{cases} \text{随机动作（探索）}, & \text{概率 } \varepsilon \\ \arg\max_{a'} Q(s, a')\text{（利用）}, & \text{概率 } 1 - \varepsilon \end{cases}`}
+                        plainExplain="以小概率 ε 试新门发现隐藏好路，以 1−ε 的大概率收割当前最优门。"
+                        legend={[
+                          { tex: String.raw`\varepsilon`, meaning: "探索概率（0=纯利用，1=纯随机）" },
+                          { tex: String.raw`1-\varepsilon`, meaning: "按当前最高估值利用经验的概率" },
+                        ]}
+                      />
+                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs text-[var(--ws-color-text-secondary)]">
+                        <strong>双门老虎机：</strong>A 门 40% 出奖、B 门 90% 出奖，点左侧柱子对比不同{" "}
+                        <MathFormula tex="\varepsilon" /> 收益。
                       </div>
                       <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
@@ -2276,9 +2347,21 @@ ${userCode}`;
                   <div className="grid gap-5 lg:grid-cols-12">
                     <div className="space-y-3 lg:col-span-6">
                       <DiscountHorizonSvg gamma={gammaTheory} reward={30} maxDistance={12} />
+                      <MathFormulaCard
+                        label="折扣累计回报与视野衰减"
+                        tex={String.raw`G_t = \sum_{k=0}^{\infty} \gamma^k r_{t+k}, \qquad H_{\text{eff}} \approx \frac{1}{1 - \gamma}`}
+                        plainExplain="奖励每远 1 步就多乘一次 γ；γ=0 只顾眼前一步，γ=0.9 时有效视野约 10 步。"
+                        legend={[
+                          { tex: String.raw`G_t`, meaning: "从当前时刻起折现到今天的累计总回报" },
+                          { tex: String.raw`\gamma^k`, meaning: "k 步后奖励的衰减权重" },
+                          { tex: String.raw`H_{\text{eff}}`, meaning: "折扣衰减下的近似有效决策视野步数" },
+                        ]}
+                      />
                       <label className="block space-y-1 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs">
                         <div className="flex justify-between">
-                          <span className="font-semibold text-[var(--ws-color-text)]">拖动折扣因子 γ</span>
+                          <span className="font-semibold text-[var(--ws-color-text)]">
+                            拖动折扣因子 <MathFormula tex="\gamma" />
+                          </span>
                           <span className="font-mono font-bold tabular-nums">{gammaTheory.toFixed(2)}</span>
                         </div>
                         <input
@@ -2292,10 +2375,12 @@ ${userCode}`;
                           className="w-full accent-[var(--ws-color-primary)]"
                         />
                       </label>
-                      <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                        γ 越小，越远的奖励在 Q 目标里被打得越狠。γ=0 时远处宝藏对当前决策几乎没有任何影响；
-                        γ=0.9 时 12 步外的 30 分只剩 {discountFactor(0.9, 12).toFixed(2)}×30 ≈{" "}
-                        {(discountFactor(0.9, 12) * 30).toFixed(1)} 分，仍然足以指路。
+                      <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs text-[var(--ws-color-text-secondary)]">
+                        示例：<MathFormula tex="\gamma=0.9" /> 时，12 步外 30 分折现后约{" "}
+                        <MathFormula
+                          tex={`0.9^{12}\\times 30 \\approx ${(discountFactor(0.9, 12) * 30).toFixed(1)}`}
+                        />{" "}
+                        分，仍足以为起点指路。
                       </p>
                     </div>
 
@@ -2357,9 +2442,7 @@ ${userCode}`;
                         </table>
                       </div>
                       <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                        <strong>奖励黑客（reward hacking）：</strong>智能体只优化你写的数字，不会猜你的真实意图。
-                        如果刷币比寻宝更划算，它就会「合法作弊」。修复时要堵住无限收益源、加入步数成本，
-                        并确保目标任务的总回报足够高。
+                        <strong>奖励黑客（reward hacking）：</strong>AI 只最大化数值而不猜意图——刷币更划算就会循环刷币；需堵住无限刷源并补齐步数成本。
                       </p>
                     </div>
                   </div>
@@ -2490,9 +2573,21 @@ ${userCode}`;
                         )}
                       </div>
                       <div className="space-y-3.5 lg:col-span-5">
-                        <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>贪心策略成功率 ≥ 90%，且成功平均步数 ≤ 32 步
-                          （最短 {bfsOptimalPath(sparseMaze).steps} 步 + 4）。调节训练回合数与探索率 ε，让远端宝藏价值回传到起点。
+                        <div className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                          <span>
+                            <strong>目标：</strong>成功率 <MathFormula tex="\ge 90\%" /> 且平均步数{" "}
+                            <MathFormula tex="\le 32" />（最短 {bfsOptimalPath(sparseMaze).steps} + 4）。
+                          </span>
+                          <ConceptTipPopover
+                            label="闯关提示"
+                            title="稀疏奖励迷宫怎么调参？"
+                            variant="tip"
+                            align="right"
+                          >
+                            <p className="m-0">
+                              28 步长路只有终点有奖励，训练回合太少或 <MathFormula tex="\varepsilon" /> 过低时信号传不回起点；同时提高回合数与适度探索即可通关。
+                            </p>
+                          </ConceptTipPopover>
                         </div>
                         <label className="block space-y-1 text-xs">
                           <div className="flex justify-between">
@@ -2512,7 +2607,9 @@ ${userCode}`;
                         </label>
                         <label className="block space-y-1 text-xs">
                           <div className="flex justify-between">
-                            <span>探索率 ε</span>
+                            <span>
+                              探索率 <MathFormula tex="\varepsilon" />
+                            </span>
                             <span className="font-mono font-bold tabular-nums">{level1Epsilon.toFixed(2)}</span>
                           </div>
                           <input
@@ -2622,9 +2719,21 @@ ${userCode}`;
                         )}
                       </div>
                       <div className="space-y-3.5 lg:col-span-5">
-                        <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>贪心策略成功率 ≥ 90%，且成功步数 ≤ 14 步（固定训练 400 回合）。
-                          重新设计金币规则、每步成本与宝藏奖励，让智能体放弃刷币循环并找到宝藏。
+                        <div className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                          <span>
+                            <strong>目标：</strong>成功率 <MathFormula tex="\ge 90\%" /> 且步数{" "}
+                            <MathFormula tex="\le 14" />（固定 400 回合），阻止智能体原地刷币。
+                          </span>
+                          <ConceptTipPopover
+                            label="防刷币提示"
+                            title="如何堵住金币循环漏洞？"
+                            variant="tip"
+                            align="right"
+                          >
+                            <p className="m-0">
+                              两条思路：① 把金币改成「只领一次」直接掐断无限收益；② 提高每步成本并拉大终点宝藏奖励，使直奔终点收益高于刷币。
+                            </p>
+                          </ConceptTipPopover>
                         </div>
 
                         <div className="space-y-2 text-xs">
@@ -2806,7 +2915,9 @@ ${userCode}`;
                     <div className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] p-3 text-xs">
                       <label className="block space-y-1">
                         <div className="flex justify-between">
-                          <span>学习率 α</span>
+                          <span>
+                            学习率 <MathFormula tex="\alpha" />
+                          </span>
                           <span className="font-mono font-bold tabular-nums">{labDraft.alpha.toFixed(2)}</span>
                         </div>
                         <input
@@ -2824,7 +2935,9 @@ ${userCode}`;
                       </label>
                       <label className="block space-y-1">
                         <div className="flex justify-between">
-                          <span>折扣因子 γ</span>
+                          <span>
+                            折扣因子 <MathFormula tex="\gamma" />
+                          </span>
                           <span className="font-mono font-bold tabular-nums">{labDraft.gamma.toFixed(2)}</span>
                         </div>
                         <input
@@ -2842,7 +2955,9 @@ ${userCode}`;
                       </label>
                       <label className="block space-y-1">
                         <div className="flex justify-between">
-                          <span>探索率 ε</span>
+                          <span>
+                            探索率 <MathFormula tex="\varepsilon" />
+                          </span>
                           <span className="font-mono font-bold tabular-nums">{labDraft.epsilon.toFixed(2)}</span>
                         </div>
                         <input

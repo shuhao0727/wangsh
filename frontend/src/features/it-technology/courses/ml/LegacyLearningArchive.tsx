@@ -599,7 +599,7 @@ const LegacyLearningArchive: React.FC<LegacyLearningArchiveProps> = ({ embedded 
 
       {/* Tab 3: 动手实验 */}
       <TabsContent value="experiments" className="mt-0 min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 outline-none data-[state=inactive]:hidden">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+        <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5">
           {/* 顶部筛选栏 */}
           <div className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3.5">
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
@@ -682,7 +682,7 @@ const LegacyLearningArchive: React.FC<LegacyLearningArchiveProps> = ({ embedded 
 
       {/* Tab 4: 工具箱 */}
       <TabsContent value="tools" className="mt-0 min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 outline-none data-[state=inactive]:hidden">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+        <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5">
           {/* 顶部工具筛选栏 */}
           <div className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3.5">
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">

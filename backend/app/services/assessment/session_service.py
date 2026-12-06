@@ -9,7 +9,7 @@ from contextlib import suppress
 from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, and_, or_, delete, text
+from sqlalchemy import select, func, and_, or_, text
 from sqlalchemy.orm import selectinload
 
 from loguru import logger
@@ -20,10 +20,23 @@ from app.models.assessment import (
     AssessmentSession,
     AssessmentAnswer,
     AssessmentBasicProfile,
-    StudentProfile,
 )
 from app.services.assessment.answer_question import answer_question_fields, answer_review, student_question_options
 from app.services.assessment.question_picker import load_fixed_question_pools
+from app.services.assessment import session_admin_service as _admin_svc
+from app.services.assessment.session_admin_service import (  # noqa: F401  有意回导，保持既有调用与测试 patch 契约
+    _calc_knowledge_rates,
+    _calc_trend_data,
+    allow_retest,
+    batch_allow_retest,
+    get_config_sessions,
+)
+from app.services.assessment.session_ai_helpers import (  # noqa: F401  有意回导，保持既有调用与测试 patch 契约
+    _ai_generate_realtime_question,
+    _ai_grade_answer,
+    _generate_advanced_profile_bg,
+    _generate_basic_profile_bg,
+)
 
 
 # Compatibility exports keep existing callers and tests on the same parser contract.
@@ -36,45 +49,6 @@ from app.services.assessment.scoring import (
     _calc_score_distribution,
     _first_attempt_per_kp,
 )
-
-
-# ─── AI 实时出题 ───
-
-
-async def _ai_generate_realtime_question(
-    db: AsyncSession,
-    config: AssessmentConfig,
-    knowledge_point: str,
-    question_type: str,
-    score: int,
-    prompt_hint: str = "",
-    history: list[str] | None = None,
-) -> dict:
-    """AI 实时生成一道知识点题目，返回题目快照 dict"""
-    from app.services.agents.chat_blocking import run_agent_chat_blocking
-
-    if not config.agent_id:
-        raise ValueError("未配置出题智能体")
-
-    history_text = ""
-    if history:
-        history_text = "\n已出过的题目（请勿重复）：\n" + "\n".join(f"- {h}" for h in history[-5:])
-
-    type_desc = {"choice": "选择题（4个选项A/B/C/D）", "fill": "填空题"}.get(question_type, "选择题（4个选项A/B/C/D）")
-
-    prompt = f"""你是一位出题教师。请出一道{type_desc}，考察知识点「{knowledge_point}」。
-{f"考察要求：{prompt_hint}" if prompt_hint else ""}
-{history_text}
-
-请只输出 JSON 格式：
-{{"content": "题目内容", "options": {{"A": "选项A", "B": "选项B", "C": "选项C", "D": "选项D"}}, "correct_answer": "正确选项字母", "explanation": "答案解析"}}
-如果是填空题，options 设为 null，correct_answer 为正确答案文本。"""
-
-    from app.services.agents.ai_agent import _AGENT_CACHE
-    _AGENT_CACHE.pop(config.agent_id, None)
-
-    raw = await run_agent_chat_blocking(db, agent_id=config.agent_id, message=prompt)
-    return _parse_question_json(raw, knowledge_point, question_type, score)
 
 
 # ─── 学生端 ───
@@ -597,71 +571,6 @@ async def submit_answer(
     return result
 
 
-async def _generate_basic_profile_bg(session_id: int, config_id: int):
-    """后台生成初级画像，不阻塞主流程。"""
-    try:
-        from app.db.database import AsyncSessionLocal
-        from app.services.assessment.basic_profile_service import generate_basic_profile
-
-        async with AsyncSessionLocal() as db:
-            session_result = await db.execute(
-                select(AssessmentSession)
-                .options(selectinload(AssessmentSession.answers).selectinload(AssessmentAnswer.question))
-                .where(AssessmentSession.id == session_id)
-            )
-            session = session_result.scalar_one_or_none()
-            if not session:
-                logger.error(f"初级画像后台生成失败: session_id={session_id} 不存在")
-                return
-
-            config_result = await db.execute(
-                select(AssessmentConfig).where(AssessmentConfig.id == config_id)
-            )
-            config = config_result.scalar_one_or_none()
-            if not config:
-                logger.error(f"初级画像后台生成失败: config_id={config_id} 不存在")
-                return
-
-            await generate_basic_profile(db, session, config)
-            await db.commit()
-            logger.info(f"初级画像后台生成完成: session_id={session_id}")
-    except Exception as e:
-        logger.error(f"初级画像后台生成失败: session_id={session_id}, error={e}")
-
-
-async def _generate_advanced_profile_bg(config_id: int, user_id: int, agent_id: int):
-    """后台生成三维画像，不阻塞主流程。已有画像则跳过。"""
-    try:
-        from app.db.database import AsyncSessionLocal
-        from app.services.assessment.profile_service import generate_profile
-        from app.schemas.assessment.profile import ProfileGenerateRequest
-        from app.models.assessment import StudentProfile
-
-        async with AsyncSessionLocal() as db:
-            # 检查是否已有该学生+测评的三维画像，有则跳过
-            existing = await db.execute(
-                select(StudentProfile.id).where(
-                    StudentProfile.profile_type == "individual",
-                    StudentProfile.target_id == str(user_id),
-                    StudentProfile.config_id == config_id,
-                ).limit(1)
-            )
-            if existing.scalar_one_or_none() is not None:
-                logger.info(f"三维画像已存在，跳过自动生成: user_id={user_id}, config_id={config_id}")
-                return
-
-            req = ProfileGenerateRequest(
-                profile_type="individual",
-                target_id=str(user_id),
-                config_id=config_id,
-                agent_id=agent_id,
-            )
-            await generate_profile(db, req, user_id=user_id)
-            logger.info(f"三维画像自动生成完成: user_id={user_id}, config_id={config_id}")
-    except Exception as e:
-        logger.error(f"三维画像自动生成失败: user_id={user_id}, config_id={config_id}, error={e}")
-
-
 async def submit_session(
     db: AsyncSession, session_id: int, user_id: int
 ) -> dict:
@@ -778,176 +687,7 @@ async def get_session_result(
     }
 
 
-# ─── 管理端 ───
-
-
-async def allow_retest(db: AsyncSession, session_id: int) -> dict:
-    """管理员允许学生重新测试：直接删除旧 session（级联删除答题记录和初级画像），同时删除三维画像"""
-    result = await db.execute(
-        select(AssessmentSession).where(AssessmentSession.id == session_id)
-    )
-    session = result.scalar_one_or_none()
-    if not session:
-        raise ValueError("答题记录不存在")
-    if session.status not in ("graded", "submitted"):
-        raise ValueError("只能对已提交/已评分的记录允许重测")
-
-    user_id = session.user_id
-    config_id = session.config_id
-
-    # 删除该学生在此测评下的三维画像
-    await db.execute(
-        delete(StudentProfile).where(
-            StudentProfile.profile_type == "individual",
-            StudentProfile.target_id == str(user_id),
-            StudentProfile.config_id == config_id,
-        )
-    )
-    # 删除 session（answers + basic_profile 级联删除）
-    await db.delete(session)
-    await db.commit()
-    return {"session_id": session_id, "status": "deleted", "message": "已删除旧记录，学生可重新测试"}
-
-
-async def batch_allow_retest(
-    db: AsyncSession,
-    config_id: int,
-    session_ids: list[int] | None = None,
-    class_name: str | None = None,
-) -> dict:
-    """批量允许重测：直接删除旧 session 及关联数据"""
-    from app.models.core.user import User
-
-    conditions = [
-        AssessmentSession.config_id == config_id,
-        AssessmentSession.status.in_(["graded", "submitted"]),
-    ]
-
-    if session_ids:
-        conditions.append(AssessmentSession.id.in_(session_ids))
-    elif class_name:
-        user_q = select(User.id).where(User.class_name == class_name)
-        user_result = await db.execute(user_q)
-        user_ids = [r[0] for r in user_result.all()]
-        if not user_ids:
-            return {"deleted_count": 0, "message": "该班级没有可重测的记录"}
-        conditions.append(AssessmentSession.user_id.in_(user_ids))
-    else:
-        raise ValueError("需要提供 session_ids 或 class_name")
-
-    # 先查出要删除的 session，收集 user_ids 用于删除三维画像
-    q = select(AssessmentSession.id, AssessmentSession.user_id).where(and_(*conditions))
-    rows = (await db.execute(q)).all()
-    if not rows:
-        return {"deleted_count": 0, "message": "没有可重测的记录"}
-
-    del_session_ids = [r[0] for r in rows]
-    del_user_ids = list({r[1] for r in rows})
-
-    # 删除三维画像
-    await db.execute(
-        delete(StudentProfile).where(
-            StudentProfile.profile_type == "individual",
-            StudentProfile.target_id.in_([str(uid) for uid in del_user_ids]),
-            StudentProfile.config_id == config_id,
-        )
-    )
-    # 删除 sessions（级联删除 answers + basic_profile）
-    await db.execute(
-        delete(AssessmentSession).where(AssessmentSession.id.in_(del_session_ids))
-    )
-    await db.commit()
-    count = len(del_session_ids)
-    return {"deleted_count": count, "message": f"已删除 {count} 条记录，学生可重新测试"}
-
-
-async def get_config_sessions(
-    db: AsyncSession,
-    config_id: int,
-    skip: int = 0,
-    limit: int | None = 20,
-    class_name: str | None = None,
-    status: str | None = None,
-    search: str | None = None,
-    time_field: str | None = None,
-    start_date: str | None = None,
-    end_date: str | None = None,
-) -> tuple[list[dict], int]:
-    """管理端：获取某配置下的学生答题列表"""
-    from app.models.core.user import User
-
-    need_join = bool(class_name or search)
-    base = select(AssessmentSession).where(AssessmentSession.config_id == config_id)
-    count_base = select(func.count(AssessmentSession.id)).where(
-        AssessmentSession.config_id == config_id
-    )
-
-    if need_join:
-        base = base.join(User, AssessmentSession.user_id == User.id)
-        count_base = count_base.join(User, AssessmentSession.user_id == User.id)
-
-    if class_name:
-        base = base.where(User.class_name == class_name)
-        count_base = count_base.where(User.class_name == class_name)
-
-    if search:
-        like_pat = f"%{search}%"
-        base = base.where(
-            or_(User.full_name.ilike(like_pat), User.username.ilike(like_pat))
-        )
-        count_base = count_base.where(
-            or_(User.full_name.ilike(like_pat), User.username.ilike(like_pat))
-        )
-
-    if status:
-        base = base.where(AssessmentSession.status == status)
-        count_base = count_base.where(AssessmentSession.status == status)
-
-    # 时间范围筛选
-    time_col = getattr(AssessmentSession, time_field, None) if time_field in ("submitted_at", "started_at") else None
-    if time_col is not None:
-        if start_date:
-            start_dt = datetime.strptime(start_date, "%Y-%m-%d").date()
-            base = base.where(time_col >= start_dt)
-            count_base = count_base.where(time_col >= start_dt)
-        if end_date:
-            end_dt = datetime.strptime(end_date, "%Y-%m-%d").date()
-            base = base.where(time_col < end_dt)
-            count_base = count_base.where(time_col < end_dt)
-
-    total_result = await db.execute(count_base)
-    total = total_result.scalar() or 0
-
-    query = (
-        base.options(selectinload(AssessmentSession.user))
-        .order_by(AssessmentSession.created_at.desc())
-    )
-    if limit is not None:
-        query = query.offset(skip).limit(limit)
-    result = await db.execute(query)
-    sessions = list(result.scalars().all())
-
-    items = []
-    for s in sessions:
-        user_name = None
-        user_class = None
-        if s.user:
-            user_name = getattr(s.user, "full_name", None) or getattr(s.user, "username", None)
-            user_class = getattr(s.user, "class_name", None)
-        items.append({
-            "id": s.id,
-            "user_id": s.user_id,
-            "user_name": user_name,
-            "class_name": user_class,
-            "status": s.status,
-            "earned_score": s.earned_score,
-            "total_score": s.total_score,
-            "started_at": s.started_at,
-            "submitted_at": s.submitted_at,
-            "created_at": s.created_at,
-        })
-
-    return items, total
+# ─── 管理端统计转发（保留本模块统计函数 patch 点） ───
 
 
 async def get_config_statistics(
@@ -958,199 +698,17 @@ async def get_config_statistics(
     start_date: str | None = None,
     end_date: str | None = None,
 ) -> dict:
-    """管理端：聚合统计"""
-    from app.models.core.user import User
-
-    config_result = await db.execute(
-        select(AssessmentConfig).where(AssessmentConfig.id == config_id)
+    return await _admin_svc.get_config_statistics(
+        db,
+        config_id,
+        class_name=class_name,
+        time_field=time_field,
+        start_date=start_date,
+        end_date=end_date,
+        calc_knowledge_rates=_calc_knowledge_rates,
+        calc_trend_data=_calc_trend_data,
+        calc_score_distribution=_calc_score_distribution,
     )
-    config = config_result.scalar_one_or_none()
-    if not config:
-        raise ValueError("测评配置不存在")
-
-    # 时间筛选列
-    time_col = getattr(AssessmentSession, time_field, None) if time_field in ("submitted_at", "started_at") else None
-
-    def _apply_time_filter(stmt):
-        if time_col is None:
-            return stmt
-        if start_date:
-            start_dt = datetime.strptime(start_date, "%Y-%m-%d").date()
-            stmt = stmt.where(time_col >= start_dt)
-        if end_date:
-            end_dt = datetime.strptime(end_date, "%Y-%m-%d").date()
-            stmt = stmt.where(time_col < end_dt)
-        return stmt
-
-    # 查询所有已评分的 session
-    graded = select(AssessmentSession).where(
-        and_(
-            AssessmentSession.config_id == config_id,
-            AssessmentSession.status == "graded",
-        )
-    )
-    graded = _apply_time_filter(graded)
-
-    all_q = select(func.count(AssessmentSession.id)).where(
-        AssessmentSession.config_id == config_id
-    )
-    all_q = _apply_time_filter(all_q)
-
-    if class_name:
-        graded = graded.join(User, AssessmentSession.user_id == User.id).where(User.class_name == class_name)
-        all_q = all_q.join(User, AssessmentSession.user_id == User.id).where(User.class_name == class_name)
-
-    graded_result = await db.execute(graded)
-    sessions = list(graded_result.scalars().all())
-
-    total_students = len(sessions)
-    all_count_result = await db.execute(all_q)
-    all_count = all_count_result.scalar() or 0
-
-    if total_students == 0:
-        return {
-            "config_id": config_id,
-            "config_title": config.title,
-            "total_students": all_count,
-            "submitted_count": 0,
-            "avg_score": None,
-            "max_score": None,
-            "min_score": None,
-            "pass_rate": None,
-            "knowledge_rates": None,
-            "score_distribution": None,
-            "trend_data": None,
-        }
-
-    scores = [s.earned_score or 0 for s in sessions]
-    avg_score = round(sum(scores) / len(scores), 1)
-    max_score = max(scores)
-    min_score = min(scores)
-    pass_threshold = config.total_score * 0.6
-    pass_count = sum(1 for s in scores if s >= pass_threshold)
-    pass_rate = round(pass_count / total_students, 3)
-
-    # 知识点掌握率
-    session_ids = [s.id for s in sessions]
-    knowledge_rates = await _calc_knowledge_rates(db, config_id, session_ids=session_ids)
-
-    # 分数分布（10 个区间：0-10, 10-20, ..., 90-100）
-    score_distribution = _calc_score_distribution(scores, config.total_score)
-
-    # 提交趋势（按天聚合）
-    trend_data = await _calc_trend_data(db, config_id, class_name, time_col, start_date, end_date)
-
-    return {
-        "config_id": config_id,
-        "config_title": config.title,
-        "total_students": all_count,
-        "submitted_count": total_students,
-        "avg_score": avg_score,
-        "max_score": max_score,
-        "min_score": min_score,
-        "pass_rate": pass_rate,
-        "knowledge_rates": knowledge_rates,
-        "score_distribution": score_distribution,
-        "trend_data": trend_data,
-    }
-
-
-async def _calc_knowledge_rates(
-    db: AsyncSession, config_id: int, session_ids: list[int] | None = None
-) -> dict:
-    """计算各知识点平均得分率（返回百分比 0-100）"""
-    # 只取聚合所需的列（不实例化 ORM 对象、不加载 question 关联），
-    # 6000 名学生 × 25 题时，全量 ORM 实例约 7.5 万个、接近 75MB；
-    # 按列取回后同样计算只占几 MB，且往返次数仍为 1。
-    question = AssessmentQuestion
-    base = (
-        select(
-            AssessmentAnswer.session_id.label("session_id"),
-            func.coalesce(
-                func.nullif(AssessmentAnswer.knowledge_point, ""), question.knowledge_point,
-            ).label("knowledge_point"),
-            AssessmentAnswer.attempt_seq.label("attempt_seq"),
-            AssessmentAnswer.is_adaptive.label("is_adaptive"),
-            AssessmentAnswer.id.label("id"),
-            AssessmentAnswer.ai_score.label("ai_score"),
-            AssessmentAnswer.max_score.label("max_score"),
-        )
-        .select_from(AssessmentAnswer)
-        .outerjoin(question, AssessmentAnswer.question_id == question.id)
-    )
-    if session_ids is not None:
-        if not session_ids:
-            return {}
-        answers_result = await db.execute(base.where(AssessmentAnswer.session_id.in_(session_ids)))
-    else:
-        session_ids_q = (
-            select(AssessmentSession.id)
-            .where(
-                and_(
-                    AssessmentSession.config_id == config_id,
-                    AssessmentSession.status == "graded",
-                )
-            )
-        )
-        answers_result = await db.execute(base.where(AssessmentAnswer.session_id.in_(session_ids_q)))
-    answers = list(answers_result.all())
-
-    # 自适应题只算首次成绩
-    answers = _first_attempt_per_kp(answers)
-    return _aggregate_knowledge_rates(answers)
-
-
-async def _calc_trend_data(
-    db: AsyncSession,
-    config_id: int,
-    class_name: str | None,
-    time_col,
-    start_date: str | None,
-    end_date: str | None,
-) -> list[dict]:
-    """按天聚合提交趋势：每天提交数 + 平均分"""
-    from app.models.core.user import User
-    from sqlalchemy import cast, Date
-
-    if time_col is None:
-        time_col = AssessmentSession.submitted_at
-
-    stmt = select(
-        cast(AssessmentSession.submitted_at, Date).label("d"),
-        func.count(AssessmentSession.id).label("cnt"),
-        func.avg(AssessmentSession.earned_score).label("avg_s"),
-    ).where(
-        and_(
-            AssessmentSession.config_id == config_id,
-            AssessmentSession.status == "graded",
-        )
-    )
-
-    if start_date:
-        start_dt = datetime.strptime(start_date, "%Y-%m-%d").date()
-        stmt = stmt.where(time_col >= start_dt)
-    if end_date:
-        end_dt = datetime.strptime(end_date, "%Y-%m-%d").date()
-        stmt = stmt.where(time_col < end_dt)
-
-    if class_name:
-        stmt = stmt.join(User, AssessmentSession.user_id == User.id).where(
-            User.class_name == class_name
-        )
-
-    stmt = stmt.group_by(cast(AssessmentSession.submitted_at, Date)).order_by(
-        cast(AssessmentSession.submitted_at, Date)
-    )
-    result = await db.execute(stmt)
-    rows = result.all()
-    return [
-        {
-            "date": str(row.d),
-            "count": row.cnt,
-            "avg_score": round(float(row.avg_s), 1) if row.avg_s is not None else None,
-        }
-        for row in rows
-    ]
 
 
 # ─── 内部工具函数 ───
@@ -1181,38 +739,3 @@ async def _load_session(
     if session.user_id != user_id:
         raise ValueError("无权访问此检测会话")
     return session
-
-
-async def _ai_grade_answer(
-    db: AsyncSession,
-    config: AssessmentConfig,
-    question: dict,
-    student_answer: str,
-    max_score: int,
-) -> dict:
-    """调用 AI 评分单道填空/简答题"""
-    from app.services.agents.chat_blocking import run_agent_chat_blocking
-
-    prompt = f"""你是一位严谨的阅卷教师。
-
-【题目】
-{question["content"]}
-
-【参考答案】
-{question["correct_answer"]}
-
-【学生答案】
-{student_answer}
-
-【满分】{max_score} 分
-
-请评分并给出反馈，只输出 JSON 格式：
-{{"score": 得分（0 到 {max_score} 之间的整数）, "is_correct": 是否完全正确（boolean）, "feedback": "评语（50字以内，指出对错和改进方向）"}}"""
-
-    if not config.agent_id:
-        return {"score": 0, "is_correct": False, "feedback": "未配置评分智能体"}
-
-    raw = await run_agent_chat_blocking(
-        db, agent_id=config.agent_id, message=prompt
-    )
-    return _parse_grading_json(raw, max_score)

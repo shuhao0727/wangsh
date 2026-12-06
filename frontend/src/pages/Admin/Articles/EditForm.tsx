@@ -17,7 +17,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { articleApi, markdownStylesApi } from "@services";
 import type {
   ArticleWithRelations,
@@ -103,7 +102,6 @@ const ArticleEditForm: React.FC<ArticleEditFormProps> = ({
   onSave,
   onCancel,
 }) => {
-  const screens = useBreakpoint();
   const methods = useForm<ArticleFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: toInitialValues(article),
@@ -124,19 +122,9 @@ const ArticleEditForm: React.FC<ArticleEditFormProps> = ({
   const [styleCss, setStyleCss] = useState<string>("");
   const [styleOptions, setStyleOptions] = useState<MarkdownStyleListItem[]>([]);
   const [stylesManageOpen, setStylesManageOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<ArticleEditorViewMode>(
-    screens.lg ? "split" : "edit",
-  );
+  const [viewMode, setViewMode] = useState<ArticleEditorViewMode>("split");
   const [sideCollapsed, setSideCollapsed] = useState(false);
   const articleScopeId = article?.id ? `article-${article.id}` : "article-draft";
-
-  useEffect(() => {
-    if (!screens.lg && viewMode === "split") setViewMode("edit");
-  }, [screens.lg, viewMode]);
-
-  useEffect(() => {
-    if (!screens.lg && sideCollapsed) setSideCollapsed(false);
-  }, [screens.lg, sideCollapsed]);
 
   useEffect(() => {
     void markdownStylesApi
@@ -219,15 +207,7 @@ const ArticleEditForm: React.FC<ArticleEditFormProps> = ({
           slug: saved.slug,
           title: saved.title,
         };
-        const meta = publishArticleUpdated(payload);
-        if (meta && window.opener && window.opener !== window) {
-          try {
-            window.opener.postMessage(
-              { type: "article_updated", ...meta, payload },
-              window.location.origin,
-            );
-          } catch {}
-        }
+        publishArticleUpdated(payload);
         logger.debug("创建文章响应:", response.data);
         showMessage.success("文章创建成功");
       } else {
@@ -247,15 +227,7 @@ const ArticleEditForm: React.FC<ArticleEditFormProps> = ({
           ...(slugChanged ? { oldSlug, newSlug } : {}),
           title: saved.title,
         };
-        const meta = publishArticleUpdated(payload);
-        if (meta && window.opener && window.opener !== window) {
-          try {
-            window.opener.postMessage(
-              { type: "article_updated", ...meta, payload },
-              window.location.origin,
-            );
-          } catch {}
-        }
+        publishArticleUpdated(payload);
         logger.debug("更新文章响应:", response.data);
         showMessage.success("文章更新成功");
       }
@@ -284,7 +256,7 @@ const ArticleEditForm: React.FC<ArticleEditFormProps> = ({
     }
   };
 
-  const isSplit = viewMode === "split" && screens.lg;
+  const isSplit = viewMode === "split";
 
   const renderContentInner = () => (
     <div className="article-edit-content-card-body">
@@ -297,7 +269,7 @@ const ArticleEditForm: React.FC<ArticleEditFormProps> = ({
             <div className="article-edit-panel">
               <ArticleMarkdownEditorCard
                 viewMode={viewMode}
-                canSplit={!!screens.lg}
+                canSplit
                 onViewModeChange={setViewMode}
               />
             </div>
@@ -316,7 +288,7 @@ const ArticleEditForm: React.FC<ArticleEditFormProps> = ({
                 styleCss={styleCss}
                 customCss={watchedCustomCss}
                 viewMode={viewMode}
-                canSplit={!!screens.lg}
+                canSplit
                 onViewModeChange={setViewMode}
               />
             </div>
@@ -333,7 +305,7 @@ const ArticleEditForm: React.FC<ArticleEditFormProps> = ({
           <Badge variant={watchedPublished ? "success" : "neutral"} className="font-normal">
             {watchedPublished ? "保存后直接发布" : "保存为草稿"}
           </Badge>
-          <span className="hidden sm:inline">
+          <span>
             支持{" "}
             <kbd className="rounded border border-border-secondary bg-[var(--ws-color-workspace-muted)] px-1.5 py-0.5 font-mono text-xs text-text-secondary">
               Ctrl/Cmd + Enter

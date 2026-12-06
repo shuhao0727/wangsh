@@ -2,6 +2,8 @@ import React, { useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, FlaskConical, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
+import { MathFormula } from "../../../../classroom/MathFormula";
 import {
   FULL_S_BUILD_CONFIG,
   LIGHT_QA_BUILD_CONFIG,
@@ -100,12 +102,23 @@ export const CapstoneStressBenchCard: React.FC<CapstoneStressBenchCardProps> = (
     <section className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
         <div className="space-y-0.5">
-          <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
-            <FlaskConical className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
-            <span>自由压力测试考官台 + 3 套经典架构蓝图一键载入</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+              <FlaskConical className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
+              <span>自由压力测试考官台 + 3 套经典架构蓝图一键载入</span>
+            </div>
+            <ConceptTipPopover
+              label="考官台提示"
+              title="如何压力测试你的专属智能体？"
+              variant="tip"
+            >
+              <p className="m-0">
+                点击右侧 3 套经典蓝图快速载入，再输入或点选「精准查算 / 校规考问 / 忌口记忆 / 红队注入」考题，实时看缺少哪些插件以及单次 Token 估算变化。
+              </p>
+            </ConceptTipPopover>
           </div>
           <p className="m-0 text-[var(--ws-color-text-secondary)]">
-            一键切换经典蓝图对比四维成本/安全权衡，再向当前总装智能体发起任意刁钻考题检验真实短板。
+            切换蓝图对比成本/安全权衡，再发起任意刁钻考题检验真实短板。
           </p>
         </div>
 
@@ -183,7 +196,7 @@ export const CapstoneStressBenchCard: React.FC<CapstoneStressBenchCardProps> = (
                     "rounded px-1.5 py-0.5 font-medium",
                     ok
                       ? "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
-                      : "bg-red-50 text-red-700",
+                      : "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
                   )}
                 >
                   {ok ? "✓" : "✕"} {PLUGIN_LABELS[k]}
@@ -198,7 +211,7 @@ export const CapstoneStressBenchCard: React.FC<CapstoneStressBenchCardProps> = (
             "rounded-lg border p-3 md:col-span-6",
             verdict.passed
               ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-text)]"
-              : "border-red-300 bg-red-50 text-red-900",
+              : "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
           )}
         >
           <div className="flex items-center justify-between gap-2 font-semibold">
@@ -206,16 +219,18 @@ export const CapstoneStressBenchCard: React.FC<CapstoneStressBenchCardProps> = (
               {verdict.passed ? (
                 <CheckCircle2 className="h-3.5 w-3.5 text-[var(--ws-color-success)]" />
               ) : (
-                <AlertTriangle className="h-3.5 w-3.5 text-red-600" />
+                <AlertTriangle className="h-3.5 w-3.5 text-[var(--ws-color-error)]" />
               )}
               <span>{verdict.headline}</span>
             </span>
-            <span className="font-mono text-xs tabular-nums">预估 {verdict.estTokens} tok</span>
+            <span className="font-mono text-xs tabular-nums">
+              <MathFormula tex={`T_{\\text{est}} = ${verdict.estTokens}\\text{t}`} />
+            </span>
           </div>
           <p className="m-0 mt-1 text-[var(--ws-color-text-secondary)]">
             {verdict.passed
-              ? "可再切换到「极简省钱版」对比同类考题：省掉了哪些无关模块，单次开销降了多少？"
-              : "试着在上方勾选缺失模块或一键切换蓝图，再观察本题结果与总 Token 开销的变化。"}
+              ? "可再切「极简省钱版」对比同类考题，看能省下多少无关插件开销。"
+              : "在上方补勾缺失模块或一键切换蓝图，再看本题结果与 Token 变化。"}
           </p>
         </div>
       </div>

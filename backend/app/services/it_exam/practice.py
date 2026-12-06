@@ -444,7 +444,7 @@ async def get_active_attempt(
         return None
     if await auto_settle_expired_mock_if_needed(db, attempt, user_id) is not None:
         return None
-    q_ids, by_id = await load_attempt_questions(db, attempt.questions_snapshot_json)
+    q_ids, by_id = await load_attempt_questions(db, attempt.questions_snapshot_json, include_assets=False)
     ordered_qs = [to_public_question(by_id[qid]) for qid in q_ids if qid in by_id]
     ans_data = attempt.answers_json if isinstance(attempt.answers_json, dict) else {}
     sub_map = ans_data.get("submitted_answers") or {}

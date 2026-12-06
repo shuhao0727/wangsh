@@ -456,40 +456,37 @@ export const HotAnalysisResult: React.FC<{ detail: TaskAnalysisDetail }> = ({ de
               </span>
             )}
           </div>
-          <dl className={`grid grid-cols-2 gap-px bg-[var(--ws-color-border-secondary)] ${totals ? "sm:grid-cols-5" : "sm:grid-cols-3"}`}>
-            {metrics.map((metric, index) => {
-              const spanFullOnMobile = metrics.length % 2 === 1 && index === metrics.length - 1;
-              return (
-                <div
-                  key={metric.label}
-                  className={`bg-surface px-4 py-3.5 sm:px-5 ${spanFullOnMobile ? "col-span-2 sm:col-span-1" : ""}`}
-                >
-                  <dt className="flex items-center gap-1.5 text-xs font-medium text-text-tertiary">
-                    <span className={`h-2 w-2 shrink-0 rounded-full ${metric.dotClass}`} aria-hidden="true" />
-                    <span className="truncate">{metric.label}</span>
-                  </dt>
-                  {metric.count === null ? (
-                    <dd className="mt-1.5 text-sm font-medium text-text-tertiary">未记录</dd>
-                  ) : (
-                    <dd className="relative mt-1.5 flex items-baseline gap-1">
-                      <span className="sr-only select-none">{`${metric.count} ${metric.unit}`}</span>
-                      <span
-                        aria-hidden="true"
-                        className={`font-mono text-2xl font-semibold leading-none tracking-tight tabular-nums ${metric.valueClass}`}
-                      >
-                        {metric.count}
-                      </span>
-                      <span aria-hidden="true" className="text-xs font-normal text-text-tertiary">
-                        {metric.unit}
-                      </span>
-                    </dd>
-                  )}
-                  {metric.share && (
-                    <p className="mt-1.5 font-mono text-xs tabular-nums text-text-tertiary">{metric.share}</p>
-                  )}
-                </div>
-              );
-            })}
+          <dl className={`grid gap-px bg-[var(--ws-color-border-secondary)] ${totals ? "grid-cols-5" : "grid-cols-3"}`}>
+            {metrics.map((metric) => (
+              <div
+                key={metric.label}
+                className="bg-surface px-5 py-3.5"
+              >
+                <dt className="flex items-center gap-1.5 text-xs font-medium text-text-tertiary">
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${metric.dotClass}`} aria-hidden="true" />
+                  <span className="truncate">{metric.label}</span>
+                </dt>
+                {metric.count === null ? (
+                  <dd className="mt-1.5 text-sm font-medium text-text-tertiary">未记录</dd>
+                ) : (
+                  <dd className="relative mt-1.5 flex items-baseline gap-1">
+                    <span className="sr-only select-none">{`${metric.count} ${metric.unit}`}</span>
+                    <span
+                      aria-hidden="true"
+                      className={`font-mono text-2xl font-semibold leading-none tracking-tight tabular-nums ${metric.valueClass}`}
+                    >
+                      {metric.count}
+                    </span>
+                    <span aria-hidden="true" className="text-xs font-normal text-text-tertiary">
+                      {metric.unit}
+                    </span>
+                  </dd>
+                )}
+                {metric.share && (
+                  <p className="mt-1.5 font-mono text-xs tabular-nums text-text-tertiary">{metric.share}</p>
+                )}
+              </div>
+            ))}
           </dl>
         </section>
 

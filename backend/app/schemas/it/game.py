@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated, Optional
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 
 NonBlankCategory = Annotated[
@@ -46,8 +46,7 @@ class GameResourceResponse(GameResourceBase):
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class GameDownloadLogResponse(BaseModel):
@@ -59,8 +58,7 @@ class GameDownloadLogResponse(BaseModel):
     user_agent: Optional[str] = None
     downloaded_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class GameResourceListResponse(BaseModel):

@@ -167,15 +167,23 @@ def hydrate_snapshot_question(item: dict[str, Any]) -> SimpleNamespace:
 
 
 async def _backfill_attempt_questions(
-    db: AsyncSession, by_id: dict[int, Any], legacy_ids: list[int]
+    db: AsyncSession,
+    by_id: dict[int, Any],
+    legacy_ids: list[int],
+    *,
+    include_assets: bool = True,
 ) -> None:
-    missing_asset_ids = [
-        qid
-        for qid, q in by_id.items()
-        if getattr(q, "question_type", None) in ("op_excel", "op_access")
-        and getattr(q, "has_asset", False)
-        and not getattr(q, "asset_blob_b64", None)
-    ]
+    missing_asset_ids = (
+        [
+            qid
+            for qid, q in by_id.items()
+            if getattr(q, "question_type", None) in ("op_excel", "op_access")
+            and getattr(q, "has_asset", False)
+            and not getattr(q, "asset_blob_b64", None)
+        ]
+        if include_assets
+        else []
+    )
     fetch_ids = sorted(set(legacy_ids) | set(missing_asset_ids))
     if not fetch_ids:
         return
@@ -189,9 +197,12 @@ async def _backfill_attempt_questions(
 
 
 async def load_attempt_questions(
-    db: AsyncSession, snapshot: Any
+    db: AsyncSession,
+    snapshot: Any,
+    *,
+    include_assets: bool = True,
 ) -> tuple[list[int], dict[int, Any]]:
-    """优先从答卷冻结快照还原题目，仅对历史纯 ID 快照回查数据库"""
+    """优先从答卷冻结快照还原题目，仅对历史纯 ID 快照或显式需要素材时回查数据库"""
     q_ids: list[int] = []
     by_id: dict[int, Any] = {}
     legacy_ids: list[int] = []
@@ -203,7 +214,7 @@ async def load_attempt_questions(
         elif isinstance(item, int):
             q_ids.append(item)
             legacy_ids.append(item)
-    await _backfill_attempt_questions(db, by_id, legacy_ids)
+    await _backfill_attempt_questions(db, by_id, legacy_ids, include_assets=include_assets)
     return q_ids, by_id
 
 

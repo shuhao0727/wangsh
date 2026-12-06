@@ -170,7 +170,6 @@ export const extractAuthErrorDetail = (err?: ApiError | unknown): string | undef
 };
 
 const clearStoredAuthExpiredDetail = () => {
-  if (typeof window === "undefined") return null;
   try {
     sessionStorage.removeItem(AUTH_EXPIRED_DETAIL_KEY);
     localStorage.removeItem(AUTH_EXPIRED_DETAIL_KEY);
@@ -179,7 +178,6 @@ const clearStoredAuthExpiredDetail = () => {
 };
 
 const readPersistedAuthExpiredDetail = (): AuthExpiredDetail | null => {
-  if (typeof window === "undefined") return null;
   try {
     const raw = sessionStorage.getItem(AUTH_EXPIRED_DETAIL_KEY) || localStorage.getItem(AUTH_EXPIRED_DETAIL_KEY) || "";
     if (!raw.trim()) return null;
@@ -207,17 +205,12 @@ export const getPersistedAuthExpiredDetail = (): string | null =>
   readPersistedAuthExpiredDetail()?.reason ?? null;
 
 export const clearPersistedAuthExpiredDetail = () => {
-  if (typeof window === "undefined") return;
   clearStoredAuthExpiredDetail();
-  try {
-    (window as AuthExpiredWindow).__wsLastAuthExpiredDetail = null;
-  } catch {
-  }
+  (window as AuthExpiredWindow).__wsLastAuthExpiredDetail = null;
 };
 
 export const persistAuthExpiredDetail = (reason?: string) => {
   const msg = normalizeAuthExpiredReason(reason);
-  if (typeof window === "undefined") return msg;
   const at = Date.now();
   const detail: AuthExpiredDetail = {
     reason: msg,
@@ -232,15 +225,11 @@ export const persistAuthExpiredDetail = (reason?: string) => {
     localStorage.removeItem(AUTH_EXPIRED_DETAIL_KEY);
   } catch {
   }
-  try {
-    (window as AuthExpiredWindow).__wsLastAuthExpiredDetail = detail;
-  } catch {
-  }
+  (window as AuthExpiredWindow).__wsLastAuthExpiredDetail = detail;
   return msg;
 };
 
 export const consumeAuthExpiredDetail = (): AuthExpiredDetail | null => {
-  if (typeof window === "undefined") return null;
   const cached = (window as AuthExpiredWindow).__wsLastAuthExpiredDetail;
   const detail = cached && Date.now() >= cached.at && Date.now() - cached.at <= AUTH_EXPIRED_DETAIL_TTL_MS
     ? cached
@@ -250,7 +239,6 @@ export const consumeAuthExpiredDetail = (): AuthExpiredDetail | null => {
 };
 
 export const notifyAuthExpired = (reason?: string) => {
-  if (typeof window === "undefined") return;
   const msg = normalizeAuthExpiredReason(reason);
   const now = Date.now();
   if (now - lastAuthExpiredNotifyAt < 3000 && lastAuthExpiredReason === msg) return;
@@ -272,7 +260,6 @@ export const notifyAuthExpired = (reason?: string) => {
 };
 
 export const getStoredAccessToken = () => {
-  if (typeof window === "undefined") return null;
   try {
     syncSharedIdentity();
     // An explicit shared logout must not revive this tab's old session token.
@@ -306,7 +293,6 @@ const readRequestToken = (requestConfig?: InternalAxiosRequestConfig | any): str
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const readLastRefreshAttemptAt = () => {
-  if (typeof window === "undefined") return 0;
   try {
     const raw = localStorage.getItem(REFRESH_ATTEMPT_AT_KEY) || sessionStorage.getItem(REFRESH_ATTEMPT_AT_KEY) || "";
     const parsed = Number(raw);
@@ -317,7 +303,6 @@ const readLastRefreshAttemptAt = () => {
 };
 
 const markRefreshAttemptAt = (timestamp: number) => {
-  if (typeof window === "undefined") return;
   const value = String(timestamp);
   try {
     sessionStorage.setItem(REFRESH_ATTEMPT_AT_KEY, value);
@@ -357,7 +342,6 @@ const postRefreshRequest = async (
 };
 
 export const getCookieToken = () => {
-  if (typeof document === "undefined") return null;
   try {
     const raw = document.cookie || "";
     const pairs = raw.split(";").map((s) => s.trim());
@@ -378,7 +362,6 @@ export const getCookieToken = () => {
 
 export const authTokenStorage = {
   set(accessToken?: string | null, refreshToken?: string | null) {
-    if (typeof window === "undefined") return;
     try {
       if (accessToken) {
         sessionStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
@@ -393,7 +376,6 @@ export const authTokenStorage = {
   },
   clear() {
     advanceAuthEpoch();
-    if (typeof window === "undefined") return;
     try {
       sessionStorage.removeItem(ACCESS_TOKEN_KEY);
       localStorage.removeItem(ACCESS_TOKEN_KEY);

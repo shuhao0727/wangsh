@@ -40,7 +40,7 @@ export const AI_CLASSROOM_LESSONS: ClassroomLessonMeta[] = [
     highlights: [
       "60 秒一刀切划线 PK 亲历异或死锁",
       "浏览器实时反向传播训练 + 权重连线动画",
-      "3 关离线 Python 真写 MLP 与自由试验场",
+      "3 关浏览器 Python 真写 MLP 与自由试验场",
     ],
   },
   {
@@ -57,7 +57,7 @@ export const AI_CLASSROOM_LESSONS: ClassroomLessonMeta[] = [
     highlights: [
       "2→2→1 计算图逐边链式追责公式",
       "5 层 Sigmoid 梯度消失 & Dead ReLU 救援双关卡",
-      "四激活同屏竞速台 + 3 关离线 Python",
+      "四激活同屏竞速台 + 3 关浏览器 Python",
     ],
   },
   {

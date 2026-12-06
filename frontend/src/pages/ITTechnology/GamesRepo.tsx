@@ -329,7 +329,7 @@ const GamesRepoPage: React.FC = () => {
               aria-label="返回信息技术"
             >
               <ArrowLeft aria-hidden="true" />
-              <span className="hidden sm:inline">信息技术</span>
+              <span>信息技术</span>
             </Button>
             <span className="it-games-header-sep" aria-hidden="true" />
             <div className="it-games-brand">

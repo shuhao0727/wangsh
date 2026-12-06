@@ -7,6 +7,7 @@
 
 import React, { useId } from "react";
 import { cn } from "@/lib/utils";
+import { MathFormula } from "../../../../classroom/MathFormula";
 import {
   ARENA_ALGORITHM_META,
   type ArenaCrossValidation,
@@ -386,8 +387,11 @@ export const CrossValidationBarsSvg: React.FC<CrossValidationBarsSvgProps> = ({
           5 折交叉验证：各折验证准确率
         </div>
         <div className="font-mono text-xs tabular-nums text-[var(--ws-color-text-secondary)]">
-          均值 {cv.meanAccuracy.toFixed(1)}% ± {cv.stdAccuracy.toFixed(1)}% · 平均 F1{" "}
-          {cv.meanF1.toFixed(1)}%
+          均值{" "}
+          <MathFormula
+            tex={`\\bar{s} = ${cv.meanAccuracy.toFixed(1)}\\% \\pm ${cv.stdAccuracy.toFixed(1)}\\%`}
+          />{" "}
+          · 平均 <MathFormula tex="F_1" /> {cv.meanF1.toFixed(1)}%
         </div>
       </div>
       <svg

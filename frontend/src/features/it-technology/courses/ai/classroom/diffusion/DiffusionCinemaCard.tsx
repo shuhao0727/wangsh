@@ -50,7 +50,7 @@ export const DiffusionCinemaCard: React.FC<DiffusionCinemaCardProps> = ({
             <span>逐帧去噪放映机 + 趣味风格与随机种子摇号</span>
           </div>
           <p className="m-0 text-[var(--ws-color-text-secondary)]">
-            点击播放从第 0 步纯雪花噪点一路观察到第 {totalSteps} 步成图，或一键换 Seed / 风格预设体验扩散采样差异。
+            播放 0→{totalSteps} 步去噪全过程，或一键切换风格预设与随机种子。
           </p>
         </div>
 

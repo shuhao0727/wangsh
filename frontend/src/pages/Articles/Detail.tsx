@@ -1,6 +1,6 @@
 /**
  * 文章详情页面 - C1 玉露清岚一体化阅读工作区
- * 有目录时双栏一体（左目录右阅读、等高齐平页头），无目录时单栏全宽居中阅读，移动端目录收进 Sheet 抽屉
+ * 有目录时双栏一体（左目录右阅读、等高齐平页头），无目录时单栏全宽居中阅读
  */
 
 import React, {
@@ -13,16 +13,10 @@ import React, {
 import DOMPurify from "dompurify";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ArrowLeft,
+  ArrowRight,
   Calendar,
   User,
   Clock3,
@@ -31,7 +25,8 @@ import {
   Copy,
   Check,
   FileText,
-  ListTree,
+  Maximize2,
+  Minimize2,
   RotateCcw,
 } from "lucide-react";
 import { useNavigate, useParams, useLocation, Link } from "react-router-dom";
@@ -47,7 +42,10 @@ import { showMessage } from "@/lib/toast";
 import { subscribeArticleUpdated } from "@utils/articleUpdatedEvent";
 import { toScopedCss } from "@utils/scopedCss";
 import EmptyState from "@components/Common/EmptyState";
-import { getCategoryVisual } from "./components/ArticleItem";
+import {
+  getCategoryVisual,
+  useCategoryToneVersion,
+} from "./components/ArticleItem";
 import "../../styles/markdown.css";
 import "./Detail.css";
 
@@ -384,7 +382,12 @@ const ArticleDetailPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [activeTocId, setActiveTocId] = useState<string>("");
-  const [mobileTocOpen, setMobileTocOpen] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+  const [adjacentArticles, setAdjacentArticles] = useState<{
+    prev: { title: string; slug: string } | null;
+    next: { title: string; slug: string } | null;
+  }>({ prev: null, next: null });
+  const categoryToneVersion = useCategoryToneVersion();
 
   const refreshTimerRef = useRef<number | null>(null);
   const lastRefreshAtRef = useRef(0);
@@ -398,6 +401,52 @@ const ArticleDetailPage: React.FC = () => {
   useEffect(() => {
     articleIdRef.current = article?.id ?? null;
   }, [article]);
+
+  useEffect(() => {
+    if (!focusMode) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFocusMode(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [focusMode]);
+
+  useEffect(() => {
+    if (!article?.slug) {
+      setAdjacentArticles({ prev: null, next: null });
+      return;
+    }
+    const controller = new AbortController();
+    void articleApi
+      .listPublicArticles(
+        { page: 1, size: 50, category_id: article.category?.id },
+        controller.signal,
+      )
+      .then((res) => {
+        const list = Array.isArray(res.data?.articles) ? res.data.articles : [];
+        const idx = list.findIndex((item) => item.slug === article.slug);
+        if (idx < 0) {
+          setAdjacentArticles({ prev: null, next: null });
+          return;
+        }
+        const prevItem = idx > 0 ? list[idx - 1] : null;
+        const nextItem = idx < list.length - 1 ? list[idx + 1] : null;
+        setAdjacentArticles({
+          prev: prevItem?.slug
+            ? { title: prevItem.title || "上一篇", slug: prevItem.slug }
+            : null,
+          next: nextItem?.slug
+            ? { title: nextItem.title || "下一篇", slug: nextItem.slug }
+            : null,
+        });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setAdjacentArticles({ prev: null, next: null });
+        }
+      });
+    return () => controller.abort();
+  }, [article?.slug, article?.category?.id]);
 
   const requestRefresh = useCallback(() => {
     const now = Date.now();
@@ -435,7 +484,6 @@ const ArticleDetailPage: React.FC = () => {
         if (isMounted && !isSilentRefresh) {
           setLoading(true);
           setError(null);
-          setMobileTocOpen(false);
         }
 
         const response = await articleApi.getPublicArticleBySlug(slug);
@@ -644,50 +692,36 @@ const ArticleDetailPage: React.FC = () => {
     setRefreshKey((k) => k + 1);
   }, []);
 
-  const scrollToTocItem = useCallback(
-    (id: string, options?: { closeDrawer?: boolean }) => {
-      setActiveTocId(id);
-      scrollSpyLockUntilRef.current = Date.now() + 600;
+  const scrollToTocItem = useCallback((id: string) => {
+    setActiveTocId(id);
+    scrollSpyLockUntilRef.current = Date.now() + 600;
 
-      const performScroll = () => {
-        const element = document.getElementById(id);
-        if (!element) return;
+    const element = document.getElementById(id);
+    if (!element) return;
 
-        const prefersReducedMotion =
-          typeof window !== "undefined" &&
-          typeof window.matchMedia === "function" &&
-          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const behavior: ScrollBehavior = prefersReducedMotion
-          ? "auto"
-          : "smooth";
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const behavior: ScrollBehavior = prefersReducedMotion ? "auto" : "smooth";
 
-        const container = contentScrollRef.current;
-        if (container && container.contains(element)) {
-          const containerRect = container.getBoundingClientRect();
-          const elementRect = element.getBoundingClientRect();
-          const targetTop = Math.max(
-            0,
-            container.scrollTop + (elementRect.top - containerRect.top) - 20,
-          );
-          container.scrollTo({ top: targetTop, behavior });
-          return;
-        }
-        element.scrollIntoView({ behavior, block: "start" });
-      };
-
-      if (options?.closeDrawer) {
-        setMobileTocOpen(false);
-        window.setTimeout(performScroll, 180);
-      } else {
-        performScroll();
-      }
-    },
-    [],
-  );
+    const container = contentScrollRef.current;
+    if (container && container.contains(element)) {
+      const containerRect = container.getBoundingClientRect();
+      const elementRect = element.getBoundingClientRect();
+      const targetTop = Math.max(
+        0,
+        container.scrollTop + (elementRect.top - containerRect.top) - 20,
+      );
+      container.scrollTo({ top: targetTop, behavior });
+      return;
+    }
+    element.scrollIntoView({ behavior, block: "start" });
+  }, []);
 
   const categoryVisual = useMemo(
     () => (article?.category ? getCategoryVisual(article.category) : null),
-    [article?.category],
+    [article?.category, categoryToneVersion],
   );
 
   const scopeId = article
@@ -720,11 +754,9 @@ const ArticleDetailPage: React.FC = () => {
     [article?.content],
   );
 
-  const renderTocPanel = (inDrawer = false) => (
+  const renderTocPanel = () => (
     <>
-      <div
-        className={`article-toc-header ${inDrawer ? "article-toc-header--drawer" : ""}`}
-      >
+      <div className="article-toc-header">
         <div className="article-toc-brand">
           <span className="article-toc-mark" aria-hidden="true">
             <BookOpen className="h-3.5 w-3.5" />
@@ -740,7 +772,7 @@ const ArticleDetailPage: React.FC = () => {
       </div>
 
       <nav
-        ref={inDrawer ? undefined : tocNavRef}
+        ref={tocNavRef}
         className="article-toc-list"
         aria-label="文章章节导航"
       >
@@ -758,9 +790,7 @@ const ArticleDetailPage: React.FC = () => {
               data-level={normalizedLevel}
               title={item.text}
               aria-current={isActive ? "location" : undefined}
-              onClick={() =>
-                scrollToTocItem(item.id, { closeDrawer: inDrawer })
-              }
+              onClick={() => scrollToTocItem(item.id)}
               className={`appearance-none article-toc-item ${isActive ? "article-toc-item--active" : ""}`}
             >
               <span className="article-toc-item-label">{item.text}</span>
@@ -911,10 +941,13 @@ const ArticleDetailPage: React.FC = () => {
 
   return (
     <div className="article-page-wrapper">
-      <div className="article-detail-shell">
-        {hasToc ? (
+      <div
+        className="article-detail-shell"
+        data-focus={focusMode ? "true" : undefined}
+      >
+        {hasToc && !focusMode ? (
           <aside className="article-toc-sidebar" aria-label="文章目录">
-            {renderTocPanel(false)}
+            {renderTocPanel()}
           </aside>
         ) : null}
 
@@ -930,22 +963,6 @@ const ArticleDetailPage: React.FC = () => {
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   <span>返回文章列表</span>
                 </Button>
-
-                {hasToc ? (
-                  <Button
-                    variant="outline"
-                    onClick={() => setMobileTocOpen(true)}
-                    className="article-toc-mobile-btn"
-                    aria-label="打开文章目录"
-                    aria-expanded={mobileTocOpen}
-                  >
-                    <ListTree className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>目录</span>
-                    <span className="article-toc-mobile-count">
-                      {tableOfContents.length}
-                    </span>
-                  </Button>
-                ) : null}
               </div>
 
               <div className="article-header-right">
@@ -983,6 +1000,23 @@ const ArticleDetailPage: React.FC = () => {
                     </time>
                   </span>
                 ) : null}
+
+                <Button
+                  type="button"
+                  variant={focusMode ? "default" : "outline"}
+                  size="sm"
+                  aria-pressed={focusMode}
+                  onClick={() => setFocusMode((prev) => !prev)}
+                  className="article-focus-btn"
+                  title={focusMode ? "退出专注阅读 (Esc)" : "隐藏侧栏专注阅读"}
+                >
+                  {focusMode ? (
+                    <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>{focusMode ? "退出专注" : "专注阅读"}</span>
+                </Button>
               </div>
             </div>
 
@@ -1090,6 +1124,44 @@ const ArticleDetailPage: React.FC = () => {
                 )}
               </div>
 
+              {(adjacentArticles.prev || adjacentArticles.next) && (
+                <nav
+                  className="article-adjacent-nav"
+                  aria-label="上一篇与下一篇文章"
+                >
+                  {adjacentArticles.prev ? (
+                    <Link
+                      to={`/articles/${adjacentArticles.prev.slug}`}
+                      className="article-adjacent-card ws-spring-card"
+                    >
+                      <span className="article-adjacent-kicker">
+                        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                        上一篇
+                      </span>
+                      <span className="article-adjacent-title">
+                        {adjacentArticles.prev.title}
+                      </span>
+                    </Link>
+                  ) : (
+                    <div aria-hidden="true" />
+                  )}
+                  {adjacentArticles.next ? (
+                    <Link
+                      to={`/articles/${adjacentArticles.next.slug}`}
+                      className="article-adjacent-card article-adjacent-card--next ws-spring-card"
+                    >
+                      <span className="article-adjacent-kicker">
+                        下一篇
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                      <span className="article-adjacent-title">
+                        {adjacentArticles.next.title}
+                      </span>
+                    </Link>
+                  ) : null}
+                </nav>
+              )}
+
               <footer className="article-detail-footer">
                 <span className="article-footer-updated">
                   {updatedHeaderLabel ? (
@@ -1115,23 +1187,6 @@ const ArticleDetailPage: React.FC = () => {
           </div>
         </section>
       </div>
-
-      {hasToc ? (
-        <Sheet open={mobileTocOpen} onOpenChange={setMobileTocOpen}>
-          <SheetContent
-            side="left"
-            className="flex w-[min(86vw,20rem)] flex-col gap-0 p-0 sm:max-w-none"
-          >
-            <SheetHeader className="sr-only">
-              <SheetTitle>文章目录</SheetTitle>
-              <SheetDescription>选择章节标题快速跳转阅读位置</SheetDescription>
-            </SheetHeader>
-            <div className="article-toc-drawer-body">
-              {renderTocPanel(true)}
-            </div>
-          </SheetContent>
-        </Sheet>
-      ) : null}
     </div>
   );
 };

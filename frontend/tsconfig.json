@@ -23,7 +23,7 @@
     "resolveJsonModule": true,
 
     /* 类型 */
-    "types": ["vite/client"],
+    "types": ["vite/client", "vitest/globals"],
 
     /* 路径别名 */
     "baseUrl": ".",

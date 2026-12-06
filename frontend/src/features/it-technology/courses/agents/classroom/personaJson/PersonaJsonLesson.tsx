@@ -17,11 +17,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -47,6 +49,7 @@ import {
   type PersonaJsonLabLog,
   type PromptBlockId,
 } from "./personaJsonEngine";
+import { readStorageJson, removeStorageItem, writeStorageJson } from "@/utils/safeStorage";
 
 interface PersonaJsonLessonProps {
   initialStep?: LessonStepKey;
@@ -86,21 +89,16 @@ const DEFAULT_STATE: PersistedPersonaState = {
 };
 
 function loadState(): PersistedPersonaState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const p = JSON.parse(raw) as Partial<PersistedPersonaState>;
-      return {
-        ...DEFAULT_STATE,
-        ...p,
-        labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
-        passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
-        reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
-        quizAnswers: p.quizAnswers ?? {},
-      };
-    }
-  } catch {
-    /* ignore */
+  const p = readStorageJson<Partial<PersistedPersonaState> | null>(STORAGE_KEY, null);
+  if (p && typeof p === "object") {
+    return {
+      ...DEFAULT_STATE,
+      ...p,
+      labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
+      passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
+      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
+      quizAnswers: p.quizAnswers ?? {},
+    };
   }
   return DEFAULT_STATE;
 }
@@ -151,11 +149,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
   const [pythonResetNonce, setPythonResetNonce] = useState(0);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
+    writeStorageJson(STORAGE_KEY, state);
   }, [state]);
 
   const goStep = (next: LessonStepKey, subTab?: string) => {
@@ -170,11 +164,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
   };
 
   const handleResetLesson = () => {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      /* ignore */
-    }
+    removeStorageItem(STORAGE_KEY);
     setState(DEFAULT_STATE);
     setIntroMode("chatty");
     setIntroParsedOnce(false);
@@ -597,14 +587,28 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-6 py-7 sm:px-10">
         {/* 01 情景引入 */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
-            <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                01 · 情景引入（约 4 分钟 · 为什么自由聊天会把程序搞崩溃？）
-              </span>
-              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                自由聊天回复为何会让日程卡片组件崩溃？对比两种输出模式
-              </h2>
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
+            <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
+              <div className="space-y-1.5">
+                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  01 · 情景引入（自由聊天 vs 严格 JSON 解析对比）
+                </span>
+                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                  切换左侧输出模式并点击解析 → 对比为何散文让卡片崩溃、JSON 却能秒入库
+                </h2>
+              </div>
+              <ConceptTipPopover
+                label="为什么会崩溃？"
+                title="自然语言 vs JSON 数据接口"
+                align="right"
+              >
+                <p className="m-0">
+                  前端卡片组件依赖 <code className="font-mono">JSON.parse()</code> 精确读取字段；哪怕开头只多了一句「好呀！」，语法解析也会当场报错。
+                </p>
+                <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                  玩法：先测「无规矩」复现崩溃 → 再切「加人设 · 严格 JSON 输出」验证自动渲染。
+                </p>
+              </ConceptTipPopover>
             </header>
 
             <div className="grid gap-6 lg:grid-cols-12 text-xs">
@@ -706,14 +710,29 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
 
         {/* 02 小组探究 */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
-            <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                02 · 小组探究（约 7 分钟 · 四块 System Prompt 积木拼装台）
-              </span>
-              <h2 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
-                逐块叠加 System Prompt 积木，观察散文输出如何收敛为 5 字段标准 JSON
-              </h2>
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
+            <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
+              <div className="space-y-1.5">
+                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  02 · 小组探究（四块 System Prompt 积木拼装台）
+                </span>
+                <h2 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
+                  逐块勾选左侧系统指令积木 → 观察右侧流水线与 JSON 输出如何收敛达标
+                </h2>
+              </div>
+              <ConceptTipPopover label="术语速查" title="System Prompt 与 JSON Schema" align="right">
+                <ul className="m-0 list-none space-y-1.5 p-0">
+                  <li>
+                    <strong>System Prompt</strong>：开发者预设在对话顶端的系统规矩，优先级高于闲聊输入。
+                  </li>
+                  <li>
+                    <strong>JSON Only</strong>：禁止输出寒暄与 Markdown 代码围栏，保障 <code className="font-mono">JSON.parse</code> 通过。
+                  </li>
+                  <li>
+                    <strong>JSON Schema</strong>：锁定必填字段名与类型（如必须叫 <code className="font-mono">location</code> 不能写 <code className="font-mono">place</code>）。
+                  </li>
+                </ul>
+              </ConceptTipPopover>
             </header>
 
             <div className="grid gap-6 lg:grid-cols-12 text-xs">
@@ -822,11 +841,29 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
 
         {/* 03 理论讲解 */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                03 · 理论讲解（约 8 分钟 · 人设权威、JSON Schema 与自愈重试）
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  03 · 理论讲解（人设权威、JSON Schema 契约与自愈重试）
+                </span>
+                <ConceptTipPopover
+                  label="三道防线速览"
+                  title="结构化输出三层工程保障"
+                  variant="tip"
+                  align="right"
+                >
+                  <p className="m-0">
+                    1. <strong>Prompt 契约</strong>：用 System Prompt 锁死角色、纯 JSON 与 5 个键名。
+                  </p>
+                  <p className="m-0">
+                    2. <strong>低温采样</strong>：保持 <MathFormula tex={String.raw`T \in [0.1, 0.3]`} /> 压低发散与格式漂移。
+                  </p>
+                  <p className="m-0">
+                    3. <strong>校验与重试</strong>：代码层拦截缺项并回传错误，在重试上限内自愈补齐。
+                  </p>
+                </ConceptTipPopover>
+              </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
                   { id: 0, num: "01", title: "System vs User 权威" },
@@ -870,10 +907,20 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
             )}
 
             {slideIdx === 1 && (
-              <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 space-y-3 text-xs">
+              <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 space-y-4 text-xs">
+                <MathFormulaCard
+                  label="JSON Schema 必填字段契约校验式"
+                  tex={String.raw`\mathrm{Valid}(y) \iff \mathrm{JSON}(y) \;\land\; \forall k \in K_{\mathrm{req}},\; y[k] \neq \varnothing`}
+                  plainExplain="输出文本 y 必须先通过 JSON 语法解析，再确保 5 个必填键全部存在且非空，才能安全送入 UI 日程组件。"
+                  legend={[
+                    { tex: String.raw`\mathrm{JSON}(y)`, meaning: "输出文本能被 JSON.parse 无报错解析" },
+                    { tex: String.raw`K_{\mathrm{req}}`, meaning: "5 项必填键 {title, date, location, owner, priority}" },
+                    { tex: String.raw`y[k] \neq \varnothing`, meaning: "键存在、非 null 且去除首尾空白后非空" },
+                  ]}
+                />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-sm font-semibold text-[var(--ws-color-text)]">
-                    JSON Schema 就是大模型与 UI 组件之间的「数据接口合同」
+                    对比切开关：缺 Schema 键名漂移 vs 全积木 5 键锁定
                   </div>
                   <div className="flex gap-1.5">
                     <Button
@@ -919,39 +966,64 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                   </pre>
                   <p className="m-0 mt-1.5 text-[var(--ws-color-text-secondary)]">
                     {theorySchemaOn
-                      ? "5 个必填键名称与类型完全对齐 UI 组件接口，直接写入日程库零报错。"
-                      : "代码期待 card.location，结果模型写成 place，前端卡片地点变成空白！"}
+                      ? "5 个必填键与 UI 接口一一对齐，写入日程库零报错。"
+                      : "程序读 card.location 却拿到 place，地点字段当场变空！"}
                   </p>
                 </div>
               </div>
             )}
 
             {slideIdx === 2 && (
-              <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 space-y-3 text-xs">
+              <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 space-y-4 text-xs">
+                <MathFormulaCard
+                  label="校验通过率与自愈重试上限护栏"
+                  tex={String.raw`\mathrm{PassRate} = \frac{N_{\mathrm{valid}}}{N_{\mathrm{batch}}} \times 100\%, \quad 1 \le r \le R_{\max}\;(R_{\max} = 2)`}
+                  plainExplain="首轮偶发漏字段时，把具体缺失键反馈给模型自动重出；同时用最大重试次数 R_max 兜底，避免无限循环耗尽额度。"
+                  legend={[
+                    { tex: String.raw`N_{\mathrm{valid}}`, meaning: "最终通过语法与 Schema 校验的通知条数" },
+                    { tex: String.raw`N_{\mathrm{batch}}`, meaning: "本批测试总通知数（本课为 4 条）" },
+                    { tex: String.raw`R_{\max}`, meaning: "最大允许自愈重试次数（超过即拒绝入库）" },
+                  ]}
+                />
                 <div className="text-sm font-semibold text-[var(--ws-color-text)]">
-                  Validate & Retry：大模型偶发漏字段时的工程自愈闭环
+                  Validate & Retry 三步自愈闭环
                 </div>
-                <ol className="m-0 space-y-2 pl-5 text-[var(--ws-color-text-secondary)] leading-relaxed">
-                  <li><strong>第 1 步（校验器拦截）</strong>：Python / TS 校验函数扫描必填键，发现缺少 <code className="font-mono">location</code>。</li>
-                  <li><strong>第 2 步（反馈回传）</strong>：不直接把残次结果展示给用户，而是把具体缺失键清单追加回模型：「上次缺少 location，请重新输出完整 JSON」。</li>
-                  <li><strong>第 3 步（重试收口）</strong>：第 2 轮补齐全部 5 字段通过校验，写入校园日程库。</li>
+                <ol className="m-0 space-y-1.5 pl-5 text-[var(--ws-color-text-secondary)] leading-relaxed">
+                  <li><strong>校验拦截</strong>：代码扫描必填键，定位缺少 <code className="font-mono">location</code>。</li>
+                  <li><strong>报错回传</strong>：把缺项清单追加给模型，要求按原 Schema 补全重出。</li>
+                  <li><strong>有界收口</strong>：在 <MathFormula tex={String.raw`r \le R_{\max}`} /> 内校验通过则入库，否则安全拦截脏数据。</li>
                 </ol>
               </div>
             )}
 
             {slideIdx === 3 && (
-              <div className="grid gap-4 md:grid-cols-2 text-xs">
-                <div className="rounded-xl border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-5 space-y-2">
-                  <div className="font-semibold text-[var(--ws-color-text)]">高温采样（T &gt; 0.7）的风险</div>
-                  <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
-                    随机性升高会诱发模型在 JSON 之外补充客套话，甚至在缺项时凭空编造看似合理却错误的教室或日期。
-                  </p>
-                </div>
-                <div className="rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-5 space-y-2">
-                  <div className="font-semibold text-[var(--ws-color-primary)]">结构化任务黄金搭配</div>
-                  <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
-                    清晰 System Prompt 4 块积木 + 低温（Temperature 0.1～0.3）+ 代码层 Schema 校验与最多 2 次自动重试。
-                  </p>
+              <div className="space-y-4 text-xs">
+                <MathFormulaCard
+                  label="采样温度 T 对输出分布的影响"
+                  tex={String.raw`P(w_i) = \frac{\exp(z_i / T)}{\sum_j \exp(z_j / T)}, \quad \text{结构化推荐 } 0.1 \le T \le 0.3`}
+                  plainExplain="温度 T 越低，最高分合法 JSON Token 的概率越集中；T > 0.7 时长尾词概率抬头，极易多出寒暄语或漂移键名。"
+                  legend={[
+                    { tex: String.raw`z_i`, meaning: "模型为候选词 w_i 打出的原始得分（logit）" },
+                    { tex: String.raw`T`, meaning: "采样温度：低温稳格式，高温增随机发散" },
+                  ]}
+                />
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="rounded-xl border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-4 space-y-1.5">
+                    <div className="font-semibold text-[var(--ws-color-text)]">
+                      高温风险（<MathFormula tex={String.raw`T > 0.7`} />）
+                    </div>
+                    <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
+                      随机性升高会诱发模型在 JSON 外附带客套话，或把缺省地点编造成错误教室。
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-4 space-y-1.5">
+                    <div className="font-semibold text-[var(--ws-color-primary)]">
+                      黄金组合（<MathFormula tex={String.raw`T \le 0.3`} /> + 契约 + 重试）
+                    </div>
+                    <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
+                      4 块 System Prompt 积木 + 低温压发散 + 代码层 Schema 校验与最多 2 次自愈重试。
+                    </p>
+                  </div>
                 </div>
               </div>
             )}
@@ -982,22 +1054,40 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
 
         {/* 04 试验探究 + Python */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-[var(--ws-page-max-width)] flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                  04 · 试验探究（双关卡 + 结构化稳定性实验室 + 真 Python 接管）
+                  04 · 试验探究（双关卡 + 结构化稳定性实验室 + 浏览器 Python 接管）
                 </span>
-                <Button type="button" size="sm" onClick={() => goStep("report")} className="h-8 gap-1.5 text-xs font-semibold">
-                  汇总成果进 ⑤ 小组汇报
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
+                <div className="flex items-center gap-2">
+                  <ConceptTipPopover
+                    label="实验怎么玩？"
+                    title="三舞台控制变量指南"
+                    variant="tip"
+                    align="right"
+                  >
+                    <p className="m-0">
+                      <strong>A 双关</strong>：先凑齐积木并把温度压到稳定区间冲 100%，再切关卡 2 用自愈重试救回漏项故障。
+                    </p>
+                    <p className="m-0">
+                      <strong>B 实验室</strong>：每次只改积木 / 温度 / 重试中的 1 项 → 点「记台账」对比 Δ 差值；下方可自由改写通知测故障定位。
+                    </p>
+                    <p className="m-0">
+                      <strong>C 编程</strong>：用浏览器 Python 手写校验器、JSON 边界提取与重试循环。
+                    </p>
+                  </ConceptTipPopover>
+                  <Button type="button" size="sm" onClick={() => goStep("report")} className="h-8 gap-1.5 text-xs font-semibold">
+                    汇总成果进 ⑤ 小组汇报
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {[
                   { id: "game" as const, icon: Gamepad2, label: "A. Schema 契约 & 自愈重试双关", sub: "100% 通过 + 漏项自动修复" },
                   { id: "lab" as const, icon: FlaskConical, label: "B. 温度 × 约束 × 重试实验室", sub: "批量测 4 份通知 + 双引擎 + 台账" },
-                  { id: "python" as const, icon: Code2, label: "C. 真 Python 代码接管", sub: "3 关校验/提取/重试 + 沙箱" },
+                  { id: "python" as const, icon: Code2, label: "C. 真 Python 代码接管", sub: "3 关校验/提取/重试 + 浏览器实测" },
                 ].map((m) => {
                   const Icon = m.icon;
                   const active = expMode === m.id;
@@ -1281,6 +1371,13 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                       finalSuccessPct={labBatch.finalSuccessPct}
                     />
 
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-2 text-xs">
+                      <span className="font-semibold text-[var(--ws-color-text-secondary)]">实时契约通过率核算</span>
+                      <MathFormula
+                        tex={String.raw`\mathrm{Parse}=${labBatch.parsePassPct}\%,\;\mathrm{Schema}=${labBatch.schemaValidPct}\%,\;\mathrm{Final}=${labBatch.finalSuccessPct}\%\;(T=${labTemp.toFixed(1)})`}
+                      />
+                    </div>
+
                     <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-[var(--ws-color-text)]">查看单条通知执行明细：</span>
@@ -1367,7 +1464,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                       : { ...prev, passedPythonLevels: [...prev.passedPythonLevels, lv].sort() },
                   )
                 }
-                consoleRightMeta="离线 Pyodide 真跑"
+                consoleRightMeta="浏览器 Python 实测"
               />
             )}
           </div>
@@ -1436,7 +1533,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
       </div>
 
       <footer className="flex shrink-0 items-center justify-between border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-2 text-xs text-[var(--ws-color-text-tertiary)]">
-        <span>第 1 课 · 人设指令、JSON Schema 契约与自愈重试全在本地实时演练</span>
+        <span>第 1 课 · 人设指令、JSON Schema 契约与自愈重试实时交互实验</span>
         <div className="flex items-center gap-3">
           {state.exploreNote && (
             <span className="hidden items-center gap-1 text-[var(--ws-color-primary)] sm:inline-flex">

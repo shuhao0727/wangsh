@@ -9,6 +9,11 @@ describe('queryKeys', () => {
       expect(key).toEqual(['agent-data', 'list', { page: 1, page_size: 10 }]);
     });
 
+    it('should produce stable key arrays for statistics', () => {
+      const key = queryKeys.agentData.statistics({ agent_id: 3 });
+      expect(key).toEqual(['agent-data', 'statistics', { agent_id: 3 }]);
+    });
+
     it('should produce stable key arrays for conversation detail', () => {
       const key = queryKeys.agentData.conversation('session-123');
       expect(key).toEqual(['agent-data', 'conversation', 'session-123']);

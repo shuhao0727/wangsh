@@ -14,11 +14,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -47,6 +49,7 @@ import {
   type DataRegimeId,
   type HandFeatureId,
 } from "./mlToDlEngine";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 interface MlToDlLessonProps {
   initialStep?: LessonStepKey;
@@ -97,25 +100,29 @@ const DEFAULT_STATE: PersistedMlToDlState = {
 };
 
 function loadState(): PersistedMlToDlState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedMlToDlState>;
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
-      passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
-      quizAnswers: parsed.quizAnswers ?? {},
-      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
+  const parsed = readStorageJson<Partial<PersistedMlToDlState> | null>(STORAGE_KEY, null);
+  if (!parsed || typeof parsed !== "object") return DEFAULT_STATE;
+  return {
+    ...DEFAULT_STATE,
+    ...parsed,
+    labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
+    passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
+    quizAnswers: parsed.quizAnswers ?? {},
+    reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
+  };
 }
 
 const CORE_QUESTION =
-  "人工设计的几何特征在标准图上准确率很高，为什么图片一平移加噪就瞬间破防？端到端深度学习到底省掉了什么、又多学了什么？";
+  "标准图高分的人工规则，为何一平移加噪就失灵？端到端深度学习到底省掉了什么、又多学了什么？";
+
+const HAND_FEATURE_TEX: Record<HandFeatureId, string> = {
+  centerInk: String.raw`\frac{1}{4}\sum_{r,c\in\{3,4\}} I_{r,c}`,
+  topBottomDiff: String.raw`\bar{I}_{\text{上}} - \bar{I}_{\text{下}}`,
+  leftRightSym: String.raw`1 - \overline{|I_{r,c} - I_{r,7-c}|}`,
+  cornerDensity: String.raw`\frac{N_{\text{角亮}}}{N_{\text{角}}}`,
+  diagEnergy: String.raw`\bar{I}_{\text{斜}} - \bar{I}_{\text{中轴}}`,
+  inkRatio: String.raw`\frac{1}{64}\sum I_{r,c}`,
+};
 
 const REGIME_LABELS: Record<DataRegimeId, string> = {
   clean: "标准居中图形",
@@ -127,26 +134,64 @@ const THEORY_SLIDES = [
   {
     badge: "原理 1 · 两条技术路线的本质分水岭",
     title: "传统机器学习「人写特征公式」 vs 深度学习「端到端自己学特征」",
-    desc: "传统机器学习先由人类定义几何或统计特征，再把特征表送进分类器；深度学习直接输入原始像素，由多层网络把提特征与分类联合反向优化。",
-    keyTakeaway: "规则清晰、字段稳定时手工特征高效可控；面对位移、噪声与复杂视觉变化时，端到端表示学习更具优势。",
+    desc: "传统 ML 先靠人写几何公式再分类；深度学习直接输入像素，由多层网络把提特征与分类一起反向优化。",
+    keyTakeaway: "规则稳定时手工特征高效可控；面对平移与噪声，端到端表示学习更抗干扰。",
+    formulaLabel: "特征工程 vs 端到端学习",
+    formulaTex: String.raw`\text{ML: }\hat{y}=f\big(\phi_{\text{人}}(x)\big)\quad\text{vs}\quad\text{DL: }\hat{y}=f_\theta(x)`,
+    formulaExplain: "传统 ML 需要人先写出固定特征函数，深度学习则直接从像素端到端学习参数 θ。",
+    formulaLegend: [
+      { tex: String.raw`\phi_{\text{人}}(x)`, meaning: "人工设计的固定几何特征（如中心密度、对称度）" },
+      { tex: String.raw`f_\theta(x)`, meaning: "带可学参数 θ 的端到端深度网络" },
+      { tex: String.raw`\hat{y}`, meaning: "最终预测的图形类别" },
+    ],
+    tipTitle: "为什么叫「端到端（End-to-End）」？",
+    tipBody: "输入端直接给原始 8×8 像素，输出端直接给 4 分类结果，中间不再插入人工手写的「先算对称度、再算中心墨水」硬规则，所有中间权重统一按误差反向更新。",
   },
   {
     badge: "原理 2 · 固定局部卷积基元 + 端到端自动加权",
     title: "局部卷积基元扫描边缘与角点 → 多隐层端到端自动加权组合分类",
-    desc: "切换「路线 B」查看固定多方向局部卷积基元的边缘与斜线响应：目标无论移到画面何处，局部扫描响应都能保留，再由双隐层反向传播自动学出组合权重。",
-    keyTakeaway: "局部卷积基元提供平移稳健的局部线索，端到端双隐层则省去手工写组合规则，自动学习如何汇总为类别。",
+    desc: "切到「路线 B」看局部响应图：不管图形移到哪里，局部边缘都能扫到，再由双隐层自动学组合权重。",
+    keyTakeaway: "局部扫描提供平移稳健线索，端到端隐层省去手工写组合规则。",
+    formulaLabel: "隐层 ReLU 自动特征映射",
+    formulaTex: String.raw`h = \operatorname{ReLU}(Wx + b) = \max(0,\, Wx + b)`,
+    formulaExplain: "对多路局部响应做加权求和并经 ReLU 过滤，保留正向特征信号、抑制负向干扰。",
+    formulaLegend: [
+      { tex: "W", meaning: "反向传播自动学出的特征组合权重" },
+      { tex: "b", meaning: "隐藏神经元的偏置阈值" },
+      { tex: String.raw`\operatorname{ReLU}`, meaning: "正数原样通过、负数归零的非线性激活" },
+    ],
+    tipTitle: "局部扫描为什么不怕平移？",
+    tipBody: "中心 2×2 密度只死盯正中央 4 格，图形偏 1 格就抓空；局部卷积基元像小放大镜滑过整张图，图形平移后仍能在新位置触发同样的边缘响应。",
   },
   {
     badge: "原理 3 · 深度学习为什么直到近十年才爆发",
     title: "概念早已提出，真正引爆浪潮靠的是数据、GPU 算力与算法三角共振",
-    desc: "1980 年代反向传播已提出，但早期缺少百万级标注数据、并行算力与 ReLU 等抗梯度消失结构，深层网络难以有效训练。",
-    keyTakeaway: "缺乏足量数据与算力时，深层网络反而更易过拟合；传统 ML 与深度学习各有适用边界。",
+    desc: "1980 年代就有反向传播，直到百万级数据、GPU 并行算力与 ReLU 齐备，深层网络才真正训得动。",
+    keyTakeaway: "数据与算力不足时深层网络反易过拟合，技术爆发依赖三要素共振。",
+    formulaLabel: "ReLU 导数（抗梯度消失）",
+    formulaTex: String.raw`\operatorname{ReLU}'(z)=\begin{cases}1, & z>0 \\ 0, & z\le 0\end{cases}`,
+    formulaExplain: "正半轴斜率恒为 1，误差信号多层回传时不会像旧激活函数那样层层衰减归零。",
+    formulaLegend: [
+      { tex: "z", meaning: "神经元激活前的加权和输入" },
+      { tex: String.raw`\operatorname{ReLU}'(z)`, meaning: "反向传播乘上的局部导数" },
+    ],
+    tipTitle: "「数据 + 算力 + 算法」三角缺一不可",
+    tipBody: "① 数据：ImageNet 等大规模标注集喂饱百万参数；② 算力：GPU 把矩阵乘加速数十倍；③ 算法：ReLU、残差连接等让几十层网络不再梯度消失。",
   },
   {
     badge: "原理 4 · 不盲目迷信深度学习的工程选型尺",
     title: "几百行清晰校园成绩表格选传统 ML，海量非结构化像素/文本上深度学习",
-    desc: "传统树模型与逻辑回归训练快、权重可解释；深度学习参数量大，适合从高维图像、语音、文本中自动提取分层特征。",
-    keyTakeaway: "工程选型先看数据结构与样本规模，再决定用人工特征 ML 还是端到端深度学习。",
+    desc: "结构化小表用树模型或逻辑回归更快且可解释；高维图像、语音、文本交给深度学习自动提特征。",
+    keyTakeaway: "选型先看数据结构与样本量，不盲目用「大炮打蚊子」。",
+    formulaLabel: "测试集分类准确率",
+    formulaTex: String.raw`\text{Acc} = \frac{N_{\text{正确}}}{N_{\text{总样本}}} \times 100\%`,
+    formulaExplain: "用未见过的测试集核验真实泛化表现，同时结合训练成本与可解释性做工程选型。",
+    formulaLegend: [
+      { tex: String.raw`N_{\text{正确}}`, meaning: "测试集中判对的样本数量" },
+      { tex: String.raw`N_{\text{总样本}}`, meaning: "测试集总样本数（本课 16 张）" },
+    ],
+    tipTitle: "校园项目选型速查",
+    tipBody: "几百条成绩/考勤表格 → 决策树、随机森林、逻辑回归（秒级训练、规则透明）；上万张手写照片、语音或对话文本 → 深度学习（自动发现高层模式）。",
   },
 ] as const;
 
@@ -218,11 +263,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
+    writeStorageJson(STORAGE_KEY, state);
   }, [state]);
 
   const goStep = (next: LessonStepKey, subTab?: string) => {
@@ -610,7 +651,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         {/* ================= ① 情景引入 ================= */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 特征工程师破防瞬间）
@@ -626,7 +667,17 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12">
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                 <div className="space-y-2">
-                  <div className="font-semibold text-[var(--ws-color-text)]">第 1 步：切换测试图片分布</div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--ws-color-text)]">第 1 步：切换测试图片分布</span>
+                    <ConceptTipPopover label="看不懂路线区别？点我" title="人工特征 ML vs 端到端 DL" align="right">
+                      <p className="m-0">
+                        <strong>路线 A</strong>：人先写「中心亮不亮、左右对不对称」等固定公式，再分类。
+                      </p>
+                      <p className="m-0">
+                        <strong>路线 B</strong>：直接喂 8×8 像素，由局部边缘扫描 + 双隐层自动学权重。
+                      </p>
+                    </ConceptTipPopover>
+                  </div>
                   <div className="grid grid-cols-3 gap-1.5">
                     {(["clean", "shifted", "noisy"] as const).map((r) => (
                       <button
@@ -687,9 +738,9 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                 <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 leading-relaxed text-[var(--ws-color-text-secondary)]">
                   {introMode === "hand"
                     ? introRegime === "clean"
-                      ? `当前在标准居中图上命中 ${introHandRes.correctCount}/16。试着切换到「整体平移 1 格」或「平移 + 雪花噪点」，观察固定坐标规则是否依然有效？`
-                      : `当前仅命中 ${introHandRes.correctCount}/16。对照右图红框样本：目标移出正中央或出现噪点后，依赖绝对位置与对称轴的手工规则为何大批误判？`
-                    : `当前命中 ${introDlRes.correctCount}/16。局部卷积基元在整图滑动扫描边缘与角点，再由双隐层反向传播自动学组合权重——对比看看它为何能扛住位置偏移。`}
+                      ? `标准图命中 ${introHandRes.correctCount}/16。试着点「整体平移 1 格」或「平移 + 雪花噪点」，看红框误判是否暴增。`
+                      : `仅命中 ${introHandRes.correctCount}/16！对照右图红框：图形偏离中心后，固定坐标规则为何大批失灵？`
+                    : `端到端命中 ${introDlRes.correctCount}/16！局部边缘扫描 + 隐层自动加权扛住了偏移与噪点。`}
                 </div>
 
                 <Button type="button" onClick={() => goStep("explore")} className="h-10 w-full gap-1.5 text-xs font-semibold">
@@ -715,7 +766,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
 
         {/* ================= ② 小组探究 ================= */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
@@ -755,11 +806,21 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                 </div>
 
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-semibold text-[var(--ws-color-text)]">启用手工几何特征（已选 {enabledFeats.length} 个）</span>
-                    <span className="font-mono text-base font-bold text-[var(--ws-color-primary)]">
-                      {exploreHandRes.testAccuracy.toFixed(1)}%
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <ConceptTipPopover label="诊断技巧" title="怎么找出最先失效的特征？" variant="tip" align="right">
+                        <p className="m-0">
+                          先切到「整体平移 1 格」，再逐个开关下面 6 项特征，看准确率跳变最大的是哪几项。
+                        </p>
+                        <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                          凡是死盯固定坐标（如正中心 2×2 或中轴镜像）的特征，平移 1 格就会立刻失效。
+                        </p>
+                      </ConceptTipPopover>
+                      <span className="font-mono text-base font-bold text-[var(--ws-color-primary)]">
+                        {exploreHandRes.testAccuracy.toFixed(1)}%
+                      </span>
+                    </div>
                   </div>
                   <div className="space-y-1.5">
                     {HAND_FEATURE_LIST.map((feat) => {
@@ -784,7 +845,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
                           )}
                         >
-                          <div className="flex items-center justify-between font-semibold text-[var(--ws-color-text)]">
+                          <div className="flex flex-wrap items-center justify-between gap-1 font-semibold text-[var(--ws-color-text)]">
                             <span>{feat.label}</span>
                             <span className="font-mono text-[var(--ws-color-text-tertiary)]">{feat.formulaHint}</span>
                           </div>
@@ -792,6 +853,18 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                         </button>
                       );
                     })}
+                  </div>
+                  <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2.5">
+                    <div className="mb-1.5 font-semibold text-[var(--ws-color-text-secondary)]">
+                      已启用手工特征的数学定义
+                    </div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1.5">
+                      {enabledFeats.map((fid) => (
+                        <span key={fid} className="inline-flex items-center gap-1 text-[var(--ws-color-text)]">
+                          <MathFormula tex={HAND_FEATURE_TEX[fid]} />
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
@@ -824,7 +897,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
 
         {/* ================= ③ 理论讲解 ================= */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
@@ -855,15 +928,30 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
 
             <div className="grid gap-6 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6 lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-5">
-                <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  {THEORY_SLIDES[slideIdx].badge}
-                </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    {THEORY_SLIDES[slideIdx].badge}
+                  </span>
+                  <ConceptTipPopover
+                    label="术语速查"
+                    title={THEORY_SLIDES[slideIdx].tipTitle}
+                    align="right"
+                  >
+                    <p className="m-0">{THEORY_SLIDES[slideIdx].tipBody}</p>
+                  </ConceptTipPopover>
+                </div>
                 <h3 className="m-0 text-lg font-semibold leading-snug text-[var(--ws-color-text)]">
                   {THEORY_SLIDES[slideIdx].title}
                 </h3>
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
                   {THEORY_SLIDES[slideIdx].desc}
                 </p>
+                <MathFormulaCard
+                  label={THEORY_SLIDES[slideIdx].formulaLabel}
+                  tex={THEORY_SLIDES[slideIdx].formulaTex}
+                  plainExplain={THEORY_SLIDES[slideIdx].formulaExplain}
+                  legend={[...THEORY_SLIDES[slideIdx].formulaLegend]}
+                />
                 <div className="rounded-lg border-l-4 border-[var(--ws-color-primary)] bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text)]">
                   <strong>课堂要点：</strong>
                   {THEORY_SLIDES[slideIdx].keyTakeaway}
@@ -934,7 +1022,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
 
         {/* ================= ④ 试验探究 ================= */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
@@ -954,7 +1042,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
               {[
                 { id: "game" as const, icon: Gamepad2, title: "A. 精简特征 & 平移反超双关", sub: "特征工程挑战 vs 端到端逆袭" },
                 { id: "lab" as const, icon: FlaskConical, title: "B. ML vs DL 场景对比实验室", sub: "训练曲线 + 实测台账记录" },
-                { id: "python" as const, icon: Code2, title: "C. 真 Python 代码接管", sub: "3 关特征/隐层/分类 + 自由沙箱" },
+                { id: "python" as const, icon: Code2, title: "C. 真 Python 代码接管", sub: "3 关特征/隐层/分类 + 浏览器实测" },
               ].map((tab) => {
                 const Icon = tab.icon;
                 const active = expTab === tab.id;
@@ -982,31 +1070,42 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
 
             {expTab === "game" && (
               <div className="space-y-4">
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setChallengeTab("clean")}
-                    className={cn(
-                      "rounded-lg border px-4 py-2 text-xs font-semibold",
-                      challengeTab === "clean"
-                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                        : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
-                    )}
-                  >
-                    关卡 1：用 ≤3 个手工特征拿下标准集（≥85%） {state.cleanChallengeWon ? "✓" : ""}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setChallengeTab("shift")}
-                    className={cn(
-                      "rounded-lg border px-4 py-2 text-xs font-semibold",
-                      challengeTab === "shift"
-                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                        : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
-                    )}
-                  >
-                    关卡 2：平移加噪集用端到端反超手工特征 ≥20% {state.shiftBreakthroughWon ? "✓" : ""}
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setChallengeTab("clean")}
+                      className={cn(
+                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        challengeTab === "clean"
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                          : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
+                      )}
+                    >
+                      关卡 1：用 ≤3 个手工特征拿下标准集（≥85%） {state.cleanChallengeWon ? "✓" : ""}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChallengeTab("shift")}
+                      className={cn(
+                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        challengeTab === "shift"
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                          : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
+                      )}
+                    >
+                      关卡 2：平移加噪集用端到端反超手工特征 ≥20% {state.shiftBreakthroughWon ? "✓" : ""}
+                    </button>
+                  </div>
+                  <ConceptTipPopover label="闯关提示" title="两关的实验控制思路" variant="tip" align="right">
+                    <p className="m-0">
+                      <strong>关卡 1</strong>：挑区分度互补的特征（如中心密度 + 上下差 + 边角比），删掉冗余项。
+                    </p>
+                    <p className="m-0">
+                      <strong>关卡 2</strong>：先增加隐藏层提升表达容量，再提高 Epochs 让曲线充分收敛，达成{" "}
+                      <MathFormula tex={String.raw`\Delta\text{Acc} \ge 20\%`} />。
+                    </p>
+                  </ConceptTipPopover>
                 </div>
 
                 {challengeTab === "clean" ? (
@@ -1138,7 +1237,17 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
               <div className="space-y-4">
                 <div className="grid gap-5 lg:grid-cols-12">
                   <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
-                    <div className="font-semibold text-[var(--ws-color-text)]">选择数据与深度网络超参</div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[var(--ws-color-text)]">选择数据与深度网络超参</span>
+                      <ConceptTipPopover label="看不懂隐层与轮数？" title="超参含义速查" align="right">
+                        <p className="m-0">
+                          <strong>18→12→8→4</strong> 表示输入 18 路局部边缘响应，经过 2 层隐藏表示，最后输出 4 个类别得分。
+                        </p>
+                        <p className="m-0">
+                          <strong>Epochs（训练轮数）</strong> 越大，网络反复校正权重的次数越多；可观察右图实线何时趋平。
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
                     <div className="grid grid-cols-3 gap-1.5">
                       {(["clean", "shifted", "noisy"] as const).map((r) => (
                         <button
@@ -1229,6 +1338,16 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                   </div>
 
                   <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs">
+                      <span className="text-[var(--ws-color-text-secondary)]">
+                        端到端领先幅度{" "}
+                        <MathFormula tex={String.raw`\Delta\text{Acc} = \text{Acc}_{\text{DL}} - \text{Acc}_{\text{ML}}`} />
+                      </span>
+                      <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                        {labDlRes.finalTestAcc - labHandRes.testAccuracy >= 0 ? "+" : ""}
+                        {(labDlRes.finalTestAcc - labHandRes.testAccuracy).toFixed(1)}%
+                      </span>
+                    </div>
                     <MlVsDlCurveSvg
                       handAcc={labHandRes.testAccuracy}
                       dlHistory={labDlRes.history}
@@ -1282,7 +1401,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                     passedPythonLevels: Array.from(new Set([...prev.passedPythonLevels, lv])).sort(),
                   }))
                 }
-                consoleRightMeta="Pyodide 离线自动批改"
+                consoleRightMeta="浏览器 Python 自动批改"
               />
             )}
           </div>
@@ -1325,7 +1444,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
       <footer className="flex shrink-0 items-center justify-between border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-2 text-xs text-[var(--ws-color-text-tertiary)]">
         <div className="flex items-center gap-2">
           <Sparkles className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
-          <span>第 0 课 · 所有样本分布对照与 Python 实验均在本地即时运行</span>
+          <span>第 0 课 · 所有样本分布对照与浏览器 Python 实验均在本地即时运行</span>
         </div>
         <button
           type="button"

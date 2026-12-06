@@ -18,11 +18,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -98,21 +100,16 @@ const DEFAULT_STATE: PersistedTreeState = {
 };
 
 function loadState(): PersistedTreeState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedTreeState>;
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
-      passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
-      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
-      quizAnswers: parsed.quizAnswers ?? {},
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
+  const parsed = readStorageJson<Partial<PersistedTreeState> | null>(STORAGE_KEY, null);
+  if (!parsed || typeof parsed !== "object") return DEFAULT_STATE;
+  return {
+    ...DEFAULT_STATE,
+    ...parsed,
+    labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
+    passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
+    reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
+    quizAnswers: parsed.quizAnswers ?? {},
+  };
 }
 
 const CORE_QUESTION =
@@ -252,6 +249,7 @@ else:
 `,
   },
 ];
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 const SANDBOX_TEMPLATES: PythonSandboxTemplate[] = [
   {
@@ -437,11 +435,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-    } catch {
-      // ignore storage quota errors
-    }
+    writeStorageJson(STORAGE_KEY, persisted);
   }, [persisted]);
 
   const handleSelectStep = (next: LessonStepKey, subTab?: string) => {
@@ -879,7 +873,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         <div
           className={cn(
-            "mx-auto w-full max-w-7xl space-y-6 pb-8",
+            "mx-auto w-full max-w-screen-2xl space-y-6 pb-8",
             projectorMode ? "text-base" : "text-sm",
           )}
         >
@@ -891,10 +885,10 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                   01 · 情景引入（约 4 分钟）
                 </span>
                 <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-                  挑一颗好西瓜：人机盲测挑瓜 & 单树为何翻车
+                  挑一颗好西瓜：人机盲测挑瓜 &amp; 单树为何翻车
                 </h2>
                 <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                  按「瓜身密度 + 敲击清脆度」盲测 6 颗瓜，并对比浅树、深树与集成模型在含噪瓜园的测试表现。
+                  先在左侧凭瓜身密度与敲击清脆度盲测 6 颗瓜，再看右侧 5 种树模型在含噪新瓜摊的泛化表现差异。
                 </p>
               </header>
 
@@ -1034,37 +1028,62 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                   <div className="space-y-2.5 text-xs">
                     {[
                       {
-                        label: "1 刀浅树（depth=1 欠拟合）",
+                        id: "shallow",
+                        label: (
+                          <>
+                            1 刀浅树（<MathFormula tex={String.raw`d_{\max}=1`} /> 欠拟合）
+                          </>
+                        ),
                         train: shallowEval.trainAcc,
                         test: shallowEval.testAcc,
                         tone: "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
                       },
                       {
-                        label: "8 刀深树（depth=8 死背噪点过拟合）",
+                        id: "deep",
+                        label: (
+                          <>
+                            8 刀深树（<MathFormula tex={String.raw`d_{\max}=8`} /> 死背噪点过拟合）
+                          </>
+                        ),
                         train: deepEval.trainAcc,
                         test: deepEval.testAcc,
                         tone: "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)]",
                       },
                       {
-                        label: "3 刀适中树（depth=3, leaf=4 剪枝）",
+                        id: "pruned",
+                        label: (
+                          <>
+                            3 刀适中树（<MathFormula tex={String.raw`d_{\max}=3,\; n_{\min}=4`} /> 剪枝）
+                          </>
+                        ),
                         train: prunedEval.trainAcc,
                         test: prunedEval.testAcc,
                         tone: "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)]",
                       },
                       {
-                        label: "随机森林 Bagging（15 棵树投票）",
+                        id: "forest",
+                        label: (
+                          <>
+                            随机森林 Bagging（<MathFormula tex={String.raw`T=15`} /> 棵树投票）
+                          </>
+                        ),
                         train: baseForest.trainAcc,
                         test: baseForest.testAcc,
                         tone: "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)]",
                       },
                       {
-                        label: "梯度提升 Boosting（10 轮残差接力）",
+                        id: "gbdt",
+                        label: (
+                          <>
+                            梯度提升 Boosting（<MathFormula tex={String.raw`M=10`} /> 轮残差接力）
+                          </>
+                        ),
                         train: baseGbdt.trainAcc,
                         test: baseGbdt.testAcc,
                         tone: "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)]",
                       },
                     ].map((row) => (
-                      <div key={row.label} className={cn("rounded-lg border p-3", row.tone)}>
+                      <div key={row.id} className={cn("rounded-lg border p-3", row.tone)}>
                         <div className="font-semibold text-[var(--ws-color-text)]">{row.label}</div>
                         <div className="mt-1 flex items-center justify-between font-mono tabular-nums text-[var(--ws-color-text-secondary)]">
                           <span>训练摊：{row.train}%</span>
@@ -1102,6 +1121,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                   <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
                     动态瓜园工作台：亲手加瓜切树，悬停西瓜实时追踪树路径
                   </h2>
+                  <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
+                    先点右侧 4 档状态对比浅树、深树与森林边界，再悬停或点图加瓜追踪实时分裂路径。
+                  </p>
                 </div>
                 <Button
                   type="button"
@@ -1169,8 +1191,29 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                     </div>
                   </div>
 
-                  <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs text-[var(--ws-color-text-secondary)]">
-                    {WATERMELON_PRESET_META[explorePreset].desc}
+                  <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                    {explorePreset === "noisy_orchard" && (
+                      <>
+                        好瓜规律：
+                        <MathFormula
+                          tex={String.raw`x_{\text{密度}} \ge 46,\; x_{\text{清脆}} \ge 46,\; x_{\text{密度}} + x_{\text{清脆}} \ge 104`}
+                        />
+                        ；训练摊含 6 颗噪点瓜，切换深树与森林看噪点孤岛与泛化变化。
+                      </>
+                    )}
+                    {explorePreset === "clean_diagonal" && (
+                      <>
+                        无噪理想斜边界：
+                        <MathFormula tex={String.raw`x_{\text{密度}} + x_{\text{清脆}} \ge 106`} />
+                        ；观察轴对齐决策树如何用阶梯切线逼近斜向分界。
+                      </>
+                    )}
+                    {explorePreset === "island_sweet" && (
+                      <>
+                        对角双甜岛（异或分布）：<MathFormula tex={String.raw`d_{\max}=1`} /> 浅树仅约{" "}
+                        <MathFormula tex={String.raw`50\%`} />，拉深或切森林才能同时包抄两区。
+                      </>
+                    )}
                   </p>
 
                   <MelonBoundarySvg
@@ -1231,7 +1274,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                       <div className="grid grid-cols-2 gap-3 pt-1 text-xs">
                         <label className="block space-y-1">
                           <div className="flex justify-between">
-                            <span>最大深度</span>
+                            <span>
+                              最大深度 <MathFormula tex={String.raw`d_{\max}`} />
+                            </span>
                             <span className="font-mono font-bold tabular-nums">{exploreDepth}</span>
                           </div>
                           <input
@@ -1246,7 +1291,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                         </label>
                         <label className="block space-y-1">
                           <div className="flex justify-between">
-                            <span>叶子最小瓜数</span>
+                            <span>
+                              叶子最小瓜数 <MathFormula tex={String.raw`n_{\min}`} />
+                            </span>
                             <span className="font-mono font-bold tabular-nums">{exploreLeaf}</span>
                           </div>
                           <input
@@ -1276,7 +1323,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
-                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">过拟合差</div>
+                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">
+                          过拟合差 <MathFormula tex={String.raw`\Delta_{\text{gap}}`} />
+                        </div>
                         <div
                           className={cn(
                             "mt-0.5 text-base font-bold",
@@ -1364,6 +1413,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                 <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
                   4 页互动图解：基尼切分 → 深度与剪枝 → 随机森林 → 残差接力
                 </h2>
+                <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
+                  逐页拖动滑块或单步接力，把每页核心公式直接对应到左侧分割线、树结构与概率边界变化。
+                </p>
               </header>
 
               <div className="grid gap-2 sm:grid-cols-4">
@@ -1392,7 +1444,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
               {/* Slide 0: 手动拉刀测 Gini */}
               {theorySlide === 0 && (
                 <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
-                  <div className="lg:col-span-7">
+                  <div className="space-y-4 lg:col-span-7">
                     <MelonBoundarySvg
                       samples={baseTrainOnly}
                       predictProb={(d, k) => {
@@ -1411,8 +1463,60 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                       manualSplit={{ feature: manualFeature, threshold: manualThreshold }}
                       title="手拉第一刀：让左右两个瓜篮越「纯」越好"
                     />
+
+                    <div className="space-y-3">
+                      <MathFormulaCard
+                        label="核心公式 · 基尼不纯度与基尼增益（CART）"
+                        tex={String.raw`\begin{aligned}
+\text{Gini}(D) &= 1 - \sum_{k=1}^{K} p_k^2 \\
+\text{Gain}_{\text{Gini}}(D, a) &= \text{Gini}(D) - \sum_{v \in \{L, R\}} \frac{|D_v|}{|D|}\,\text{Gini}(D_v)
+\end{aligned}`}
+                        plainExplain="Gini(D) 表示随机抽两颗瓜属于不同类的概率：全纯为 0，五五开最大为 0.5。CART 挑令基尼增益最大的那一刀。"
+                        legend={[
+                          { tex: String.raw`p_k`, meaning: "瓜篮中第 k 类样本占比（好瓜 p₁、次瓜 p₀）" },
+                          { tex: String.raw`D_L,\, D_R`, meaning: "按特征 a 与阈值切分后的左篮、右篮子集合" },
+                          { tex: String.raw`\text{Gain}_{\text{Gini}}(D, a)`, meaning: "切分前后的基尼不纯度降幅，越大越纯" },
+                        ]}
+                      />
+
+                      <MathFormulaCard
+                        label="对照公式 · 信息熵与信息增益（ID3 / C4.5）"
+                        tex={String.raw`\begin{aligned}
+H(D) &= -\sum_{k=1}^{K} p_k \log_2 p_k \\
+\text{Gain}(D, a) &= H(D) - \sum_{v \in \{L, R\}} \frac{|D_v|}{|D|}\,H(D_v)
+\end{aligned}`}
+                        plainExplain="信息熵 H(D) 用比特数衡量混杂程度：全纯为 0 bit，五五开最大为 1 bit；信息增益衡量切这一刀消除了多少不确定度。"
+                        legend={[
+                          { tex: String.raw`H(D)`, meaning: "集合 D 的信息熵，越接近 0 越纯净" },
+                          { tex: String.raw`p_k`, meaning: "第 k 类样本在集合 D 中的出现概率" },
+                          { tex: String.raw`\text{Gain}(D, a)`, meaning: "切分前后的信息熵降幅（与基尼增益方向一致）" },
+                        ]}
+                      />
+                    </div>
                   </div>
                   <div className="space-y-4 lg:col-span-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2.5 text-xs">
+                      <span className="text-[var(--ws-color-text-secondary)]">
+                        先选竖刀或横刀，再拖滑块找增益最大的一刀。
+                      </span>
+                      <ConceptTipPopover
+                        label="信息熵 vs 基尼直觉"
+                        title="信息熵与基尼不纯度怎么选？"
+                        align="right"
+                      >
+                        <p className="m-0">
+                          两者在全纯时均为 <MathFormula tex={String.raw`0`} />，五五开（
+                          <MathFormula tex={String.raw`p=0.5`} />）时取极大值：
+                          <MathFormula tex={String.raw`\text{Gini}=0.5`} />、
+                          <MathFormula tex={String.raw`H=1\text{ bit}`} />。
+                        </p>
+                        <p className="m-0">
+                          CART 用基尼不纯度省去了 <MathFormula tex={String.raw`\log_2`} />{" "}
+                          对数运算、计算更快；连续特征二分时，两者挑出的最优切点通常高度一致。
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
+
                     <div className="flex gap-2 text-xs">
                       <button
                         type="button"
@@ -1442,9 +1546,13 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
 
                     <label className="block space-y-1 text-xs">
                       <div className="flex justify-between">
-                        <span>切分阈值（≤ 进左篮 / &gt; 进右篮）</span>
+                        <span>
+                          切分阈值（<MathFormula tex={String.raw`\le \theta`} /> 进左篮 /{" "}
+                          <MathFormula tex={String.raw`> \theta`} /> 进右篮）
+                        </span>
                         <span className="font-mono font-bold text-[var(--ws-color-warning)] tabular-nums">
-                          {manualFeature === "density" ? "密度" : "清脆"} ≤ {manualThreshold}
+                          {manualFeature === "density" ? "密度" : "清脆"}{" "}
+                          <MathFormula tex={String.raw`\le ${manualThreshold}`} />
                         </span>
                       </div>
                       <input
@@ -1460,13 +1568,17 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
 
                     <div className="grid grid-cols-2 gap-3 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
-                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">左篮 (≤ 阈值)</div>
+                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">
+                          左篮（<MathFormula tex={String.raw`\le \theta`} />）
+                        </div>
                         <div className="mt-1 font-bold text-[var(--ws-color-text)]">
                           好 {manualSplitEval.leftPos} / 次 {manualSplitEval.leftNeg}
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
-                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">右篮 (&gt; 阈值)</div>
+                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">
+                          右篮（<MathFormula tex={String.raw`> \theta`} />）
+                        </div>
                         <div className="mt-1 font-bold text-[var(--ws-color-text)]">
                           好 {manualSplitEval.rightPos} / 次 {manualSplitEval.rightNeg}
                         </div>
@@ -1476,13 +1588,13 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                     <div className="space-y-1.5 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 font-mono text-xs tabular-nums">
                       <div className="flex justify-between">
                         <span className="font-sans text-[var(--ws-color-text-secondary)]">
-                          切分前母篮 Gini
+                          切分前母篮 <MathFormula tex={String.raw`\text{Gini}(D)`} />
                         </span>
                         <strong>{manualSplitEval.parentGini}</strong>
                       </div>
                       <div className="flex justify-between">
                         <span className="font-sans text-[var(--ws-color-text-secondary)]">
-                          加权子篮 Gini（越低越纯）
+                          加权子篮 <MathFormula tex={String.raw`\text{Gini}_{\text{split}}`} />（越低越纯）
                         </span>
                         <strong className="text-[var(--ws-color-primary)]">
                           {manualSplitEval.weightedGini}
@@ -1490,7 +1602,8 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                       </div>
                       <div className="flex justify-between">
                         <span className="font-sans text-[var(--ws-color-text-secondary)]">
-                          基尼增益 / 信息增益
+                          基尼增益 / 信息增益{" "}
+                          <MathFormula tex={String.raw`\text{Gain}_{\text{Gini}} / \text{Gain}`} />
                         </span>
                         <strong className="text-[var(--ws-color-success)]">
                           +{manualSplitEval.giniGain} / +{manualSplitEval.infoGain}
@@ -1539,13 +1652,51 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                   </div>
 
                   <div className="space-y-4 lg:col-span-5">
-                    <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      深度越大、叶子限制越松，树越容易为单颗噪点瓜切出“专属小方块”，导致训练虚高、测试下滑；适度限制最大深度并提高叶子最小瓜数，噪点孤岛会被抹平。
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2.5 text-xs">
+                      <span className="text-[var(--ws-color-text-secondary)]">
+                        切换「看过拟合」与「一键剪枝」，观察噪点孤岛和曲线变化。
+                      </span>
+                      <ConceptTipPopover
+                        label="剪枝防过拟合速查"
+                        title="预剪枝双阀门：为何能治好过拟合？"
+                        align="right"
+                      >
+                        <p className="m-0">
+                          <strong>欠拟合（过浅）</strong>：<MathFormula tex={String.raw`d_{\max}=1`} />{" "}
+                          只切一刀，连主边界都画不出，训练与测试双低。
+                        </p>
+                        <p className="m-0">
+                          <strong>过拟合（过深）</strong>：
+                          <MathFormula tex={String.raw`d_{\max}=8,\; n_{\min}=1`} />{" "}
+                          会为单颗标错噪点瓜切出专属小方块，训练虚高但测试暴跌。
+                        </p>
+                        <p className="m-0">
+                          <strong>预剪枝双阀门</strong>：同时限制{" "}
+                          <MathFormula tex={String.raw`d_{\max}`} /> 并提高{" "}
+                          <MathFormula tex={String.raw`n_{\min}`} />，噪点孤岛即被抹平。
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
+
+                    <MathFormulaCard
+                      label="核心公式 · 预剪枝停止条件与过拟合落差"
+                      tex={String.raw`\begin{aligned}
+\text{停止：}\;& d \ge d_{\max} \;\;\text{或}\;\; |D_{\text{leaf}}| < n_{\min} \\
+\Delta_{\text{gap}} &= \text{Acc}_{\text{train}} - \text{Acc}_{\text{test}}
+\end{aligned}`}
+                      plainExplain="在分裂前卡住最大深度与最小叶样本数，让树停止追逐孤立噪点；训练与测试准确率落差越小，泛化越稳。"
+                      legend={[
+                        { tex: String.raw`d_{\max}`, meaning: "最大允许深度，控制树分裂层数上限" },
+                        { tex: String.raw`n_{\min}`, meaning: "叶节点最小瓜数，阻断单颗噪点独立成叶" },
+                        { tex: String.raw`\Delta_{\text{gap}}`, meaning: "过拟合落差：训练准确率减去测试准确率" },
+                      ]}
+                    />
 
                     <label className="block space-y-1 text-xs">
                       <div className="flex justify-between">
-                        <span>树最大深度 maxDepth</span>
+                        <span>
+                          树最大深度 <MathFormula tex={String.raw`d_{\max}`} />
+                        </span>
                         <span className="font-mono font-bold tabular-nums">{theoryDepth}</span>
                       </div>
                       <input
@@ -1561,7 +1712,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
 
                     <label className="block space-y-1 text-xs">
                       <div className="flex justify-between">
-                        <span>叶子最小瓜数 minSamplesLeaf</span>
+                        <span>
+                          叶子最小瓜数 <MathFormula tex={String.raw`n_{\min}`} />
+                        </span>
                         <span className="font-mono font-bold tabular-nums">{theoryLeaf}</span>
                       </div>
                       <input
@@ -1575,15 +1728,32 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                       />
                     </label>
 
-                    <div className="grid grid-cols-2 gap-3 font-mono text-xs tabular-nums">
+                    <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">训练集</div>
-                        <div className="mt-1 text-lg font-bold">{theoryTreeEval.trainAcc}%</div>
+                        <div className="mt-1 text-base font-bold">{theoryTreeEval.trainAcc}%</div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-primary-soft)] p-3">
-                        <div className="font-sans text-[var(--ws-color-primary)]">新瓜摊测试</div>
-                        <div className="mt-1 text-lg font-bold text-[var(--ws-color-primary)]">
+                        <div className="font-sans text-[var(--ws-color-primary)]">新瓜摊测</div>
+                        <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
                           {theoryTreeEval.testAcc}%
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
+                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">
+                          落差 <MathFormula tex={String.raw`\Delta_{\text{gap}}`} />
+                        </div>
+                        <div
+                          className={cn(
+                            "mt-1 text-base font-bold",
+                            theoryTreeEval.overfitGap > 10
+                              ? "text-[var(--ws-color-error)]"
+                              : "text-[var(--ws-color-success)]",
+                          )}
+                        >
+                          {theoryTreeEval.overfitGap > 0
+                            ? `+${theoryTreeEval.overfitGap}%`
+                            : `${theoryTreeEval.overfitGap}%`}
                         </div>
                       </div>
                     </div>
@@ -1620,22 +1790,42 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
               {/* Slide 2: 随机森林 Bagging */}
               {theorySlide === 2 && (
                 <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
-                  <div className="lg:col-span-7">
+                  <div className="space-y-4 lg:col-span-7">
                     <MelonBoundarySvg
                       samples={baseOrchard}
                       predictProb={theoryForest.predictProb}
                       title={`随机森林边界平滑度（${theoryNTrees} 棵差异树平均投票）`}
                     />
+
+                    <MathFormulaCard
+                      label="核心公式 · 随机森林（Bagging）多数投票与方差缩减"
+                      tex={String.raw`\begin{aligned}
+\bar{f}(x) &= \frac{1}{T}\sum_{t=1}^{T} f_t(x), \qquad \hat{y}(x) = \mathbb{I}\!\left(\bar{f}(x) \ge 0.5\right) \\
+\text{Var}\!\left(\bar{f}\right) &= \rho\,\sigma^2 + \frac{1 - \rho}{T}\,\sigma^2
+\end{aligned}`}
+                      plainExplain="T 棵用 Bootstrap 抽样与随机特征训出的差异树集体表决：树越多（T 越大）、彼此越不雷同（ρ 越小），整体方差越稳健。"
+                      legend={[
+                        { tex: String.raw`T`, meaning: "森林中并行训练的决策树棵数（nTrees）" },
+                        { tex: String.raw`f_t(x)`, meaning: "第 t 棵树给出的好瓜预测概率，取均值后按 0.5 裁决" },
+                        { tex: String.raw`\sigma^2`, meaning: "单棵决策树的预测方差" },
+                        { tex: String.raw`\rho`, meaning: "不同树之间的相关系数（随机抽样与选特征用来压低 ρ）" },
+                      ]}
+                    />
                   </div>
                   <div className="space-y-4 lg:col-span-5">
-                    <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      每棵树只用 <strong>Bootstrap 有放回抽样</strong> 的局部瓜摊和随机特征来训练，单棵树可能看偏（均分仅{" "}
-                      {theoryForest.avgSingleTreeTestAcc}%），但 {theoryNTrees} 棵树集体投票会把噪点抖动平均成稳健的过渡带。
+                    <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                      拖动棵数 <MathFormula tex={String.raw`T`} />，看 Bootstrap 差异树如何靠集体投票把单树均分（
+                      <strong className="font-mono text-[var(--ws-color-text)] tabular-nums">
+                        {theoryForest.avgSingleTreeTestAcc}%
+                      </strong>
+                      ）拉升并抹平噪点锯齿。
                     </p>
 
                     <label className="block space-y-1 text-xs">
                       <div className="flex justify-between">
-                        <span>森林中树的棵数 nTrees</span>
+                        <span>
+                          森林中树的棵数 <MathFormula tex={String.raw`T`} />
+                        </span>
                         <span className="font-mono font-bold text-[var(--ws-color-primary)] tabular-nums">
                           {theoryNTrees} 棵树
                         </span>
@@ -1672,10 +1862,10 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
               {/* Slide 3: 梯度提升 Boosting */}
               {theorySlide === 3 && (
                 <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
-                  <div className="space-y-3 lg:col-span-7">
+                  <div className="space-y-4 lg:col-span-7">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-[var(--ws-color-text)]">
-                        错题残差接力（橙色光环越大 = 上一轮猜得越偏，下一棵树重点抢救它）
+                        错题残差接力（橙色光环越大 = 上一轮猜得越偏，下一棵树重点修补）
                       </span>
                       <div className="flex items-center gap-1.5">
                         <Button
@@ -1728,13 +1918,44 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                       sampleResiduals={activeBoostSnap?.sampleResiduals}
                       title={`第 ${theoryBoostRound} 轮接力决策面（测试准确率 ${activeBoostSnap?.testAcc ?? 0}%）`}
                     />
+
+                    <MathFormulaCard
+                      label="核心公式 · 梯度提升（Boosting）残差迭代"
+                      tex={String.raw`\begin{aligned}
+r_i^{(m)} &= y_i - \sigma\!\left(F_{m-1}(x_i)\right) \\
+F_m(x) &= F_{m-1}(x) + \eta\, h_m(x)
+\end{aligned}`}
+                      plainExplain="每轮先算上一轮猜错的残差，再用一棵浅弱树（树桩）专门拟合这些残差，乘学习率 η 累加到总得分上逐步纠偏。"
+                      legend={[
+                        { tex: String.raw`r_i^{(m)}`, meaning: "第 i 颗瓜在第 m 轮的残差（真值减当前预测概率）" },
+                        { tex: String.raw`F_m(x)`, meaning: "前 m 轮累加后的总判别得分，经 Sigmoid σ 转为概率" },
+                        { tex: String.raw`h_m(x)`, meaning: "第 m 轮专门修补错题残差的浅弱决策树" },
+                        { tex: String.raw`\eta`, meaning: "学习率（步长），控制每棵弱树的修正幅度" },
+                      ]}
+                    />
                   </div>
 
                   <div className="space-y-4 lg:col-span-5">
-                    <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      不同于随机森林并行投票，Boosting 用一串只有 1 刀的「弱树桩」接力：第 1 轮先粗砍，后续每轮专门针对残差{" "}
-                      <code className="font-mono">r = y - p</code> 大的错题瓜补刀。
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2.5 text-xs">
+                      <span className="text-[var(--ws-color-text-secondary)]">
+                        点击「单步接力」或下方轮次，观察橙色残差逐轮缩小。
+                      </span>
+                      <ConceptTipPopover
+                        label="Bagging vs Boosting 区别"
+                        title="随机森林与梯度提升核心对比"
+                        align="right"
+                      >
+                        <p className="m-0">
+                          <strong>随机森林（Bagging · 并行降方差）</strong>：多棵树各自 Bootstrap 抽样并行训练、平等投票，核心压低{" "}
+                          <MathFormula tex={String.raw`\text{Var}(\bar{f})`} />，抗噪稳健。
+                        </p>
+                        <p className="m-0">
+                          <strong>梯度提升（Boosting · 串行降偏差）</strong>：弱树桩按顺序接力拟合残差{" "}
+                          <MathFormula tex={String.raw`r_i^{(m)} = y_i - p_i^{(m-1)}`} />，以步长{" "}
+                          <MathFormula tex={String.raw`\eta`} /> 逐步纠偏；上限高但轮数过大也需防过拟合。
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
 
                     <EnsembleComparisonStrip
                       mode="boosting"
@@ -1748,7 +1969,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
 
                     <div className="grid grid-cols-2 gap-3 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-warning-soft)] p-3">
-                        <div className="font-sans text-[var(--ws-color-warning)]">平均残差 |y-p|</div>
+                        <div className="font-sans text-[var(--ws-color-warning)]">
+                          平均残差 <MathFormula tex={String.raw`|y - p|`} />
+                        </div>
                         <div className="mt-1 text-lg font-bold text-[var(--ws-color-text)]">
                           {activeBoostSnap?.avgAbsResidual ?? 0}
                         </div>
@@ -1795,34 +2018,62 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                     04 · 试验探究（约 12 分钟）
                   </span>
                   <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-                    剪枝与集成双关卡 · 瓜园对照实验室 · 离线 Python 接管
+                    剪枝与集成双关卡 · 瓜园对照实验室 · 浏览器 Python 接管
                   </h2>
+                  <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
+                    先闯剪枝与集成双关卡，再去实验室记录多模型实测，最后用浏览器 Python 手写核心算法。
+                  </p>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    { key: "game" as const, icon: Gamepad2, label: "攻防破局双关卡" },
-                    { key: "lab" as const, icon: FlaskConical, label: "单树 / 森林 / 接力实验室" },
-                    { key: "python" as const, icon: Code2, label: "真 Python 代码接管" },
-                  ].map((tab) => {
-                    const Icon = tab.icon;
-                    return (
-                      <button
-                        key={tab.key}
-                        type="button"
-                        onClick={() => setExpTab(tab.key)}
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
-                          expTab === tab.key
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
-                            : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
-                        )}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                        <span>{tab.label}</span>
-                      </button>
-                    );
-                  })}
+                <div className="flex flex-wrap items-center gap-2">
+                  <ConceptTipPopover
+                    label="调参观察指南"
+                    title="双关卡与对照实验室操作提示"
+                    variant="tip"
+                    align="right"
+                  >
+                    <p className="m-0">
+                      <strong>1. 剪枝拆弹</strong>：调小最大深度{" "}
+                      <MathFormula tex={String.raw`d_{\max}`} /> 并提高最小叶样本{" "}
+                      <MathFormula tex={String.raw`n_{\min}`} />，抹平噪点孤岛，达成测试率{" "}
+                      <MathFormula tex={String.raw`\ge 86\%`} /> 且{" "}
+                      <MathFormula tex={String.raw`\Delta_{\text{gap}} \le 10\%`} />。
+                    </p>
+                    <p className="m-0">
+                      <strong>2. 集成逆转</strong>：切换随机森林或梯度提升并增加{" "}
+                      <MathFormula tex={String.raw`T`} /> 或 <MathFormula tex={String.raw`M`} />
+                      ，观察边界如何平滑反超深树。
+                    </p>
+                    <p className="m-0">
+                      <strong>3. 对照实验室</strong>：切换不同瓜园并记入至少 2 组台账，下方自动对比测试率与过拟合落差变化。
+                    </p>
+                  </ConceptTipPopover>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { key: "game" as const, icon: Gamepad2, label: "攻防破局双关卡" },
+                      { key: "lab" as const, icon: FlaskConical, label: "单树 / 森林 / 接力实验室" },
+                      { key: "python" as const, icon: Code2, label: "真 Python 代码接管" },
+                    ].map((tab) => {
+                      const Icon = tab.icon;
+                      return (
+                        <button
+                          key={tab.key}
+                          type="button"
+                          onClick={() => setExpTab(tab.key)}
+                          className={cn(
+                            "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
+                            expTab === tab.key
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
+                          )}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                          <span>{tab.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </header>
 
@@ -1867,9 +2118,15 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                       </div>
                       <div className="space-y-4 lg:col-span-5">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>把过拟合深树剪枝至{" "}
-                          <strong>新瓜摊测试率 ≥ 86%</strong> 且{" "}
-                          <strong>过拟合落差 ≤ 10%</strong>。
+                          <strong>通关条件：</strong>剪枝使{" "}
+                          <strong>
+                            新瓜摊测试率 <MathFormula tex={String.raw`\ge 86\%`} />
+                          </strong>{" "}
+                          且{" "}
+                          <strong>
+                            过拟合落差 <MathFormula tex={String.raw`\Delta_{\text{gap}} \le 10\%`} />
+                          </strong>
+                          。
                         </div>
 
                         <div className="grid grid-cols-3 gap-2 text-center font-mono text-xs tabular-nums">
@@ -1884,7 +2141,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                             </div>
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
-                            <div className="font-sans text-[var(--ws-color-text-tertiary)]">落差</div>
+                            <div className="font-sans text-[var(--ws-color-text-tertiary)]">
+                              落差 <MathFormula tex={String.raw`\Delta_{\text{gap}}`} />
+                            </div>
                             <div className="mt-1 text-base font-bold text-[var(--ws-color-warning)]">
                               {g1Eval.overfitGap}%
                             </div>
@@ -1893,7 +2152,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
 
                         <label className="block space-y-1 text-xs">
                           <div className="flex justify-between">
-                            <span>最大深度 maxDepth</span>
+                            <span>
+                              最大深度 <MathFormula tex={String.raw`d_{\max}`} />
+                            </span>
                             <span className="font-mono tabular-nums">{g1Depth}</span>
                           </div>
                           <input
@@ -1909,7 +2170,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
 
                         <label className="block space-y-1 text-xs">
                           <div className="flex justify-between">
-                            <span>叶子最小瓜数 minSamplesLeaf</span>
+                            <span>
+                              叶子最小瓜数 <MathFormula tex={String.raw`n_{\min}`} />
+                            </span>
                             <span className="font-mono tabular-nums">{g1Leaf}</span>
                           </div>
                           <input
@@ -1959,8 +2222,15 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                       <div className="space-y-4 lg:col-span-5">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
                           <strong>通关条件：</strong>选择集成方法并调参达成{" "}
-                          <strong>新瓜摊测试率 ≥ 88%</strong> 且{" "}
-                          <strong>反超深树（{deepEval.testAcc}%）至少 +5%</strong>。
+                          <strong>
+                            新瓜摊测试率 <MathFormula tex={String.raw`\ge 88\%`} />
+                          </strong>{" "}
+                          且{" "}
+                          <strong>
+                            反超深树（{deepEval.testAcc}%）至少{" "}
+                            <MathFormula tex={String.raw`+5\%`} />
+                          </strong>
+                          。
                         </div>
 
                         <div className="flex gap-2 text-xs">
@@ -1990,6 +2260,17 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                           </button>
                         </div>
 
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs text-[var(--ws-color-text-secondary)]">
+                          <span>{g2Type === "forest" ? "Bagging 平均投票" : "Boosting 残差接力"}</span>
+                          <MathFormula
+                            tex={
+                              g2Type === "forest"
+                                ? String.raw`\bar{f}(x) = \frac{1}{${g2Count}}\sum_{t=1}^{${g2Count}} f_t(x)`
+                                : String.raw`F_m(x) = F_{m-1}(x) + \eta\, h_m(x)\;\;(M=${Math.min(20, g2Count)})`
+                            }
+                          />
+                        </div>
+
                         <div className="grid grid-cols-2 gap-3 text-center font-mono text-xs tabular-nums">
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">集成测试率</div>
@@ -2007,7 +2288,17 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
 
                         <label className="block space-y-1 text-xs">
                           <div className="flex justify-between">
-                            <span>{g2Type === "forest" ? "森林棵数 nTrees" : "接力轮数 nRounds"}</span>
+                            <span>
+                              {g2Type === "forest" ? (
+                                <>
+                                  森林棵数 <MathFormula tex={String.raw`T`} />
+                                </>
+                              ) : (
+                                <>
+                                  接力轮数 <MathFormula tex={String.raw`M`} />
+                                </>
+                              )}
+                            </span>
                             <span className="font-mono tabular-nums">{g2Count}</span>
                           </div>
                           <input
@@ -2067,6 +2358,11 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                     </div>
 
                     <div className="space-y-4 lg:col-span-5">
+                      <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs text-[var(--ws-color-text-secondary)]">
+                        选瓜园与模型并调参，点「记入挑瓜对照台账」自动对比测试率与{" "}
+                        <MathFormula tex={String.raw`\Delta_{\text{gap}}`} /> 变化。
+                      </p>
+
                       <div className="flex flex-wrap gap-1.5">
                         {(Object.keys(WATERMELON_PRESET_META) as WatermelonPresetKey[]).map((key) => (
                           <button
@@ -2112,7 +2408,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                           <>
                             <label className="block space-y-1">
                               <div className="flex justify-between">
-                                <span>最大深度 maxDepth</span>
+                                <span>
+                                  最大深度 <MathFormula tex={String.raw`d_{\max}`} />
+                                </span>
                                 <span className="font-mono tabular-nums">{labDepth}</span>
                               </div>
                               <input
@@ -2127,7 +2425,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                             </label>
                             <label className="block space-y-1">
                               <div className="flex justify-between">
-                                <span>叶子最小瓜数 minSamplesLeaf</span>
+                                <span>
+                                  叶子最小瓜数 <MathFormula tex={String.raw`n_{\min}`} />
+                                </span>
                                 <span className="font-mono tabular-nums">{labLeaf}</span>
                               </div>
                               <input
@@ -2145,7 +2445,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                         {labModelType === "forest" && (
                           <label className="block space-y-1">
                             <div className="flex justify-between">
-                              <span>森林树棵数 nTrees</span>
+                              <span>
+                                森林树棵数 <MathFormula tex={String.raw`T`} />
+                              </span>
                               <span className="font-mono tabular-nums">{labNTrees}</span>
                             </div>
                             <input
@@ -2163,7 +2465,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                           <>
                             <label className="block space-y-1">
                               <div className="flex justify-between">
-                                <span>接力轮数 nRounds</span>
+                                <span>
+                                  接力轮数 <MathFormula tex={String.raw`M`} />
+                                </span>
                                 <span className="font-mono tabular-nums">{labBoostRounds}</span>
                               </div>
                               <input
@@ -2178,7 +2482,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                             </label>
                             <label className="block space-y-1">
                               <div className="flex justify-between">
-                                <span>弱树深度</span>
+                                <span>
+                                  弱树深度 <MathFormula tex={String.raw`d_{\text{weak}}`} />
+                                </span>
                                 <span className="font-mono tabular-nums">{labBoostDepth}</span>
                               </div>
                               <input
@@ -2207,7 +2513,9 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                           </div>
                         </div>
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
-                          <div className="font-sans text-[var(--ws-color-text-tertiary)]">落差</div>
+                          <div className="font-sans text-[var(--ws-color-text-tertiary)]">
+                            落差 <MathFormula tex={String.raw`\Delta_{\text{gap}}`} />
+                          </div>
                           <div className="mt-1 text-base font-bold">{labEval.overfitGap}%</div>
                         </div>
                       </div>
@@ -2274,7 +2582,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                   sandboxHeaderInfo={
                     <span>
                       已自动注入步骤 ② 当前瓜摊 <code className="font-mono">MELON_TRAIN</code> /{" "}
-                      <code className="font-mono">MELON_TEST</code>（共 {exploreSamples.length} 颗瓜），自由实验 Gini 切分、剪枝深度与森林投票！
+                      <code className="font-mono">MELON_TEST</code>（共 {exploreSamples.length} 颗瓜），可在浏览器 Python 中自由实测基尼切分、剪枝深度与森林投票！
                     </span>
                   }
                   buildSandboxScript={buildSandboxScript}

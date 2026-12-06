@@ -295,7 +295,7 @@ const LearningEditorPage: React.FC = () => {
   return (
     <div className="ws-fullscreen-editor-root ws-learning-editor flex h-full min-h-0 flex-col overflow-hidden bg-[var(--ws-color-surface)]">
       {/* Toolbar */}
-      <header className="ws-editor-toolbar flex h-auto shrink-0 items-center gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] min-[721px]:h-14">
+      <header className="ws-editor-toolbar flex h-14 shrink-0 items-center gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
         <Button
           variant="ghost"
           size="sm"
@@ -408,29 +408,10 @@ const LearningEditorPage: React.FC = () => {
         </div>
       </header>
 
-      {/* Mobile chapter switcher */}
-      <div className="shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 lg:hidden">
-        <select
-          aria-label="选择章节"
-          value={activeSlug}
-          onChange={(event) => handleSelectChapter(event.target.value)}
-          className="h-9 w-full min-w-0 rounded-md border border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] px-2.5 text-sm text-[var(--ws-color-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ws-color-primary)]"
-        >
-          {book.chapters.map((chapter, index) => {
-            const option = chapterLabels[index] ?? splitChapterTitle(chapter.title, index + 1);
-            return (
-              <option key={chapter.slug} value={chapter.slug}>
-                {`${option.index}. ${option.label}`}
-              </option>
-            );
-          })}
-        </select>
-      </div>
-
       {/* Main area */}
       <div className="flex min-h-0 flex-1 bg-[var(--ws-color-surface)]">
         {/* Chapter sidebar */}
-        <aside className="ws-editor-sidebar hidden shrink-0 border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] lg:flex lg:flex-col">
+        <aside className="ws-editor-sidebar flex shrink-0 flex-col border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
           <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3">
             <div className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[var(--ws-color-text)]">
               <BookOpen className="h-3.5 w-3.5 shrink-0 text-[var(--ws-color-primary)]" aria-hidden="true" />

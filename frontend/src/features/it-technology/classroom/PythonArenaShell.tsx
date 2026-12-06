@@ -416,7 +416,7 @@ export const PythonArenaShell: React.FC<PythonArenaShellProps> = ({
             <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-[var(--ws-color-text)]">
               <span className="inline-flex items-center gap-1.5">
                 <Terminal className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
-                {isSandbox ? "自由试验场输出（离线 Pyodide）" : "真实评测控制台（离线 Pyodide）"}
+                {isSandbox ? "运行输出" : "代码评测输出"}
               </span>
               <div className="flex items-center gap-2">
                 {stdout && (
@@ -456,8 +456,8 @@ export const PythonArenaShell: React.FC<PythonArenaShellProps> = ({
             ) : (
               <div className="flex flex-1 items-center justify-center text-center text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
                 {isSandbox
-                  ? "修改参数或点选上方模板后运行，系统会自动留存每次输出方便前后对比。"
-                  : "独立补全代码后运行，离线 Pyodide 将执行你的实现并给出详细评测结果。"}
+                  ? "修改参数或选择模板后运行，系统会自动留存历次输出便于对比。"
+                  : "补全代码后点击运行，查看算法实测结果。"}
               </div>
             )}
           </div>

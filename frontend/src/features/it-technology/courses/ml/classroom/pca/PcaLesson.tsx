@@ -19,11 +19,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -57,6 +59,7 @@ import {
   type PcaLabDatasetKey,
   type PcaLabLog,
 } from "./pcaEngine";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 interface PcaLessonProps {
   initialStep?: LessonStepKey;
@@ -99,21 +102,16 @@ const DEFAULT_STATE: PersistedPcaState = {
 };
 
 function loadState(): PersistedPcaState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedPcaState>;
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
-      passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
-      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
-      quizAnswers: parsed.quizAnswers ?? {},
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
+  const parsed = readStorageJson<Partial<PersistedPcaState> | null>(STORAGE_KEY, null);
+  if (!parsed || typeof parsed !== "object") return DEFAULT_STATE;
+  return {
+    ...DEFAULT_STATE,
+    ...parsed,
+    labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
+    passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
+    reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
+    quizAnswers: parsed.quizAnswers ?? {},
+  };
 }
 
 const PY_LEVELS: PythonChallengeLevel[] = [
@@ -331,22 +329,22 @@ const LAB_DATASET_META: Record<
 > = {
   class6d: {
     label: "6 维班级运动档案（32人）",
-    desc: "真实衔接第 1 课 6 项运动天数数据，含 3 名错填/极端异常生。",
+    desc: "衔接第 1 课 6 项运动天数数据，含 3 名极端异常生。",
     is6d: true,
   },
   class6d_bomb: {
     label: "6 维班级 + ×60 分钟炸弹",
-    desc: "将「日常活动」换成每周步行分钟数（×60），直接对比是否 Z-Score 标准化。",
+    desc: "将「日常活动」换成分钟/周（×60），检验 Z-Score 标准化效果。",
     is6d: true,
   },
   intro2d: {
     label: "2D 学习投入 × 体能分",
-    desc: "高相关二维班级数据（PC1 即可保留 98.0% 方差）。",
+    desc: "高相关二维数据，仅 PC1 即可保留 98.0% 方差。",
     is6d: false,
   },
   rings2d: {
     label: "2D 同心圆非线性反例",
-    desc: "内外环呈径向对称分布，PC1/PC2 方差约 50%/50%，线性投影完全失灵。",
+    desc: "径向对称分布，PC1/PC2 约 50%/50%，线性投影失效。",
     is6d: false,
   },
 };
@@ -406,11 +404,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-    } catch {
-      // ignore storage errors
-    }
+    writeStorageJson(STORAGE_KEY, persisted);
   }, [persisted]);
 
   const handleSelectStep = (next: LessonStepKey, subTab?: string) => {
@@ -868,23 +862,37 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         <div
           className={cn(
-            "mx-auto w-full max-w-7xl space-y-6 pb-8",
+            "mx-auto w-full max-w-screen-2xl space-y-6 pb-8",
             projectorMode ? "text-base" : "text-sm",
           )}
         >
           {/* ================= ① 情景引入 ================= */}
           {step === "intro" && (
             <div className="space-y-6">
-              <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                  01 · 情景引入（约 4 分钟）
-                </span>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-                  最佳拍照角度挑战：找一条最不「重影」的 1D 合影轴
-                </h2>
-                <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                  拖动拍照视角 θ，观察<strong>蓝色影子条</strong>何时把对比生 A/B 拉得最开、<strong>红色垂线损失</strong>最小。
-                </p>
+              <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-5">
+                <div className="space-y-1">
+                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                    01 · 情景引入（约 4 分钟）
+                  </span>
+                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                    最佳拍照角度挑战：找一条最不「重影」的 1D 合影轴
+                  </h2>
+                  <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
+                    拖动拍照视角 <MathFormula tex="\theta" />，找出让<strong>蓝色影子最散开</strong>、<strong>红色垂线最短</strong>的轴。
+                  </p>
+                </div>
+                <ConceptTipPopover
+                  label="看不懂点我"
+                  title="为什么「拉大影子」就是降维目标？"
+                  align="right"
+                >
+                  <p className="m-0">
+                    把二维散点压到一条直线上，就像给一群人拍侧面合影：角度不对，人就会叠成「重影」（差异信息丢失）。
+                  </p>
+                  <p className="m-0">
+                    <strong>蓝色影子越宽</strong>代表保留的方差越大，<strong>红色垂线越短</strong>代表投影误差越小。
+                  </p>
+                </ConceptTipPopover>
               </header>
 
               <div className="grid gap-5 lg:grid-cols-12">
@@ -901,10 +909,10 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                   <div className="space-y-2.5 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-[var(--ws-color-text)]">
-                        旋转拍照视角 θ（0° ~ 180°）
+                        旋转拍照视角 <MathFormula tex="\theta" />（0° ~ 180°）
                       </span>
                       <span className="font-mono font-bold tabular-nums text-[var(--ws-color-indigo)]">
-                        θ = {introTheta}°
+                        <MathFormula tex={`\\theta = ${introTheta}^\\circ`} />
                       </span>
                     </div>
                     <input
@@ -1104,8 +1112,28 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                 <div className="space-y-4 lg:col-span-5">
                   <div className="space-y-3.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
                     <div className="space-y-2">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">
-                        1. 投影方案与量纲预设（4 选 1 对比）：
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                          1. 投影方案与量纲预设（4 选 1 对比）：
+                        </div>
+                        <ConceptTipPopover
+                          label="术语速查"
+                          title="PCA · Biplot · Z-Score 速查"
+                          align="right"
+                        >
+                          <p className="m-0">
+                            <strong>PC1 / PC2</strong>：方差最大的两条正交主轴，把 6 维信息浓缩进 2D 平面。
+                          </p>
+                          <p className="m-0">
+                            <strong>Z-Score</strong>：<MathFormula tex="z=(x-\mu)/\sigma" />，把各维统一到均值 0、标准差 1，防止大单位绑架主轴。
+                          </p>
+                          <p className="m-0">
+                            <strong>Biplot 箭头</strong>：各原始运动特征在 2D 主平面上的贡献方向与权重。
+                          </p>
+                          <p className="m-0">
+                            <strong>平均还原 <MathFormula tex="R^2" /></strong>：仅用 2D 坐标反推回 6 项运动时，平均能还原多少原始波动。
+                          </p>
+                        </ConceptTipPopover>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <button
@@ -1220,7 +1248,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                          6 项运动平均还原 R²
+                          6 项运动平均还原 <MathFormula tex="R^2" />
                         </div>
                         <div className="mt-0.5 text-base font-bold text-[var(--ws-color-indigo)]">
                           {(exploreMode === "raw2d"
@@ -1242,24 +1270,23 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                     <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
                       {exploreMode === "raw2d" ? (
                         <span>
-                          对比 <strong>PCA 2D（{classStdAll.pc2RetainedPct.toFixed(1)}%）</strong>，硬选前 2 维仅保留 <strong>{exploreResult.rawFirst2RetainedPct.toFixed(1)}%</strong>，耐力与技巧同学大量重叠。
+                          硬选前 2 维仅保留 <strong>{exploreResult.rawFirst2RetainedPct.toFixed(1)}%</strong>（PCA 2D 为{" "}
+                          <strong>{classStdAll.pc2RetainedPct.toFixed(1)}%</strong>），耐力与技巧类混叠明显。
                         </span>
                       ) : exploreScaleBomb && !exploreStd ? (
                         <span className="font-medium text-[var(--ws-color-error-dark)]">
-                          PC1 表面占比 {(exploreResult.model.explainedVarianceRatio[0] * 100).toFixed(1)}%，但 6 项运动均衡还原 R² 明显偏低；切换「Z-Score标准化修复」对比前后变化。
+                          PC1 虚占 {(exploreResult.model.explainedVarianceRatio[0] * 100).toFixed(1)}%，但平均还原{" "}
+                          <MathFormula tex="R^2" /> 极低；点「Z-Score标准化修复」观察变化。
                         </span>
                       ) : exploreScaleBomb && exploreStd ? (
                         <span className="font-medium text-[var(--ws-color-success)]">
-                          Z-Score 标准化后，即使日常活动乘以 60，2D 保留率仍恢复为{" "}
+                          Z-Score 后即使日常活动 ×60，2D 保留率仍稳定在{" "}
                           {exploreResult.pc2RetainedPct.toFixed(1)}%
-                          {exploreExcludeOutliers
-                            ? "（已剔除 3 名异常生）"
-                            : "（可叠加「剔除3名异常问卷生」观察变化）"}
-                          。
+                          {exploreExcludeOutliers ? "（已去异常生）" : ""}。
                         </span>
                       ) : (
                         <span>
-                          观察星图中的 3 个红圈异常生：<strong>08号</strong>（标球类却落在耐力区）、<strong>16号</strong>（标力量却落在球类区）、<strong>24号</strong>（全选 7 偏离主群）。可切换「剔除3名异常问卷生」对比保留率。
+                          红圈为 3 名异常生（<strong>08/16/24号</strong>）：切换「剔除3名异常问卷生」观察 2D 保留率变化。
                         </span>
                       )}
                     </div>
@@ -1354,13 +1381,32 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                     />
                   </div>
                   <div className="space-y-4 lg:col-span-5">
-                    <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      <strong>第一步均值中心化：</strong>把坐标原点搬到点群重心 μ。对每个点而言，到原点的距离平方 <code>r²</code> 恒等于<strong>投影距离平方 t² + 垂线误差平方 d⊥²</strong>。因此无论怎么转动角度，总方差永远不变！
-                    </p>
+                    <MathFormulaCard
+                      label="中心化与勾股能量守恒"
+                      tex={String.raw`\frac{1}{n}\sum_{i=1}^{n}\|\mathbf{x}_i - \boldsymbol{\mu}\|^2 = \underbrace{\frac{1}{n}\sum_{i=1}^{n} t_i^2}_{\text{投影方差}} + \underbrace{\frac{1}{n}\sum_{i=1}^{n} d_{\perp,i}^2}_{\text{垂线误差}}`}
+                      plainExplain="把原点搬到重心 μ 后，总方差恒定不变；旋转角度 θ 时，投影方差变大必然让垂线误差等量缩小。"
+                      legend={[
+                        { tex: String.raw`\boldsymbol{\mu}`, meaning: "全部样本的均值重心" },
+                        { tex: String.raw`t_i = (\mathbf{x}_i-\boldsymbol{\mu})\cdot\mathbf{u}_\theta`, meaning: "样本沿方向 θ 的一维投影坐标" },
+                        { tex: String.raw`d_{\perp,i}`, meaning: "样本到投影轴的垂直距离（信息丢失）" },
+                      ]}
+                    />
 
                     <div className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] p-3.5 font-mono text-xs tabular-nums">
-                      <div className="font-sans font-semibold text-[var(--ws-color-text)]">
-                        实时勾股能量守恒等式：
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-sans">
+                        <span className="font-semibold text-[var(--ws-color-text)]">
+                          实时能量守恒验证
+                        </span>
+                        <ConceptTipPopover
+                          label="操作提示"
+                          title="怎么看能量守恒？"
+                          variant="tip"
+                          align="right"
+                        >
+                          <p className="m-0">
+                            反复点击「单步旋转寻优」或拖动 <MathFormula tex="\theta" />，留意蓝色「投影方差」与红色「垂线误差」此消彼长，而两者之和始终等于总方差。
+                          </p>
+                        </ConceptTipPopover>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 text-xs">
                         <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-1 font-bold text-[var(--ws-color-primary)]">
@@ -1376,13 +1422,16 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                         </span>
                       </div>
                       <div className="font-sans text-xs text-[var(--ws-color-text-tertiary)]">
-                        由能量守恒可知：最大化投影方差与最小化垂线误差等价。
+                        结论：最大化 <MathFormula tex="\operatorname{Var}(t)" /> 与最小化{" "}
+                        <MathFormula tex="\operatorname{MSE}_\perp" /> 严格等价。
                       </div>
                     </div>
 
                     <label className="block space-y-1 text-xs">
                       <div className="flex justify-between">
-                        <span>旋转主轴角度 θ</span>
+                        <span>
+                          旋转主轴角度 <MathFormula tex="\theta" />
+                        </span>
                         <span className="font-mono font-bold tabular-nums">{theoryTheta}°</span>
                       </div>
                       <input
@@ -1441,14 +1490,29 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                     />
                   </div>
                   <div className="space-y-4 lg:col-span-5">
-                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      <strong>为什么 6 维能顺利压缩？</strong> 看热力图：<code>球类对抗 × 团队配合 (r=0.93)</code> 与 <code>耐力 × 日常活动 (r=0.81)</code> 高度同步变化！用相关矩阵反复乘以探测向量（<strong>幂迭代</strong>），向量会自动被拉向方差最大的第一主成分 <strong>PC1</strong>。
+                    <MathFormulaCard
+                      label="协方差矩阵 · 特征值 · 幂迭代"
+                      tex={String.raw`\boldsymbol{\Sigma} = \frac{1}{n}\mathbf{Z}^\top\mathbf{Z}, \quad \boldsymbol{\Sigma}\mathbf{v} = \lambda\mathbf{v}, \quad \mathbf{v}^{(t+1)} = \frac{\boldsymbol{\Sigma}\mathbf{v}^{(t)}}{\|\boldsymbol{\Sigma}\mathbf{v}^{(t)}\|_2}`}
+                      plainExplain="协方差矩阵刻画特征间的同步变化；反复左乘 Σ 并归一，探测向量会被最大特征值吸附到第一主成分 PC1。"
+                      legend={[
+                        { tex: String.raw`\boldsymbol{\Sigma}`, meaning: "d×d 协方差（标准化后即相关系数）矩阵" },
+                        { tex: String.raw`\lambda`, meaning: "特征值，等于沿特征向量 v 投影后的方差" },
+                        { tex: String.raw`\mathbf{v}^{(t)}`, meaning: "第 t 步迭代得到的单位方向向量" },
+                      ]}
+                    />
+
+                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs text-[var(--ws-color-text-secondary)]">
+                      高相关冗余对（球类×团队 <MathFormula tex="r=0.93" />、耐力×日常{" "}
+                      <MathFormula tex="r=0.81" />）正是 6 维可大幅压缩的原因。
                     </div>
 
                     <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] p-3.5">
-                      <div className="flex items-center justify-between text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className="font-semibold text-[var(--ws-color-text)]">
-                          幂迭代找 PC1：v ← Σv / ||Σv||
+                          幂迭代求 PC1：
+                          <MathFormula
+                            tex={String.raw`\mathbf{v} \leftarrow \frac{\boldsymbol{\Sigma}\mathbf{v}}{\|\boldsymbol{\Sigma}\mathbf{v}\|_2}`}
+                          />
                         </span>
                         <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
                           Step {currentPowerStep?.step ?? 0} / {classStdAll.powerIterationSteps.length - 1}
@@ -1587,6 +1651,17 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                   </div>
 
                   <div className="space-y-4 lg:col-span-5">
+                    <MathFormulaCard
+                      label="方差解释率与前 k 维重建"
+                      tex={String.raw`\text{保留率}(k) = \frac{\sum_{m=1}^{k}\lambda_m}{\sum_{m=1}^{d}\lambda_m}, \qquad \hat{\mathbf{z}}_i = \sum_{m=1}^{k} s_{im}\mathbf{v}_m`}
+                      plainExplain="保留前 k 个最大特征值对应的主成分即可近似还原原始数据，丢弃的特征值之和即重建均方误差 MSE。"
+                      legend={[
+                        { tex: String.raw`\lambda_m`, meaning: "第 m 主成分捕获的方差（特征值）" },
+                        { tex: String.raw`s_{im}`, meaning: "第 i 个样本在第 m 主轴上的投影坐标" },
+                        { tex: String.raw`\hat{\mathbf{z}}_i`, meaning: "仅用前 k 维重建出的近似特征向量" },
+                      ]}
+                    />
+
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs">
                       <span className="text-[var(--ws-color-text-secondary)]">
                         样本范围：{screeExcludeOutliers ? "清洗后 29 人（k=3 达 94.8%）" : "全班 32 人（k=3 达 86.2%）"}
@@ -1635,10 +1710,11 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                         <div className="space-y-1.5">
                           <div className="text-[var(--ws-color-text-secondary)]">
                             当前查看：<strong>{previewStudentRec.student.name}</strong>（
-                            {previewStudentRec.student.label}）· 当前 MSE ={" "}
-                            <span className="font-mono font-semibold text-[var(--ws-color-primary)]">
-                              {screeRecon.mseZ.toFixed(3)}
-                            </span>
+                            {previewStudentRec.student.label}）·{" "}
+                            <MathFormula
+                              tex={`\\operatorname{MSE} = ${screeRecon.mseZ.toFixed(3)}`}
+                              className="font-semibold text-[var(--ws-color-primary)]"
+                            />
                           </div>
                           <div className="grid grid-cols-2 gap-1.5 font-mono text-xs tabular-nums">
                             {PCA_CLASS_DIM_NAMES.map((dim, j) => {
@@ -1673,14 +1749,22 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
               {theoryTab === 3 && (
                 <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                   <div className="space-y-4 lg:col-span-6">
-                    <div className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 text-xs">
+                    <MathFormulaCard
+                      label="Z-Score 标准化（防量纲绑架）"
+                      tex={String.raw`z_{ij} = \frac{x_{ij} - \mu_j}{\sigma_j}, \qquad \operatorname{Var}(60\,x_j) = 3600\,\operatorname{Var}(x_j)`}
+                      plainExplain="单维单位 ×60 会使方差放大 3600 倍并绑架 PC1；做完 Z-Score 标准化后，每维均值为 0、标准差为 1，恢复严格尺度不变。"
+                      legend={[
+                        { tex: String.raw`x_{ij}`, meaning: "第 i 个样本在第 j 维的原始取值" },
+                        { tex: String.raw`\mu_j,\ \sigma_j`, meaning: "第 j 维的均值与标准差" },
+                        { tex: String.raw`z_{ij}`, meaning: "消除单位量纲后的标准化特征值" },
+                      ]}
+                    />
+
+                    <div className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5 text-xs">
                       <div className="font-semibold text-[var(--ws-color-text)]">
-                        1. 为什么做 PCA 前必须警惕量纲（Z-Score 标准化）？
+                        ×{PCA_SCALE_BOMB_FACTOR} 分钟炸弹前后对比
                       </div>
-                      <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
-                        把「日常活动」从天/周换成分钟/周（×{PCA_SCALE_BOMB_FACTOR}），它的原始方差瞬间放大 <strong>3600 倍</strong>！PCA 会误以为只有分钟数波动剧烈。
-                      </p>
-                      <div className="grid grid-cols-2 gap-2 pt-1 font-mono tabular-nums">
+                      <div className="grid grid-cols-2 gap-2 font-mono tabular-nums">
                         <div className="rounded border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-2.5">
                           <div className="font-sans font-semibold text-[var(--ws-color-error-dark)]">
                             未标准化（×60）
@@ -1689,7 +1773,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                             PC1 虚占 {(classBombRaw.model.explainedVarianceRatio[0] * 100).toFixed(1)}%
                           </div>
                           <div className="font-sans text-[var(--ws-color-text-secondary)]">
-                            球类特征 R² 跌成 0.0%
+                            球类 <MathFormula tex="R^2" /> 跌至 0.0%
                           </div>
                         </div>
                         <div className="rounded border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-2.5">
@@ -1700,30 +1784,33 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                             2D 稳健 {(classBombStd.pc2RetainedPct).toFixed(1)}%
                           </div>
                           <div className="font-sans text-[var(--ws-color-text-secondary)]">
-                            与未乘 60 前完全一致！
+                            与原单位完全一致
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    <div className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] p-4 text-xs">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
-                        2. Biplot 载荷箭头的物理含义
-                      </div>
-                      <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
-                        双标图（Biplot）里每支红色箭头代表一个原始特征在 PC1/PC2 上的权重：
-                      </p>
-                      <ul className="m-0 list-disc space-y-1 pl-4 text-[var(--ws-color-text-secondary)]">
-                        <li>
-                          <strong>箭头方向</strong>：指向该运动得分最高的班级区域（如「球类+团队配合」指向球类达人区）。
-                        </li>
-                        <li>
-                          <strong>箭头夹角</strong>：夹角越小越正相关（0.93），夹角接近 90° 代表几乎无关，反向 180° 代表负相关。
-                        </li>
-                        <li>
-                          <strong>箭头长度</strong>：代表该特征在 2D 主平面内被保留的程度。
-                        </li>
-                      </ul>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] px-3.5 py-3 text-xs">
+                      <span className="text-[var(--ws-color-text-secondary)]">
+                        <strong>Biplot 载荷箭头：</strong>把 6 个原始特征的贡献直接画在 PC1–PC2 平面上。
+                      </span>
+                      <ConceptTipPopover
+                        label="Biplot 箭头 3 个读法"
+                        title="如何解读 Biplot 载荷箭头"
+                        align="left"
+                      >
+                        <ul className="m-0 list-disc space-y-1.5 pl-4">
+                          <li>
+                            <strong>方向</strong>：指向该特征得分最高的群体（如球类 + 团队指向球类达人区）。
+                          </li>
+                          <li>
+                            <strong>夹角</strong>：越小越正相关（<MathFormula tex="r=0.93" />），近 90° 基本无关，反向 180° 负相关。
+                          </li>
+                          <li>
+                            <strong>长度</strong>：代表该特征在 2D 主平面内被保留的比例。
+                          </li>
+                        </ul>
+                      </ConceptTipPopover>
                     </div>
                   </div>
 
@@ -1731,7 +1818,9 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                     <NonlinearRingsPcaSvg points={ringsData.points} thetaDeg={ringsTheta} />
                     <label className="block space-y-1 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs">
                       <div className="flex justify-between">
-                        <span>尝试转动同心圆的 1D 直线投影角度 θ</span>
+                        <span>
+                          转动同心圆 1D 投影角 <MathFormula tex="\theta" />
+                        </span>
                         <span className="font-mono font-bold tabular-nums">{ringsTheta}°</span>
                       </div>
                       <input
@@ -1854,8 +1943,21 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                         />
                       </div>
                       <div className="space-y-4 lg:col-span-5">
-                        <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>当前起点处于高损失视角，拖动拍照视角 <strong>θ</strong>，使<strong>保留方差 ≥ 92%</strong>。
+                        <div className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                          <span>
+                            <strong>目标：</strong>拖动 <MathFormula tex="\theta" />，使保留方差{" "}
+                            <MathFormula tex="\ge 92\%" />。
+                          </span>
+                          <ConceptTipPopover
+                            label="闯关提示"
+                            title="如何快速找准最优视角？"
+                            variant="tip"
+                            align="right"
+                          >
+                            <p className="m-0">
+                              让紫色投影轴顺着散点拉得最长的对角线方向对齐，观察红色垂线同步缩短、蓝色影子条拉到最宽即可通关。
+                            </p>
+                          </ConceptTipPopover>
                         </div>
 
                         <div className="grid grid-cols-2 gap-3 font-mono text-xs tabular-nums">
@@ -1886,7 +1988,9 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
 
                         <label className="block space-y-1 text-xs">
                           <div className="flex justify-between">
-                            <span>拍照视角 θ</span>
+                            <span>
+                              拍照视角 <MathFormula tex="\theta" />
+                            </span>
                             <span className="font-mono font-bold tabular-nums">{g1Theta}°</span>
                           </div>
                           <input
@@ -1935,7 +2039,8 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                       </div>
                       <div className="space-y-4 lg:col-span-5">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>数据集混入了「日常活动 ×60 分钟」量纲偏差。消除单维绑架，并用 <strong>k ≤ 3</strong> 个主成分使<strong>累计保留方差 ≥ 85%</strong>。
+                          <strong>目标：</strong>解除「日常活动 ×60」绑架，并用{" "}
+                          <MathFormula tex="k \le 3" /> 让累计保留方差 <MathFormula tex="\ge 85\%" />。
                         </div>
 
                         <div className="flex flex-wrap gap-2 text-xs">
@@ -1967,7 +2072,9 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
 
                         <div className="space-y-1.5 text-xs">
                           <div className="flex justify-between">
-                            <span>选择保留主成分数 k</span>
+                            <span>
+                              选择保留主成分数 <MathFormula tex="k" />
+                            </span>
                             <span className="font-mono font-bold tabular-nums">k = {g2SafeK}</span>
                           </div>
                           <div className="grid grid-cols-6 gap-1.5">
@@ -2000,7 +2107,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                              6 项运动平均 R²
+                              6 项运动平均 <MathFormula tex="R^2" />
                             </div>
                             <div
                               className={cn(
@@ -2137,7 +2244,9 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
 
                       <label className="block space-y-1">
                         <div className="flex justify-between">
-                          <span>保留主成分数 k</span>
+                          <span>
+                            保留主成分数 <MathFormula tex="k" />
+                          </span>
                           <span className="font-mono font-bold tabular-nums">
                             k = {labSafeK} / {labResult.model.nDims}
                           </span>
@@ -2169,7 +2278,9 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
-                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">重建 MSE</div>
+                        <div className="font-sans text-[var(--ws-color-text-tertiary)]">
+                          重建 <MathFormula tex="\operatorname{MSE}" />
+                        </div>
                         <div className="mt-1 text-base font-bold">
                           {(labCurvePt?.reconstructionMse ?? 0).toFixed(2)}
                         </div>

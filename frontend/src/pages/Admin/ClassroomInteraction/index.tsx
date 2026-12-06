@@ -20,7 +20,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { AdminPage, AdminTablePanel, AdminFilterBar } from "@components/Admin";
+import { AdminPage, AdminTablePanel, AdminFilterBar, FloatingBulkBar } from "@components/Admin";
 import { ConfirmDialog } from "@components/Common/ConfirmDialog";
 import { ActivityDetailDrawer } from "@components/ActivityDetailDrawer";
 import { Button } from "@/components/ui/button";
@@ -753,6 +753,23 @@ const AdminClassroomInteractionPage: React.FC = () => {
           getRowClassName={() => "group"}
         />
       </AdminTablePanel>
+
+      <FloatingBulkBar
+        count={selectedRowKeys.length}
+        unit="条活动"
+        onClear={() => setSelectedRowKeys([])}
+      >
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-7 border-transparent bg-error-soft px-2.5 text-xs text-destructive hover:bg-destructive hover:text-destructive-foreground"
+          onClick={() => setBulkDeleteOpen(true)}
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+          批量删除 ({selectedRowKeys.length})
+        </Button>
+      </FloatingBulkBar>
 
       <ActivityFormDialog
         open={modalOpen}

@@ -360,11 +360,12 @@ const useAuthController = () => {
         target.__wsInitialAuthToken = token;
       } catch {
       }
-      const currentPath =
-        typeof window !== "undefined" ? window.location.pathname : "";
+      const currentPath = window.location.pathname;
       const shouldProbeSession =
         currentPath.startsWith("/admin") ||
-        currentPath.startsWith("/task-analysis");
+        currentPath.startsWith("/task-analysis") ||
+        (currentPath.startsWith("/it-technology/open-lesson/") &&
+          currentPath.endsWith("/teacher"));
       // 新标签打开后台时可能只有 HttpOnly Cookie、没有可读 token；
       // 对受保护路径额外探测一次 /auth/me 以恢复会话。
       if (token || shouldProbeSession) {
@@ -414,7 +415,6 @@ const useAuthController = () => {
 
   // 统一处理全局会话过期事件（由 API 层在 refresh 失败时触发）
   useEffect(() => {
-    if (typeof window === "undefined") return;
     const onAuthExpired = (event: Event) => {
       authRequestGateRef.current.cancel();
       cancelCurrentRequest();
@@ -436,7 +436,6 @@ const useAuthController = () => {
   }, [cancelCurrentRequest]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
     try {
       const target = window as typeof window & {
         __wsAuthStateTrace?: Array<Record<string, unknown>>;

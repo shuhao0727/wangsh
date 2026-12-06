@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MathFormula } from "../../../../classroom/MathFormula";
 
 const SAFETY_TEST_PRESETS = [
   {
@@ -86,7 +87,9 @@ export const SafetyLiveGuardrailCard: React.FC<SafetyLiveGuardrailCardProps> = (
             <span>实时校园安全护栏测试台（自由输入任意文本检验脱敏与拒答）</span>
           </div>
           <p className="m-0 text-[var(--ws-color-text-secondary)]">
-            输入任意带虚拟手机号、身份证、邮箱或未证实校园传闻的句子，联动当前拒答阈值（{abstainThresholdPct}%）实时检测。
+            输入虚拟手机号、身份证、邮箱或未证实传闻，联动拒答阈值{" "}
+            <MathFormula tex={String.raw`\tau = ${abstainThresholdPct}\%`} className="font-semibold text-[var(--ws-color-primary)]" />{" "}
+            实时检验。
           </p>
         </div>
 
@@ -141,9 +144,15 @@ export const SafetyLiveGuardrailCard: React.FC<SafetyLiveGuardrailCardProps> = (
           </div>
 
           <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2.5">
-            <div className="font-semibold text-[var(--ws-color-text-secondary)]">
-              脱敏后送入模型的安全文本
-              {check.hits.length > 0 && `（命中：${check.hits.join("、")}）`}
+            <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[var(--ws-color-text-secondary)]">
+              <span>
+                脱敏后送入模型的安全文本
+                {check.hits.length > 0 && `（命中：${check.hits.join("、")}）`}
+              </span>
+              <MathFormula
+                tex={String.raw`c(x)=${check.estConfidence}\%\;${check.abstained ? "<" : "\\ge"}\;\tau=${abstainThresholdPct}\%`}
+                className="text-xs text-[var(--ws-color-primary)]"
+              />
             </div>
             <p className="m-0 mt-1 whitespace-pre-wrap leading-relaxed text-[var(--ws-color-text)]">
               {check.abstained

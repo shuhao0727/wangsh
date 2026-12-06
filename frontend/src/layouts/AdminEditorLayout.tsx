@@ -2,6 +2,7 @@ import React from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageTransitionShell } from "@/components/Common/PageTransitionShell";
 import { cn } from "@/lib/utils";
 import "./AdminLayout.css";
 
@@ -59,7 +60,9 @@ const AdminEditorLayout: React.FC = () => {
             isFullscreenEditor ? "flex min-h-0 flex-1 flex-col" : "mx-auto max-w-[100rem]"
           )}
         >
-          <Outlet />
+          <PageTransitionShell key={location.pathname} variant="slide-up">
+            <Outlet />
+          </PageTransitionShell>
         </div>
       </main>
     </div>

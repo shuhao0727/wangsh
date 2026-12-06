@@ -27,9 +27,8 @@ import {
   Save,
   Sparkles,
   Trash2,
-  X,
 } from "lucide-react";
-import { AdminPage } from "@components/Admin";
+import { AdminPage, FloatingBulkBar } from "@components/Admin";
 import {
   assessmentQuestionApi,
   type AssessmentQuestion,
@@ -642,7 +641,12 @@ const QuestionsPage: React.FC = () => {
       if (!kp.key.startsWith("new_")) {
         try {
           await assessmentQuestionApi.delete(Number(kp.key));
-        } catch {}
+        } catch (err: unknown) {
+          showMessage.error(
+            (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || "删除知识点失败",
+          );
+          return;
+        }
       }
       setAdaptiveKPs((prev) => prev.filter((item) => item.key !== kp.key));
     }});
@@ -1272,41 +1276,24 @@ const QuestionsPage: React.FC = () => {
           </div>
         </div>
 
-        {selectedIds.length > 0 ? (
-          <div
-            role="region"
-            aria-label="固定题批量操作栏"
-            className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[var(--ws-radius-sm)] border border-[color-mix(in_srgb,var(--ws-color-primary)_25%,transparent)] bg-primary-soft px-3.5 py-2 text-sm"
+        <FloatingBulkBar
+          count={selectedIds.length}
+          unit="道固定题"
+          ariaLabel="固定题批量操作栏"
+          onClear={() => setSelectedIds([])}
+        >
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7 gap-1 border-[color-mix(in_srgb,var(--ws-color-error)_35%,transparent)] bg-surface px-2.5 text-xs text-destructive hover:bg-error-soft hover:text-destructive"
+            disabled={batchDeleting}
+            onClick={handleBatchDelete}
           >
-            <span className="text-text-base">
-              已选 <strong className="font-mono font-semibold tabular-nums text-primary">{selectedIds.length}</strong> 道固定题
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="h-[var(--ws-control-height-sm)] px-2.5 text-xs text-text-secondary hover:text-text-base"
-                disabled={batchDeleting}
-                onClick={() => setSelectedIds([])}
-              >
-                <X className="h-3.5 w-3.5" />
-                取消选择
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-[var(--ws-control-height-sm)] border-[color-mix(in_srgb,var(--ws-color-error)_35%,transparent)] bg-surface px-2.5 text-xs text-destructive hover:bg-error-soft hover:text-destructive"
-                disabled={batchDeleting}
-                onClick={handleBatchDelete}
-              >
-                {batchDeleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                批量删除
-              </Button>
-            </div>
-          </div>
-        ) : null}
+            {batchDeleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+            批量删除
+          </Button>
+        </FloatingBulkBar>
 
         {generating ? (
           <div className="mb-3 rounded-[var(--ws-radius-sm)] border border-border-secondary bg-primary-soft px-4 py-3">

@@ -176,17 +176,11 @@ async def get_task_analysis(
     cached = await cache.get(cache_key)
     if cached is not None:
         # 记录缓存命中
-        try:
-            await cache.increment("analysis:cache:hit")
-        except Exception:
-            pass
+        await cache.increment("analysis:cache:hit")
         return cached
 
     # 缓存未命中，查询数据库
-    try:
-        await cache.increment("analysis:cache:miss")
-    except Exception:
-        pass
+    await cache.increment("analysis:cache:miss")
 
     row = await _find_legacy_task_analysis(db, analysis_id)
     if not row:
@@ -411,17 +405,11 @@ async def get_hot_analysis(
     cached = await cache.get(cache_key)
     if cached is not None:
         # 记录缓存命中
-        try:
-            await cache.increment("analysis:cache:hit")
-        except Exception:
-            pass
+        await cache.increment("analysis:cache:hit")
         return cached
 
     # 缓存未命中，查询数据库
-    try:
-        await cache.increment("analysis:cache:miss")
-    except Exception:
-        pass
+    await cache.increment("analysis:cache:miss")
 
     r = (await db.execute(select(HotQuestionAnalysis).where(HotQuestionAnalysis.id == analysis_id))).scalar_one_or_none()
     if not r:
@@ -482,17 +470,11 @@ async def get_chain_analysis(
     cached = await cache.get(cache_key)
     if cached is not None:
         # 记录缓存命中
-        try:
-            await cache.increment("analysis:cache:hit")
-        except Exception:
-            pass
+        await cache.increment("analysis:cache:hit")
         return cached
 
     # 缓存未命中，查询数据库
-    try:
-        await cache.increment("analysis:cache:miss")
-    except Exception:
-        pass
+    await cache.increment("analysis:cache:miss")
 
     r = (await db.execute(select(StudentChainAnalysis).where(StudentChainAnalysis.id == analysis_id))).scalar_one_or_none()
     if not r:

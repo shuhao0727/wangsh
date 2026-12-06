@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -12,6 +12,7 @@ import {
 import dayjs from "dayjs";
 import { Badge } from "@/components/ui/badge";
 import { stripMarkdownPreview } from "@/utils/stripMarkdownPreview";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 import type { ArticleWithRelations } from "@services";
 
 export type CategoryToneKey = "indigo" | "info" | "violet" | "warning" | "success";
@@ -89,7 +90,7 @@ const CATEGORY_SEMANTIC_RULES: ReadonlyArray<{
 }> = [
   {
     tone: "indigo",
-    pattern: /(^|[s_-])oi([s_-]|$)|信息学|竞赛|算法|algorithm|csp|noip|informatics/i,
+    pattern: /(^|[\s_-])oi([\s_-]|$)|信息学|竞赛|算法|algorithm|csp|noip|informatics/i,
   },
   {
     tone: "info",
@@ -97,7 +98,7 @@ const CATEGORY_SEMANTIC_RULES: ReadonlyArray<{
   },
   {
     tone: "violet",
-    pattern: /(^|[s_-])ai([s_-]|$)|智能|模型|prompt|agent|大模型|专题|topic|llm/i,
+    pattern: /(^|[\s_-])ai([\s_-]|$)|智能|模型|prompt|agent|大模型|专题|topic|llm/i,
   },
   {
     tone: "warning",
@@ -117,8 +118,108 @@ const hashCategoryKey = (input: string): number => {
   return hash;
 };
 
+export interface CategoryToneOption {
+  key: CategoryToneKey;
+  label: string;
+  swatchClassName: string;
+}
+
 // eslint-disable-next-line react-refresh/only-export-components
-export const getCategoryVisual = (category?: CategoryLike | null): CategoryVisual => {
+export const CATEGORY_TONE_OPTIONS: readonly CategoryToneOption[] = [
+  { key: "indigo", label: "靛蓝", swatchClassName: "bg-[var(--ws-color-indigo)]" },
+  { key: "info", label: "天青", swatchClassName: "bg-[var(--ws-color-info)]" },
+  { key: "violet", label: "紫罗兰", swatchClassName: "bg-[var(--ws-color-violet)]" },
+  { key: "warning", label: "暖琥珀", swatchClassName: "bg-[var(--ws-color-warning)]" },
+  { key: "success", label: "玉露青", swatchClassName: "bg-[var(--ws-color-success)]" },
+];
+
+const CATEGORY_TONES_STORAGE_KEY = "ws_article_category_tones_v1";
+const CATEGORY_TONES_EVENT = "ws:article-category-tones-change";
+
+const isValidToneKey = (value: unknown): value is CategoryToneKey =>
+  value === "indigo" ||
+  value === "info" ||
+  value === "violet" ||
+  value === "warning" ||
+  value === "success";
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const readCategoryCustomTones = (): Record<string, CategoryToneKey> => {
+  const parsed = readStorageJson<Record<string, unknown> | null>(CATEGORY_TONES_STORAGE_KEY, null);
+  if (!parsed || typeof parsed !== "object") return {};
+  const clean: Record<string, CategoryToneKey> = {};
+  for (const [k, v] of Object.entries(parsed)) {
+    if (isValidToneKey(v)) clean[k] = v;
+  }
+  return clean;
+};
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const getCategoryCustomTone = (
+  category?: CategoryLike | null,
+): CategoryToneKey | null => {
+  const slug = String(category?.slug || "").trim().toLowerCase();
+  const name = String(category?.name || "").trim().toLowerCase();
+  if (!slug && !name) return null;
+  const map = readCategoryCustomTones();
+  if (slug && map[slug]) return map[slug];
+  if (name && map[name]) return map[name];
+  return null;
+};
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const setCategoryCustomTone = (
+  category: CategoryLike,
+  tone: CategoryToneKey | null,
+  previousCategory?: CategoryLike | null,
+): void => {
+  const map = readCategoryCustomTones();
+  const prevSlug = String(previousCategory?.slug || "").trim().toLowerCase();
+  const prevName = String(previousCategory?.name || "").trim().toLowerCase();
+  const slug = String(category.slug || "").trim().toLowerCase();
+  const name = String(category.name || "").trim().toLowerCase();
+
+  if (prevSlug && prevSlug !== slug) delete map[prevSlug];
+  if (prevName && prevName !== name) delete map[prevName];
+
+  const primaryKey = slug || name;
+  if (!primaryKey) return;
+  if (tone) {
+    map[primaryKey] = tone;
+    if (name && name !== primaryKey) delete map[name];
+  } else {
+    delete map[primaryKey];
+    if (slug) delete map[slug];
+    if (name) delete map[name];
+  }
+  writeStorageJson(CATEGORY_TONES_STORAGE_KEY, map);
+  window.dispatchEvent(new CustomEvent(CATEGORY_TONES_EVENT));
+};
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const useCategoryToneVersion = (): number => {
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const bump = () => setVersion((v) => v + 1);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === CATEGORY_TONES_STORAGE_KEY) bump();
+    };
+    window.addEventListener(CATEGORY_TONES_EVENT, bump);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(CATEGORY_TONES_EVENT, bump);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+  return version;
+};
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const getCategoryVisualByTone = (tone: CategoryToneKey): CategoryVisual =>
+  CATEGORY_VISUALS[tone];
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const getAutoCategoryVisual = (category?: CategoryLike | null): CategoryVisual => {
   const slug = String(category?.slug || "").trim().toLowerCase();
   const name = String(category?.name || "").trim().toLowerCase();
   const combined = `${slug} ${name}`.trim();
@@ -138,7 +239,17 @@ export const getCategoryVisual = (category?: CategoryLike | null): CategoryVisua
   return CATEGORY_VISUALS[tone];
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
+export const getCategoryVisual = (category?: CategoryLike | null): CategoryVisual => {
+  const customTone = getCategoryCustomTone(category);
+  if (customTone) {
+    return CATEGORY_VISUALS[customTone];
+  }
+  return getAutoCategoryVisual(category);
+};
+
 const ArticleItem: React.FC<{ article: ArticleWithRelations }> = ({ article }) => {
+  useCategoryToneVersion();
   const categoryVisual = article.category ? getCategoryVisual(article.category) : null;
   const itemTone: CategoryToneKey | "primary" = categoryVisual?.tone ?? "primary";
   const CategoryIcon = CATEGORY_ICON_MAP[itemTone];

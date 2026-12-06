@@ -27,6 +27,7 @@ PUBLIC_FEATURE_FLAG_KEYS = frozenset(
         "personal_programs_nav_enabled",
         "articles_nav_enabled",
         "it_dianming_enabled",
+        "it_quiet_tree_enabled",
         "it_survey_enabled",
         "it_mindmap_enabled",
         "it_python_lab_enabled",

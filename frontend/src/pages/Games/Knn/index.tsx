@@ -5,12 +5,13 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
-  ClipboardList,
   Clock,
   Loader2,
   Search,
   X,
 } from "lucide-react";
+import { CelebrationBurst } from "@/features/woodland/CelebrationBurst";
+import { SproutSeedlingIllustration } from "@/features/woodland/WoodlandIllustrations";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createUuid } from "@/lib/uuid";
@@ -72,6 +73,7 @@ function Collection({ id }: { id: string }) {
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [celebrateSignal, setCelebrateSignal] = useState(0);
   // 记录草稿原属的学号，用于共用设备时提示下一位同学。
   const [draftOwner, setDraftOwner] = useState(initialDraft.number);
 
@@ -151,6 +153,7 @@ function Collection({ id }: { id: string }) {
     try {
       const result = await knnApi.submit(id, request);
       setReceipt(result);
+      setCelebrateSignal((c) => c + 1);
       setDraft(emptyDraft());
       setNumber("");
       setDraftOwner("");
@@ -441,6 +444,7 @@ function Collection({ id }: { id: string }) {
           </Button>
         </div>
       )}
+      <CelebrationBurst trigger={celebrateSignal} sound="bloom" />
     </>
   );
 }
@@ -516,9 +520,7 @@ function BatchPicker() {
         </div>
       ) : !batches.length ? (
         <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border-secondary bg-[color-mix(in_srgb,var(--ws-color-bg)_35%,transparent)] px-6 py-12 text-center">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-tertiary border border-border-secondary">
-            <ClipboardList className="h-5 w-5" />
-          </div>
+          <SproutSeedlingIllustration className="mb-3 h-14 w-14" />
           <p className="text-sm font-medium text-text-base">暂无开放批次，请等待老师开始收集。</p>
           <p className="mt-1 text-xs text-text-tertiary">老师发布采集后点击下方按钮即可刷新列表。</p>
           <Button variant="outline" size="sm" className="mt-4" onClick={() => void query.refetch()}>
@@ -533,7 +535,7 @@ function BatchPicker() {
           </Button>
         </div>
       ) : (
-        <div className="divide-y divide-border-secondary overflow-hidden rounded-lg border border-border-secondary bg-surface">
+        <div className="ws-stagger-list divide-y divide-border-secondary overflow-hidden rounded-lg border border-border-secondary bg-surface">
           {filtered.map((batch) => (
             <Link
               key={batch.id}
@@ -569,7 +571,7 @@ export default function KnnPage() {
   const { batchId } = useParams();
   return (
     <div className="h-dvh overflow-y-auto bg-bg text-text-base">
-      <header className="sticky top-0 z-10 border-b border-border-secondary bg-surface">
+      <header className="ws-dawn-band sticky top-0 z-10 border-b border-border-secondary">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-3 px-4 sm:px-6">
           <Button variant="ghost" size="sm" asChild>
             <Link to="/games">

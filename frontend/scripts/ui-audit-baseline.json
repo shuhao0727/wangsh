@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-07-11T04:02:37.197Z",
+  "generated_at": "2026-12-06T10:05:05.479Z",
   "scope": {
     "root": "/Users/wsh/wangsh/frontend",
     "src": "src",
@@ -8,71 +8,61 @@
       ".tsx",
       ".css"
     ],
-    "files_scanned": 485,
-    "files_with_hits": 130
+    "files_scanned": 882,
+    "files_with_hits": 35
   },
   "totals": {
-    "hits_total": 912
+    "hits_total": 130
   },
   "reference": {
-    "previous_baseline_date": "2026-04-30",
-    "previous_baseline_hits": 660,
-    "head_before_current_repairs_hits": 914,
+    "previous_baseline_date": "2026-07-11",
+    "previous_baseline_hits": 912,
+    "head_before_current_repairs_hits": 196,
     "policy": "The refreshed baseline must not exceed the pre-repair HEAD snapshot."
   },
   "thresholds": {
-    "max_total_hits": 912,
+    "max_total_hits": 130,
     "max_route_hits": {
       "/home": 0,
-      "/ai-agents": 7,
-      "/articles": 21,
-      "/informatics": 8,
-      "/it-technology": 8,
+      "/ai-agents": 0,
+      "/articles": 3,
+      "/informatics": 0,
+      "/it-technology": 7,
       "/admin/dashboard": 0,
-      "/admin/ai-agents": 35,
-      "/admin/informatics": 40,
-      "/admin/it-technology": 201,
-      "/admin/articles": 45
+      "/admin/ai-agents": 0,
+      "/admin/informatics": 0,
+      "/admin/it-technology": 47,
+      "/admin/articles": 0
     }
   },
   "by_type": {
-    "tailwind_arbitrary_px": 463,
-    "css_px_declaration": 232,
-    "inline_style_numeric": 212,
+    "inline_style_numeric": 64,
+    "css_px_declaration": 48,
+    "tailwind_arbitrary_px": 13,
     "inline_style_px_string": 5
   },
   "by_route": {
-    "shared": 547,
-    "/admin/it-technology": 201,
-    "/admin/articles": 45,
-    "/admin/informatics": 40,
-    "/admin/ai-agents": 35,
-    "/articles": 21,
-    "/it-technology": 8,
-    "/informatics": 8,
-    "/ai-agents": 7
+    "shared": 73,
+    "/admin/it-technology": 47,
+    "/it-technology": 7,
+    "/articles": 3
   },
   "by_route_files": {
-    "shared": 68,
-    "/admin/it-technology": 32,
-    "/admin/articles": 8,
-    "/admin/informatics": 6,
-    "/ai-agents": 5,
-    "/admin/ai-agents": 5,
-    "/articles": 3,
-    "/informatics": 2,
-    "/it-technology": 1
+    "shared": 21,
+    "/admin/it-technology": 9,
+    "/it-technology": 4,
+    "/articles": 1
   },
   "key_route_hits": {
     "/home": 0,
-    "/ai-agents": 7,
-    "/articles": 21,
-    "/informatics": 8,
-    "/it-technology": 8,
+    "/ai-agents": 0,
+    "/articles": 3,
+    "/informatics": 0,
+    "/it-technology": 7,
     "/admin/dashboard": 0,
-    "/admin/ai-agents": 35,
-    "/admin/informatics": 40,
-    "/admin/it-technology": 201,
-    "/admin/articles": 45
+    "/admin/ai-agents": 0,
+    "/admin/informatics": 0,
+    "/admin/it-technology": 47,
+    "/admin/articles": 0
   }
 }

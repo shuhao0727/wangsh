@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { SproutSeedlingIllustration } from "@/features/woodland/WoodlandIllustrations";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -149,8 +150,9 @@ const AttemptReviewDialog: React.FC<AttemptReviewDialogProps> = ({
             {/* 逐题复盘正文区（无卡片外框套娃，纯发丝线分层） */}
             <div className="min-h-0 flex-1 overflow-y-auto px-6">
               {visibleItems.length === 0 ? (
-                <div className="py-16 text-center text-sm text-text-tertiary">
-                  本卷全部满分，没有失分题目！
+                <div className="flex flex-col items-center gap-2 py-14 text-center text-sm text-text-tertiary">
+                  <SproutSeedlingIllustration className="h-16 w-20" />
+                  <span>本卷全部满分，没有失分题目！</span>
                 </div>
               ) : (
                 <div className="divide-y divide-[var(--ws-color-border-secondary)]">

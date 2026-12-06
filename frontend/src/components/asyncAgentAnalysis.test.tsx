@@ -38,6 +38,7 @@ vi.mock("@/lib/echarts", () => ({
 
 vi.mock("@components/Admin", () => ({
   AdminTablePanel: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  FloatingBulkBar: () => null,
 }));
 
 vi.mock("@/components/ui/data-table", () => ({

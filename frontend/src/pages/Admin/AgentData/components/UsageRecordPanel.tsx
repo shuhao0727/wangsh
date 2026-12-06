@@ -19,7 +19,7 @@ import SearchBar from "./SearchBar";
 import DetailModal from "./DetailModal";
 import { getAgentDataColumns } from "./columns";
 import { PREVIEW_USAGE_RECORDS } from "./usageRecordPreview";
-import { AdminTablePanel } from "@components/Admin";
+import { AdminTablePanel, FloatingBulkBar } from "@components/Admin";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { DataTable, DataTablePagination } from "@/components/ui/data-table";
@@ -28,7 +28,6 @@ import type { AgentUsageData, SearchFilterParams } from "@services/znt/types";
 import { agentDataApi } from "@services/agents";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/constants/tableDefaults";
 import { useAgentDataList } from "@hooks/queries/useAgentDataQuery";
-import { cn } from "@/lib/utils";
 
 const UsageRecordPanel: React.FC<{
   onFilterChange?: (params: SearchFilterParams) => void;
@@ -274,58 +273,10 @@ const UsageRecordPanel: React.FC<{
         </div>
       ) : null}
       <SearchBar
-        className={cn(selectedRecords.length > 0 && "!mb-2")}
         searchParams={searchParams}
         onSearch={handleSearch}
         onReset={handleReset}
       />
-      {selectedRecords.length > 0 ? (
-        <div
-          role="region"
-          aria-label="批量操作栏"
-          className="mb-2.5 flex flex-none flex-wrap items-center justify-between gap-2.5 rounded-[var(--ws-radius-sm)] bg-primary-soft px-3.5 py-2 text-sm"
-        >
-          <div className="flex items-center gap-2 text-text-base">
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-xs font-semibold tabular-nums text-primary-foreground">
-              {selectedRecords.length}
-            </span>
-            <span className="font-medium">
-              已选择 {selectedRecords.length} 条记录
-            </span>
-            <span className="text-xs text-text-tertiary">（当前页）</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-[var(--ws-control-height-sm)] px-2.5 text-sm text-text-secondary hover:bg-surface hover:text-text-base"
-              onClick={() => setSelectedRowKeys([])}
-              disabled={exportLoading}
-            >
-              取消选择
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleExportSelected}
-              disabled={exportLoading}
-              aria-label={exportLoading ? "正在导出选中会话" : "导出选中会话"}
-              title={exportLoading ? "正在导出选中会话" : "导出选中会话"}
-              className="h-[var(--ws-control-height-sm)] border-[var(--ws-color-primary-light)] bg-surface px-3 font-mono text-sm tabular-nums text-primary hover:border-primary hover:bg-surface hover:text-primary-hover"
-            >
-              {exportLoading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Download className="h-3.5 w-3.5" />
-              )}
-              导出选中 ({selectedRecords.length})
-            </Button>
-          </div>
-        </div>
-      ) : null}
     </>
   );
 
@@ -361,6 +312,30 @@ const UsageRecordPanel: React.FC<{
           getRowClassName={() => "group"}
         />
       </AdminTablePanel>
+
+      <FloatingBulkBar
+        count={selectedRecords.length}
+        unit="条记录"
+        onClear={() => setSelectedRowKeys([])}
+      >
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={handleExportSelected}
+          disabled={exportLoading}
+          aria-label={exportLoading ? "正在导出选中会话" : "导出选中会话"}
+          title={exportLoading ? "正在导出选中会话" : "导出选中会话"}
+          className="h-7 gap-1 border-[var(--ws-color-primary-light)] bg-surface px-2.5 font-mono text-xs tabular-nums text-primary hover:border-primary hover:bg-surface hover:text-primary-hover"
+        >
+          {exportLoading ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Download className="h-3.5 w-3.5" />
+          )}
+          导出选中 ({selectedRecords.length})
+        </Button>
+      </FloatingBulkBar>
 
       <DetailModal
         visible={detailVisible}

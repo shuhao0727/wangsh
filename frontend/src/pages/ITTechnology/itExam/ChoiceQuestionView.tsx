@@ -54,10 +54,10 @@ const ChoiceQuestionView: React.FC<ChoiceQuestionViewProps> = ({
           let stateClass = "";
           let badgeStateClass = "";
           if (isCorrectOpt) {
-            stateClass = " it-exam-option-row-correct";
+            stateClass = " it-exam-option-row-correct ws-choice-correct";
             badgeStateClass = " it-exam-option-badge-correct";
           } else if (isWrongPicked) {
-            stateClass = " it-exam-option-row-wrong";
+            stateClass = " it-exam-option-row-wrong ws-choice-wrong";
             badgeStateClass = " it-exam-option-badge-wrong";
           } else if (isSelected) {
             stateClass = " it-exam-option-row-selected";

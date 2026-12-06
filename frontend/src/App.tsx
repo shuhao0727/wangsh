@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect } from "react";
 import { Routes, Route, Navigate, useParams } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import { HomeMorningSproutIcon } from "@/features/woodland/WoodlandIllustrations";
+import { syncWoodlandDocumentAttributes } from "@/features/woodland/preferences";
 import { showMessage } from "@/lib/toast";
 import BasicLayout from "@layouts/BasicLayout";
 import AdminLayout from "@layouts/AdminLayout";
@@ -40,9 +41,12 @@ const InformaticsDetailPage = lazy(() => import("./pages/Informatics/Detail"));
 const ITTechnologyPage = lazy(() => import("./pages/ITTechnology"));
 const ITExamPage = lazy(() => import("./pages/ITTechnology/ITExamPage"));
 const ITTechnologyPythonLabPage = lazy(() => import("./pages/ITTechnology/PythonLab"));
+const QuietTreePage = lazy(() => import("./pages/ITTechnology/QuietTree"));
 const MLFullPage = lazy(() => import("./pages/ITTechnology/MLFullPage"));
 const AIFullPage = lazy(() => import("./pages/ITTechnology/AIFullPage"));
 const AgentsFullPage = lazy(() => import("./pages/ITTechnology/AgentsFullPage"));
+const OpenLessonPlayerPage = lazy(() => import("./pages/ITTechnology/OpenLessonPlayer"));
+const OpenLessonTeacherPage = lazy(() => import("./pages/ITTechnology/OpenLessonTeacherView"));
 const MindmapGalleryPage = lazy(() => import("./pages/MindmapGallery"));
 const MindmapPreviewPage = lazy(() => import("./pages/MindmapPreview"));
 const PersonalProgramsPage = lazy(() => import("./pages/PersonalPrograms"));
@@ -71,6 +75,7 @@ const AdminGroupDiscussionPage = lazy(() => import("./pages/Admin/GroupDiscussio
 const AdminInformaticsPage = lazy(() => import("./pages/Admin/Informatics"));
 const AdminITTechnologyPage = lazy(() => import("./pages/Admin/ITTechnology"));
 const AdminOpenLessonsPage = lazy(() => import("./pages/Admin/ITTechnology/OpenLessonsManager"));
+const AdminOpenLessonStudioPage = lazy(() => import("./pages/Admin/ITTechnology/OpenLessonStudio"));
 const AdminGamesManagerPage = lazy(() => import("./pages/Admin/ITTechnology/GamesManager"));
 const AdminPersonalProgramsPage = lazy(
   () => import("./pages/Admin/PersonalPrograms"),
@@ -91,10 +96,13 @@ const AdminClassroomPlanPage = lazy(() => import("./pages/Admin/ClassroomPlan/Pl
 const AdminMLBookEditorPage = lazy(() => import("./pages/Admin/ITTechnology/ml/editor/MlBookEditor"));
 const LoginPage = lazy(() => import("./pages/Auth/Login"));
 
-// 加载中组件
+// 加载中组件（玉露晨光呼吸嫩芽）
 const LoadingIndicator = (
-  <div className="p-12 text-center">
-    <Loader2 className="mx-auto h-10 w-10 animate-spin text-primary" />
+  <div className="ws-woodland-loader" role="status" aria-live="polite">
+    <span className="ws-woodland-loader__orb" aria-hidden="true">
+      <HomeMorningSproutIcon className="h-7 w-7" />
+    </span>
+    <span className="ws-woodland-loader__text">正在展开画布…</span>
   </div>
 );
 
@@ -104,7 +112,8 @@ const guarded = (roles: readonly AppRole[], element: React.ReactNode) => (
 
 function App() {
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    syncWoodlandDocumentAttributes();
+    const daylightTimer = window.setInterval(() => syncWoodlandDocumentAttributes(), 15 * 60 * 1000);
     const onAuthExpired = (event: Event) => {
       const detail = (event as CustomEvent<Partial<AuthExpiredDetail>>).detail;
       const reason = typeof detail?.reason === "string" && detail.reason.trim()
@@ -128,7 +137,10 @@ function App() {
       onAuthExpired(new CustomEvent(AUTH_EXPIRED_EVENT, { detail: cachedDetail }));
     }
 
-    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onAuthExpired as EventListener);
+    return () => {
+      window.clearInterval(daylightTimer);
+      window.removeEventListener(AUTH_EXPIRED_EVENT, onAuthExpired as EventListener);
+    };
   }, []);
 
   return (
@@ -142,6 +154,9 @@ function App() {
             <Route path="/it-technology/ml" element={<PageErrorBoundary pageName="ml"><MLFullPage /></PageErrorBoundary>} />
             <Route path="/it-technology/ai" element={<PageErrorBoundary pageName="ai"><AIFullPage /></PageErrorBoundary>} />
             <Route path="/it-technology/agents" element={<PageErrorBoundary pageName="agents"><AgentsFullPage /></PageErrorBoundary>} />
+            <Route path="/it-technology/quiet-tree" element={<PageErrorBoundary pageName="quiet-tree"><QuietTreePage /></PageErrorBoundary>} />
+            <Route path="/it-technology/open-lesson/:code" element={<PageErrorBoundary pageName="open-lesson-player"><OpenLessonPlayerPage /></PageErrorBoundary>} />
+            <Route path="/it-technology/open-lesson/:code/teacher" element={guarded(IT_TECHNOLOGY_MANAGEMENT_ROLES, <PageErrorBoundary pageName="open-lesson-teacher"><OpenLessonTeacherPage /></PageErrorBoundary>)} />
             <Route path="/task-analysis/new" element={guarded(ADMIN_ROLES, <PageErrorBoundary pageName="task-analysis-new"><TaskAnalysisNewPage /></PageErrorBoundary>)} />
             <Route path="/task-analysis/compare" element={guarded(ADMIN_ROLES, <PageErrorBoundary pageName="task-analysis-compare"><TaskAnalysisComparePage /></PageErrorBoundary>)} />
             <Route path="/task-analysis/:analysisId" element={guarded(ADMIN_ROLES, <PageErrorBoundary pageName="task-analysis-result"><TaskAnalysisResultPage /></PageErrorBoundary>)} />
@@ -188,6 +203,7 @@ function App() {
               <Route path="/admin/informatics" element={guarded(STAFF_ROLES, <PageErrorBoundary pageName="admin-informatics"><AdminInformaticsPage /></PageErrorBoundary>)} />
               <Route path="/admin/it-technology" element={<ITTechnologyGuard><PageErrorBoundary pageName="admin-it-technology"><AdminITTechnologyPage /></PageErrorBoundary></ITTechnologyGuard>} />
               <Route path="/admin/it-technology/open-lessons" element={guarded(IT_TECHNOLOGY_MANAGEMENT_ROLES, <PageErrorBoundary pageName="admin-open-lessons"><AdminOpenLessonsPage /></PageErrorBoundary>)} />
+              <Route path="/admin/it-technology/open-lessons/:id/studio" element={guarded(IT_TECHNOLOGY_MANAGEMENT_ROLES, <PageErrorBoundary pageName="admin-open-lesson-studio"><AdminOpenLessonStudioPage /></PageErrorBoundary>)} />
               <Route
                 path="/admin/it-technology/games"
                 element={

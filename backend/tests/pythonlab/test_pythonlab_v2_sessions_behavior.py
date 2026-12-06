@@ -56,6 +56,11 @@ class FakeCache:
         value = self.store.get(key)
         return deepcopy(value)
 
+    async def delete(self, key: str):
+        self.store.pop(key, None)
+        self.expiries.pop(key, None)
+        return True
+
     async def get_client(self):
         return self.client
 
@@ -453,3 +458,28 @@ def test_create_session_rejects_requirements(monkeypatch):
     except HTTPException as exc:
         assert exc.status_code == 400
         assert "requirements" in str(exc.detail)
+
+
+def test_create_session_publish_failure_rolls_back_and_returns_503(monkeypatch):
+    fake_cache, fake_celery = _patch_session_env(monkeypatch)
+    user_id = 11
+    user_sessions_key = f"{sessions_api.CACHE_KEY_USER_SESSIONS_PREFIX}:{user_id}:sessions"
+
+    def broker_unavailable(*_args, **_kwargs):
+        raise ConnectionError("broker offline")
+
+    monkeypatch.setattr(fake_celery, "send_task", broker_unavailable)
+    payload = sessions_api.DebugSessionCreateRequest(
+        title="pythonlab",
+        code="print('rollback')\n",
+        runtime_mode="debug",
+        entry_path="main.py",
+    )
+    request = _make_request("/api/v2/pythonlab/sessions")
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(sessions_api.create_session(request, payload, current_user={"id": user_id}))
+    assert exc.value.status_code == 503
+    assert exc.value.detail["error_code"] == "START_DISPATCH_FAILED"
+    assert fake_cache.store == {}
+    assert fake_cache.client.sets.get(user_sessions_key, set()) == set()

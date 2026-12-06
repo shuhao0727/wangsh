@@ -4,7 +4,7 @@
  * ① 情景引入：猜 AI 会给隐藏作品打几分 + 灵魂搭子推荐
  * ② 小组探究：评分矩阵、Top-K 邻居、推荐榜与热榜对照
  * ③ 理论讲解：向量夹角、加权预测、相似度度量、冷启动与信息茧房
- * ④ 试验探究：评分预言家 + 冷启动急诊室 + 推荐评估台 + 离线 Python
+ * ④ 试验探究：评分预言家 + 冷启动急诊室 + 推荐评估台 + 浏览器 Python
  * ⑤ 小组汇报：战绩汇总、自动草稿与 5 题微检验
  */
 
@@ -25,11 +25,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -80,6 +82,7 @@ import {
   type RecPreset,
   type RecSimilarityMetric,
 } from "./recommenderEngine";
+import { writeStorageJson } from "@/utils/safeStorage";
 
 interface RecommenderLessonProps {
   initialStep?: LessonStepKey;
@@ -517,11 +520,7 @@ export const RecommenderLesson: React.FC<RecommenderLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-    } catch {
-      /* ignore */
-    }
+    writeStorageJson(STORAGE_KEY, persisted);
   }, [persisted]);
 
   const handleSelectStep = (next: LessonStepKey, subTab?: string) => {
@@ -658,19 +657,19 @@ export const RecommenderLesson: React.FC<RecommenderLessonProps> = ({
 
   const insightText = useMemo(() => {
     if (recResult.neighbors.length === 0) {
-      return "共同评分数不足 2 个，系统找不到可靠邻居，只能退回全站平均分/热榜；这是典型的用户冷启动。";
+      return "共同评分不足 2 项，无可用邻居，退回全站均分/热榜（用户冷启动）。";
     }
     if (recResult.fallbackCount > 0) {
-      return `有 ${recResult.fallbackCount} 条推荐因为邻居评分不足而退回全站均分；补充更多评分或换一种相似度度量会更稳。`;
+      return `有 ${recResult.fallbackCount} 条推荐因邻居未评过而用全站均分兜底，可补充评分或换度量。`;
     }
     if (recResult.diversityPct <= 60) {
-      return `Top-5 只覆盖 ${recResult.categories.length} 个类别（多样性 ${recResult.diversityPct.toFixed(0)}%），推荐已明显收窄成信息茧房；试着打开多样性重排或增大 K。`;
+      return `Top-5 仅覆 ${recResult.categories.length} 类（多样性 ${recResult.diversityPct.toFixed(0)}%），陷入信息茧房；试试打开多样性重排或调大 K。`;
     }
     if (diversify && recResult.diversityPct >= 100) {
-      return "当前画像的 Top-5 已覆盖全部类别，重排不会改变结果；切到「信息茧房画像」预设可观察多样性重排的真实差异。";
+      return "当前 Top-5 已覆盖全部类别；切到「信息茧房画像」可看重排前后差异。";
     }
     const top = recResult.neighbors[0];
-    return `与你最像的是 ${top.user.name}（${top.user.persona}，相似度 ${(top.similarity * 100).toFixed(0)}%，共同评分 ${top.sharedCount} 项）；推荐榜把 TA 的高分作品排到了前面。`;
+    return `最像你的邻居是 ${top.user.name}（${top.user.persona}，相似度 ${(top.similarity * 100).toFixed(0)}%，共评 ${top.sharedCount} 项），其高分作品排进了推荐榜前列。`;
   }, [recResult, diversify]);
 
   /* ── ③ 理论讲解 ── */
@@ -1089,23 +1088,34 @@ ${userCode}`;
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         <div
           className={cn(
-            "mx-auto w-full max-w-7xl space-y-6 pb-8",
+            "mx-auto w-full max-w-screen-2xl space-y-6 pb-8",
             projectorMode ? "text-base" : "text-sm",
           )}
         >
           {/* ================= ① 情景引入 ================= */}
           {step === "intro" && (
             <div className="space-y-6">
-              <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                  01 · 情景引入（约 4 分钟）
-                </span>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-                  只看你的 5 个评分，AI 能猜出第 6 部作品打几分吗？
-                </h2>
-                <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                  先凭 5 部已知评分猜测《舌尖上的中国》的打分，再揭晓协同过滤如何借相似邻居加权推算。
-                </p>
+              <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-5">
+                <div className="space-y-1">
+                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                    01 · 情景引入（约 4 分钟）
+                  </span>
+                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                    只看你的 5 个评分，AI 能猜出第 6 部作品打几分吗？
+                  </h2>
+                  <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
+                    先猜《舌尖上的中国》评分，再看协同过滤如何借相似邻居加权推算。
+                  </p>
+                </div>
+                <ConceptTipPopover
+                  label="协同过滤速览"
+                  title="什么是协同过滤（CF）？"
+                  align="right"
+                >
+                  <p className="m-0">
+                    协同过滤不读作品剧情简介，只靠「历史打分矩阵」找和你品味相近的同学（Top-<MathFormula tex="K" /> 邻居），再用他们的打分按相似度加权预测你的喜好。
+                  </p>
+                </ConceptTipPopover>
               </header>
 
               <div className="grid gap-5 lg:grid-cols-12">
@@ -1164,7 +1174,7 @@ ${userCode}`;
                       </div>
                     ) : (
                       <p className="mt-2 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                        先别急着看答案：根据你喜欢的《星际远征》《三体》《名侦探柯南》，你觉得纪录片会合你胃口吗？
+                        参考你偏爱科幻与推理的 5 条打分，猜猜纪录片会得几分？
                       </p>
                     )}
                   </div>
@@ -1357,7 +1367,7 @@ ${userCode}`;
                     onSelectCell={(rowId, itemIndex) =>
                       setSelectedCell({ rowId, itemIndex })
                     }
-                    subtitle={`12 位同学 × 11 个物品，矩阵填充率 ${fillRate.toFixed(1)}%。最后一列《${COLD_START_ITEM_TITLE}》暂无评分，是物品冷启动。`}
+                    subtitle={`12 位同学 × 11 件作品（填充率 ${fillRate.toFixed(1)}%）；最后一列《${COLD_START_ITEM_TITLE}》0 评分，属物品冷启动。`}
                   />
                   {selectedCell && (
                     <p className="m-0 mt-1 text-xs text-[var(--ws-color-text-secondary)]">
@@ -1450,7 +1460,24 @@ ${userCode}`;
 
                   <div className="grid gap-3 border-t border-[var(--ws-color-border-secondary)] pt-3 sm:grid-cols-2">
                     <div className="space-y-1.5">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">相似度度量</div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-xs font-semibold text-[var(--ws-color-text)]">相似度度量</div>
+                        <ConceptTipPopover
+                          label="术语速查"
+                          title="度量 · 中心化 · 多样性重排"
+                          align="left"
+                        >
+                          <p className="m-0">
+                            <strong>中心化：</strong>先减去个人均分 <MathFormula tex="\bar{r}_v" />，消除有人总打高分、有人总打低分的尺标差异。
+                          </p>
+                          <p className="m-0">
+                            <strong>多样性重排：</strong>在 Top-5 里限制单一题材扎堆，打破「越推越窄」的信息茧房。
+                          </p>
+                          <p className="m-0">
+                            <strong>冷启动：</strong>新用户共同评分不足 2 项或新物品 0 评分时，协同过滤失效需热榜/内容兜底。
+                          </p>
+                        </ConceptTipPopover>
+                      </div>
                       <div className="flex flex-wrap gap-1.5">
                         {(
                           [
@@ -1683,8 +1710,7 @@ ${userCode}`;
                     </div>
                   </div>
                   <p className="m-0 mt-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                    热榜按全站平均分排序，容易让所有人都看到同一批热门物品；个性化推荐则用你的邻居评分重新排序。
-                    注意两者重合度：重合越高，说明你越接近主流口味，或者多样性不足。
+                    全站热榜人人相同；个性化推荐按相似邻居重排，重合度越高代表越偏主流或多样性偏低。
                   </p>
                 </div>
 
@@ -1781,11 +1807,15 @@ ${userCode}`;
                     />
                   </div>
                   <div className="space-y-3 lg:col-span-5">
-                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      <strong>余弦相似度：</strong>把每个人的评分看成一支向量，
-                      <code>cos(u,v) = u·v / (|u||v|)</code>。方向越接近，夹角越小，相似度越接近 1；
-                      它只看共同评分的物品。
-                    </div>
+                    <MathFormulaCard
+                      label="余弦相似度公式"
+                      tex={String.raw`\cos(\mathbf{u}, \mathbf{v}) = \frac{\sum_{i \in I_{uv}} r_{ui} r_{vi}}{\sqrt{\sum_{i \in I_{uv}} r_{ui}^2}\,\sqrt{\sum_{i \in I_{uv}} r_{vi}^2}}`}
+                      plainExplain="把两人的共同评分视作向量，夹角越小、方向越一致，余弦相似度越接近 1。"
+                      legend={[
+                        { tex: String.raw`I_{uv}`, meaning: "用户 u 与 v 双方都评过分的共同作品集合" },
+                        { tex: String.raw`r_{ui},\ r_{vi}`, meaning: "两人对作品 i 的评分" },
+                      ]}
+                    />
                     <div className="flex flex-wrap gap-1.5">
                       {REC_USERS.slice(0, 6).map((user) => (
                         <button
@@ -1823,10 +1853,20 @@ ${userCode}`;
                         </div>
                       </div>
                     </div>
-                    <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      当前选择：{selectedTheoryUser.name}（{selectedTheoryUser.persona}）。
-                      2D 切片只展示科幻/运动两个维度，完整相似度仍由全部 11 个物品计算。
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs text-[var(--ws-color-text-secondary)]">
+                      <span>
+                        当前对比：<strong>{selectedTheoryUser.name}</strong>（{selectedTheoryUser.persona}）
+                      </span>
+                      <ConceptTipPopover
+                        label="2D 切片 vs 11 维"
+                        title="为什么图上只画两个维度？"
+                        align="right"
+                      >
+                        <p className="m-0">
+                          左侧只截取「科幻偏好 × 运动偏好」两维帮助直观理解向量夹角；上方余弦与 Pearson 数值由全部 11 件作品的共同评分算出。
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1857,15 +1897,24 @@ ${userCode}`;
                     </div>
                   </div>
                   <div className="space-y-4 lg:col-span-5">
-                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 font-mono text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      <div className="font-sans font-semibold text-[var(--ws-color-text)]">
-                        预测公式（基于用户）：
-                      </div>
-                      <div>r̂(u,i) = Σ sim(u,v)·r(v,i) / Σ sim(u,v)</div>
-                      <div className="mt-1 font-sans text-[var(--ws-color-text-tertiary)]">
-                        只对「评过物品 i 的 Top-K 邻居」求和。
-                      </div>
-                    </div>
+                    <MathFormulaCard
+                      label="预测公式（基于用户）"
+                      tex={
+                        theoryCentered
+                          ? String.raw`\hat{r}(u, i) = \bar{r}_u + \frac{\sum_{v \in N_K(u)} \operatorname{sim}(u, v)\,(r_{vi} - \bar{r}_v)}{\sum_{v \in N_K(u)} |\operatorname{sim}(u, v)|}`
+                          : String.raw`\hat{r}(u, i) = \frac{\sum_{v \in N_K(u)} \operatorname{sim}(u, v) \cdot r(v, i)}{\sum_{v \in N_K(u)} |\operatorname{sim}(u, v)|}`
+                      }
+                      plainExplain={
+                        theoryCentered
+                          ? "先减去每位邻居的个人均分，预测相对喜好后再加回你的均分，消除评分松严偏差。"
+                          : "仅对评过作品 i 的 Top-K 邻居按相似度加权平均；越相似的话语权越大。"
+                      }
+                      legend={[
+                        { tex: String.raw`N_K(u)`, meaning: "与你最相似且评过作品 i 的前 K 位邻居" },
+                        { tex: String.raw`\operatorname{sim}(u,v)`, meaning: "用户 u 与邻居 v 的相似度权重" },
+                        { tex: String.raw`\bar{r}_u,\ \bar{r}_v`, meaning: "用户 u 与邻居 v 的个人历史均分" },
+                      ]}
+                    />
                     <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">加权预测</div>
@@ -1931,10 +1980,22 @@ ${userCode}`;
                         </button>
                       </div>
                     </div>
-                    <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      K 太小：只靠一两个邻居，容易被个别高分/恶意评分带偏；K 太大：把不相似的人也拉进来，预测被稀释。
-                      中心化会先减去每位邻居的个人均分，再预测「相对口味」，适合评分尺度不同的人。
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs text-[var(--ws-color-text-secondary)]">
+                      <span>对比「加权预测」与「简单平均」的差距，调节 <MathFormula tex="K" /> 与中心化。</span>
+                      <ConceptTipPopover
+                        label="调参技巧"
+                        title="邻居数 K 与中心化怎么选？"
+                        variant="tip"
+                        align="right"
+                      >
+                        <p className="m-0">
+                          <strong><MathFormula tex="K" /> 太小：</strong>易被个别极端打分带偏；<strong><MathFormula tex="K" /> 太大：</strong>混入不相似用户，预测被稀释。
+                        </p>
+                        <p className="m-0">
+                          <strong>中心化：</strong>减去个人均分 <MathFormula tex="\bar{r}_v" />，让「严苛打分派」与「宽松打分派」能公平投票。
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1985,18 +2046,27 @@ ${userCode}`;
                     </div>
                   </div>
                   <div className="space-y-3 lg:col-span-5">
-                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      <strong>三种度量看的是不同东西：</strong>
-                      <ul className="m-0 mt-1 list-disc space-y-1 pl-4">
-                        <li><strong>余弦</strong>：绝对评分方向；两个人都爱打高分时容易偏高。</li>
-                        <li><strong>Pearson</strong>：先减去个人均分，只比「相对高/低」的偏好；老好人全打 3 分时方差为 0。</li>
-                        <li><strong>Jaccard</strong>：只看共同评分过哪些物品，不关心分数，容易一堆并列。</li>
-                      </ul>
-                    </div>
+                    <MathFormulaCard
+                      label="Pearson 相关系数（去个人均分偏置）"
+                      tex={String.raw`\operatorname{Pearson}(u, v) = \frac{\sum_{i \in I_{uv}} (r_{ui}-\bar{r}_u)(r_{vi}-\bar{r}_v)}{\sqrt{\sum_{i \in I_{uv}}(r_{ui}-\bar{r}_u)^2}\sqrt{\sum_{i \in I_{uv}}(r_{vi}-\bar{r}_v)^2}}`}
+                      plainExplain="先减去各自均分再算夹角，只比较相对高低的偏好波动，能识破全打 3 分的老好人。"
+                      legend={[
+                        { tex: String.raw`r_{ui}-\bar{r}_u`, meaning: "用户 u 对作品 i 高出/低于个人均分的偏离" },
+                        { tex: String.raw`I_{uv}`, meaning: "两人共同评过分的作品集合" },
+                      ]}
+                    />
+                    <MathFormulaCard
+                      label="Jaccard 集合相似度（只看交并集）"
+                      tex={String.raw`J(u, v) = \frac{|I_u \cap I_v|}{|I_u \cup I_v|}`}
+                      plainExplain="只看两人「共同看过哪些作品」，忽略具体打分高低，常用于浏览/点赞等隐式反馈。"
+                      legend={[
+                        { tex: String.raw`I_u \cap I_v`, meaning: "两人都评过分的作品交集" },
+                        { tex: String.raw`I_u \cup I_v`, meaning: "两人至少一人评过分的作品并集" },
+                      ]}
+                    />
                     <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-3 text-xs leading-relaxed text-[var(--ws-color-text)]">
-                      <strong>老好人陷阱：</strong>李萌给所有作品都打 3 分，余弦相似度看起来不低，
-                      但 Pearson 相似度为 0——她没有任何偏好波动，无法说明和谁「口味相投」。
-                      实际工程还会要求最小共同评分数，避免只凭 1 个共同评分就认定灵魂搭子。
+                      <strong>老好人陷阱：</strong>李萌全打 3 分，余弦仍偏高，但{" "}
+                      <MathFormula tex="\operatorname{Pearson}=0" />——无偏好波动不能证明口味相投；工程上还需设最小共同评分数门槛。
                     </div>
                     <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
@@ -2015,10 +2085,6 @@ ${userCode}`;
                       </div>
                     </div>
                   </div>
-                  <LabLogCompareStrip
-                    items={labCompareItems}
-                    emptyHint="切换用户CF/物品CF、相似度度量、邻居数 K 或多样性重排，评估后再记入 1 组实验，即可自动对比 RMSE、命中率、覆盖率与多样性的 Δ 变化。"
-                  />
                 </div>
               )}
 
@@ -2135,10 +2201,7 @@ ${userCode}`;
                     <div className="grid gap-4 lg:grid-cols-12">
                       <div className="space-y-3 lg:col-span-6">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>示例画像：「信息茧房画像」（只评 3 部）。</strong>{" "}
-                          <strong>只追求「最相似邻居最爱」：</strong>
-                          推荐前五集中扎堆在科幻（2 部）与运动（2 部）等优势类别，只覆盖 {normalResult.categories.length} 个类别；
-                          开启多样性重排后可扩充到 {diverseResult.categories.length} 个类别。
+                          <strong>信息茧房画像：</strong>默认推荐扎堆在 {normalResult.categories.length} 个优势类别；开启多样性重排后扩充至 {diverseResult.categories.length} 类。
                         </div>
                         <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
@@ -2180,7 +2243,7 @@ ${userCode}`;
                   )}
 
                   <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                    真实系统通常同时看准确率（RMSE/命中率）、覆盖率、多样性和冷启动比例；只追求「猜得准」容易把用户困在信息茧房里。
+                    真实系统须同时权衡准确率（RMSE/命中率）、覆盖率与多样性，避免把用户困在信息茧房。
                   </p>
                 </div>
               )}
@@ -2279,8 +2342,9 @@ ${userCode}`;
                     <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                       <div className="space-y-4 lg:col-span-7">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>{REC_CHALLENGE.name}</strong> 已经给 5 部作品打分，另有 3 部作品评分被隐藏。
-                          调整相似度度量与 K，让模型尽量猜准这 3 条隐藏评分。验收线：平均绝对误差 MAE ≤ 0.75 分。
+                          <strong>{REC_CHALLENGE.name}</strong> 已知 5 部评分、隐藏 3 部。调度量与{" "}
+                          <MathFormula tex="K" />，目标：
+                          <MathFormula tex={String.raw`\operatorname{MAE} = \frac{1}{m}\sum_{j=1}^{m}|\hat{r}_j - r_j| \le 0.75`} />。
                         </div>
                         <div className="grid gap-2 sm:grid-cols-2">
                           {ratedIndices(REC_CHALLENGE.visibleRatings).map((itemIndex) => (
@@ -2444,7 +2508,7 @@ ${userCode}`;
                   ) : (
                     <div className="space-y-4">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                        三个推荐系统急诊病例，每个病例选一个最合理的处置方案。三例会诊全部正确才算通关。
+                        3 个推荐系统急诊病例，全部选出最合理处置方案即通关。
                       </div>
                       <div className="grid gap-4 lg:grid-cols-3">
                         {CASE_OPTIONS.map((caseItem) => {
@@ -2521,8 +2585,26 @@ ${userCode}`;
                 <div className="space-y-4">
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-3 lg:col-span-7">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">
-                        离线评估：留一法评分误差与 Top-1 命中
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                          离线评估：留一法评分误差与 Top-1 命中
+                        </div>
+                        <ConceptTipPopover
+                          label="指标公式速查"
+                          title="RMSE · 命中率 · 覆盖率 · 多样性"
+                          align="right"
+                        >
+                          <MathFormula
+                            display
+                            tex={String.raw`\operatorname{RMSE} = \sqrt{\frac{1}{N}\sum_{(u,i)}(\hat{r}_{ui} - r_{ui})^2}`}
+                          />
+                          <p className="m-0">
+                            <strong>RMSE：</strong>留一法逐条遮挡真实评分后的均方根误差，越低越准（需低于全站均分基线）。
+                          </p>
+                          <p className="m-0">
+                            <strong>命中@1 / 覆盖率 / 多样性：</strong>衡量猜中首位喜好、全库曝光度与题材丰富度。
+                          </p>
+                        </ConceptTipPopover>
                       </div>
                       <div className="overflow-x-auto rounded-lg border border-[var(--ws-color-border-secondary)]">
                         <table className="w-full border-collapse text-xs">
@@ -2638,7 +2720,7 @@ ${userCode}`;
                       <div className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] p-3 text-xs">
                         {labDraft.mode === "item" && (
                           <p className="m-0 rounded bg-[var(--ws-color-warning-soft)] p-2 leading-relaxed text-[var(--ws-color-text-secondary)]">
-                            物品 CF 当前固定使用余弦相似度且不启用中心化与多样性重排；度量、中心化与多样性开关仅影响左侧「基于用户」行。
+                            物品 CF 固定用余弦且不启用中心化/重排；下方开关仅作用于「基于用户」行。
                           </p>
                         )}
                         <div className="flex flex-wrap gap-1.5">

@@ -4,8 +4,6 @@ import ReactDOM from "react-dom";
 import {
   Loader2,
   LogOut,
-  Pin,
-  PinOff,
   Plus,
   RefreshCw,
   Search,
@@ -13,7 +11,6 @@ import {
   User as UserIcon,
   UserPlus,
   Users,
-  X,
 } from "lucide-react";
 import { groupDiscussionApi } from "@services/agents";
 import { config as appConfig } from "@services";
@@ -23,6 +20,8 @@ import type { GroupDiscussionGroup, GroupDiscussionMember, GroupDiscussionMessag
 import type { User } from "@services/users";
 import { logger } from "@services/logger";
 import { getJoinLockRemainingSeconds, parseJoinLockHint, type JoinLockHint } from "./groupDiscussionJoinLock";
+import { ClassroomDockPane } from "./ClassroomDock";
+import { useClassroomDockPanel } from "./ClassroomDockContext";
 import EmptyState from "@components/Common/EmptyState";
 import { ConfirmDialog } from "@components/Common/ConfirmDialog";
 import dayjs from "dayjs";
@@ -44,11 +43,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
   Avatar,
   AvatarFallback,
   AvatarImage,
@@ -62,8 +56,6 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-const PushpinFilled = Pin;
-const PushpinOutlined = PinOff;
 const TeamOutlined = Users;
 const UserOutlined = UserIcon;
 const SearchOutlined = Search;
@@ -72,7 +64,6 @@ const LogoutOutlined = LogOut;
 const ReloadOutlined = RefreshCw;
 const UserAddOutlined = UserPlus;
 const DeleteOutlined = Trash2;
-const CloseOutlined = X;
 
 // SSE 断开后的兜底轮询：3 秒起，连续失败退避到 30 秒。
 const POLL_BASE_MS = 3000;
@@ -94,9 +85,6 @@ const STORAGE_KEYS = {
   SESSION_ID: "gd_session_id",
   GROUP_NO: "gd_group_no",
   GROUP_NAME: "gd_group_name",
-  FLOATING_POS: "gd_floating_pos",
-  FLOATING_SIZE: "gd_floating_size",
-  FLOATING_PINNED: "gd_floating_pinned",
 };
 
 type Props = {
@@ -108,26 +96,8 @@ type Props = {
 };
 
 const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, userId, className }) => {
-  // --- 窗口状态管理 ---
-  const [open, setOpen] = useState(false);
-  const [floatingPinned, setFloatingPinned] = useState(() => localStorage.getItem(STORAGE_KEYS.FLOATING_PINNED) === "1");
-  const [floatingPos, setFloatingPos] = useState(() => {
-    const defaultX = Math.max(16, (typeof window !== "undefined" ? window.innerWidth : 1280) - 444);
-    try {
-      const v = JSON.parse(localStorage.getItem(STORAGE_KEYS.FLOATING_POS) || "{}");
-      return { x: Number(v.x) || defaultX, y: Number(v.y) || 92 };
-    } catch { return { x: defaultX, y: 92 }; }
-  });
-  const [floatingSize, setFloatingSize] = useState(() => {
-    try {
-      const v = JSON.parse(localStorage.getItem(STORAGE_KEYS.FLOATING_SIZE) || "{}");
-      return { w: Math.max(320, Number(v.w) || 420), h: Math.max(400, Number(v.h) || 500) };
-    } catch { return { w: 420, h: 500 }; }
-  });
-  const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth || 1280);
-
-  const draggingRef = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null);
-  const floatingRef = useRef<HTMLDivElement>(null);
+  // --- 停靠侧栏状态管理 ---
+  const { open, setOpen, openPanel: handleOpen } = useClassroomDockPanel("discussion");
 
   const [config, setConfig] = useState<GroupDiscussionPublicConfig>({ enabled: true, join_lock_seconds: 180, rate_limit_seconds: 5 });
   const [filterDate, setFilterDate] = useState<string | null>(() => dayjs().format("YYYY-MM-DD"));
@@ -184,11 +154,6 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
   const [confirmState, setConfirmState] = useState<{ message: string; onOk: () => void } | null>(null);
 
   const canUse = isAuthenticated && config.enabled && (isStudent || isAdmin);
-  const isCompactViewport = viewportWidth <= 430;
-  const floatingRenderWidth = isCompactViewport ? Math.max(320, viewportWidth - 8) : floatingSize.w;
-  const floatingRenderHeight = isCompactViewport ? Math.max(360, Math.min(floatingSize.h, window.innerHeight - 90)) : floatingSize.h;
-  const floatingRenderLeft = isCompactViewport ? 4 : floatingPos.x;
-  const floatingRenderTop = isCompactViewport ? 72 : floatingPos.y;
 
   const clearDiscussionSessionState = useCallback((options?: { clearStorage?: boolean }) => {
     const clearStorage = options?.clearStorage ?? true;
@@ -209,12 +174,6 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
       localStorage.removeItem(STORAGE_KEYS.GROUP_NO);
       localStorage.removeItem(STORAGE_KEYS.GROUP_NAME);
     } catch {}
-  }, []);
-
-  useEffect(() => {
-    const syncViewport = () => setViewportWidth(window.innerWidth || 1280);
-    window.addEventListener("resize", syncViewport);
-    return () => window.removeEventListener("resize", syncViewport);
   }, []);
 
   // --- 业务逻辑：成员管理 ---
@@ -297,48 +256,6 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
       showMessage.error("邀请失败，请重试");
     } finally {
       setInvitingUserId(null);
-    }
-  };
-
-  // --- 窗口拖拽逻辑 ---
-  const handlePointerDown = (e: React.PointerEvent) => {
-    if (floatingPinned || e.button !== 0) return;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    draggingRef.current = { startX: e.clientX, startY: e.clientY, originX: floatingPos.x, originY: floatingPos.y };
-  };
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (!draggingRef.current) return;
-    const dx = e.clientX - draggingRef.current.startX;
-    const dy = e.clientY - draggingRef.current.startY;
-    setFloatingPos({ x: draggingRef.current.originX + dx, y: draggingRef.current.originY + dy });
-  };
-  const handlePointerUp = () => {
-    draggingRef.current = null;
-    localStorage.setItem(STORAGE_KEYS.FLOATING_POS, JSON.stringify(floatingPos));
-  };
-
-  // --- 面板互斥：打开其他工具窗口时自动收起 ---
-  useEffect(() => {
-    const handler = (e: Event) => {
-      if ((e as CustomEvent).detail !== "discussion" && open) {
-        setOpen(false);
-      }
-    };
-    window.addEventListener("panel-open", handler);
-    return () => window.removeEventListener("panel-open", handler);
-  }, [open]);
-
-  const handleOpen = useCallback(() => {
-    setOpen(true);
-    window.dispatchEvent(new CustomEvent("panel-open", { detail: "discussion" }));
-  }, []);
-
-  const handleResizeUp = () => {
-    if (floatingRef.current) {
-      const rect = floatingRef.current.getBoundingClientRect();
-      const size = { w: rect.width, h: rect.height };
-      setFloatingSize(size);
-      localStorage.setItem(STORAGE_KEYS.FLOATING_SIZE, JSON.stringify(size));
     }
   };
 
@@ -793,14 +710,14 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
                 type="date"
                 value={filterDate || ""}
                 placeholder="日期"
-                className={isCompactViewport ? "w-full" : "w-36"}
+                className="w-36"
                 onChange={(e) => setFilterDate(e.target.value || null)}
               />
               <Select
                 value={filterClass || "__all__"}
                 onValueChange={(v) => setFilterClass(v === "__all__" ? null : v)}
               >
-                <SelectTrigger className={isCompactViewport ? "w-full" : "w-32"}>
+                <SelectTrigger className="w-32">
                   <SelectValue placeholder="班级" />
                 </SelectTrigger>
                 <SelectContent>
@@ -812,7 +729,7 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
                   ))}
                 </SelectContent>
               </Select>
-              <div className={cn("relative", isCompactViewport ? "w-full" : "min-w-44 flex-1")}>
+              <div className="relative min-w-44 flex-1">
                 <SearchOutlined className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
                 <Input
                   value={searchKeyword}
@@ -1106,92 +1023,35 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
         )}
       </button>
 
+      <ClassroomDockPane
+        open={open}
+        title="小组讨论"
+        icon={<TeamOutlined className="h-3.5 w-3.5" />}
+        onClose={() => setOpen(false)}
+        headerActions={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="刷新"
+            className="ai-c1-panel-action h-8 w-8"
+            disabled={view !== "intro" && (!sessionId || chatRefreshing)}
+            onClick={() => { void handleManualRefresh(); }}
+          >
+            {(view === "intro" ? groupsLoading : chatRefreshing)
+              ? <Loader2 className="h-4 w-4 animate-spin" />
+              : <ReloadOutlined className="h-4 w-4" />}
+          </Button>
+        }
+      >
+        {/* 窗口内容区 */}
+        <div className="flex-1 overflow-hidden bg-[var(--ws-color-surface)]">
+          {view === "intro" ? renderIntro() : renderChat()}
+        </div>
+      </ClassroomDockPane>
+
       {ReactDOM.createPortal(
         <>
-          {/* C1 浮层讨论窗口 */}
-          {open && (
-            <div
-              ref={floatingRef}
-              className="ai-c1-panel flex flex-col"
-              style={{
-                position: "fixed",
-                left: floatingRenderLeft,
-                top: floatingRenderTop,
-                width: floatingRenderWidth,
-                height: floatingRenderHeight,
-                zIndex: "var(--ws-z-floating-panel)",
-                resize: isCompactViewport ? "none" : "both",
-              }}
-              onMouseUp={handleResizeUp}
-            >
-              {/* 窗口标题栏 */}
-              <div
-                className={cn(
-                  "ai-c1-panel-header select-none",
-                  floatingPinned ? "cursor-default" : "cursor-move",
-                )}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-              >
-                <span className="flex items-center gap-2 text-sm font-semibold text-[var(--ws-color-text)]">
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]">
-                    <TeamOutlined className="h-3.5 w-3.5" />
-                  </span>
-                  小组讨论
-                </span>
-                <div className="flex gap-1" onPointerDown={(e) => e.stopPropagation()}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={floatingPinned ? "取消固定" : "固定窗口"}
-                        className="ai-c1-panel-action h-8 w-8"
-                        onClick={() => {
-                          const next = !floatingPinned;
-                          setFloatingPinned(next);
-                          localStorage.setItem(STORAGE_KEYS.FLOATING_PINNED, next ? "1" : "0");
-                        }}
-                      >
-                        {floatingPinned ? <PushpinFilled className="h-4 w-4" /> : <PushpinOutlined className="h-4 w-4" />}
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{floatingPinned ? "取消固定" : "固定窗口"}</TooltipContent>
-                  </Tooltip>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="刷新"
-                    className="ai-c1-panel-action h-8 w-8"
-                    disabled={view !== "intro" && (!sessionId || chatRefreshing)}
-                    onClick={() => { void handleManualRefresh(); }}
-                  >
-                    {(view === "intro" ? groupsLoading : chatRefreshing)
-                      ? <Loader2 className="h-4 w-4 animate-spin" />
-                      : <ReloadOutlined className="h-4 w-4" />}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="关闭窗口"
-                    className="ai-c1-panel-action h-8 w-8"
-                    onClick={() => setOpen(false)}
-                  >
-                    <CloseOutlined className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-
-              {/* 窗口内容区 */}
-              <div className="flex-1 overflow-hidden bg-[var(--ws-color-surface)]">
-                {view === "intro" ? renderIntro() : renderChat()}
-              </div>
-            </div>
-          )}
 
       {/* 成员列表抽屉 */}
       <Sheet open={membersDrawerOpen} onOpenChange={setMembersDrawerOpen}>

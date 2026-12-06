@@ -302,7 +302,7 @@ const AdminSystem: React.FC = () => {
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 divide-y divide-[var(--ws-color-border-secondary)] border-b border-[var(--ws-color-border-secondary)] sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0 sm:border-b-0 md:grid-cols-3 xl:grid-cols-5 xl:gap-x-0 xl:divide-x xl:divide-y-0 xl:border-b">
+              <div className="ws-stagger-grid grid grid-cols-1 divide-y divide-[var(--ws-color-border-secondary)] border-b border-[var(--ws-color-border-secondary)] sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0 sm:border-b-0 md:grid-cols-3 xl:grid-cols-5 xl:gap-x-0 xl:divide-x xl:divide-y-0 xl:border-b">
                 {NAV_VISIBILITY_ITEMS.map((item) => {
                   const known = navVisibleMap !== null;
                   const visible = known ? Boolean(navVisibleMap[item.path]) : false;

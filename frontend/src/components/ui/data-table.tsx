@@ -20,6 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
+import { SproutSeedlingIllustration } from "@/features/woodland/WoodlandIllustrations"
 import { densityStyles, TABLE_MIN_WIDTH_PRESETS, type TableDensity } from "./tableDefaults"
 
 type DataTableProps<TData> = {
@@ -65,7 +66,10 @@ const getCellClassName = (meta: unknown) => {
 }
 
 const defaultEmptyState = (
-  <div className="px-4 py-10 text-center text-sm text-text-tertiary">暂无数据</div>
+  <div className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center text-sm text-text-tertiary">
+    <SproutSeedlingIllustration className="h-12 w-12" />
+    <span>暂无数据</span>
+  </div>
 )
 
 function DataTable<TData>({

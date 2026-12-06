@@ -14,11 +14,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -44,6 +46,7 @@ import {
   type MultiAgentLabLog,
   type MultiAgentTaskId,
 } from "./multiAgentEngine";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 interface MultiAgentLessonProps {
   initialStep?: LessonStepKey;
@@ -81,21 +84,16 @@ const DEFAULT_STATE: PersistedMultiAgentState = {
 };
 
 function loadState(): PersistedMultiAgentState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const p = JSON.parse(raw) as Partial<PersistedMultiAgentState>;
-      return {
-        ...DEFAULT_STATE,
-        ...p,
-        labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
-        passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
-        reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
-        quizAnswers: p.quizAnswers ?? {},
-      };
-    }
-  } catch {
-    // 忽略损坏缓存
+  const p = readStorageJson<Partial<PersistedMultiAgentState> | null>(STORAGE_KEY, null);
+  if (p && typeof p === "object") {
+    return {
+      ...DEFAULT_STATE,
+      ...p,
+      labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
+      passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
+      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
+      quizAnswers: p.quizAnswers ?? {},
+    };
   }
   return DEFAULT_STATE;
 }
@@ -155,11 +153,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // 忽略配额异常
-    }
+    writeStorageJson(STORAGE_KEY, state);
   }, [state]);
 
   const goStep = (next: LessonStepKey, subTab?: string) => {
@@ -570,7 +564,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
         {/* 01 情境导入 */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 01 · 情境导入（约 5 分钟 · 一个人硬扛 vs 三人分工小队）
@@ -585,47 +579,63 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
               </h1>
             </header>
 
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-              <span className="text-xs font-semibold text-[var(--ws-color-text)]">切换执行架构：</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setIntroMode("solo");
-                  setState((p) => ({ ...p, introCompareSeen: true }));
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
-                  introMode === "solo"
-                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
-                    : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
-                )}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                  先切换执行架构，看右侧泳道分工与漏检变化：
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIntroMode("solo");
+                    setState((p) => ({ ...p, introCompareSeen: true }));
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
+                    introMode === "solo"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
+                  )}
+                >
+                  单人通才包办（64 分 · 遗漏风险点）
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIntroMode("pipeline_3");
+                    setState((p) => ({ ...p, introCompareSeen: true }));
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
+                    introMode === "pipeline_3"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
+                  )}
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  三人接力小分队（94 分 · 各司其职）
+                </button>
+              </div>
+              <ConceptTipPopover
+                label="术语速查"
+                title="多智能体协作核心概念"
+                align="right"
               >
-                单人通才包办（64 分 · 遗漏风险点）
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIntroMode("pipeline_3");
-                  setState((p) => ({ ...p, introCompareSeen: true }));
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
-                  introMode === "pipeline_3"
-                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
-                    : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
-                )}
-              >
-                <Users className="h-3.5 w-3.5" />
-                三人接力小分队（94 分 · 各司其职）
-              </button>
+                <p className="m-0">
+                  <strong>角色解耦</strong>：把复杂任务拆给「资料员（查事实）→ 策划师（排流程）→ 审核官（挑红线）」，避免单模型注意力被稀释。
+                </p>
+                <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                  <strong>JSON 交接契约</strong>：用固定字段在角色之间传递事实，杜绝「传话筒失真」。
+                </p>
+              </ConceptTipPopover>
             </div>
 
             <div className="grid gap-5 lg:grid-cols-12">
               <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-5 text-xs">
-                <div className="flex items-center justify-between font-semibold text-[var(--ws-color-text)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[var(--ws-color-text)]">
                   <span>{introSim.verdictTitle}</span>
                   <span className="rounded bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono">
-                    {introSim.tokenCost}t / {introSim.latencySec}s
+                    <MathFormula tex={`T=${introSim.tokenCost}\\text{t},\\; t=${introSim.latencySec}\\text{s}`} />
                   </span>
                 </div>
                 <p className="m-0 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-bg)] p-3 text-sm leading-relaxed text-[var(--ws-color-text)]">
@@ -660,7 +670,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
 
         {/* 02 小组探究 */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 02 · 小组探究（约 7 分钟 · 分工泳道与结构化契约台）
@@ -720,12 +730,24 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                 </div>
 
                 <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="flex items-center justify-between font-semibold text-[var(--ws-color-text)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[var(--ws-color-text)]">
                     <span>2. 队员出勤与结构化交接开关</span>
-                    {exploreMode === "solo" && (
+                    {exploreMode === "solo" ? (
                       <span className="rounded bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-normal text-[var(--ws-color-text-secondary)]">
                         单人模式下不启用分工
                       </span>
+                    ) : (
+                      <ConceptTipPopover
+                        label="传话筒失真？"
+                        title="为什么要签 JSON 交接契约？"
+                        variant="tip"
+                        align="right"
+                      >
+                        <p className="m-0">
+                          若上游角色交出松散散文，下游极易漏看气象、预算或医护人数，系统将触发{" "}
+                          <MathFormula tex="-12" /> 分契约惩罚；启用 JSON 交接包则字段零丢失。
+                        </p>
+                      </ConceptTipPopover>
                     )}
                   </div>
                   <div className={cn("space-y-1.5", exploreMode === "solo" && "opacity-50")}>
@@ -805,7 +827,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
 
         {/* 03 理论讲解（升级为 4 页交互课件） */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 03 · 理论讲解（约 8 分钟 · 多智能体协同架构与拒绝过度编排）
@@ -849,7 +871,17 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                   <div className="text-sm font-semibold text-[var(--ws-color-text)]">
                     单一职责原则（Single Responsibility）：点击对比系统提示词注意力分布
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ConceptTipPopover
+                      label="为什么单人易漏检？"
+                      title="注意力稀释与自我宽容"
+                      variant="tip"
+                      align="right"
+                    >
+                      <p className="m-0">
+                        把「查事实 + 排预算 + 审红线」全塞进一条长指令时，模型会把重心放在写热闹正文上，容易漏掉暴雨备案，也很难对刚写完的草稿下狠手挑刺。
+                      </p>
+                    </ConceptTipPopover>
                     <button
                       type="button"
                       onClick={() => setTheorySplitView("solo")}
@@ -877,30 +909,40 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                   </div>
                 </div>
                 {theorySplitView === "solo" ? (
-                  <div className="rounded-lg border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-4 space-y-2">
+                  <div className="rounded-lg border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-4 space-y-1.5">
                     <div className="font-semibold text-[var(--ws-color-error)]">
                       痛点：大杂烩 Prompt 引发「顾头不顾尾」与自我宽容
                     </div>
                     <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
-                      当同一条 Prompt 同时要求「查校历气象 + 算经费排时间表 + 给自己挑安全毛病」时，模型注意力集中在生成热闹的正文，既容易漏掉暴雨备选馆，也很难对刚写出的草稿下狠手挑刺。
+                      事实检索、排期预算与安全自检挤在同一次生成里，正文热闹却漏掉暴雨备选馆与校医排班。
                     </p>
                   </div>
                 ) : (
                   <div className="grid gap-3 md:grid-cols-3">
                     <div className="rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-3.5 space-y-1">
                       <div className="font-semibold text-[var(--ws-color-primary)]">1. 资料员 Researcher</div>
-                      <p className="m-0 text-[var(--ws-color-text)]">只管客观事实采集（气象预警、空余场馆、校医配额），严禁擅自编排活动口号。</p>
+                      <p className="m-0 text-[var(--ws-color-text)]">只采集气象、场馆与校医基线事实，不编口号。</p>
                     </div>
                     <div className="rounded-lg border border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] p-3.5 space-y-1">
                       <div className="font-semibold text-[var(--ws-color-indigo)]">2. 策划师 Planner</div>
-                      <p className="m-0 text-[var(--ws-color-text)]">只管读取上游事实包，生成主备时间表、器材预算与防雨切换流程。</p>
+                      <p className="m-0 text-[var(--ws-color-text)]">读事实包排定主备日程、预算与雨天切换流程。</p>
                     </div>
                     <div className="rounded-lg border border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] p-3.5 space-y-1">
                       <div className="font-semibold text-[var(--ws-color-text)]">3. 审核官 Reviewer</div>
-                      <p className="m-0 text-[var(--ws-color-text-secondary)]">与作者独立分离，专门对照校规红线逐条挑刺，不合格直接退回重改。</p>
+                      <p className="m-0 text-[var(--ws-color-text-secondary)]">独立对照校规红线挑刺，不合格直接退回重改。</p>
                     </div>
                   </div>
                 )}
+                <MathFormulaCard
+                  label="团队综合评分与契约失真惩罚"
+                  tex="S_{\text{team}} = \frac{S_{\text{acc}} + S_{\text{comp}}}{2} - 12 \cdot \mathbb{I}(\neg \text{Contract})"
+                  plainExplain="小队总分是准确性与完整性的均值；如果未启用 JSON 交接契约，松散传话会导致关键约束遗失并直接扣 12 分。"
+                  legend={[
+                    { tex: "S_{\\text{team}}", meaning: "多智能体小队最终综合评分（满分 100）" },
+                    { tex: "S_{\\text{acc}},\\; S_{\\text{comp}}", meaning: "基础准确分与完整分（配齐 3 角色最高可达 97 / 95）" },
+                    { tex: "\\mathbb{I}(\\neg \\text{Contract})", meaning: "指示函数：关闭 JSON 契约时取 1（扣 12 分），开启取 0" },
+                  ]}
+                />
               </div>
             )}
 
@@ -938,12 +980,12 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                   </div>
                 </div>
                 {theorySchemaView === "prose" ? (
-                  <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-4 space-y-2">
+                  <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-4 space-y-1.5">
                     <div className="font-mono font-semibold text-[var(--ws-color-text)]">
-                      资料员散文输出：「周六好像下午会下点阵雨，B馆应该空着，另外医务室说最好留人值班……」
+                      资料员散文：「周六好像下午有阵雨，B馆应该空着，医务室最好留人值班……」
                     </div>
                     <p className="m-0 text-[var(--ws-color-text-secondary)]">
-                      后果：下游策划师面对冗长随笔，很容易漏读具体医护人数与备用场馆编号，导致总分跌落 12 分。
+                      缺明确键名，策划师极易漏读医护人数与备选馆编号，总分直降 <MathFormula tex="12" /> 分。
                     </p>
                   </div>
                 ) : (
@@ -956,10 +998,19 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
 }`}
                     </pre>
                     <p className="m-0 text-[var(--ws-color-text)]">
-                      优势：代码先用 <code className="font-mono">all(k in packet for k in required)</code> 拦截缺漏，策划师与审核官按键名精确消费，上下游零歧义！
+                      下游按键名精确消费，缺字段立即由校验器拦截重来，实现上下游零歧义！
                     </p>
                   </div>
                 )}
+                <MathFormulaCard
+                  label="JSON 交接契约完备性判定"
+                  tex="\text{Valid}(P) \iff \{\text{facts},\, \text{constraints},\, \text{risks}\} \subseteq \text{keys}(P)"
+                  plainExplain="只有当交接数据包同时包含事实、约束、风险三个必填键时，才允许流转给下一位角色。"
+                  legend={[
+                    { tex: "P", meaning: "上游智能体输出的 JSON 交接包（Packet）" },
+                    { tex: "\\text{keys}(P)", meaning: "交接包中实际存在的字段键名集合" },
+                  ]}
+                />
               </div>
             )}
 
@@ -989,20 +1040,30 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                     </button>
                   ))}
                 </div>
+                <MathFormulaCard
+                  label="多角色 Token 预算与辩论审核门控"
+                  tex="T_{\text{total}} = \sum_{r \in R} T_r \le 320, \qquad \text{Approved} \iff (\neg \text{Blocker}) \land (S \ge 85)"
+                  plainExplain="总开销等于所有在岗角色 Token 之和；审核官发现致命漏洞或得分低于 85 分就会打回返工。"
+                  legend={[
+                    { tex: "T_r", meaning: "单个角色消耗（资料员 105t · 策划师 115t · 审核官 90t / 辩论 200t）" },
+                    { tex: "T_{\\text{total}} \\le 320", meaning: "日常活动策划的经济预算红线（流水线 310t 达标，辩论 420t 超支）" },
+                    { tex: "\\text{Blocker}", meaning: "审核官标记的致命冲突或安全红线漏项" },
+                  ]}
+                />
                 <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 leading-relaxed text-[var(--ws-color-text)]">
                   {theoryRiskCase === "weather" && (
                     <span>
-                      <strong>推荐：单智能体直出（约 140 Tokens）</strong> —— 目标单一明确，若强行拉三人开会纯属过度编排浪费算力与等待时间。
+                      <strong>推荐：单智能体直出（<MathFormula tex="140\text{t}" />）</strong> —— 简单查天气无需三人开会，避免过度编排。
                     </span>
                   )}
                   {theoryRiskCase === "event" && (
                     <span>
-                      <strong>推荐：三人顺序流水线 + JSON 契约（310 Tokens · 94 分）</strong> —— 兼顾事实核查、排期预算与安全复核，满足 ≤320t 年级预算红线，性价比最高。
+                      <strong>推荐：三人流水线 + JSON 契约（<MathFormula tex="310\text{t} \le 320\text{t}" /> · 94 分）</strong> —— 兼顾质量与预算，性价比最高。
                     </span>
                   )}
                   {theoryRiskCase === "policy" && (
                     <span>
-                      <strong>推荐：正反辩论复核（420 Tokens · 96 分）</strong> —— 涉及学生处分与公平申诉，宁可多花约 35% 算力派出反方红线代表质询，也要把极端漏洞彻底堵死。
+                      <strong>推荐：正反辩论复核（<MathFormula tex="420\text{t}" /> · 96 分）</strong> —— 涉及校规红线，多花约 <MathFormula tex="35\%" /> 算力彻底堵死极端漏洞。
                     </span>
                   )}
                 </div>
@@ -1010,25 +1071,40 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
             )}
 
             {slideIdx === 3 && (
-              <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs space-y-3">
+              <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs space-y-4">
                 <div className="text-sm font-semibold text-[var(--ws-color-text)]">
                   工程选型速查表：拒绝「杀鸡用牛刀」
                 </div>
+                <MathFormulaCard
+                  label="每百 Token 质量产出比（性价比指标）"
+                  tex="E = \frac{S_{\text{team}}}{T_{\text{total}}} \times 100 \quad \bigl(E_{\text{pipe}} \approx 30.3 > E_{\text{debate}} \approx 22.9\bigr)"
+                  plainExplain="同等 100 Token 预算下，三人流水线比正反辩论产出更高分数；辩论只用于高风险制度与安全审查。"
+                  legend={[
+                    { tex: "E", meaning: "每消耗 100 Tokens 换得的方案分" },
+                    { tex: "E_{\\text{pipe}},\\; E_{\\text{debate}}", meaning: "三人流水线（94/310）与正反辩论（96/420）的效率对照" },
+                  ]}
+                />
                 <div className="grid gap-3 md:grid-cols-3">
                   <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-text)]">单智能体 Solo（1x 成本）</div>
-                    <div className="text-[var(--ws-color-text-secondary)]">140 Tokens · 3.1s · 64分（长任务）</div>
-                    <p className="m-0 text-[var(--ws-color-text-secondary)]">适合：短文本润色、单工具查询、日常快问快答。</p>
+                    <div className="font-semibold text-[var(--ws-color-text)]">
+                      单智能体 Solo（<MathFormula tex="1\times" /> 成本）
+                    </div>
+                    <div className="text-[var(--ws-color-text-secondary)]">140t · 3.1s · 长任务 64 分</div>
+                    <p className="m-0 text-[var(--ws-color-text-secondary)]">适合：短文本润色、单工具快问快答。</p>
                   </div>
                   <div className="rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-3.5 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-primary)]">三人流水线 Pipeline（2.2x 成本）</div>
-                    <div className="text-[var(--ws-color-text)]">310 Tokens · 6.3s · 94分（黄金平衡）</div>
-                    <p className="m-0 text-[var(--ws-color-text)]">适合：多约束活动策划、带数据引用的调查报告。</p>
+                    <div className="font-semibold text-[var(--ws-color-primary)]">
+                      三人流水线 Pipeline（<MathFormula tex="2.2\times" /> 成本）
+                    </div>
+                    <div className="text-[var(--ws-color-text)]">310t · 6.3s · 94 分（黄金平衡）</div>
+                    <p className="m-0 text-[var(--ws-color-text)]">适合：多约束活动策划、数据报告。</p>
                   </div>
                   <div className="rounded-lg border border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] p-3.5 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-indigo)]">正反辩论 Debate（3x 成本）</div>
-                    <div className="text-[var(--ws-color-text)]">420 Tokens · 8.4s · 96分（严苛兜底）</div>
-                    <p className="m-0 text-[var(--ws-color-text)]">适合：校规制度、安全疏散预案、高风险评审裁决。</p>
+                    <div className="font-semibold text-[var(--ws-color-indigo)]">
+                      正反辩论 Debate（<MathFormula tex="3\times" /> 成本）
+                    </div>
+                    <div className="text-[var(--ws-color-text)]">420t · 8.4s · 96 分（严苛兜底）</div>
+                    <p className="m-0 text-[var(--ws-color-text)]">适合：校规制度、安全疏散与高风险评审。</p>
                   </div>
                 </div>
               </div>
@@ -1058,7 +1134,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
 
         {/* 04 试验探究 */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 04 · 试验探究（约 15 分钟 · 组队契约通关 + 多角色协同实验室 + 真 Python 代码接管）
@@ -1081,7 +1157,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                     id: "python" as const,
                     icon: Code2,
                     label: "C. 真 Python 代码接管",
-                    sub: "3 关路由/契约校验/裁决 + Pyodide 沙箱",
+                    sub: "3 关路由/契约校验/裁决 + 浏览器 Python",
                   },
                 ].map((m) => {
                   const Icon = m.icon;
@@ -1154,8 +1230,24 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                 {challengeTab === "c1" ? (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
-                        闯关 1 目标：当前方案只有 64 分。请重新编排小队架构、出勤角色与交接规范，让综合质量突破 <strong>92 分</strong>。
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="font-semibold text-[var(--ws-color-text)]">
+                          目标：重编架构、补齐 3 角色并开启 JSON 契约，突破 <strong>92 分</strong>
+                        </div>
+                        <ConceptTipPopover
+                          label="组队提示"
+                          title="怎样冲破 92 分？"
+                          variant="tip"
+                          align="right"
+                        >
+                          <p className="m-0">
+                            按顺序操作：① 切到「多智能体流水线」→ ② 招募齐资料员、策划师、审核官 3 人 → ③ 打开「标准化 JSON 交接契约」消去 -12 分失真惩罚。
+                          </p>
+                        </ConceptTipPopover>
+                      </div>
+                      <div className="flex items-center gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-1.5 text-[var(--ws-color-text-secondary)]">
+                        <span>通关条件：</span>
+                        <MathFormula tex="S \ge 92 \;\land\; |R| = 3 \;\land\; \text{Contract}" />
                       </div>
                       <button
                         type="button"
@@ -1217,8 +1309,8 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                         )}
                       >
                         {c1LiveWin
-                          ? `闯关 1 已达成！三人协同 + JSON 契约交接拿到 ${c1Sim.overallScore} 分。`
-                          : `当前综合评分：${c1Sim.overallScore} 分（${c1TeamMode === "solo" ? "单人架构" : `在岗 ${c1Roles.length}/3 人`} · JSON契约${c1Handoff ? "已开" : "未开"}），距 92 分还差 ${Math.max(0, 92 - c1Sim.overallScore)} 分——看右侧泳道，哪一环存在角色缺位或传话失真？`}
+                          ? `闯关 1 已达成！三人协同 + JSON 契约拿到 ${c1Sim.overallScore} 分。`
+                          : `当前 ${c1Sim.overallScore} 分（${c1TeamMode === "solo" ? "单人" : `在岗 ${c1Roles.length}/3 人`} · 契约${c1Handoff ? "开" : "关"}），距 92 分差 ${Math.max(0, 92 - c1Sim.overallScore)} 分。`}
                       </div>
                     </div>
                     <div className="lg:col-span-7">
@@ -1228,8 +1320,25 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                 ) : (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
-                        闯关 2 场景：正反辩论模式虽然拿了 96 分，却烧掉 <strong>420 Tokens</strong> 超出年级预算线（320 Tokens）！请切换最经济的协同架构同时保证 <strong>≥ 90 分且 ≤ 320 Tokens</strong>！
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="font-semibold text-[var(--ws-color-text)]">
+                          目标：切换最经济的协同架构，兼顾高质量与预算红线
+                        </div>
+                        <ConceptTipPopover
+                          label="选型提示"
+                          title="怎么避开过度编排？"
+                          variant="tip"
+                          align="right"
+                        >
+                          <p className="m-0">
+                            辩论模式虽然 96 分但耗 420t 超支；单人虽省流但仅 64 分。选择满足{" "}
+                            <MathFormula tex="S \ge 90 \land T \le 320" /> 的黄金折中档！
+                          </p>
+                        </ConceptTipPopover>
+                      </div>
+                      <div className="flex items-center gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-1.5 text-[var(--ws-color-text-secondary)]">
+                        <span>约束不等式：</span>
+                        <MathFormula tex="S \ge 90 \;\land\; T_{\text{total}} \le 320" />
                       </div>
                       <div className="space-y-1.5">
                         {[
@@ -1261,8 +1370,8 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                         )}
                       >
                         {c2LiveWin
-                          ? `闯关 2 已达成！三人标准流水线在 ${c2Sim.tokenCost} Tokens 内拿下 ${c2Sim.overallScore} 分，避开过度编排内耗。`
-                          : `当前方案：${c2Sim.overallScore} 分 / ${c2Sim.tokenCost} Tokens —— ${c2Sim.tokenCost > 320 ? `超出 320t 预算线 ${c2Sim.tokenCost - 320}t，是否存在过度编排？` : `虽低于预算但距 90 分还差 ${90 - c2Sim.overallScore} 分，单人模式漏了哪一步校验？`}`}
+                          ? `闯关 2 已达成！三人流水线以 ${c2Sim.tokenCost}t 拿下 ${c2Sim.overallScore} 分，避开过度编排。`
+                          : `当前 ${c2Sim.overallScore} 分 / ${c2Sim.tokenCost}t —— ${c2Sim.tokenCost > 320 ? `超出 320t 预算线 ${c2Sim.tokenCost - 320}t，请降级架构。` : `距 90 分差 ${90 - c2Sim.overallScore} 分，单人模式漏检过多。`}`}
                       </div>
                     </div>
                     <div className="lg:col-span-7">
@@ -1431,7 +1540,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                       : { ...prev, passedPythonLevels: [...prev.passedPythonLevels, lv].sort() },
                   )
                 }
-                consoleRightMeta="离线 Pyodide 真跑"
+                consoleRightMeta="浏览器 Python 实测"
               />
             )}
           </div>

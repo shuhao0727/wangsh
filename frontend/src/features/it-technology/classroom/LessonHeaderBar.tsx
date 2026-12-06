@@ -10,7 +10,7 @@ interface LessonHeaderBarProps {
   onSelectStep: (step: LessonStepKey) => void;
   projectorMode: boolean;
   onToggleProjector: () => void;
-  /** 本课唯一核心驱动问题，常驻于五步导航下方锚定探究主线 */
+  /** 本课核心探究问题，常驻于五步导航下方锚定实验主线 */
   coreQuestion?: string;
   rightSlot?: React.ReactNode;
   worksheet?: {
@@ -77,7 +77,7 @@ export const LessonHeaderBar: React.FC<LessonHeaderBarProps> = ({
                 type="button"
                 onClick={() => setWorksheetOpen(true)}
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ws-color-text-secondary)] transition-colors hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)] hover:text-[var(--ws-color-primary)]"
-                title="预览并下载 Word 格式学生学习任务单 (.docx)"
+                title="预览并下载 Word 格式学生实验任务单 (.docx)"
               >
                 <FileDown className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
                 <span>学生任务单</span>
@@ -100,20 +100,20 @@ export const LessonHeaderBar: React.FC<LessonHeaderBarProps> = ({
             title="放大字号方便教室大屏投屏"
           >
             <Monitor className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{projectorMode ? "投屏中" : "投屏"}</span>
+            <span>{projectorMode ? "投屏中" : "投屏"}</span>
           </button>
         </div>
       </header>
 
       {coreQuestion && (
-        <div className="shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-5 py-2">
-          <div className="mx-auto flex w-full max-w-7xl items-baseline gap-2">
-            <span className="shrink-0 rounded bg-[var(--ws-color-primary-soft)] px-1.5 py-0.5 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+        <div className="shrink-0 border-b border-[color-mix(in_srgb,var(--ws-color-primary)_20%,transparent)] bg-[var(--ws-color-primary-soft)] px-4 py-2 sm:px-6">
+          <div className="mx-auto flex w-full max-w-screen-2xl items-center gap-2.5">
+            <span className="shrink-0 rounded bg-[var(--ws-color-primary)] px-2 py-0.5 font-mono text-xs font-bold text-white">
               核心问题
             </span>
             <p
               className={cn(
-                "m-0 font-medium text-[var(--ws-color-text)]",
+                "m-0 font-semibold text-[var(--ws-color-text)]",
                 projectorMode ? "text-base" : "text-xs sm:text-sm",
               )}
             >

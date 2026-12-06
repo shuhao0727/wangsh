@@ -21,7 +21,6 @@ vi.mock("@hooks/useAuth", () => ({ default: () => ({
   isStaff: () => ["teacher", "admin", "super_admin"].includes(auth.role),
   logout: vi.fn(),
 }) }));
-vi.mock("@hooks/useBreakpoint", () => ({ useBreakpoint: () => ({ md: true }) }));
 vi.mock("@hooks/useAppMeta", () => ({ default: () => ({ version: "test", envLabel: "synthetic" }) }));
 vi.mock("@/components/Common/PageTransitionShell", () => ({
   PageTransitionShell: ({ children }: { children: ReactNode }) => <>{children}</>,

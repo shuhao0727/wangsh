@@ -5,13 +5,6 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -20,8 +13,6 @@ import {
 import {
   RotateCcw,
   Search,
-  Menu,
-  ArrowLeft,
   FileText,
   List,
   Folder,
@@ -30,6 +21,8 @@ import {
   TriangleAlert,
   BookOpen,
   ExternalLink,
+  Maximize2,
+  Minimize2,
   Minus,
   Plus,
   X,
@@ -45,7 +38,6 @@ import PdfCanvasVirtualViewer, {
   type PdfCanvasVirtualViewerHandle,
 } from "@components/Pdf/PdfCanvasVirtualViewer";
 import { useDebounce } from "@hooks/useDebounce";
-import { useBreakpoint } from "@/hooks/useBreakpoint";
 import readerEmptyUrl from "@/assets/informatics/reader-empty.svg";
 import "./Informatics.css";
 
@@ -248,9 +240,6 @@ const renderTreeNodes = (
 };
 
 const InformaticsReaderPage: React.FC = () => {
-  const screens = useBreakpoint();
-  const isMobile = !screens.md;
-
   const [listLoading, setListLoading] = useState(false);
   const [items, setItems] = useState<PublicTypstNoteListItem[]>([]);
   const [search, setSearch] = useState("");
@@ -280,9 +269,10 @@ const InformaticsReaderPage: React.FC = () => {
 
   const [zoom, setZoom] = useState<number>(100);
   const [activeTab, setActiveTab] = useState<string>("docs");
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
   const [docExpandedKeys, setDocExpandedKeys] = useState<string[]>([]);
   const [outlineExpandedKeys, setOutlineExpandedKeys] = useState<string[]>([]);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
 
   // 目录是否可能被后端上限截断（仅在未搜索时提示）
   const [truncated, setTruncated] = useState(false);
@@ -314,7 +304,7 @@ const InformaticsReaderPage: React.FC = () => {
       });
       setItems(res || []);
       setTruncated((res?.length ?? 0) >= 100 && !debouncedSearch.trim());
-      if (res?.length && !isMobile) {
+      if (res?.length) {
         setSelectedId((prev) => prev ?? res[0].id);
       }
     } catch (e: unknown) {
@@ -323,7 +313,7 @@ const InformaticsReaderPage: React.FC = () => {
     } finally {
       setListLoading(false);
     }
-  }, [debouncedSearch, isMobile]);
+  }, [debouncedSearch]);
 
   useEffect(() => {
     void loadList();
@@ -441,6 +431,47 @@ const InformaticsReaderPage: React.FC = () => {
   }, [selectedId, selectedItem?.updated_at, loadNote]);
 
   useEffect(() => {
+    if (!focusMode) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFocusMode(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [focusMode]);
+
+  useEffect(() => {
+    const el = rightScrollRef.current;
+    const bar = progressBarRef.current;
+    if (bar) {
+      bar.style.transform = "scaleX(0)";
+    }
+    if (!el) return;
+    let rafId: number | null = null;
+    const updateProgress = () => {
+      rafId = null;
+      const node = progressBarRef.current;
+      if (!node) return;
+      const maxScroll = el.scrollHeight - el.clientHeight;
+      const ratio =
+        maxScroll > 24
+          ? Math.min(1, Math.max(0, el.scrollTop / maxScroll))
+          : 0;
+      node.style.transform = `scaleX(${ratio})`;
+    };
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateProgress);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, [selectedId, rawPdfData, zoom]);
+
+  useEffect(() => {
     const el = rightScrollRef.current;
     if (!el) return;
     const prevent = (e: Event) => e.preventDefault();
@@ -454,7 +485,7 @@ const InformaticsReaderPage: React.FC = () => {
       el.removeEventListener("cut", prevent);
       el.removeEventListener("paste", prevent);
     };
-  }, [isMobile, selectedId]);
+  }, [selectedId]);
 
   const treeData = useMemo<TreeNode[]>(() => {
     const collator = new Intl.Collator("zh-CN", { numeric: true, sensitivity: "base" });
@@ -669,15 +700,9 @@ const InformaticsReaderPage: React.FC = () => {
     return map;
   }, [outline]);
 
-  const scrollToPage = useCallback(
-    (pageNumber: number) => {
-      viewerRef.current?.scrollToPage(pageNumber);
-      if (isMobile) {
-        setMobileDrawerOpen(false);
-      }
-    },
-    [isMobile],
-  );
+  const scrollToPage = useCallback((pageNumber: number) => {
+    viewerRef.current?.scrollToPage(pageNumber);
+  }, []);
 
   const handlePdfLoaded = useCallback((pdf: PdfDocumentLike) => {
     const token = outlineTokenRef.current;
@@ -745,11 +770,8 @@ const InformaticsReaderPage: React.FC = () => {
       } else {
         setDocExpandedKeys((prev) => Array.from(new Set([...prev, "cat:未分类"])));
       }
-      if (isMobile) {
-        setMobileDrawerOpen(false);
-      }
     },
-    [isMobile, items],
+    [items],
   );
 
   const canZoomOut = Boolean(rawPdfData) && !pdfLoading && zoom > ZOOM_STEPS[0];
@@ -967,11 +989,9 @@ const InformaticsReaderPage: React.FC = () => {
     </div>
   );
 
-  const renderLeftContent = (options?: { inDrawer?: boolean }) => (
+  const renderLeftContent = () => (
     <div className="informatics-sidebar-inner">
-      <div
-        className={`informatics-sidebar-header ${options?.inDrawer ? "informatics-sidebar-header--drawer" : ""}`}
-      >
+      <div className="informatics-sidebar-header">
         <div className="informatics-sidebar-brand">
           <span className="informatics-sidebar-icon" aria-hidden="true">
             <BookOpen className="h-3.5 w-3.5" />
@@ -1213,86 +1233,21 @@ const InformaticsReaderPage: React.FC = () => {
     </div>
   );
 
-  if (isMobile) {
-    return (
-      <TooltipProvider delayDuration={150}>
-        <div className="informatics-page informatics-reader-shell ws-embedded-controls">
-          {selectedId ? (
-            <div className="flex h-full min-h-0 flex-col bg-[var(--ws-color-surface)]">
-              <div className="informatics-mobile-topbar">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="informatics-mobile-icon-btn"
-                  aria-label="返回文档列表"
-                  onClick={() => setSelectedId(null)}
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </Button>
-                <div className="informatics-mobile-heading">
-                  <span className="informatics-mobile-title" title={displayTitle}>
-                    {displayTitle}
-                  </span>
-                  {displayCategory ? (
-                    <span className="informatics-mobile-crumb" title={displayCategory}>
-                      {displayCategory}
-                    </span>
-                  ) : null}
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="informatics-mobile-icon-btn"
-                  aria-label="新标签页打开"
-                  onClick={handleOpenInNewTab}
-                >
-                  <ExternalLink className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="informatics-mobile-icon-btn"
-                  aria-label="打开目录导航"
-                  onClick={() => setMobileDrawerOpen(true)}
-                >
-                  <Menu className="h-4 w-4" />
-                </Button>
-              </div>
-              <div className="informatics-mobile-content">{renderReader()}</div>
-
-              <Sheet open={mobileDrawerOpen} onOpenChange={setMobileDrawerOpen}>
-                <SheetContent
-                  side="left"
-                  className="informatics-mobile-sheet flex w-[min(86vw,22rem)] flex-col gap-0 p-0 sm:max-w-none"
-                >
-                  <SheetHeader className="sr-only">
-                    <SheetTitle>信息学竞赛导航</SheetTitle>
-                    <SheetDescription>选择竞赛讲义文档或跳转章节目录</SheetDescription>
-                  </SheetHeader>
-                  {renderLeftContent({ inDrawer: true })}
-                </SheetContent>
-              </Sheet>
-            </div>
-          ) : (
-            <div className="informatics-mobile-list-view flex h-full min-h-0 flex-col">
-              {renderLeftContent()}
-            </div>
-          )}
-        </div>
-      </TooltipProvider>
-    );
-  }
-
   return (
     <TooltipProvider delayDuration={150}>
       <div className="informatics-page informatics-reader-shell ws-embedded-controls">
-        <div className="informatics-workspace">
-          <aside className="informatics-sidebar" aria-label="竞赛讲义导航">
-            {renderLeftContent()}
-          </aside>
+        <div
+          className="informatics-workspace"
+          data-focus={focusMode ? "true" : undefined}
+        >
+          {!focusMode && (
+            <aside className="informatics-sidebar" aria-label="竞赛讲义导航">
+              {renderLeftContent()}
+            </aside>
+          )}
 
           <section className="informatics-main" aria-label="讲义阅读区">
-            <header className="informatics-main-header">
+            <header className="informatics-main-header informatics-main-header--progress">
               <div className="informatics-main-heading">
                 <h2 className="informatics-doc-title" title={displayTitle}>
                   {displayTitle}
@@ -1392,6 +1347,31 @@ const InformaticsReaderPage: React.FC = () => {
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Button
+                          type="button"
+                          variant={focusMode ? "default" : "outline"}
+                          className="informatics-focus-btn"
+                          aria-pressed={focusMode}
+                          aria-label={focusMode ? "退出专注阅读" : "专注阅读"}
+                          onClick={() => setFocusMode((prev) => !prev)}
+                        >
+                          {focusMode ? (
+                            <Minimize2 className="h-3.5 w-3.5 shrink-0" />
+                          ) : (
+                            <Maximize2 className="h-3.5 w-3.5 shrink-0" />
+                          )}
+                          <span className="informatics-open-tab-label">
+                            {focusMode ? "退出专注" : "专注阅读"}
+                          </span>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {focusMode ? "退出专注阅读 (Esc)" : "隐藏左侧目录专注阅读"}
+                      </TooltipContent>
+                    </Tooltip>
+
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
                           variant="outline"
                           className="informatics-open-tab-btn"
                           aria-label="新标签页打开"
@@ -1405,6 +1385,9 @@ const InformaticsReaderPage: React.FC = () => {
                     </Tooltip>
                   </div>
                 ) : null}
+              </div>
+              <div className="ws-reading-progress-track informatics-reading-progress" aria-hidden="true">
+                <div ref={progressBarRef} className="ws-reading-progress-fill" />
               </div>
             </header>
 

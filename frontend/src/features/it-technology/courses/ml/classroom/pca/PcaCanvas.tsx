@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { KnnLabel } from "@/services/knn";
+import { MathFormula } from "../../../../classroom/MathFormula";
 import {
   computePca2dBounds,
   PCA_SPORT_TOKEN_META,
@@ -375,7 +376,8 @@ export const CameraProjection2DSvg: React.FC<CameraProjection2DSvgProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-[var(--ws-color-text)]">{title}</span>
         <span className="font-mono font-semibold tabular-nums text-[var(--ws-color-primary)]">
-          当前 θ = {projection.thetaDeg.toFixed(0)}° · 保留 {retainedPct.toFixed(1)}%
+          当前 <MathFormula tex={`\\theta = ${projection.thetaDeg.toFixed(0)}^\\circ`} /> · 保留{" "}
+          {retainedPct.toFixed(1)}%
         </span>
       </div>
 
@@ -735,7 +737,7 @@ export const CameraProjection2DSvg: React.FC<CameraProjection2DSvgProps> = ({
         <div className="flex flex-wrap items-center gap-3 text-[var(--ws-color-text-secondary)]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-0.5 w-4 bg-[var(--ws-color-indigo)]" />
-            拍照投影轴 (θ)
+            拍照投影轴 (<MathFormula tex="\theta" />)
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-0.5 w-4 bg-[var(--ws-color-error)]" />
@@ -751,7 +753,8 @@ export const CameraProjection2DSvg: React.FC<CameraProjection2DSvgProps> = ({
         <div className="font-mono text-xs tabular-nums text-[var(--ws-color-text-secondary)]">
           {hovered ? (
             <span>
-              {hovered.name} ({hovered.x}, {hovered.y}) · 投影位置 t={hovered.t.toFixed(1)} · 垂线误差=
+              {hovered.name} ({hovered.x}, {hovered.y}) · 投影{" "}
+              <MathFormula tex={`t = ${hovered.t.toFixed(1)}`} /> · 垂线误差{" "}
               {hovered.perpDist.toFixed(1)}
             </span>
           ) : (
@@ -1322,7 +1325,7 @@ export const ClassStarMapBiplotSvg: React.FC<ClassStarMapBiplotSvgProps> = ({
           </div>
         ) : (
           <div className="text-[var(--ws-color-text-tertiary)]">
-            鼠标悬停或点击画布上的任意同学圆点，实时对比「原始 6 维特征」与「PCA 2D 还原近似值」。
+            悬停或点击任意同学圆点，对比「原始 6 维」与「PCA 2D 还原」。
           </div>
         )}
       </div>
@@ -1370,7 +1373,7 @@ export const ScreeCovarianceSvg: React.FC<ScreeCovarianceSvgProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-[var(--ws-color-text)]">{screeTitle}</span>
         <span className="font-mono font-semibold tabular-nums text-[var(--ws-color-primary)]">
-          k = {selectedK} 累计保留 {activeCumPct.toFixed(1)}%
+          <MathFormula tex={`k = ${selectedK}`} /> 累计保留 {activeCumPct.toFixed(1)}%
         </span>
       </div>
       <div className="overflow-hidden rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
@@ -1779,7 +1782,8 @@ export const NonlinearRingsPcaSvg: React.FC<NonlinearRingsPcaSvgProps> = ({
       </div>
 
       <div className={cn("rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs text-[var(--ws-color-text-secondary)]")}>
-        无论把 PCA 投影直线转到多少度，内圈绿点都会投影到外环红点的影子正中间；处理弯曲或同心流形需借助 <strong>Kernel PCA</strong> 或第 6 课的 <code className="font-mono">x² + y²</code> 升维。
+        任意直线投影都会让内圈绿点与外环红点混叠；处理弯曲或同心流形需用{" "}
+        <strong>Kernel PCA</strong> 或引入 <MathFormula tex="r^2 = x^2 + y^2" /> 非线性升维。
       </div>
     </div>
   );

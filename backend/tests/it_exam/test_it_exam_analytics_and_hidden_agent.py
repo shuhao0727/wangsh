@@ -201,3 +201,101 @@ def test_attempt_detail_payload_includes_started_and_submitted_timestamps():
     payload = build_attempt_detail_payload(attempt, [], {})
     assert payload["started_at"] == t0
     assert payload["submitted_at"] == t1
+
+
+def test_load_attempt_questions_skips_office_asset_backfill_when_disabled():
+    from app.models.it.exam import ItExamAttempt, ItExamQuestion
+    from app.services.it_exam.attempts import get_attempt_detail
+    from app.services.it_exam.serializers import load_attempt_questions
+
+    class _CountingSession:
+        def __init__(self, inner):
+            self._inner = inner
+            self.scalars_calls = 0
+
+        async def get(self, *args, **kwargs):
+            return await self._inner.get(*args, **kwargs)
+
+        async def scalars(self, *args, **kwargs):
+            self.scalars_calls += 1
+            return await self._inner.scalars(*args, **kwargs)
+
+        async def scalar(self, *args, **kwargs):
+            return await self._inner.scalar(*args, **kwargs)
+
+    async def run():
+        engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+        async with engine.begin() as conn:
+            await conn.run_sync(
+                Base.metadata.create_all,
+                tables=[User.__table__, ItExamQuestion.__table__, ItExamAttempt.__table__],
+            )
+        factory = async_sessionmaker(engine, expire_on_commit=False)
+        try:
+            async with factory() as db:
+                stu = User(id=1, username="stu1", full_name="测试生", role_code="student", is_active=True, is_deleted=False)
+                q = ItExamQuestion(
+                    id=501,
+                    section_type="operation",
+                    question_type="op_excel",
+                    content_hash="h_excel_501",
+                    title="Excel 操作题",
+                    knowledge_tag="数据处理",
+                    stem_md="完成电子表格操作",
+                    score=10,
+                    asset_filename="demo.xlsx",
+                    asset_blob_b64="UEsDBBQAAAAIA",
+                    answer_json={},
+                )
+                snapshot = [
+                    {
+                        "id": 501,
+                        "section_type": "operation",
+                        "question_type": "op_excel",
+                        "title": "Excel 操作题",
+                        "knowledge_tag": "数据处理",
+                        "difficulty": 2,
+                        "score": 10,
+                        "stem_md": "完成电子表格操作",
+                        "asset_filename": "demo.xlsx",
+                        "asset_blob_b64": None,
+                        "has_asset": True,
+                        "answer_json": {},
+                    }
+                ]
+                attempt = ItExamAttempt(
+                    id=7,
+                    user_id=1,
+                    mode="mock_paper",
+                    title="测试卷",
+                    status="submitted",
+                    questions_snapshot_json=snapshot,
+                    answers_json={"submitted_answers": {}, "graded_items": {}},
+                    earned_score=10,
+                    total_score=10,
+                    duration_seconds=300,
+                    submitted_at=datetime(2026, 12, 5, 7, 0, tzinfo=timezone.utc),
+                )
+                db.add_all([stu, q, attempt])
+                await db.commit()
+
+                wrapped = _CountingSession(db)
+                q_ids, by_id = await load_attempt_questions(wrapped, snapshot, include_assets=False)
+                assert q_ids == [501]
+                assert by_id[501].has_asset is True
+                assert by_id[501].asset_blob_b64 is None
+                assert wrapped.scalars_calls == 0
+
+                detail = await get_attempt_detail(wrapped, 7, 99, is_staff=True)
+                assert detail["attempt_id"] == 7
+                assert len(detail["items"]) == 1
+                assert detail["items"][0]["question"]["has_asset"] is True
+                assert wrapped.scalars_calls == 0
+
+                _, by_id_with_assets = await load_attempt_questions(wrapped, snapshot, include_assets=True)
+                assert by_id_with_assets[501].asset_blob_b64 == "UEsDBBQAAAAIA"
+                assert wrapped.scalars_calls == 1
+        finally:
+            await engine.dispose()
+
+    asyncio.run(run())

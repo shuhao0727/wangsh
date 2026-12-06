@@ -353,25 +353,3 @@
     border-top: var(--ws-border-width) solid var(--ws-color-border-secondary);
   }
 }
-
-@media (max-width: 48rem) {
-  .article-edit-editor-main {
-    min-height: 26.25rem;
-  }
-
-  .article-editor-toolbar {
-    gap: var(--ws-space-1);
-    padding: var(--ws-space-1) var(--ws-space-2);
-    flex-wrap: wrap;
-  }
-
-  .article-preview-toolbar {
-    gap: var(--ws-space-1);
-    padding-inline: var(--ws-space-2);
-    padding-block: 0;
-  }
-
-  .article-preview-body {
-    padding: var(--ws-space-3);
-  }
-}

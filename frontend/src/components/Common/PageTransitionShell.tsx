@@ -20,8 +20,8 @@ export const PageTransitionShell: React.FC<PageTransitionShellProps> = ({
 
   const motionClass =
     variant === "fade"
-      ? "motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"
-      : "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200";
+      ? "ws-page-enter-fade"
+      : "ws-page-enter";
 
   return (
     <div className={`flex min-h-0 flex-1 flex-col ${motionClass} ${className}`}>

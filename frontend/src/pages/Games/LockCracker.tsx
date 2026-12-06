@@ -23,6 +23,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CelebrationBurst } from "@/features/woodland/CelebrationBurst";
 
 // ── Password pools (teacher-configurable via localStorage) ──
 const DEFAULT_POOLS = {
@@ -180,6 +181,7 @@ const LockCrackerPage: React.FC = () => {
   const [result, setResult] = useState<ResultFeedback | null>(null);
   const [roundStartTime, setRoundStartTime] = useState(() => Date.now());
   const [elapsed, setElapsed] = useState(0);
+  const [celebrateSignal, setCelebrateSignal] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -232,6 +234,7 @@ const LockCrackerPage: React.FC = () => {
     setAttempts((prev) => [...prev, entry]);
     if (correct) {
       setUnlocked(true);
+      setCelebrateSignal((c) => c + 1);
       setResult({ msg: "密码正确，锁已打开", kind: "success" });
     } else if (evaluation.exact > 0 || evaluation.present > 0) {
       setResult({
@@ -280,7 +283,7 @@ const LockCrackerPage: React.FC = () => {
   return (
     <div className="flex min-h-dvh flex-col overflow-x-hidden bg-bg text-text-base">
       {/* Unified 56px Header */}
-      <header className="sticky top-0 z-sticky shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-surface">
+      <header className="ws-dawn-band sticky top-0 z-sticky shrink-0 border-b border-[var(--ws-color-border-secondary)]">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 sm:px-6 lg:h-16 lg:flex-nowrap lg:py-0">
           {/* Left: Back + Title */}
           <div className="flex min-w-0 items-center gap-2.5">
@@ -292,8 +295,7 @@ const LockCrackerPage: React.FC = () => {
             >
               <a href="/games">
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden sm:inline">返回游戏列表</span>
-                <span className="sm:hidden">游戏列表</span>
+                <span>返回游戏列表</span>
               </a>
             </Button>
             <span
@@ -415,9 +417,9 @@ const LockCrackerPage: React.FC = () => {
               <div className="flex flex-col items-center text-center">
                 <div
                   aria-hidden="true"
-                  className={`mb-3 flex h-12 w-12 items-center justify-center rounded-md border ${
+                  className={`mb-3 flex h-12 w-12 items-center justify-center rounded-md border transition-transform duration-300 ${
                     unlocked
-                      ? "border-[color-mix(in_srgb,var(--ws-color-success)_28%,transparent)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
+                      ? "animate-[ws-icon-pop_0.45s_var(--ws-ease-spring)] border-[color-mix(in_srgb,var(--ws-color-success)_28%,transparent)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                       : "border-[color-mix(in_srgb,var(--ws-color-primary)_22%,transparent)] bg-[var(--ws-color-primary-soft)] text-primary"
                   }`}
                 >
@@ -450,11 +452,11 @@ const LockCrackerPage: React.FC = () => {
 
                   if (unlocked) {
                     slotClass =
-                      "border-[color-mix(in_srgb,var(--ws-color-success)_45%,transparent)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]";
+                      "animate-[ws-slot-pop_0.3s_var(--ws-ease-spring)] border-[color-mix(in_srgb,var(--ws-color-success)_45%,transparent)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]";
                     displayChar = targetChar;
                   } else if (typedChar) {
                     slotClass =
-                      "border-primary bg-[var(--ws-color-primary-soft)] text-text-base";
+                      "animate-[ws-slot-pop_0.22s_var(--ws-ease-spring)] border-primary bg-[var(--ws-color-primary-soft)] text-text-base";
                     displayChar = typedChar;
                   } else if (isHinted) {
                     slotClass =
@@ -762,6 +764,7 @@ const LockCrackerPage: React.FC = () => {
           </div>
         </aside>
       </main>
+      <CelebrationBurst trigger={celebrateSignal} sound="milestone" />
     </div>
   );
 };

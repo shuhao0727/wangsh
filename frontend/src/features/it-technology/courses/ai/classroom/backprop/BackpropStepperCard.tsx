@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { FastForward, Play, RotateCcw, Sliders } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MathFormula } from "../../../../classroom/MathFormula";
 
 interface StepRow {
   step: number;
@@ -81,7 +82,9 @@ export const BackpropStepperCard: React.FC = () => {
             <span>慢动作单步反向传播沙盒（手调输入与激活，逐轮追责更新权重）</span>
           </div>
           <p className="m-0 text-[var(--ws-color-text-secondary)]">
-            自由改变输入 (x1, x2)、目标 y 与学习率，单步或连跑 10 步观察梯度 ∂L/∂w 如何推动 Loss 下降（试试 ReLU 在负区是否归零锁死）。
+            调输入与学习率，单步或连跑 10 步观察{" "}
+            <MathFormula tex={String.raw`\frac{\partial L}{\partial w_i} = (\hat{y}-y)\,f'(z)\,x_i`} />{" "}
+            如何拉低 Loss（试试 ReLU 负区锁死）。
           </p>
         </div>
 
@@ -143,7 +146,9 @@ export const BackpropStepperCard: React.FC = () => {
           <div className="mt-0.5 text-sm font-bold text-[var(--ws-color-primary)]">{nowLoss.toFixed(4)}</div>
         </div>
         <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2">
-          <div className="text-[var(--ws-color-text-tertiary)]">局部导数 σ&apos;(z)</div>
+          <div className="font-sans text-[var(--ws-color-text-tertiary)]">
+            局部导数 <MathFormula tex="f'(z)" />
+          </div>
           <div className="mt-0.5 text-sm font-bold text-[var(--ws-color-text)]">{nowOut.dy.toFixed(4)}</div>
         </div>
         <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2">
@@ -162,7 +167,9 @@ export const BackpropStepperCard: React.FC = () => {
                 <th className="px-2.5 py-1.5">步数</th>
                 <th className="px-2.5 py-1.5">预测 ŷ</th>
                 <th className="px-2.5 py-1.5">Loss</th>
-                <th className="px-2.5 py-1.5">∂L/∂w1</th>
+                <th className="px-2.5 py-1.5">
+                  <MathFormula tex={String.raw`\frac{\partial L}{\partial w_1}`} />
+                </th>
                 <th className="px-2.5 py-1.5">更新后 w1</th>
                 <th className="px-2.5 py-1.5">更新后 w2</th>
               </tr>

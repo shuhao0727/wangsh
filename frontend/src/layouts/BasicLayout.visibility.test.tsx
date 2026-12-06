@@ -7,7 +7,6 @@ const getPublic = vi.hoisted(() => vi.fn());
 vi.mock('@services/system/featureFlags', () => ({ featureFlagsApi: { getPublic } }));
 vi.mock('@hooks/useAuth', () => ({ default: () => ({ isLoading: false, isAuthenticated: false, isLoggedIn: () => false, getToken: () => null }) }));
 vi.mock('@components/Auth', () => ({ UserMenu: () => null }));
-vi.mock('@hooks/useBreakpoint', () => ({ useBreakpoint: () => ({ md: true }) }));
 
 it('does not offer an unknown or disabled module in entry search and recovers after retry', async () => {
   let ready = false;

@@ -18,7 +18,6 @@ import {
   MINDMAP_EDITOR_UNAVAILABLE_MESSAGE,
 } from "@/lib/mindmapRuntime";
 import { useOptionalAuth } from "@hooks/useAuth";
-import MindMapViewer from "@/features/it-technology/learning/MindMapViewer";
 import { markdownToMindMapData } from "@/features/it-technology/learning/mindMapData";
 
 type MindmapItem = {
@@ -32,6 +31,183 @@ function getToken(): string | null { return localStorage.getItem(TOKEN_KEY) || s
 function authHeaders(): Record<string,string> {
   const t = getToken(); return t ? { Authorization: `Bearer ${t}` } : {};
 }
+
+const MINDMAP_ACCENT_BARS = [
+  "bg-[var(--ws-color-primary)]",
+  "bg-[var(--ws-color-indigo)]",
+  "bg-[var(--ws-color-info)]",
+  "bg-[var(--ws-color-violet)]",
+  "bg-[var(--ws-color-warning)]",
+] as const;
+
+const MINDMAP_ACCENT_COLORS = [
+  "var(--ws-color-primary)",
+  "var(--ws-color-indigo)",
+  "var(--ws-color-info)",
+  "var(--ws-color-violet)",
+  "var(--ws-color-warning)",
+] as const;
+
+interface MiniMindmapPreviewData {
+  rootLabel: string;
+  branches: Array<{ label: string; children: string[] }>;
+  nodeCount: number;
+}
+
+const parseMiniMindmap = (markdown: string | undefined, fallbackTitle: string): MiniMindmapPreviewData => {
+  if (!markdown) {
+    return { rootLabel: fallbackTitle, branches: [], nodeCount: 1 };
+  }
+  const lines = markdown
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  let rootLabel = fallbackTitle;
+  const branches: Array<{ label: string; children: string[] }> = [];
+  let nodeCount = 0;
+
+  for (const line of lines) {
+    const headingMatch = /^(#{1,6})\s+(.+)$/.exec(line);
+    if (headingMatch) {
+      nodeCount += 1;
+      const level = headingMatch[1].length;
+      const text = headingMatch[2].replace(/[*_`~]/g, "").trim();
+      if (level === 1 && rootLabel === fallbackTitle) {
+        rootLabel = text || fallbackTitle;
+      } else if (level <= 2) {
+        branches.push({ label: text, children: [] });
+      } else {
+        if (branches.length === 0) branches.push({ label: "核心要点", children: [] });
+        branches[branches.length - 1].children.push(text);
+      }
+      continue;
+    }
+    const bulletMatch = /^[-*+]\s+(.+)$/.exec(line);
+    if (bulletMatch) {
+      nodeCount += 1;
+      const text = bulletMatch[1].replace(/[*_`~]/g, "").trim();
+      if (branches.length === 0) {
+        branches.push({ label: text, children: [] });
+      } else {
+        branches[branches.length - 1].children.push(text);
+      }
+    }
+  }
+
+  return {
+    rootLabel,
+    branches: branches.slice(0, 4),
+    nodeCount: Math.max(1, nodeCount),
+  };
+};
+
+const truncateChip = (text: string, maxLen: number): string =>
+  text.length > maxLen ? `${text.slice(0, maxLen - 1)}…` : text;
+
+const MiniMindmapSvg: React.FC<{ data: MiniMindmapPreviewData; accentColor: string }> = ({
+  data,
+  accentColor,
+}) => {
+  const branches = data.branches.length
+    ? data.branches
+    : [{ label: "双击进入完整导图", children: [] }];
+  const branchCount = branches.length;
+  const rootY = 74;
+  const startY = branchCount === 1 ? 74 : 24;
+  const stepY = branchCount > 1 ? 100 / (branchCount - 1) : 0;
+
+  return (
+    <svg
+      className="h-full w-full select-none"
+      viewBox="0 0 360 148"
+      preserveAspectRatio="xMidYMid meet"
+      aria-hidden="true"
+    >
+      {branches.map((branch, idx) => {
+        const by = startY + idx * stepY;
+        const leaf = branch.children[0];
+        return (
+          <g key={`${branch.label}-${idx}`}>
+            <path
+              d={`M 118 ${rootY} C 146 ${rootY}, 148 ${by}, 174 ${by}`}
+              fill="none"
+              stroke={accentColor}
+              strokeOpacity="0.48"
+              strokeWidth="1.8"
+            />
+            <rect
+              x="174"
+              y={by - 12}
+              width="92"
+              height="24"
+              rx="6"
+              fill="var(--ws-color-surface)"
+              stroke={accentColor}
+              strokeOpacity="0.34"
+              strokeWidth="1.2"
+            />
+            <text
+              x="184"
+              y={by + 4}
+              fontSize="10.5"
+              fontWeight="500"
+              fill="var(--ws-color-text)"
+            >
+              {truncateChip(branch.label, 8)}
+            </text>
+            {leaf && (
+              <>
+                <path
+                  d={`M 266 ${by} C 276 ${by}, 276 ${by}, 286 ${by}`}
+                  fill="none"
+                  stroke={accentColor}
+                  strokeOpacity="0.32"
+                  strokeWidth="1.4"
+                />
+                <rect
+                  x="286"
+                  y={by - 10}
+                  width="64"
+                  height="20"
+                  rx="5"
+                  fill="var(--ws-color-surface-2)"
+                  stroke="var(--ws-color-border-secondary)"
+                  strokeWidth="1"
+                />
+                <text
+                  x="293"
+                  y={by + 3.5}
+                  fontSize="9.5"
+                  fill="var(--ws-color-text-secondary)"
+                >
+                  {truncateChip(leaf, 6)}
+                </text>
+              </>
+            )}
+          </g>
+        );
+      })}
+      <rect
+        x="10"
+        y={rootY - 16}
+        width="108"
+        height="32"
+        rx="8"
+        fill={accentColor}
+      />
+      <text
+        x="64"
+        y={rootY + 4}
+        textAnchor="middle"
+        fontSize="11.5"
+        fontWeight="600"
+        fill="#FFFFFF"
+      >
+        中心主题
+      </text>
+    </svg>
+  );
+};
 
 const MindmapGallery: React.FC = () => {
   const navigate = useNavigate();
@@ -235,30 +411,40 @@ const MindmapGallery: React.FC = () => {
     [myMaps, needle],
   );
 
-  const renderCard = (item: MindmapItem, isMine: boolean) => (
-    <div
-      key={item.id}
-      className="group relative flex min-w-0 flex-col overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] transition-colors focus-within:border-[var(--ws-color-primary)] hover:border-[color-mix(in_srgb,var(--ws-color-primary)_50%,transparent)]"
-    >
-      <div className="relative">
-        <button
-          type="button"
-          aria-label={`预览 ${item.title}`}
-          className="block h-44 w-full overflow-hidden border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] p-2.5 text-left transition-colors hover:bg-[var(--ws-color-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ws-color-primary)]"
-          onClick={() => handlePreview(item)}
-        >
-          <MindMapViewer compact markdown={item.content?.markdown || `# ${item.title}`} />
-        </button>
-        <span
-          className={`pointer-events-none absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-[var(--ws-radius-sm)] border px-2 py-0.5 text-xs font-medium ${
-            isMine
-              ? "border-[color-mix(in_srgb,var(--ws-color-primary)_20%,transparent)] bg-[color-mix(in_srgb,var(--ws-color-surface)_95%,transparent)] text-[var(--ws-color-primary)]"
-              : "border-[var(--ws-color-border-secondary)] bg-[color-mix(in_srgb,var(--ws-color-surface)_95%,transparent)] text-[var(--ws-color-text-secondary)]"
-          }`}
-        >
-          {isMine ? "我的导图" : "公共导图"}
-        </span>
-      </div>
+  const renderCard = (item: MindmapItem, isMine: boolean) => {
+    const colorIdx = Math.abs(item.id) % MINDMAP_ACCENT_BARS.length;
+    const accentBarClass = MINDMAP_ACCENT_BARS[colorIdx];
+    const accentColor = MINDMAP_ACCENT_COLORS[colorIdx];
+    const previewData = parseMiniMindmap(item.content?.markdown, item.title);
+    const nodeCount = previewData.nodeCount;
+    return (
+      <div
+        key={item.id}
+        className="ws-spring-card group relative flex min-w-0 flex-col overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] focus-within:border-[var(--ws-color-primary)]"
+      >
+        <div className={`h-[0.1875rem] w-full shrink-0 opacity-85 ${accentBarClass}`} aria-hidden="true" />
+        <div className="relative">
+          <button
+            type="button"
+            aria-label={`预览 ${item.title}`}
+            className="ws-dot-grid relative block h-44 w-full overflow-hidden border-b border-[var(--ws-color-border-secondary)] p-2.5 text-left transition-colors hover:bg-[var(--ws-color-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ws-color-primary)]"
+            onClick={() => handlePreview(item)}
+          >
+            <MiniMindmapSvg data={previewData} accentColor={accentColor} />
+          </button>
+          <span
+            className={`pointer-events-none absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-[var(--ws-radius-sm)] border px-2 py-0.5 text-xs font-medium backdrop-blur-sm ${
+              isMine
+                ? "border-[color-mix(in_srgb,var(--ws-color-primary)_20%,transparent)] bg-[color-mix(in_srgb,var(--ws-color-surface)_95%,transparent)] text-[var(--ws-color-primary)]"
+                : "border-[var(--ws-color-border-secondary)] bg-[color-mix(in_srgb,var(--ws-color-surface)_95%,transparent)] text-[var(--ws-color-text-secondary)]"
+            }`}
+          >
+            {isMine ? "我的导图" : "公共导图"}
+          </span>
+          <span className="pointer-events-none absolute bottom-2 left-2.5 inline-flex items-center rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[color-mix(in_srgb,var(--ws-color-surface)_92%,transparent)] px-2 py-0.5 font-mono text-xs text-text-secondary tabular-nums backdrop-blur-sm">
+            {nodeCount} 个节点
+          </span>
+        </div>
 
       <div className="flex min-h-14 items-center justify-between gap-2 px-3.5 py-3">
         <div className="min-w-0 flex-1">
@@ -303,11 +489,12 @@ const MindmapGallery: React.FC = () => {
         </div>
       </div>
     </div>
-  );
+    );
+  };
 
   return (
     <div className="flex h-dvh flex-col overflow-y-auto bg-[var(--ws-color-bg)]">
-      <header className="sticky top-0 z-sticky border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
+      <header className="ws-dawn-band sticky top-0 z-sticky border-b border-[var(--ws-color-border-secondary)]">
         <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <Button
@@ -449,7 +636,7 @@ const MindmapGallery: React.FC = () => {
 };
 
 const Grid: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
+  <div className="ws-stagger-grid grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
 );
 
 const LoadError: React.FC<{ message: string; onRetry: () => void }> = ({ message, onRetry }) => (

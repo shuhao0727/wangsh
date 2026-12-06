@@ -2,6 +2,8 @@ import React, { useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, MessageCircleQuestion } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../classroom/ClassroomGuidance";
+import { MathFormula, MathFormulaCard } from "../../../classroom/MathFormula";
 import {
   DEFAULT_EXPERIMENT_CONFIG,
   DIMENSION_META,
@@ -31,7 +33,7 @@ const SLIDES = [
     short: "特征与坐标",
     title: "把每位同学变成坐标系里的一个点",
     summary:
-      "每项运动天数就是「特征（Feature）」，运动类别就是「标签（Label）」。点击左侧任意圆点查看「6 维问卷 → 2D 坐标」映射，也可在右上角自由切换横纵轴。",
+      "点左图圆点查看「6 维特征 → 2D 坐标」映射，或在右上角切换横纵轴观察分群变化。",
   },
   {
     id: 1,
@@ -39,7 +41,7 @@ const SLIDES = [
     short: "距离尺子",
     title: "对比「欧氏直线」与「曼哈顿街区」两种距离尺子",
     summary:
-      "拖动星标实时看两种距离公式的差别：欧氏距离走直线斜边，曼哈顿距离像在城市街区走直角折线。二者都能轻松推广到全部 6 维！",
+      "拖动星标并切换距离公式：欧氏走斜边直线，曼哈顿走直角折线，均可直接推广到 6 维。",
   },
   {
     id: 2,
@@ -47,7 +49,7 @@ const SLIDES = [
     short: "投票与加权",
     title: "圈出最近的 K 位邻居：等权投票 vs 距离加权",
     summary:
-      "当 K 取偶数或站在边界时容易出现平票。试试切换「距离加权投票（越近权重越大）」，观察右侧逐位邻居投票榜如何瞬间打破平局！",
+      "在边界或偶数 K 处易平票——切换「距离加权」并拖星标，看右侧投票榜如何打破僵局。",
   },
   {
     id: 3,
@@ -55,7 +57,7 @@ const SLIDES = [
     short: "迈向试验场",
     title: "原理只有三步，接下来进试验场亲手「攻破并掌控」它",
     summary:
-      "纸上谈兵到此为止。下一步你会亲自当攻击者投卧底骗翻 AI、用单位炸弹测出归一化威力、在自由画布造世界，并用纯 Python 代码接管全班评测！",
+      "下一步进入试验场：投卧底攻破 K=1、用单位炸弹检验归一化，并用浏览器 Python 接管全班评测。",
   },
 ] as const;
 
@@ -103,12 +105,26 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
   const nearest = prediction.neighbors[0] ?? null;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-7 pb-10">
+    <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-7 pb-10">
       <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-            03 · 理论讲解（约 8 分钟 · 可交互动态图解）
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              03 · 理论讲解（约 8 分钟 · 可交互动态图解）
+            </span>
+            <ConceptTipPopover label="术语速查" title="KNN 三大核心术语" variant="tip">
+              <p className="m-0">
+                <strong>特征（Feature）</strong>：描述同学的数值（6 项运动天数{" "}
+                <MathFormula tex={String.raw`x_1 \dots x_6`} />）。
+              </p>
+              <p className="m-0">
+                <strong>标签（Label）</strong>：要预测的运动类型 <MathFormula tex={String.raw`y`} />。
+              </p>
+              <p className="m-0">
+                <strong>超参数 K</strong>：人为设定的投票邻居数量，不是训练学出来的。
+              </p>
+            </ConceptTipPopover>
+          </div>
           {slideIdx < 3 && (
             <div className="flex items-center gap-2 text-xs">
               <select
@@ -222,6 +238,15 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
           <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-4">
             {slideIdx === 0 && (
               <div className="space-y-4">
+                <MathFormulaCard
+                  label="样本特征向量表示"
+                  tex={String.raw`\mathbf{x} = (x_1, x_2, \dots, x_6) \in [0, 7]^6`}
+                  plainExplain="每位同学过去 7 天的 6 项运动天数构成一个 6 维点；任选其中两维就能投影到左图的二维坐标系里。"
+                  legend={[
+                    { tex: String.raw`x_j`, meaning: "第 j 项运动的每周参与天数（0~7 天）" },
+                    { tex: String.raw`y`, meaning: "所属运动类型标签（4 选 1）" },
+                  ]}
+                />
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-[var(--ws-color-text)]">
                     问卷数据 → 空间坐标映射卡
@@ -318,22 +343,45 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
                     </button>
                   ))}
                 </div>
+                <MathFormulaCard
+                  label={demoMetric === "euclidean" ? "欧氏距离（L2 直线）" : "曼哈顿距离（L1 街区折线）"}
+                  tex={
+                    demoMetric === "euclidean"
+                      ? String.raw`d_2(\mathbf{a}, \mathbf{b}) = \sqrt{\sum_{j=1}^{D} (a_j - b_j)^2}`
+                      : String.raw`d_1(\mathbf{a}, \mathbf{b}) = \sum_{j=1}^{D} |a_j - b_j|`
+                  }
+                  plainExplain={
+                    demoMetric === "euclidean"
+                      ? "勾股定理直接推广到 D 维：把每一维差值平方求和再开方，量纲不统一时大数值维度会瞬间主导平方和。"
+                      : "只把每一维差值的绝对值直接相加，像沿城市格子街道走折线，对单一极端差值比欧氏略温和。"
+                  }
+                  legend={[
+                    { tex: String.raw`D`, meaning: "参与计算的特征维数（2D 画布取 2，全班 6 维取 6）" },
+                    { tex: String.raw`a_j, b_j`, meaning: "两位同学在第 j 项运动上的数值" },
+                  ]}
+                />
                 <div className="space-y-1.5 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 font-mono tabular-nums">
                   <div className="font-sans font-semibold text-[var(--ws-color-text)]">
                     到最近同学 {nearest.sample.name} 的实时算式：
                   </div>
                   <div className="text-[var(--ws-color-text-secondary)]">
-                    Δx = |{queryPoint[0].toFixed(1)} − {nearest.sample.features[xIndex]}| ={" "}
-                    {Math.abs(queryPoint[0] - nearest.sample.features[xIndex]).toFixed(1)}
+                    <MathFormula
+                      tex={String.raw`\Delta x = |${queryPoint[0].toFixed(1)} - ${nearest.sample.features[xIndex]}| = ${Math.abs(queryPoint[0] - nearest.sample.features[xIndex]).toFixed(1)}`}
+                    />
                   </div>
                   <div className="text-[var(--ws-color-text-secondary)]">
-                    Δy = |{queryPoint[1].toFixed(1)} − {nearest.sample.features[yIndex]}| ={" "}
-                    {Math.abs(queryPoint[1] - nearest.sample.features[yIndex]).toFixed(1)}
+                    <MathFormula
+                      tex={String.raw`\Delta y = |${queryPoint[1].toFixed(1)} - ${nearest.sample.features[yIndex]}| = ${Math.abs(queryPoint[1] - nearest.sample.features[yIndex]).toFixed(1)}`}
+                    />
                   </div>
                   <div className="border-t border-[var(--ws-color-border-secondary)] pt-2 text-sm font-bold text-[var(--ws-color-primary)]">
-                    {demoMetric === "euclidean"
-                      ? `d = √(Δx² + Δy²) = ${nearest.distance.toFixed(2)}`
-                      : `d = Δx + Δy = ${nearest.distance.toFixed(2)}`}
+                    <MathFormula
+                      tex={
+                        demoMetric === "euclidean"
+                          ? String.raw`d = \sqrt{\Delta x^2 + \Delta y^2} = ${nearest.distance.toFixed(2)}`
+                          : String.raw`d = |\Delta x| + |\Delta y| = ${nearest.distance.toFixed(2)}`
+                      }
+                    />
                   </div>
                 </div>
 
@@ -364,7 +412,9 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
                         </div>
                       </div>
                       <p className="m-0 pt-1 text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
-                        规律：恒有 <strong>切比雪夫 ≤ 欧氏 ≤ 曼哈顿</strong>；拖动左侧星标可实时验证！
+                        恒有不等式{" "}
+                        <MathFormula tex={String.raw`d_\infty \le d_2 \le d_1`} />
+                        （切比雪夫 ≤ 欧氏 ≤ 曼哈顿），拖动左侧星标即可验证。
                       </p>
                     </div>
                   );
@@ -422,6 +472,25 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
                     </button>
                   ))}
                 </div>
+
+                <MathFormulaCard
+                  label={demoVoting === "distance" ? "距离加权投票公式" : "等权多数投票公式"}
+                  tex={
+                    demoVoting === "distance"
+                      ? String.raw`w_i = \frac{1}{d_i + \varepsilon},\quad \hat{y} = \arg\max_c \sum_{i \in N_K} w_i\,\mathbb{I}(y_i = c)`
+                      : String.raw`w_i = 1,\quad \hat{y} = \arg\max_c \sum_{i \in N_K} \mathbb{I}(y_i = c)`
+                  }
+                  plainExplain={
+                    demoVoting === "distance"
+                      ? "离待测点越近的邻居权重越大，可有效打破边界平票；分母加 ε=0.05 避免重合点除零。"
+                      : "最近的 K 位邻居每人 1 票，得票最多的类别胜出；当 K 为偶数且位于边界时易出现平票。"
+                  }
+                  legend={[
+                    { tex: String.raw`d_i`, meaning: "待测点到第 i 位最近邻的距离" },
+                    { tex: String.raw`\varepsilon`, meaning: "防除零平滑常数（本课取 0.05）" },
+                    { tex: String.raw`N_K`, meaning: "最近的 K 位邻居集合" },
+                  ]}
+                />
 
                 {prediction.isTie && (
                   <div className="rounded bg-amber-50 px-2.5 py-1.5 font-medium text-amber-800">

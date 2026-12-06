@@ -50,6 +50,11 @@
   color: var(--ws-color-surface);
   font: 700 0.9375rem/1 var(--ws-font-family);
   letter-spacing: -0.02em;
+  transition: transform 0.32s var(--ws-ease-spring), box-shadow 0.25s ease;
+}
+
+.admin-sidebar__brand:hover .admin-sidebar__mark {
+  transform: scale(1.08) rotate(-5deg);
 }
 
 .admin-sidebar__brand strong {
@@ -91,12 +96,17 @@
 .admin-nav-item,
 .admin-sidebar__account {
   width: 100%;
-  padding: 0.5rem 0.75rem;
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem;
   border: 0;
   border-radius: var(--ws-radius-sm);
   background: transparent;
   font-size: var(--ws-text-sm);
-  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.18s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.22s ease,
+    transform 0.26s var(--ws-ease-spring);
 }
 
 .admin-nav-item {
@@ -113,24 +123,31 @@
   width: 1rem;
   height: 1rem;
   opacity: 0.72;
-  transition: opacity 0.14s ease, color 0.14s ease;
+  transition: opacity 0.18s ease, color 0.18s ease, transform 0.28s var(--ws-ease-spring);
 }
 
 .admin-nav-item:hover,
 .admin-sidebar__account:hover {
-  background: rgba(255, 255, 255, 0.56);
+  background: rgba(255, 255, 255, 0.68);
   color: var(--ws-color-text);
+  transform: translateX(0.125rem);
+}
+
+.admin-nav-item:active {
+  transform: scale(0.98);
 }
 
 .admin-nav-item:hover svg {
-  opacity: 0.95;
+  opacity: 0.98;
+  transform: scale(1.1);
 }
 
 .admin-nav-item[aria-current="page"] {
   background: var(--ws-color-surface);
   color: var(--ws-color-primary);
-  box-shadow: var(--ws-nav-active-shadow);
+  box-shadow: var(--ws-dawn-pill-shadow);
   font-weight: 620;
+  transform: translateX(0);
 }
 
 .admin-nav-item[aria-current="page"]::before {
@@ -151,17 +168,6 @@
 .admin-nav-item[data-active="true"] {
   color: var(--ws-color-text);
   font-weight: 600;
-}
-
-#agents-submenu {
-  margin: 0.2rem 0 0.35rem 1.05rem;
-  padding-inline-start: 0.55rem;
-  border-inline-start: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 18%, transparent);
-}
-
-#agents-submenu .admin-nav-item {
-  padding-block: 0.42rem;
-  font-size: var(--ws-text-sm);
 }
 
 .admin-sidebar__footer {
@@ -187,7 +193,7 @@
 /* C1 右侧浮起圆角大画布 */
 .admin-stage {
   transition: margin-left 0.18s ease;
-  padding: 0;
+  padding: 0.625rem 0.625rem 0.625rem 0;
 }
 
 .admin-canvas {
@@ -197,18 +203,9 @@
   min-width: 0;
   flex-direction: column;
   overflow: hidden;
+  border-radius: var(--ws-radius-xl);
   background: var(--ws-main-canvas);
-}
-
-@media (min-width: 48rem) {
-  .admin-stage {
-    padding: 0.625rem 0.625rem 0.625rem 0;
-  }
-
-  .admin-canvas {
-    border-radius: var(--ws-radius-xl);
-    box-shadow: var(--ws-main-shadow);
-  }
+  box-shadow: var(--ws-main-shadow);
 }
 
 .admin-topbar,
@@ -220,7 +217,7 @@
   gap: 0.85rem;
   height: 3.625rem;
   padding-inline: clamp(1.25rem, 2.5vw, 2.125rem);
-  background: transparent;
+  background: var(--ws-dawn-header-glow);
   border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
 }
 
@@ -232,23 +229,17 @@
 }
 
 .admin-topbar__eyebrow {
-  display: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   color: var(--ws-color-text-tertiary);
   font-size: var(--ws-text-xs);
   white-space: nowrap;
 }
 
-@media (min-width: 48rem) {
-  .admin-topbar__eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .admin-topbar__eyebrow::after {
-    content: "/";
-    color: var(--ws-color-border);
-  }
+.admin-topbar__eyebrow::after {
+  content: "/";
+  color: var(--ws-color-border);
 }
 
 .admin-topbar h1,
@@ -285,7 +276,7 @@
   gap: 0.3rem;
   min-height: var(--ws-control-height-sm);
   padding-inline: 0.65rem;
-  padding-block: 0;
+  padding-block: 0rem;
   border: var(--ws-border-width) solid var(--ws-color-border);
   border-radius: var(--ws-radius-pill);
   background: var(--ws-color-surface);
@@ -293,18 +284,28 @@
   color: var(--ws-color-text-secondary);
   font-size: var(--ws-text-xs);
   font-weight: 560;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.26s var(--ws-ease-spring);
 }
 
 .admin-topbar__home:hover {
   background: var(--ws-color-primary-soft);
   border-color: color-mix(in srgb, var(--ws-color-primary) 28%, transparent);
   color: var(--ws-color-primary);
+  transform: translateY(-0.0625rem);
 }
 
 .admin-topbar__home svg {
   width: 0.875rem;
   height: 0.875rem;
+  transition: transform 0.26s var(--ws-ease-spring);
+}
+
+.admin-topbar__home:hover svg {
+  transform: translate(0.125rem, -0.0625rem);
 }
 
 .admin-editor-layout {

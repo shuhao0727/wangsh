@@ -15,11 +15,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -44,6 +46,7 @@ import {
   type PlanningMode,
   type WeatherForecast,
 } from "./reactPlanningEngine";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 interface ReactPlanningLessonProps {
   initialStep?: LessonStepKey;
@@ -80,21 +83,16 @@ const DEFAULT_STATE: PersistedPlanningState = {
 };
 
 function loadState(): PersistedPlanningState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const p = JSON.parse(raw) as Partial<PersistedPlanningState>;
-      return {
-        ...DEFAULT_STATE,
-        ...p,
-        labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
-        passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
-        reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
-        quizAnswers: p.quizAnswers ?? {},
-      };
-    }
-  } catch {
-    // 忽略损坏缓存
+  const p = readStorageJson<Partial<PersistedPlanningState> | null>(STORAGE_KEY, null);
+  if (p && typeof p === "object") {
+    return {
+      ...DEFAULT_STATE,
+      ...p,
+      labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
+      passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
+      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
+      quizAnswers: p.quizAnswers ?? {},
+    };
   }
   return DEFAULT_STATE;
 }
@@ -209,11 +207,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // 忽略配额异常
-    }
+    writeStorageJson(STORAGE_KEY, state);
   }, [state]);
 
   const goStep = (next: LessonStepKey, subTab?: string) => {
@@ -474,7 +468,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
         id: "sync-react",
         label: "带入当前实验室场景跑一次 ReAct 循环",
         code: [
-          "# 已由沙箱自动注入 SCENARIO（含 mode / weather / indoorGymOpen / maxSteps）",
+          "# 已由运行环境自动注入 SCENARIO（含 mode / weather / indoorGymOpen / maxSteps）",
           "trace = []",
           "if SCENARIO['mode'] == 'static_plan':",
           "    trace.append(('Decision', '死板去西区露天操场'))",
@@ -617,7 +611,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
         {/* 01 情境导入 */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 01 · 情境导入（约 5 分钟 · 暴雨突袭下的静态计划 vs ReAct）
@@ -632,38 +626,54 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
               </h1>
             </header>
 
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-              <span className="text-xs font-semibold text-[var(--ws-color-text)]">切换规划引擎模式：</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setIntroMode("static_plan");
-                  setState((p) => ({ ...p, introCompareSeen: true }));
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
-                  introMode === "static_plan"
-                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
-                    : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
-                )}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                  先切换模式，看右侧轨迹与流程图变化：
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIntroMode("static_plan");
+                    setState((p) => ({ ...p, introCompareSeen: true }));
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
+                    introMode === "static_plan"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
+                  )}
+                >
+                  静态一次性计划（硬编码盲走）
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIntroMode("react_dynamic");
+                    setState((p) => ({ ...p, introCompareSeen: true }));
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
+                    introMode === "react_dynamic"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
+                  )}
+                >
+                  ReAct 动态循环（边想边查实时改签）
+                </button>
+              </div>
+              <ConceptTipPopover
+                label="术语速查"
+                title="什么是 ReAct 循环？"
+                align="right"
               >
-                静态一次性计划（硬编码盲走）
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIntroMode("react_dynamic");
-                  setState((p) => ({ ...p, introCompareSeen: true }));
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
-                  introMode === "react_dynamic"
-                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
-                    : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
-                )}
-              >
-                ReAct 动态循环（边想边查实时改签）
-              </button>
+                <p className="m-0">
+                  <strong>ReAct = Reasoning（思考）+ Acting（行动）</strong>：每步先想清缺什么情报（Thought），再调工具查证（Action），最后按返回事实（Observation）决定是否改道。
+                </p>
+                <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                  相比「静态计划」一口气写死路线，ReAct 能在暴雨、场地被占等突发状况下实时纠偏。
+                </p>
+              </ConceptTipPopover>
             </div>
 
             <div className="grid gap-5 lg:grid-cols-12">
@@ -738,7 +748,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
 
         {/* 02 小组探究 */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 02 · 小组探究（约 7 分钟 · 动态分支与步数预算实验台）
@@ -817,8 +827,11 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                       ReAct 动态循环
                     </button>
                   </div>
-                  <div className="flex justify-between pt-1">
-                    <span>步数护栏上限 MAX_STEPS</span>
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span>步数护栏上限</span>
+                      <MathFormula tex="t \le \text{MAX\_STEPS}" />
+                    </span>
                     <span className="font-mono font-bold text-[var(--ws-color-primary)]">
                       {exploreMaxSteps} 步
                     </span>
@@ -877,7 +890,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
 
         {/* 03 理论讲解 */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 03 · 理论讲解（约 8 分钟 · ReAct 闭环原理与工程安全护栏）
@@ -924,7 +937,20 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                       为什么「一次写死剧本」在突发暴雨下一定会翻车？
                     </h3>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ConceptTipPopover
+                      label="开环 vs 闭环"
+                      title="为什么 ReAct 叫「闭环」？"
+                      variant="tip"
+                      align="right"
+                    >
+                      <p className="m-0">
+                        <strong>开环静态计划</strong>：只看起点不看反馈，暴雨来了仍带队冲向露天操场。
+                      </p>
+                      <p className="m-0">
+                        <strong>闭环 ReAct</strong>：每步把工具返回的真实观测 <MathFormula tex="o_t" /> 喂回下一步推理，发现受阻立刻改道。
+                      </p>
+                    </ConceptTipPopover>
                     <button
                       type="button"
                       onClick={() => setTheoryMode("static_plan")}
@@ -954,10 +980,10 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                 {theoryMode === "static_plan" ? (
                   <div className="rounded-lg border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-4 space-y-1.5">
                     <div className="font-semibold text-[var(--ws-color-error)]">
-                      开环盲走：没有 Observation 反馈，一条路走到黑
+                      开环盲走：无 Observation 反馈，一条路走到黑
                     </div>
                     <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
-                      模型生成计划时只靠经验拍脑袋：「周六下午去西区露天操场」。由于全程不调用工具看真实天气和场地排期，暴雨来了依然通知全年级去淋雨。
+                      凭经验拍脑袋定「露天操场」，全程不查实时天气与场地，暴雨来袭仍照原路线翻车。
                     </p>
                   </div>
                 ) : (
@@ -966,10 +992,21 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                       闭环纠偏：Thought → Action → Observation 滚动修正
                     </div>
                     <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
-                      每走一步先思考缺什么情报（Thought），再调工具查询（Action），拿到真实观测结果（Observation）后决定是否改道。发现暴雨且体育馆被占，立即再查 B203 兜底。
+                      缺情报先调工具，拿回真实观测再改道：暴雨拒户外、体育馆满员自动再查 B203 兜底。
                     </p>
                   </div>
                 )}
+                <MathFormulaCard
+                  label="ReAct 状态闭环与步数预算约束"
+                  tex="s_{t+1} = \text{ReAct}(s_t,\, a_t,\, o_t), \qquad 1 \le t \le \text{MAX\_STEPS}"
+                  plainExplain="智能体每一轮都根据上一轮状态和最新工具观测结果更新决策，同时用 MAX_STEPS 锁死最大步数，防止死循环。"
+                  legend={[
+                    { tex: "s_t", meaning: "第 t 步时的任务规划状态（已排除或锁定的场地）" },
+                    { tex: "a_t", meaning: "本轮发起的工具动作（如查天气、查场馆）" },
+                    { tex: "o_t", meaning: "外部工具返回的真实观察结果（Observation）" },
+                    { tex: "\\text{MAX\\_STEPS}", meaning: "允许执行的最大步数硬上限（防失控保险丝）" },
+                  ]}
+                />
               </div>
             )}
 
@@ -1055,6 +1092,16 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                     </Button>
                   </div>
                 </div>
+                <MathFormulaCard
+                  label="步数护栏熔断判定式"
+                  tex="\text{Result}(k) = \begin{cases} \text{Done}, & k \le \text{MAX\_STEPS} \\ \text{Guard\_Stop}, & k > \text{MAX\_STEPS} \end{cases}"
+                  plainExplain="任务所需步数不超过上限就顺利落地；一旦接口持续报错导致步数撞线，立刻熔断停机并转人工处理。"
+                  legend={[
+                    { tex: "k", meaning: "完成当前任务实际需要的 ReAct 循环步数" },
+                    { tex: "\\text{MAX\\_STEPS}", meaning: "系统预设的步数熔断阈值（工程常用 4～6 步）" },
+                    { tex: "\\text{Guard\\_Stop}", meaning: "保护性停机状态，锁死最坏延迟与 Token 账单" },
+                  ]}
+                />
                 <div className="space-y-2">
                   {[1, 2, 3].map((stepIdx) => {
                     const active = theoryRetryStep >= stepIdx;
@@ -1089,7 +1136,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                   <div>
                     <div className="font-semibold text-[var(--ws-color-primary)]">当堂互动快判 · 场景最低步数预算自测</div>
                     <p className="mt-0.5 m-0 text-[var(--ws-color-text-secondary)]">
-                      点击选择每种校园突发状况至少需要把 MAX_STEPS 设到几步才不会半途熔断：
+                      满足 <MathFormula tex="k_{\min} \le \text{MAX\_STEPS}" /> 才不会半途熔断——点击判断各场景最低需要几步：
                     </p>
                   </div>
                   <span className="rounded bg-[var(--ws-color-surface-2)] px-2.5 py-1 font-mono font-semibold text-[var(--ws-color-text)]">
@@ -1173,7 +1220,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
 
         {/* 04 试验探究 */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 04 · 试验探究（约 15 分钟 · 双关规划挑战 + 自主重规划实验室 + 真 Python 代码接管）
@@ -1196,7 +1243,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                     id: "python" as const,
                     icon: Code2,
                     label: "C. 真 Python 代码接管",
-                    sub: "3 关改道/兜底/护栏 + Pyodide 沙箱",
+                    sub: "3 关改道/兜底/护栏 + 浏览器 Python",
                   },
                 ].map((m) => {
                   const Icon = m.icon;
@@ -1269,8 +1316,27 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                 {challengeTab === "c1" ? (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
-                        闯关 1 危机：暴雨红色预警 AND 校体育馆同时在彩排满员！请切入 ReAct 模式并把步数预算调到足以拿到「B203 多媒体汇报厅」！
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="font-semibold text-[var(--ws-color-text)]">
+                          目标：暴雨 + 体育馆占满，切入 ReAct 并调足预算落地「B203 多媒体汇报厅」
+                        </div>
+                        <ConceptTipPopover
+                          label="策略提示"
+                          title="如何算出关卡 1 所需步数？"
+                          variant="tip"
+                          align="right"
+                        >
+                          <p className="m-0">
+                            依次点数：查天气（1）→ 查体育馆被占（2）→ 查 B203 空闲（3）→ 拍板定案（4）。
+                          </p>
+                          <p className="m-0">
+                            需要满足 <MathFormula tex="\text{MAX\_STEPS} \ge 4" /> 且关闭静态硬编码。
+                          </p>
+                        </ConceptTipPopover>
+                      </div>
+                      <div className="flex items-center gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-1.5 text-[var(--ws-color-text-secondary)]">
+                        <span>通关判据：</span>
+                        <MathFormula tex="k_{\text{B203}} = 4 \le \text{MAX\_STEPS}" />
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <button
@@ -1336,8 +1402,25 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                 ) : (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
-                        闯关 2 险情：场地接口连续 503 超时！请收紧步数保险丝 MAX_STEPS，在 3 步内果断熔断止损。
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="font-semibold text-[var(--ws-color-text)]">
+                          目标：场地接口连续 503 超时，收紧保险丝在 3 步内果断熔断止损
+                        </div>
+                        <ConceptTipPopover
+                          label="护栏提示"
+                          title="为什么要把上限压到 3 步以内？"
+                          variant="tip"
+                          align="right"
+                        >
+                          <p className="m-0">
+                            外部工具持续返回 503 时，放任重试只会白烧时间与费用；把护栏压低到{" "}
+                            <MathFormula tex="\text{MAX\_STEPS} \le 3" /> 即可快速触发熔断并转交人工。
+                          </p>
+                        </ConceptTipPopover>
+                      </div>
+                      <div className="flex items-center gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-1.5 text-[var(--ws-color-text-secondary)]">
+                        <span>止损判据：</span>
+                        <MathFormula tex="\text{steps\_used} \le \text{MAX\_STEPS} \le 3" />
                       </div>
                       <div className="flex justify-between">
                         <span>保险丝阈值 MAX_STEPS</span>
@@ -1439,8 +1522,10 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                         接口抽风：{labFlap ? "开启" : "正常"}
                       </button>
                     </div>
-                    <div className="flex justify-between">
-                      <span>MAX_STEPS：{labMaxSteps}</span>
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5">
+                        <MathFormula tex={`\\text{MAX\\_STEPS} = ${labMaxSteps}`} />
+                      </span>
                       <input
                         type="range"
                         min={1}
@@ -1586,7 +1671,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                       : { ...prev, passedPythonLevels: [...prev.passedPythonLevels, lv].sort() },
                   )
                 }
-                consoleRightMeta="离线 Pyodide 真跑"
+                consoleRightMeta="浏览器 Python 实测"
               />
             )}
           </div>

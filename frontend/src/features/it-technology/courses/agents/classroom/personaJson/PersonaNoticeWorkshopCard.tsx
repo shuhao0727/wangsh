@@ -42,7 +42,7 @@ export const PersonaNoticeWorkshopCard: React.FC<PersonaNoticeWorkshopCardProps>
             <span>杂乱校园通知 → JSON 契约实时提取与故障注入工坊</span>
           </div>
           <p className="m-0 text-[var(--ws-color-text-secondary)]">
-            自由粘贴或改写任意校园通知，叠加「故障注入」观察 Schema 校验报错定位与自愈重试如何联动当前实验室积木。
+            编辑通知并切换故障/重试开关 → 实时看 5 字段校验定位与自愈修复结果。
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -103,14 +103,14 @@ export const PersonaNoticeWorkshopCard: React.FC<PersonaNoticeWorkshopCardProps>
               "rounded-lg border p-2.5 leading-relaxed",
               result.finalValid
                 ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-text)]"
-                : "border-red-300 bg-red-50 text-red-900",
+                : "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error-dark)]",
             )}
           >
             <div className="flex items-center gap-1.5 font-semibold">
               {result.finalValid ? (
                 <CheckCircle2 className="h-3.5 w-3.5 text-[var(--ws-color-success)]" />
               ) : (
-                <AlertTriangle className="h-3.5 w-3.5 text-red-600" />
+                <AlertTriangle className="h-3.5 w-3.5 text-[var(--ws-color-error)]" />
               )}
               <span>{result.errorLocationTitle}</span>
             </div>
@@ -127,7 +127,7 @@ export const PersonaNoticeWorkshopCard: React.FC<PersonaNoticeWorkshopCardProps>
                   "rounded-lg border px-2 py-1.5",
                   fc.finalValue
                     ? "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]"
-                    : "border-red-300 bg-red-50",
+                    : "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)]",
                 )}
               >
                 <div className="font-mono text-xs text-[var(--ws-color-text-tertiary)]">{fc.field}</div>

@@ -4,17 +4,15 @@
  */
 import { showMessage } from "@/lib/toast";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import ReactDOM from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
   Tooltip,
   TooltipContent,
-  TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { X, Pin, PinOff, Zap, RotateCcw, Loader2, Clock, CircleCheck } from "lucide-react";
+import { Zap, RotateCcw, Loader2, Clock, CircleCheck } from "lucide-react";
 import type { Activity, ActivityStats, OptionItem } from "@services/classroom";
 import { classroomApi } from "@services/classroom";
 import type { Plan } from "@services/classroomPlan";
@@ -23,13 +21,9 @@ import { config as appConfig } from "@services";
 import { getStoredAccessToken } from "@services/api";
 import { cn } from "@/lib/utils";
 import { formatBlankAnswers, parseBlankAnswers } from "@/lib/classroomAnswers";
+import { ClassroomDockPane } from "./ClassroomDock";
+import { useClassroomDockPanel } from "./ClassroomDockContext";
 import "./ChatArea.css";
-
-const STORAGE_KEYS = {
-  POS: "ci_floating_pos",
-  SIZE: "ci_floating_size",
-  PINNED: "ci_floating_pinned",
-};
 
 type ViewType = "idle" | "vote" | "fill_blank" | "submitted" | "result" | "review";
 
@@ -39,9 +33,6 @@ interface Props {
   isAdmin: boolean;
   userId?: number;
 }
-
-const DEFAULT_W = 420;
-const DEFAULT_H = 480;
 
 const getCodeTemplate = (activity: Activity | null): string => {
   if (!activity || activity.activity_type !== "fill_blank") return "";
@@ -147,17 +138,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
   const participantId = canParticipate ? userId : null;
   const participantIdRef = useRef<number | null>(participantId);
   participantIdRef.current = participantId;
-  const [open, setOpen] = useState(false);
-  const [pinned, setPinned] = useState(() => {
-    try { return localStorage.getItem(STORAGE_KEYS.PINNED) === "true"; } catch { return false; }
-  });
-  const [pos, setPos] = useState(() => {
-    const defaultX = Math.max(16, (typeof window !== "undefined" ? window.innerWidth : 1280) - DEFAULT_W - 24);
-    try { const s = localStorage.getItem(STORAGE_KEYS.POS); return s ? JSON.parse(s) : { x: defaultX, y: 92 }; } catch { return { x: defaultX, y: 92 }; }
-  });
-  const [size] = useState(() => {
-    try { const s = localStorage.getItem(STORAGE_KEYS.SIZE); return s ? JSON.parse(s) : { w: DEFAULT_W, h: DEFAULT_H }; } catch { return { w: DEFAULT_W, h: DEFAULT_H }; }
-  });
+  const { open, setOpen, openPanel: handleOpen } = useClassroomDockPanel("classroom");
 
   const [view, setView] = useState<ViewType>("idle");
   useEffect(() => { viewRef.current = view; }, [view]);
@@ -185,50 +166,12 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
   const unavailableForRef = useRef<number | null>(null);
   const reviewRequestSeqRef = useRef(0);
   const refreshingRef = useRef(false);
-  const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
   const viewRef = useRef<ViewType>("idle");
-  const floatingRef = useRef<HTMLDivElement>(null);
   const activityRef = useRef<Activity | null>(null);
   const openRef = useRef(false);
 
   useEffect(() => { activityRef.current = activity; }, [activity]);
   useEffect(() => { openRef.current = open; }, [open]);
-
-  // 拖拽
-  const handleDragStart = useCallback((e: React.PointerEvent) => {
-    if (pinned || (e.target as HTMLElement).closest("button, input, textarea, .ci-option-item")) return;
-    dragRef.current = { startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y };
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  }, [pinned, pos]);
-  const handleDragMove = useCallback((e: React.PointerEvent) => {
-    if (!dragRef.current) return;
-    setPos({ x: dragRef.current.origX + (e.clientX - dragRef.current.startX), y: dragRef.current.origY + (e.clientY - dragRef.current.startY) });
-  }, []);
-  const handleDragEnd = useCallback(() => {
-    if (dragRef.current) {
-      dragRef.current = null;
-      setPos((cur: { x: number; y: number }) => { try { localStorage.setItem(STORAGE_KEYS.POS, JSON.stringify(cur)); } catch {} return cur; });
-    }
-  }, []);
-
-  const handleResizeUp = useCallback(() => {
-    if (floatingRef.current) {
-      const rect = floatingRef.current.getBoundingClientRect();
-      try { localStorage.setItem(STORAGE_KEYS.SIZE, JSON.stringify({ w: rect.width, h: rect.height })); } catch {}
-    }
-  }, []);
-
-  // 互斥
-  useEffect(() => {
-    const handler = (e: Event) => { if ((e as CustomEvent).detail !== "classroom" && open) setOpen(false); };
-    window.addEventListener("panel-open", handler);
-    return () => window.removeEventListener("panel-open", handler);
-  }, [open]);
-
-  const handleOpen = useCallback(() => {
-    setOpen(true);
-    window.dispatchEvent(new CustomEvent("panel-open", { detail: "classroom" }));
-  }, []);
 
   // 轮询活动
   const checkActive = useCallback(async (options?: { silent?: boolean }) => {
@@ -595,37 +538,16 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
 
   if (opensManagementPage || !open) return dockedChip;
 
-  const panel = (
-    <div ref={floatingRef} onMouseUp={handleResizeUp} style={{
-      position: "fixed", left: pos.x, top: pos.y, width: size.w, height: size.h,
-      zIndex: "var(--ws-z-floating-panel)", resize: "both",
-    }} className="ai-c1-panel flex flex-col">
-      {/* 标题栏 */}
-      <div
-        onPointerDown={handleDragStart} onPointerMove={handleDragMove} onPointerUp={handleDragEnd}
-        className={cn(
-          "ai-c1-panel-header flex-shrink-0 select-none",
-          pinned ? "cursor-default" : "cursor-move",
-        )}
-      >
-        <span className="flex items-center gap-2 text-sm font-semibold text-[var(--ws-color-text)]">
-          <span className="inline-flex h-6 w-6 items-center justify-center rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-purple-soft)] text-[var(--ws-color-purple)]">
-            <Zap className="h-3.5 w-3.5" />
-          </span>
-          课堂互动
-        </span>
-        <div className="flex gap-1" onPointerDown={e => e.stopPropagation()}>
-          <InlineTooltip title={pinned ? "取消固定" : "固定窗口"}>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={pinned ? "取消固定" : "固定窗口"}
-              className="ai-c1-panel-action h-8 w-8"
-              onClick={() => { const v = !pinned; setPinned(v); try { localStorage.setItem(STORAGE_KEYS.PINNED, String(v)); } catch {} }}
-            >
-              {pinned ? <Pin className="h-4 w-4" /> : <PinOff className="h-4 w-4" />}
-            </Button>
-          </InlineTooltip>
+  return (
+    <>
+      {dockedChip}
+      <ClassroomDockPane
+        open={open}
+        title="课堂互动"
+        icon={<Zap className="h-3.5 w-3.5" />}
+        iconToneClassName="bg-[var(--ws-color-purple-soft)] text-[var(--ws-color-purple)]"
+        onClose={() => setOpen(false)}
+        headerActions={
           <Button
             variant="ghost"
             size="icon"
@@ -636,20 +558,10 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
           >
             {refreshing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="关闭窗口"
-            className="ai-c1-panel-action h-8 w-8"
-            onClick={() => setOpen(false)}
-          >
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
-
-      {/* 内容区 */}
-      <div className="flex flex-1 flex-col overflow-hidden bg-[var(--ws-color-surface)]">
+        }
+      >
+        {/* 内容区 */}
+        <div className="flex flex-1 flex-col overflow-hidden bg-[var(--ws-color-surface)]">
         {/* 题目进度条 - 始终显示在顶部（有计划时）*/}
         {activePlan && (() => {
           const sortedItems = [...activePlan.items].sort((a, b) => a.order_index - b.order_index);
@@ -1009,16 +921,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
           })()}
         </div>
       </div>
-    </div>
-  );
-
-  return (
-    <>
-      {dockedChip}
-      {ReactDOM.createPortal(
-        <TooltipProvider delayDuration={120}>{panel}</TooltipProvider>,
-        document.body,
-      )}
+      </ClassroomDockPane>
     </>
   );
 };

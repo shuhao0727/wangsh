@@ -81,7 +81,7 @@ describe("Admin IT feature flags", () => {
 
     await screen.findByRole("alert");
     const switches = screen.getAllByRole("switch");
-    expect(switches).toHaveLength(9);
+    expect(switches).toHaveLength(10);
     switches.forEach((control) => expect(control).toBeDisabled());
     expect(featureFlagsApi.save).not.toHaveBeenCalled();
   });
@@ -285,6 +285,7 @@ describe("Admin IT feature flags", () => {
         { key: "it_agent_exploration_enabled", value: { enabled: true } },
         { key: "it_game_lock_cracker_enabled", value: { enabled: true } },
         { key: "it_exam_enabled", value: { enabled: true } },
+        { key: "it_quiet_tree_enabled", value: { enabled: true } },
         { key: "it_dianming_enabled", value: { enabled: false } },
         { key: "it_mindmap_enabled", value: { enabled: false } },
       ])
@@ -328,6 +329,7 @@ describe("Admin IT feature flags", () => {
         { key: "it_agent_exploration_enabled", value: { enabled: true } },
         { key: "it_game_lock_cracker_enabled", value: { enabled: true } },
         { key: "it_exam_enabled", value: { enabled: true } },
+        { key: "it_quiet_tree_enabled", value: { enabled: true } },
         { key: "it_dianming_enabled", value: { enabled: false } },
         { key: "it_mindmap_enabled", value: { enabled: true } },
       ]);
@@ -404,7 +406,7 @@ describe("Admin IT feature flags", () => {
       expect(within(screen.getByRole("listitem", { name: "思维导图" })).getByText("未获取")).toBeInTheDocument();
     });
     expect(screen.getByRole("alert")).toHaveTextContent("部分功能开关加载失败，未加载的应用状态暂不可用。");
-    expect(screen.getByText("0/9（1 项未获取）")).toBeInTheDocument();
+    expect(screen.getByText("0/10（1 项未获取）")).toBeInTheDocument();
 
     round = 3;
     await user.click(refreshButton);
@@ -412,7 +414,7 @@ describe("Admin IT feature flags", () => {
       expect(within(screen.getByRole("listitem", { name: "思维导图" })).getByText("已启用")).toBeInTheDocument();
     });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.getByText("1/9")).toBeInTheDocument();
+    expect(screen.getByText("1/10")).toBeInTheDocument();
   });
 
   it("marks all read-only flags as unknown on full refresh failure and recovers on retry", async () => {

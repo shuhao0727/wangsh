@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { MathFormula } from "../../../../classroom/MathFormula";
 import {
   applyConv2d,
   compareMlpVsCnnParams,
@@ -192,7 +193,7 @@ export const ConvSlidingDemoSvg: React.FC<{
                       inWin
                         ? "border-[var(--ws-color-primary)] ring-1 ring-[var(--ws-color-primary)]"
                         : "border-transparent"
-                    } ${val > 0.5 ? "bg-slate-800" : "bg-white"}`}
+                    } ${val > 0.5 ? "bg-slate-800" : "bg-[var(--ws-color-surface)]"}`}
                     aria-label={`原图像素 ${r},${c}`}
                   />
                 );
@@ -318,6 +319,14 @@ export const ConvSlidingDemoSvg: React.FC<{
               <span className="font-mono font-bold text-[var(--ws-color-primary)]">
                 原始总和 = {detail.sum.toFixed(2)} ｜ ReLU 后 = {detail.reluVal.toFixed(2)}
               </span>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-1.5 text-[var(--ws-color-text-secondary)]">
+              <MathFormula
+                tex={String.raw`(I * K)[${safeR},${safeC}] = \sum_{u=0}^{2}\sum_{v=0}^{2} I_{r+u,c+v}\,K_{u,v} = ${detail.sum.toFixed(2)}`}
+              />
+              <MathFormula
+                tex={String.raw`O = \left\lfloor\frac{${IMG_SIZE} - 3 + 2\cdot ${zeroPad}}{${stride}}\right\rfloor + 1 = ${conv.outRows}`}
+              />
             </div>
             <div className="mt-2.5 grid grid-cols-3 gap-1.5 sm:grid-cols-9">
               {detail.terms.map((t, idx) => (
@@ -497,7 +506,7 @@ export const FeatureChannelStripSvg: React.FC<{
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="grid flex-1 grid-cols-10 gap-0.5 rounded bg-white p-1">
+            <div className="grid flex-1 grid-cols-10 gap-0.5 rounded bg-[var(--ws-color-surface)] p-1">
               {ch.map((row, r) =>
                 row.map((v, c) => (
                   <div
@@ -508,7 +517,7 @@ export const FeatureChannelStripSvg: React.FC<{
                 )),
               )}
             </div>
-            <div className="grid w-14 shrink-0 grid-cols-5 gap-0.5 rounded border border-[var(--ws-color-border-secondary)] bg-white p-1">
+            <div className="grid w-14 shrink-0 grid-cols-5 gap-0.5 rounded border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-1">
               {pool.map((row, r) =>
                 row.map((v, c) => (
                   <div

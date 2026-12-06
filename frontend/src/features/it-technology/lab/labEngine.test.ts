@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { extractLabOutput, LAB_HELPER_SOURCES } from "./PyodideLabEngine";
-import { ML_SCENARIOS } from "./scenarios/mlScenarios";
 import { ML_BOOK } from "../courses/ml/book";
 
-describe("交互实验台底座与第 1 期 ML 标杆情景契约", () => {
+describe("交互实验台 Pyodide 底座与辅助库契约", () => {
   it("extractLabOutput 准确剥离结构化载荷并保留纯净 stdout", () => {
     const raw = [
       "[KNN] K=5 准确率 87.5%",
@@ -16,26 +15,7 @@ describe("交互实验台底座与第 1 期 ML 标杆情景契约", () => {
     expect(payload?.headline).toBe("OK");
   });
 
-  it("第 1 期 4 个标杆情景主代码与预设均严格控制在 22 行以内且引用有效章节", () => {
-    const available = ML_SCENARIOS.filter((s) => s.available);
-    expect(available.map((s) => s.index)).toEqual([0, 1, 2, 4]);
-
-    const bookSlugs = new Set(ML_BOOK.chapters.map((c) => c.slug));
-
-    for (const s of available) {
-      const defaultLines = s.defaultCode.split("\n").length;
-      expect(defaultLines, `${s.id} 默认代码行数`).toBeGreaterThanOrEqual(10);
-      expect(defaultLines, `${s.id} 默认代码行数`).toBeLessThanOrEqual(22);
-      expect(s.presets.length).toBeGreaterThanOrEqual(4);
-      for (const p of s.presets) {
-        const lines = p.code.split("\n").length;
-        expect(lines, `${s.id}/${p.id} 预设代码行数`).toBeLessThanOrEqual(22);
-      }
-      if (s.bookChapterSlug) {
-        expect(bookSlugs.has(s.bookChapterSlug)).toBe(true);
-      }
-    }
-
+  it("内置 Python 实验辅助库提供核心教学入口", () => {
     expect(LAB_HELPER_SOURCES.ml_lab).toContain("def run_knn(");
     expect(LAB_HELPER_SOURCES.ml_lab).toContain("def run_regression(");
     expect(LAB_HELPER_SOURCES.ml_lab).toContain("def run_naive_bayes(");

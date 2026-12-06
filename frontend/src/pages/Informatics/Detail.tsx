@@ -981,7 +981,7 @@ const InformaticsDetailPage: React.FC = () => {
           <Sheet open={outlineDrawerOpen} onOpenChange={setOutlineDrawerOpen}>
             <SheetContent
               side="left"
-              className="informatics-mobile-sheet informatics-detail-sheet flex w-[min(86vw,20rem)] flex-col gap-0 p-0 sm:max-w-none"
+              className="informatics-detail-sheet flex w-[min(86vw,20rem)] flex-col gap-0 p-0 sm:max-w-none"
             >
               <SheetHeader className="sr-only">
                 <SheetTitle>讲义大纲</SheetTitle>

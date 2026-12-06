@@ -360,6 +360,7 @@ describe("左分类目录 + 右游戏化五步课堂完整体验", () => {
     expect(screen.getByDisplayValue(/真实实验室已记录 2 组对照/)).toBeInTheDocument();
     expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText(/完成上方 2 道检验题/)).not.toBeInTheDocument();
-    expect(screen.getByText(/完成上方全部 5 道微检验/)).toBeInTheDocument();
+    expect(screen.getByText(/选做自测 · 当堂微检验/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /完成本课并同步进度/ })).not.toBeDisabled();
   });
 });

@@ -10,9 +10,4 @@ if (typeof Promise.withResolvers === "undefined") {
     });
     return { promise, resolve, reject };
   };
-
-  // Also add to global scope for web workers
-  if (typeof window !== 'undefined') {
-    (window as any).Promise = Promise;
-  }
 }

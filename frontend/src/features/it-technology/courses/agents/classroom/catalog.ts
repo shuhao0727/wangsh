@@ -57,7 +57,7 @@ export const AGENTS_CLASSROOM_LESSONS: ClassroomLessonMeta[] = [
     highlights: [
       "60 秒抓幻觉 PK + 动态可编辑校园数据库",
       "提示词注入红蓝攻防 + 自由注册新工具",
-      "真实 ReAct 多步轨迹图 + 3 关离线 Python 编程",
+      "真实 ReAct 多步轨迹图 + 3 关浏览器 Python 编程",
     ],
   },
   {

@@ -17,6 +17,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
+  ArrowUpRight,
   Check,
   CircleCheck,
   CircleX,
@@ -26,6 +27,7 @@ import {
   PanelLeftOpen,
   SendHorizonal,
   Settings,
+  Sparkles,
   Square,
   User,
 } from "lucide-react";
@@ -35,6 +37,7 @@ import { logger } from "@services/logger";
 import { TimerDisplay } from "@components/TimerDisplay";
 import { normalizeMarkdown } from "@utils/normalizeMarkdown";
 import { sanitizeReasoningContent } from "./utils/reasoningContentFilter";
+import { WoodlandTutorSprig } from "@/features/woodland/WoodlandIllustrations";
 import "./ChatArea.css";
 
 const workflowMessagePrefixes = [
@@ -116,14 +119,79 @@ const CodeBlock: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   );
 };
 
+interface WelcomePromptItem {
+  tag: string;
+  title: string;
+  text: string;
+}
+
+const buildWelcomePrompts = (agent: Agent | null): WelcomePromptItem[] => {
+  const signature = `${agent?.name || ""} ${agent?.description || ""}`.toLowerCase();
+  if (/python|编程|代码|程序|开发|debug/.test(signature)) {
+    return [
+      {
+        tag: "概念拆解",
+        title: "用生活例子讲清循环与函数",
+        text: "请用一个简单的生活类比，帮我理解 Python 中的循环和函数参数传递，并附一段 10 行以内的示例。",
+      },
+      {
+        tag: "排错思路",
+        title: "如何快速定位代码报错",
+        text: "请教我一套适合中学生的 Python 调试三步法：遇到 IndexError 或 TypeError 时应该怎么一步步排查？",
+      },
+      {
+        tag: "动手挑战",
+        title: "给我出一道入门小编程题",
+        text: "请给我出一道适合课堂 5 分钟完成的 Python 列表与条件判断小练习题，先不要直接给答案。",
+      },
+    ];
+  }
+  if (/算法|竞赛|oi|数据结构|数学|推理/.test(signature)) {
+    return [
+      {
+        tag: "思路引导",
+        title: "拆解一道经典算法题",
+        text: "请用「问题抽象 → 暴力思路 → 优化关键」三步法，给我讲解二分查找的适用条件与常见边界坑。",
+      },
+      {
+        tag: "复杂度对比",
+        title: "时间复杂度直觉理解",
+        text: "请用具体数据规模对比 O(n)、O(n log n) 和 O(n²) 在 1 秒时限下的区别，帮我建立直觉。",
+      },
+      {
+        tag: "随堂测验",
+        title: "出一道边界条件辨析题",
+        text: "请给我出一道容易写错边界条件的递归或排序小测题，等我作答后再帮我点评。",
+      },
+    ];
+  }
+  return [
+    {
+      tag: "入门拆解",
+      title: "用通俗方式讲解核心概念",
+      text: `你好！请结合「${agent?.name || "当前主题"}」的专长，用通俗易懂的例子给我介绍今天最值得掌握的 3 个核心知识点。`,
+    },
+    {
+      tag: "对比理解",
+      title: "梳理易混概念的区别",
+      text: "学习这部分内容时，同学们最容易混淆哪些概念？请用一张简明对比表帮我厘清。",
+    },
+    {
+      tag: "互动小测",
+      title: "出 2 道循序渐进的思考题",
+      text: "请根据由浅入深的顺序给我出 2 道课堂思考题，先不要直接揭晓答案，等我回答后再引导我。",
+    },
+  ];
+};
+
 const ThinkingBubble = () => (
-  <div className="thinking-bubble">
-    <div className="thinking-dots">
-      <div className="thinking-dot" style={{ animationDelay: "0s" }} />
-      <div className="thinking-dot" style={{ animationDelay: "0.2s" }} />
-      <div className="thinking-dot" style={{ animationDelay: "0.4s" }} />
-    </div>
-    <span className="text-xs opacity-80">思考中...</span>
+  <div className="ws-thinking-pill" role="status" aria-live="polite">
+    <span className="ws-thinking-dots" aria-hidden="true">
+      <span className="ws-thinking-dot" />
+      <span className="ws-thinking-dot" />
+      <span className="ws-thinking-dot" />
+    </span>
+    <span>正在推演思路…</span>
   </div>
 );
 
@@ -612,7 +680,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({
                         : "bg-[var(--ws-color-border)]"
                     }`}
                   />
-                  <span className="hidden lg:inline">
+                  <span>
                     {currentAgent.status === "online" ? "在线" : "离线"}
                   </span>
                 </span>
@@ -674,12 +742,15 @@ const ChatArea: React.FC<ChatAreaProps> = ({
                 }`}
               >
                 {showWelcomeState ? (
-                  <div className="my-auto flex flex-col items-center justify-center py-10 text-center">
-                    <div
-                      className="ai-welcome-badge mb-4 flex h-12 w-12 items-center justify-center rounded-[var(--ws-radius-md)]"
-                      style={{ color: currentAgent.color }}
-                    >
-                      <span className="scale-110">{currentAgent.icon}</span>
+                  <div className="ai-welcome-canvas my-auto flex flex-col items-center justify-center py-10 text-center">
+                    <div className="relative mb-4 flex items-center justify-center">
+                      <WoodlandTutorSprig className="pointer-events-none absolute h-12 w-36 opacity-85" />
+                      <div
+                        className="ai-welcome-badge relative z-10 flex h-12 w-12 items-center justify-center rounded-[var(--ws-radius-md)]"
+                        style={{ color: currentAgent.color }}
+                      >
+                        <span className="scale-110">{currentAgent.icon}</span>
+                      </div>
                     </div>
                     <h2 className="m-0 text-lg font-semibold tracking-tight text-[var(--ws-color-text)]">
                       {currentAgent.name}
@@ -690,6 +761,32 @@ const ChatArea: React.FC<ChatAreaProps> = ({
                           ? visibleMessages[0].content
                           : "输入你的问题，开启学习对话")}
                     </p>
+                    <div
+                      className="ai-prompt-grid ws-stagger-grid mt-6 w-full max-w-2xl"
+                      aria-label="提问灵感建议"
+                    >
+                      {buildWelcomePrompts(currentAgent).map((prompt) => (
+                        <button
+                          key={prompt.title}
+                          type="button"
+                          className="ai-prompt-card ws-spring-card"
+                          onClick={() => {
+                            onInputChange(prompt.text);
+                            textareaRef.current?.focus();
+                          }}
+                        >
+                          <div className="ai-prompt-card-top">
+                            <span className="ai-prompt-tag">
+                              <Sparkles className="h-3 w-3" aria-hidden="true" />
+                              {prompt.tag}
+                            </span>
+                            <ArrowUpRight className="ai-prompt-arrow h-3.5 w-3.5" aria-hidden="true" />
+                          </div>
+                          <span className="ai-prompt-title">{prompt.title}</span>
+                          <span className="ai-prompt-excerpt">{prompt.text}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 ) : (
                   <>

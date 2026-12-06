@@ -81,7 +81,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(self), geolocation=()")
         if not settings.DEBUG:
             response.headers.setdefault(
                 "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
@@ -153,26 +153,10 @@ class HttpMetricsMiddleware(BaseHTTPMiddleware):
         finally:
             dur_ms = int((time.perf_counter() - start) * 1000)
             try:
+                redis_client = client or await cache.get_client()
+                pipe = redis_client.pipeline()
                 if inflight_inc_ok:
-                    if client is not None:
-                        try:
-                            await client.decr("http:req:inflight")
-                        except Exception:
-                            logger.debug("HTTP metrics: inflight decr 失败（旧连接），尝试新连接回退")
-                            try:
-                                tmp = await cache.get_client()
-                                await tmp.decr("http:req:inflight")
-                            except Exception:
-                                logger.warning("HTTP metrics: inflight 计数器 decr 失败，指标可能出现偏差")
-                    else:
-                        try:
-                            tmp = await cache.get_client()
-                            await tmp.decr("http:req:inflight")
-                        except Exception:
-                            logger.warning("HTTP metrics: inflight 计数器 decr 失败，指标可能出现偏差")
-
-                client = client or await cache.get_client()
-                pipe = client.pipeline()
+                    pipe.decr("http:req:inflight")
                 pipe.incr("http:req:total")
                 if 400 <= status_code < 500:
                     pipe.incr("http:req:4xx")
@@ -184,9 +168,11 @@ class HttpMetricsMiddleware(BaseHTTPMiddleware):
                     pipe.ltrim("http:req:dur_ms", 0, sample_size - 1)
                 else:
                     pipe.delete("http:req:dur_ms")
-                await pipe.execute()
-            except Exception:
-                logger.debug("HTTP metrics: pipeline 批量写入失败，本次请求指标将丢失")
+                results = await pipe.execute()
+                if inflight_inc_ok and results and isinstance(results[0], int) and results[0] < 0:
+                    await redis_client.set("http:req:inflight", 0)
+            except Exception as exc:
+                self._warn_throttled(f"HTTP metrics: 指标写入失败（已忽略）: {exc}")
 
 # 配置 CORS
 _cors_methods = ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"]

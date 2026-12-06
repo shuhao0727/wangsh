@@ -13,7 +13,7 @@ import {
 } from "@tanstack/react-table";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAdminSSE } from "@hooks/useAdminSSE";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DataTable, DataTablePagination } from "@/components/ui/data-table";
@@ -39,7 +39,7 @@ import SearchBar, { type AgentStatusFilter } from "./components/SearchBar";
 import type { AIAgent, AgentStatisticsData } from "@services/znt/types";
 import { aiAgentsApi } from "@services/agents";
 import { logger } from "@services/logger";
-import { AdminPage, AdminTablePanel } from "@components/Admin";
+import { AdminPage, AdminTablePanel, FloatingBulkBar } from "@components/Admin";
 import { ConfirmDialog } from "@components/Common/ConfirmDialog";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/constants/tableDefaults";
 
@@ -596,6 +596,23 @@ const AdminAIAgents: React.FC = () => {
           getRowClassName={() => "group"}
         />
       </AdminTablePanel>
+
+      <FloatingBulkBar
+        count={selectedRowKeys.length}
+        unit="个智能体"
+        onClear={() => setSelectedRowKeys([])}
+      >
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-7 gap-1 border-[color-mix(in_srgb,var(--ws-color-error)_35%,transparent)] px-2.5 text-xs text-destructive hover:bg-error-soft hover:text-destructive"
+          onClick={handleBatchDelete}
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+          批量删除
+        </Button>
+      </FloatingBulkBar>
 
       {/* 智能体表单弹窗 */}
       <AgentForm

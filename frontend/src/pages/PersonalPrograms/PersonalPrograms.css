@@ -36,7 +36,7 @@
   justify-content: space-between;
   gap: var(--ws-space-3);
   padding-inline: calc(var(--ws-space-unit) * 6);
-  background: var(--ws-color-surface);
+  background: var(--ws-dawn-header-glow);
   border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
 }
 
@@ -78,18 +78,25 @@
 .pp-list {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: calc(var(--ws-space-unit) * 5) calc(var(--ws-space-unit) * 6);
   display: flex;
   flex-direction: column;
+  gap: var(--ws-space-3);
 }
 
 .pp-list-item {
   margin: 0;
   padding: 0;
+  animation: ws-stagger-in 0.4s var(--ws-ease-out-expo) both;
 }
+.pp-list-item:nth-child(1) { animation-delay: 0.03s; }
+.pp-list-item:nth-child(2) { animation-delay: 0.07s; }
+.pp-list-item:nth-child(3) { animation-delay: 0.11s; }
+.pp-list-item:nth-child(4) { animation-delay: 0.15s; }
+.pp-list-item:nth-child(n + 5) { animation-delay: 0.19s; }
 
 /* ============================================
- * 全幅扁平通栏程序目录行（与 /articles 同源：零外框、零阴影、零位移）
+ * 全幅扁平通栏程序目录行（柔玉悬停光泽 + 图标微弹）
  * ============================================ */
 .pp-row {
   display: flex;
@@ -102,11 +109,97 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  transition: background-color 0.16s ease;
+  transition: background-color 0.18s ease, box-shadow 0.22s var(--ws-ease-out-expo);
 }
 
 .pp-row:not(.pp-row--skeleton):hover {
-  background: var(--ws-table-row-hover);
+  background: color-mix(in srgb, var(--ws-color-primary-soft) 36%, var(--ws-color-surface));
+  box-shadow: inset 0.1875rem 0 0 color-mix(in srgb, var(--ws-color-primary) 65%, transparent);
+}
+
+.pp-row--featured {
+  position: relative;
+  overflow: hidden;
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-radius: var(--ws-radius-md);
+  background: var(--ws-dawn-card-glow);
+  padding-block: calc(var(--ws-space-unit) * 5);
+  padding-inline: calc(var(--ws-space-unit) * 5.5);
+  transition:
+    transform 0.28s var(--ws-ease-spring),
+    border-color 0.2s ease,
+    box-shadow 0.24s var(--ws-ease-out-expo),
+    background-color 0.2s ease;
+}
+
+.pp-row--featured::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 0.1875rem;
+  background: linear-gradient(
+    90deg,
+    var(--ws-color-primary) 0%,
+    color-mix(in srgb, var(--ws-color-success) 75%, var(--ws-color-primary)) 55%,
+    color-mix(in srgb, var(--ws-dawn-amber) 55%, var(--ws-color-primary-soft)) 100%
+  );
+  opacity: 0.85;
+}
+
+.pp-row--featured:hover {
+  transform: translateY(-0.125rem);
+  border-color: color-mix(in srgb, var(--ws-color-primary) 34%, var(--ws-color-border));
+  box-shadow: 0 0.75rem 1.75rem -1rem color-mix(in srgb, var(--ws-color-primary) 28%, transparent);
+}
+
+.pp-row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--ws-space-unit) * 1.5);
+  margin-top: calc(var(--ws-space-unit) * 1);
+}
+
+.pp-row-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999rem;
+  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 16%, var(--ws-color-border-secondary));
+  background: color-mix(in srgb, var(--ws-color-surface) 88%, var(--ws-color-primary-soft));
+  font-size: var(--ws-text-xs);
+  line-height: 1.45;
+  color: var(--ws-color-text-secondary);
+}
+
+.pp-woodland-horizon {
+  margin-top: auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 7rem;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.pp-woodland-svg {
+  display: block;
+  width: 100%;
+  height: 7rem;
+}
+
+.pp-woodland-caption {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--ws-space-unit) * 3);
+  margin: 0;
+  text-align: center;
+  font-size: var(--ws-text-xs);
+  letter-spacing: 0.03em;
+  color: var(--ws-color-text-tertiary);
 }
 
 /* 左侧 40 单位翡翠淡底圆角应用图标 */
@@ -120,6 +213,12 @@
   border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 16%, transparent);
   background: var(--ws-color-primary-soft);
   color: var(--ws-color-primary);
+  transition: transform 0.32s var(--ws-ease-spring), border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.pp-row:not(.pp-row--skeleton):hover .pp-row-icon {
+  transform: scale(1.1) rotate(-4deg);
+  border-color: color-mix(in srgb, var(--ws-color-primary) 34%, transparent);
 }
 
 .pp-row-icon-glyph {
@@ -340,48 +439,6 @@
   align-items: center;
   justify-content: center;
   gap: calc(var(--ws-space-unit) * 2);
-}
-
-/* ============================================
- * 响应式断点（统一采用 rem，零字面像素）
- * 移动端与 .top-header-inner（padding-inline: var(--ws-space-2)）严格齐平
- * ============================================ */
-@media (max-width: 48rem) {
-  .pp-page {
-    width: auto;
-    max-width: none;
-    margin-top: 0;
-    margin-inline: calc(var(--ws-space-2) - var(--ws-panel-padding));
-  }
-
-  .pp-shell {
-    min-height: calc(100dvh - var(--ws-header-height) - 2 * var(--ws-panel-padding) - 0.125rem);
-  }
-
-  .pp-header {
-    padding-inline: calc(var(--ws-space-unit) * 4);
-  }
-
-  .pp-row {
-    display: grid;
-    grid-template-columns: 2.5rem minmax(0, 1fr);
-    align-items: start;
-    column-gap: calc(var(--ws-space-unit) * 3);
-    row-gap: calc(var(--ws-space-unit) * 3);
-    padding-block: calc(var(--ws-space-unit) * 4);
-    padding-inline: calc(var(--ws-space-unit) * 4);
-  }
-
-  .pp-row-actions {
-    grid-column: 2;
-    justify-self: start;
-    flex-wrap: wrap;
-    max-width: 100%;
-  }
-
-  .pp-state {
-    padding: calc(var(--ws-space-unit) * 8) calc(var(--ws-space-unit) * 4);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

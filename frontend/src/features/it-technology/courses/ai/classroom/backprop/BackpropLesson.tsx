@@ -16,11 +16,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -54,8 +56,11 @@ import {
   type BackpropEdgeId,
   type BackpropLabLog,
   type BackpropRaceDataset,
+  type BackpropStepTrace,
+  type EdgeBlameItem,
   type MiniNetWeights,
 } from "./backpropEngine";
+import { useLessonStep, usePersistedLessonState } from "../../../../classroom/useLessonSession";
 
 interface BackpropLessonProps {
   initialStep?: LessonStepKey;
@@ -100,24 +105,84 @@ const DEFAULT_STATE: PersistedBackpropState = {
   quizAnswers: {},
 };
 
-function loadState(): PersistedBackpropState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const p = JSON.parse(raw) as Partial<PersistedBackpropState>;
-      return {
-        ...DEFAULT_STATE,
-        ...p,
-        labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
-        passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
-        reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
-        quizAnswers: p.quizAnswers ?? {},
-      };
-    }
-  } catch {
-    /* ignore */
+const ACTIVATION_FORMULA_CARDS: Record<
+  BackpropActKind,
+  {
+    label: string;
+    tex: string;
+    plainExplain: string;
+    legend: { tex: string; meaning: string }[];
   }
-  return DEFAULT_STATE;
+> = {
+  relu: {
+    label: "ReLU 激活函数与导数",
+    tex: String.raw`f(z)=\max(0,z),\qquad f'(z)=\begin{cases}1, & z>0 \\ 0, & z\le 0\end{cases}`,
+    plainExplain: "正半轴斜率恒为 1，梯度畅通无阻；但落到负半轴导数归零，神经元可能失活。",
+    legend: [
+      { tex: "z", meaning: "神经元激活前的加权和输入" },
+      { tex: "f'(z)", meaning: "反向传播时乘上的局部斜率" },
+    ],
+  },
+  leaky_relu: {
+    label: "Leaky ReLU 激活函数与导数",
+    tex: String.raw`f(z)=\begin{cases}z, & z>0 \\ 0.05z, & z\le 0\end{cases},\qquad f'(z)=\begin{cases}1, & z>0 \\ 0.05, & z\le 0\end{cases}`,
+    plainExplain: "在负半轴留出 0.05 的微小通道，避免神经元落入负区后彻底锁死无法更新。",
+    legend: [
+      { tex: "0.05", meaning: "负半轴保留的泄漏斜率（防 Dead ReLU）" },
+      { tex: "f'(z)", meaning: "正区为 1、负区为 0.05 的非零导数" },
+    ],
+  },
+  sigmoid: {
+    label: "Sigmoid 激活函数与导数",
+    tex: String.raw`\sigma(z)=\frac{1}{1+e^{-z}},\qquad \sigma'(z)=\sigma(z)\big(1-\sigma(z)\big)\le 0.25`,
+    plainExplain: "输出压在 (0,1) 内，但两端饱和区斜率趋近 0，且最大导数仅 0.25，深层连乘极易梯度消失。",
+    legend: [
+      { tex: String.raw`\sigma(z)`, meaning: "S 形输出概率值，范围 (0, 1)" },
+      { tex: "0.25", meaning: "z=0 处达到的导数峰值上限" },
+    ],
+  },
+  tanh: {
+    label: "Tanh 激活函数与导数",
+    tex: String.raw`f(z)=\tanh(z)=\frac{e^z-e^{-z}}{e^z+e^{-z}},\qquad f'(z)=1-\tanh^2(z)\le 1`,
+    plainExplain: "输出以 0 为中心、原点最大导数为 1，比 Sigmoid 收敛快；但 |z| 很大时同样会饱和衰减。",
+    legend: [
+      { tex: String.raw`\tanh(z)`, meaning: "输出范围 (-1, 1) 的零中心双曲正切函数" },
+      { tex: String.raw`1-\tanh^2(z)`, meaning: "z=0 时为 1，|z| 增大时趋近 0" },
+    ],
+  },
+  linear: {
+    label: "Linear 无非线性激活与导数",
+    tex: String.raw`f(z)=z,\qquad f'(z)=1`,
+    plainExplain: "导数处处为 1 不会衰减，但失去非线性折弯能力，多层叠加会退化成单条直线。",
+    legend: [
+      { tex: "f'(z)=1", meaning: "无衰减但也无法产生弯曲决策边界" },
+    ],
+  },
+};
+
+function fmtSigned(n: number): string {
+  return n >= 0 ? n.toFixed(3) : `(${n.toFixed(3)})`;
+}
+
+function buildEdgeChainTex(
+  edge: EdgeBlameItem,
+  trace: BackpropStepTrace,
+  weights: MiniNetWeights,
+): string {
+  const dOut = fmtSigned(trace.dOut);
+  if (edge.id === "w_out1") {
+    return String.raw`\frac{\partial L}{\partial w_{\text{out},1}} = \delta_{\text{out}}\cdot a_1 = ${dOut}\times ${fmtSigned(trace.ah[0])} = ${edge.grad.toFixed(4)}`;
+  }
+  if (edge.id === "w_out2") {
+    return String.raw`\frac{\partial L}{\partial w_{\text{out},2}} = \delta_{\text{out}}\cdot a_2 = ${dOut}\times ${fmtSigned(trace.ah[1])} = ${edge.grad.toFixed(4)}`;
+  }
+  const isH1 = edge.id === "w11" || edge.id === "w12";
+  const isX1 = edge.id === "w11" || edge.id === "w21";
+  const hIdx = isH1 ? 0 : 1;
+  const sub = edge.id.slice(1);
+  const xLabel = isX1 ? "x_1" : "x_2";
+  const xVal = isX1 ? trace.x1 : trace.x2;
+  return String.raw`\frac{\partial L}{\partial w_{${sub}}} = \delta_{\text{out}}\cdot w_{\text{out},${hIdx + 1}}\cdot f'(z_${hIdx + 1})\cdot ${xLabel} = ${dOut}\times ${fmtSigned(weights.w2[hIdx])}\times ${fmtSigned(trace.daDz[hIdx])}\times ${fmtSigned(xVal)} = ${edge.grad.toFixed(4)}`;
 }
 
 const THEORY_SLIDES = [
@@ -125,29 +190,37 @@ const THEORY_SLIDES = [
     id: "chain",
     badge: "01 · 链式法则追责",
     title: "误差从输出层倒流回来：每条边只按自己的“经手贡献”领罚单",
-    desc: "反向传播把输出误差 δ_out = ŷ - y 沿路径权值与局部导数逐层回传，精确量化每条权重的责任大小：",
-    keyTakeaway: "∂L/∂w11 = (ŷ - y) × w_out1 × f'(z1) × x1 —— 链上任一项为 0，该边梯度即归零。",
+    desc: "反向传播沿路径把输出误差逐层回传，量化每条连线的责任大小：",
+    keyTakeaway: "链上任一因子为 0（例如输入为 0 或激活导数为 0），该边梯度立刻归零。",
+    tipTitle: "链式法则白话类比",
+    tipBody: "就像接力赛跑慢了要复盘：最后成绩差 × 某棒交接权重 × 该棒是否被卡死 × 传入信号强弱，四项连乘就是这一棒应改的幅度。",
   },
   {
     id: "deriv",
     badge: "02 · 激活与导数开关",
     title: "非线性激活函数为何必须配一条“好求导”的斜率曲线？",
-    desc: "阶跃函数在跳变点外斜率恒为 0，无法梯度下降；因此网络用平滑可导或分段线性的 ReLU / Tanh / Sigmoid 充当梯度通道。",
-    keyTakeaway: "拖动 z 值探针：Sigmoid 在 |z| > 3 进入饱和区导数贴近 0，而 ReLU 正区导数恒为 1。",
+    desc: "阶跃函数几乎处处斜率为 0 无法训练；网络改用 ReLU / Tanh / Sigmoid 充当可控的梯度开关。",
+    keyTakeaway: "拖右侧 z 探针看红线：Sigmoid 在饱和区导数趋近 0，ReLU 正半轴导数恒为 1。",
+    tipTitle: "为什么导数决定学得动不动？",
+    tipBody: "梯度下降每次改权重都要乘上 f'(z)。斜率接近 0 时，哪怕误差很大，乘出来的更新步长也几乎为 0，参数原地踏步。",
   },
   {
     id: "vanish",
     badge: "03 · 深层梯度消失",
     title: "0.25 × 0.25 × 0.25 × 0.25：Sigmoid 深层网络为何走不动？",
-    desc: "Sigmoid 最大导数仅 0.25，每反向穿过一层就被打折成 1/4 以下，传回 5 层前浅层信号不到千分之四。",
-    keyTakeaway: "换用正区导数为 1 的 ReLU 或合理初始化权重尺度，可避免每层连乘小于 1 的折旧系数。",
+    desc: "Sigmoid 最大导数仅 0.25，每反传一层就被打折成 1/4 以下，5 层后浅层信号不到千分之一。",
+    keyTakeaway: "改用正区导数为 1 的 ReLU 并控制初始化尺度，即可保住深层梯度回传。",
+    tipTitle: "什么是「梯度消失」？",
+    tipBody: "浅层权重离输出最远，误差信号要连乘很多层导数才能到达它；若每层导数都远小于 1，信号越传越小，浅层几乎完全学不到特征。",
   },
   {
     id: "dead",
     badge: "04 · Linear 退化 vs Dead ReLU",
     title: "两个极端：去激活退化成直线，偏置过负让 ReLU 彻底罢工",
-    desc: "无激活 Linear 虽无梯度衰减却丧失折弯边界能力；ReLU 一旦落在 z < 0 负区间，f'(z)=0 会让参数永久冻结。",
-    keyTakeaway: "常用适度正偏置或改用 Leaky ReLU（负区保留 0.05 斜率），防止神经元彻底死亡。",
+    desc: "Linear 虽不衰减却不能折弯边界；ReLU 一旦落入负半区，导数归零会让神经元永久冻结。",
+    keyTakeaway: "给偏置留正裕量，或换用负区保留 0.05 斜率的 Leaky ReLU，即可防止神经元死亡。",
+    tipTitle: "什么是「神经元死亡（Dead ReLU）」？",
+    tipBody: "当某个 ReLU 神经元的加权和 z 总是小于 0，它的输出和导数同时变成 0，之后无论怎么反向传播都分不到梯度，永远醒不过来。",
   },
 ] as const;
 
@@ -157,10 +230,9 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
   completed,
   onMarkComplete,
 }) => {
-  const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const [state, setState] = useState<PersistedBackpropState>(() => loadState());
+  const [state, setState, resetPersistedState] = usePersistedLessonState(STORAGE_KEY, DEFAULT_STATE);
 
   // Step 1 情景引入：手调瞎猜 vs 链式自动改权（从一个严重猜错的低置信度初值出发）
   const [introWeights, setIntroWeights] = useState<MiniNetWeights>(INTRO_WRONG_WEIGHTS);
@@ -204,8 +276,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
   const logSeqRef = useRef(0);
 
   const handleResetLesson = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    setState(DEFAULT_STATE);
+    resetPersistedState();
     setIntroWeights(INTRO_WRONG_WEIGHTS);
     setIntroManualWout1(INTRO_WRONG_WEIGHTS.w2[0]);
     setIntroManualSteps(0);
@@ -237,28 +308,14 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
     showMessage.info("已清空第 2 课本地记录与实验状态");
   };
 
-  useEffect(() => {
-    setStep(initialStep);
-  }, [initialStep]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
-  }, [state]);
-
-  const goStep = (next: LessonStepKey, subTab?: string) => {
+  const [step, goStep] = useLessonStep(initialStep, onChangeStepUrl, (next, subTab) => {
     if (next === "experiment" && (subTab === "game" || subTab === "lab" || subTab === "python")) {
       setExpTab(subTab);
     }
-    setStep(next);
-    onChangeStepUrl?.(next);
     if (scrollRef.current) {
       scrollRef.current.scrollTop = 0;
     }
-  };
+  });
 
   // Step 1 计算
   const introManualWeights: MiniNetWeights = useMemo(
@@ -747,7 +804,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         {/* ================= ① 情景引入 ================= */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 误差追责挑战）
@@ -756,7 +813,10 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                 答案猜错了，6 条神经连线谁该背锅？手调盲改 vs 反向传播自动进化
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                目标 y=1 却错判成 ŷ={introManualTrace.yHat.toFixed(2)}（Loss={introManualTrace.loss.toFixed(2)}）：先手拖单条权重，再对比链式法则同步追责。
+                目标 <MathFormula tex="y=1" /> 却错判成{" "}
+                <MathFormula tex={String.raw`\hat{y}=${introManualTrace.yHat.toFixed(2)}`} />（
+                <MathFormula tex={String.raw`L=${introManualTrace.loss.toFixed(2)}`} />
+                ）：先手拖单条权重，再对比链式法则同步追责。
               </p>
             </header>
 
@@ -798,9 +858,23 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                   <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-primary)]">
                     方式 B：链式法则反向传播（6 条边同步进化）
                   </h3>
-                  <span className="whitespace-nowrap font-mono text-xs font-bold text-[var(--ws-color-primary)]">
-                    ŷ={introAutoTrace.yHat.toFixed(3)} · Loss={introAutoTrace.loss.toFixed(4)}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <ConceptTipPopover label="什么是链式追责？" title="为什么反向传播能同时改 6 条边？" align="right">
+                      <p className="m-0">
+                        链式法则按每条边对最终误差的贡献率 <MathFormula tex={String.raw`\frac{\partial L}{\partial w}`} /> 分配调整量：
+                      </p>
+                      <MathFormula
+                        tex={String.raw`w \leftarrow w - \eta\,\frac{\partial L}{\partial w}`}
+                        display
+                      />
+                      <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                        责任越大的边改得越多，6 条边一步同步朝降 Loss 方向移动。
+                      </p>
+                    </ConceptTipPopover>
+                    <span className="whitespace-nowrap font-mono text-xs font-bold text-[var(--ws-color-primary)]">
+                      ŷ={introAutoTrace.yHat.toFixed(3)} · Loss={introAutoTrace.loss.toFixed(4)}
+                    </span>
+                  </div>
                 </div>
                 <div className="space-y-2 rounded-lg bg-[var(--ws-color-surface-2)] p-4 text-xs">
                   <div className="font-semibold text-[var(--ws-color-text)]">当前责任最大 Top-3 连线：</div>
@@ -841,7 +915,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
 
         {/* ================= ② 小组探究 ================= */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
@@ -859,7 +933,17 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
 
             <div className="grid gap-5 lg:grid-cols-12">
               <aside className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs lg:col-span-4">
-                <div className="font-semibold text-[var(--ws-color-text)]">样本与超参数控制</div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-[var(--ws-color-text)]">样本与超参数控制</span>
+                  <ConceptTipPopover label="实验怎么看？" title="透视计算图操作指引" variant="tip" align="right">
+                    <p className="m-0">
+                      ① 点击右侧任意连线，下方会即时展开该边的链式求导公式。
+                    </p>
+                    <p className="m-0">
+                      ② 保持 <strong>ReLU</strong> 并点「载入死亡偏置反例」，观察隐藏节点 <MathFormula tex="f'=0" /> 时浅层梯度是否归零，再切 <strong>LeakyReLU</strong> 对比！
+                    </p>
+                  </ConceptTipPopover>
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="space-y-1">
                     <span className="text-[var(--ws-color-text-secondary)]">输入 x1 ({expX1.toFixed(1)})</span>
@@ -1015,18 +1099,18 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                   projectorMode={projectorMode}
                 />
 
-                <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs space-y-1.5">
+                <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs space-y-2">
                   <div className="font-semibold text-[var(--ws-color-primary)]">
                     当前选中连线：{selectedEdge.label}
                   </div>
-                  <div className="rounded bg-[var(--ws-color-surface-2)] px-3 py-2 font-mono text-[var(--ws-color-text)]">
-                    {selectedEdge.formulaText}
+                  <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-[var(--ws-color-text)]">
+                    <MathFormula tex={buildEdgeChainTex(selectedEdge, exploreTrace, expWeights)} display />
                   </div>
-                  <div className="text-[var(--ws-color-text-secondary)]">
-                    更新公式：w_new = {selectedEdge.weight.toFixed(3)} - {expLr.toFixed(2)} × ({selectedEdge.grad.toFixed(4)}) ={" "}
-                    <span className="font-mono font-bold text-[var(--ws-color-text)]">
-                      {selectedEdge.nextWeight.toFixed(4)}
-                    </span>
+                  <div className="flex flex-wrap items-center gap-2 text-[var(--ws-color-text-secondary)]">
+                    <span>权重更新：</span>
+                    <MathFormula
+                      tex={String.raw`w_{\text{new}} = ${selectedEdge.weight.toFixed(3)} - ${expLr.toFixed(2)}\times ${fmtSigned(selectedEdge.grad)} = ${selectedEdge.nextWeight.toFixed(4)}`}
+                    />
                   </div>
                 </div>
               </div>
@@ -1036,7 +1120,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
 
         {/* ================= ③ 理论讲解 ================= */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
                 03 · 理论讲解（约 8 分钟 · 4 页互动原理拆解）
@@ -1066,13 +1150,66 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
 
             <div className="grid gap-6 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6 lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    {slide.badge}
+                  </span>
+                  <ConceptTipPopover label="术语速查" title={slide.tipTitle} align="right">
+                    <p className="m-0">{slide.tipBody}</p>
+                  </ConceptTipPopover>
+                </div>
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text)]">{slide.desc}</p>
+
+                {slideIdx === 0 && (
+                  <MathFormulaCard
+                    label="反向传播链式法则公式"
+                    tex={String.raw`\frac{\partial L}{\partial w_{11}} = (\hat{y}-y)\cdot w_{\text{out},1}\cdot f'(z_1)\cdot x_1`}
+                    plainExplain="输出误差沿路径连乘下游权重、局部激活导数与输入特征；任一环为 0，整条边梯度即归零。"
+                    legend={[
+                      { tex: String.raw`\hat{y}-y`, meaning: "输出层误差 δ_out" },
+                      { tex: String.raw`w_{\text{out},1}`, meaning: "隐藏层到输出层的连线权重" },
+                      { tex: String.raw`f'(z_1)`, meaning: "隐藏层激活函数的局部导数" },
+                      { tex: "x_1", meaning: "流入该连线的输入特征" },
+                    ]}
+                  />
+                )}
+                {slideIdx === 1 && (
+                  <MathFormulaCard
+                    label={ACTIVATION_FORMULA_CARDS[theoryAct].label}
+                    tex={ACTIVATION_FORMULA_CARDS[theoryAct].tex}
+                    plainExplain={ACTIVATION_FORMULA_CARDS[theoryAct].plainExplain}
+                    legend={ACTIVATION_FORMULA_CARDS[theoryAct].legend}
+                  />
+                )}
+                {slideIdx === 2 && (
+                  <MathFormulaCard
+                    label="深层 Sigmoid 梯度连乘衰减"
+                    tex={String.raw`\left|\frac{\partial L}{\partial z_1}\right| \le \prod_{k=1}^{D}\sigma'(z_k) \le 0.25^D \xrightarrow{D=5} 0.00098`}
+                    plainExplain="每反向穿过 1 层 Sigmoid，梯度最多只剩 1/4；连续 5 层后浅层梯度不到千分之一。"
+                    legend={[
+                      { tex: "D", meaning: "网络深度（本图展示 D=5 层）" },
+                      { tex: String.raw`\sigma'(z_k)\le 0.25`, meaning: "Sigmoid 在任意点的最大斜率上限" },
+                    ]}
+                  />
+                )}
+                {slideIdx === 3 && (
+                  <MathFormulaCard
+                    label="Dead ReLU 冻结 vs Leaky ReLU 唤醒"
+                    tex={String.raw`\text{ReLU}(z\le 0): f'(z)=0 \implies \Delta w=0 \quad\text{vs}\quad \text{Leaky}: f'(z)=0.05`}
+                    plainExplain="普通 ReLU 落入负半区导数严格为 0，权重永久冻结；Leaky ReLU 保留 0.05 负斜率，让梯度继续回传。"
+                    legend={[
+                      { tex: String.raw`\Delta w = -\eta\frac{\partial L}{\partial w}`, meaning: "单步参数更新量" },
+                      { tex: "0.05", meaning: "Leaky ReLU 负半轴保留的微小斜率" },
+                    ]}
+                  />
+                )}
+
                 <div className="rounded-lg border-l-4 border-[var(--ws-color-primary)] bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text)]">
                   {slide.keyTakeaway}
                 </div>
 
                 {slideIdx === 1 && (
-                  <div className="flex flex-wrap gap-1.5 pt-2">
+                  <div className="flex flex-wrap gap-1.5 pt-1">
                     {(["relu", "leaky_relu", "sigmoid", "tanh", "linear"] as const).map((k) => (
                       <button
                         key={k}
@@ -1147,7 +1284,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
 
         {/* ================= ④ 试验探究 ================= */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 pb-10">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5 pb-10">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -1169,7 +1306,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                   [
                     { id: "game", icon: Gamepad2, title: "A. 深层故障救援挑战", sub: "防梯度消失 & 唤醒 Dead ReLU" },
                     { id: "lab", icon: FlaskConical, title: "B. 四激活同屏竞速台", sub: "ReLU / Tanh / Sigmoid / Linear" },
-                    { id: "python", icon: Code2, title: "C. 真 Python 代码接管", sub: "3 关导数/链式手写 + 自由沙盒" },
+                    { id: "python", icon: Code2, title: "C. 真 Python 代码接管", sub: "3 关导数/链式手写 + 浏览器实测" },
                   ] as const
                 ).map((t) => {
                   const Icon = t.icon;
@@ -1200,33 +1337,43 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
             {/* 舞台 A：双救援挑战 */}
             {expTab === "game" && (
               <div className="space-y-4">
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setChallengeTab("vanish")}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
-                      challengeTab === "vanish"
-                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                        : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
-                    )}
-                  >
-                    <Swords className="h-3.5 w-3.5" />
-                    <span>关卡 1：救活 5 层梯度消失 {state.vanishSaved && "✓"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setChallengeTab("dead")}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
-                      challengeTab === "dead"
-                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                        : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
-                    )}
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>关卡 2：唤醒死亡 ReLU 神经元 {state.deadReluSaved && "✓"}</span>
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setChallengeTab("vanish")}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
+                        challengeTab === "vanish"
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                          : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
+                      )}
+                    >
+                      <Swords className="h-3.5 w-3.5" />
+                      <span>关卡 1：救活 5 层梯度消失 {state.vanishSaved && "✓"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChallengeTab("dead")}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
+                        challengeTab === "dead"
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                          : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
+                      )}
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>关卡 2：唤醒死亡 ReLU 神经元 {state.deadReluSaved && "✓"}</span>
+                    </button>
+                  </div>
+                  <ConceptTipPopover label="救援提示" title="两个深层故障的排查思路" variant="tip" align="right">
+                    <p className="m-0">
+                      <strong>关卡 1</strong>：梯度按 <MathFormula tex={String.raw`\prod f'(z_k)`} /> 连乘衰减，选正区导数为 1 的非线性激活才能稳住 5 层。
+                    </p>
+                    <p className="m-0">
+                      <strong>关卡 2</strong>：偏置为 −2.6 时落入 <MathFormula tex="z<0" />，换成负区有斜率的 <strong>LeakyReLU</strong> 或调高偏置即可唤醒。
+                    </p>
+                  </ConceptTipPopover>
                 </div>
 
                 {challengeTab === "vanish" ? (
@@ -1372,7 +1519,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                           </div>
                         ) : (
                           <div className="mt-1">
-                            当前梯度保留率 {(deadFlow.survivalRatio * 100).toFixed(2)}%（目标 ≥ 5%）：当神经元总输入 z &lt; 0 时，哪种机制能避免斜率彻底归零？
+                            当前梯度保留率 {(deadFlow.survivalRatio * 100).toFixed(2)}%（目标 ≥ 5%）：当神经元总输入 <MathFormula tex="z < 0" /> 时，哪种机制能避免斜率彻底归零？
                           </div>
                         )}
                       </div>
@@ -1390,7 +1537,17 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
               <div className="space-y-4">
                 <div className="grid gap-5 lg:grid-cols-12">
                 <aside className="space-y-3.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs lg:col-span-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">选择竞速战场与训练超参</div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--ws-color-text)]">选择竞速战场与训练超参</span>
+                    <ConceptTipPopover label="调参指南" title="初始化尺度与学习率的作用" variant="tip" align="right">
+                      <p className="m-0">
+                        <strong>初始化尺度</strong>：太小易让信号微弱，太大易把 Sigmoid/Tanh 推入饱和死区。
+                      </p>
+                      <p className="m-0">
+                        <strong>控制变量法</strong>：每次只改 1 个滑块并「保存本组竞速对比」，用下方 Δ 对比条直接看差值。
+                      </p>
+                    </ConceptTipPopover>
+                  </div>
                   <div className="grid grid-cols-3 gap-1.5">
                     {(
                       [
@@ -1601,7 +1758,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                       : { ...prev, passedPythonLevels: [...prev.passedPythonLevels, lv].sort() },
                   )
                 }
-                consoleRightMeta="离线 Pyodide 真跑"
+                consoleRightMeta="浏览器 Python 实测"
               />
             )}
           </div>

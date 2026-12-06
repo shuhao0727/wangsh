@@ -19,7 +19,6 @@ vi.mock("@hooks/useAuth", async (original) => ({
   ...await original<typeof UseAuthModule>(),
   default: () => ({ user: { id: 1, role_code: "super_admin" }, isAuthenticated: true, isLoading: false, isStaff: () => true, isLoggedIn: () => true }),
 }));
-vi.mock("@hooks/useBreakpoint", () => ({ useBreakpoint: () => ({ md: true, lg: true }) }));
 vi.mock("@hooks/useAdminSSE", () => ({ useAdminSSE: () => undefined }));
 
 function mount() {

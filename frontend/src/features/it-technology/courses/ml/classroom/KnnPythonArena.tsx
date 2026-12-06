@@ -368,7 +368,7 @@ export const KnnPythonArena: React.FC<KnnPythonArenaProps> = ({
   const handleStopRun = () => {
     engineRef.current?.terminate();
     setStatus("idle");
-    setErrorText("已手动停止运行并重置离线 Python 沙箱，修改代码后可随时重新运行。");
+    setErrorText("已手动停止运行并重置浏览器 Python 运行环境，修改代码后可随时重新运行。");
   };
 
   const handleCopyStdout = () => {
@@ -706,7 +706,7 @@ if acc >= ${passThreshold.toFixed(1)}:
               )}
               <span>
                 {status === "booting"
-                  ? "加载离线 Python..."
+                  ? "加载浏览器 Python..."
                   : status === "running"
                     ? "正在运行..."
                     : isSandbox
@@ -754,7 +754,7 @@ if acc >= ${passThreshold.toFixed(1)}:
             <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-[var(--ws-color-text)]">
               <span className="inline-flex items-center gap-1.5">
                 <Terminal className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
-                {isSandbox ? "自由试验场输出（离线 Pyodide）" : "真实全班评测控制台（离线 Pyodide）"}
+                {isSandbox ? "自由试验场输出（浏览器 Python）" : "真实全班评测控制台（浏览器 Python）"}
               </span>
               <div className="flex items-center gap-2">
                 {stdout && (
@@ -795,7 +795,7 @@ if acc >= ${passThreshold.toFixed(1)}:
               <div className="flex flex-1 items-center justify-center text-center text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
                 {isSandbox
                   ? "改写参数或点选上方模板后运行，系统会自动留存最近输出方便双次对比。"
-                  : `独立补全代码后点击「运行并评测全班」，离线 Pyodide 将逐一预测当前 ${samples.length} 位同学并输出详细错判报告。`}
+                  : `独立补全代码后点击「运行并评测全班」，浏览器 Python 将逐一预测当前 ${samples.length} 位同学并输出详细错判报告。`}
               </div>
             )}
           </div>
@@ -806,7 +806,7 @@ if acc >= ${passThreshold.toFixed(1)}:
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
                 <GitCompareArrows className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
-                <span>Python 沙盒双次运行输出对比（已记录 {sandboxRuns.length} 次）</span>
+                <span>浏览器 Python 双次运行输出对比（已记录 {sandboxRuns.length} 次）</span>
               </span>
               <div className="flex flex-wrap items-center gap-1.5">
                 <select

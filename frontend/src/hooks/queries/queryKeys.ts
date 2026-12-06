@@ -12,11 +12,13 @@ export const queryKeys = {
     staff: (userId: number | undefined) => ["knn", "staff", userId] as const,
     detail: (userId: number | undefined, id: string) => ["knn", "staff", userId, id] as const,
   },
-  // ── Agent Data (UsageRecordPanel + DetailModal) ──
+  // ── Agent Data (UsageRecordPanel + DetailModal + StatisticsCards) ──
   agentData: {
     all: ["agent-data"] as const,
     list: (params: Record<string, unknown>) =>
       [...queryKeys.agentData.all, "list", params] as const,
+    statistics: (params: Record<string, unknown>) =>
+      [...queryKeys.agentData.all, "statistics", params] as const,
     conversation: (sessionId: string) =>
       [...queryKeys.agentData.all, "conversation", sessionId] as const,
   },

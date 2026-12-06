@@ -17,7 +17,7 @@ const PrivacyPage: React.FC = () => {
         aria-labelledby="privacy-page-title"
         className="overflow-hidden rounded-[var(--ws-radius-lg)] border border-[var(--ws-color-border)] bg-surface shadow-none"
       >
-        <header className="border-b border-[var(--ws-color-border-secondary)] px-[var(--ws-space-4)] py-[var(--ws-space-4)] sm:px-7 sm:py-6">
+        <header className="ws-dawn-band border-b border-[var(--ws-color-border-secondary)] px-[var(--ws-space-4)] py-[var(--ws-space-4)] sm:px-7 sm:py-6">
           <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
             <div className="flex min-w-0 items-start gap-3.5">
               <span

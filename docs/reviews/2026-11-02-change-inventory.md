@@ -50,7 +50,7 @@
 | 22 | Python 直接依赖 | passlib[bcrypt]、argon2-cffi、email-validator、sse-starlette；bcrypt 由 extra 间接安装 | 移除 4 项，显式声明 bcrypt==5.0.0，删 passlib 日志名 | 历史曾用干净容器内 venv 验证安装与导入；未完成新发布镜像重建 | [requirements.txt](../../backend/requirements.txt)、[log_sanitizer.py](../../backend/app/core/log_sanitizer.py) |
 | 23 | Python 治理基线 | 残留 4 个已降到阈值以下的文件条目、5 个消失函数条目，8 个 ceiling 高于当前值 | 删除 9 条失效项，下调 8 个文件 ceiling；保留两项既有临时例外 | 收紧维护基线；不等于所有复杂函数已消除 | [python-governance-baseline.json](../../backend/scripts/python-governance-baseline.json) |
 | 24 | 后端构建上下文 | 本地 data/uploads/beat 状态未排除 | `.dockerignore` 新增 data/、uploads/、celerybeat-schedule 及其扩展文件 | 避免这些运行产物进入后端构建上下文 | [backend/.dockerignore](../../backend/.dockerignore) |
-| 25 | 注释与历史脚本退出 | Dify、迁移守卫引用旧文档；部分 TODO 含糊；3 个归档脚本仍在 | 更新文档引用与注释；删除 516 行 AI seed、652 行 agents seed、117 行低内存 smoke | 注释调整不等于 GDPR/K8s 功能完成；seed 内容逐项承接和幂等初始化替代未由本次汇总证明。SQL 草案保留 | [dify_provider.py](../../backend/app/services/agents/providers/dify_provider.py)、[迁移守卫](../../backend/scripts/check_migration_guard.py)、[privacy.py](../../backend/app/api/endpoints/management/users/privacy.py)、[k8s.py](../../backend/app/core/sandbox/k8s.py)、[脚本说明](../../backend/scripts/README.md) |
+| 25 | 注释与历史脚本退出 | Dify、迁移守卫引用旧文档；部分 TODO 含糊；3 个归档脚本仍在 | 更新文档引用与注释；删除 516 行 AI seed、652 行 agents seed、117 行低内存 smoke | 注释调整不等于 GDPR/K8s 功能完成；seed 内容逐项承接和幂等初始化替代未由本次汇总证明。SQL 草案保留 | [dify_provider.py](../../backend/app/services/agents/providers/dify_provider.py)、[迁移守卫](../../backend/scripts/check_migration_guard.py)、[privacy.py](../../backend/app/api/endpoints/management/users/privacy.py)、`k8s.py`（已删除）、[脚本说明](../../backend/scripts/README.md) |
 
 ## 三、前端代码、依赖与测试
 
@@ -229,7 +229,7 @@
 | C018 | D | `backend/app/api/endpoints/xbk/data.py` |
 | C019 | M | [backend/app/core/config/__init__.py](../../backend/app/core/config/__init__.py) |
 | C020 | M | [backend/app/core/log_sanitizer.py](../../backend/app/core/log_sanitizer.py) |
-| C021 | M | [backend/app/core/sandbox/k8s.py](../../backend/app/core/sandbox/k8s.py) |
+| C021 | M | `backend/app/core/sandbox/k8s.py` |
 | C022 | M | [backend/app/schemas/classroom.py](../../backend/app/schemas/classroom.py) |
 | C023 | M | [backend/app/schemas/core/auth.py](../../backend/app/schemas/core/auth.py) |
 | C024 | M | [backend/app/schemas/xbk/course_selection_workbook.py](../../backend/app/schemas/xbk/course_selection_workbook.py) |

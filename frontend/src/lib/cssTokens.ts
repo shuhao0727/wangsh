@@ -81,6 +81,18 @@ export const COLOR_TOKEN_FALLBACKS = Object.freeze({
   "--ws-color-purple-active": "#6B21A8",
   "--ws-color-purple-soft": "rgba(147, 51, 234, 0.095)",
 
+  /* 玉露晨光点缀（课堂大屏 / 登录视觉 / 林间微插画） */
+  "--ws-color-dawn": "#FAF7EC",
+  "--ws-color-dawn-soft": "rgba(250, 245, 224, 0.78)",
+  "--ws-color-leaf": "#52A475",
+  "--ws-color-leaf-soft": "rgba(82, 164, 117, 0.14)",
+  "--ws-color-fawn": "#C98E5B",
+  "--ws-color-fawn-soft": "rgba(201, 142, 91, 0.16)",
+  "--ws-color-amber-warm": "#C9A834",
+  "--ws-color-amber-warm-soft": "rgba(201, 168, 52, 0.16)",
+  "--ws-color-terracotta": "#C97230",
+  "--ws-color-terracotta-soft": "rgba(201, 114, 48, 0.15)",
+
   /* 代码块 / 浮层 */
   "--ws-color-code-bg": "#162622",
   "--ws-color-code-text": "#DCEEE8",

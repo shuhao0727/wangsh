@@ -11,12 +11,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import {
   Bot,
   BookOpen,
   Code2,
@@ -28,10 +22,10 @@ import ChatArea from "./ChatArea";
 import GroupDiscussionPanel from "./GroupDiscussionPanel";
 import AssessmentPanel from "./AssessmentPanel";
 import ClassroomPanel from "./ClassroomPanel";
+import { ClassroomDockProvider, ClassroomDockRail } from "./ClassroomDock";
 import AgentErrorBoundary from "./AgentErrorBoundary";
 import useAuth from "@hooks/useAuth";
 import { useAdminSSE } from "@hooks/useAdminSSE";
-import { useBreakpoint } from "@/hooks/useBreakpoint";
 import type {
   Agent,
   Message,
@@ -78,9 +72,6 @@ const generateSessionId = (): string =>
     : `sess-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
 const AIAgentsPage: React.FC = () => {
-  const screens = useBreakpoint();
-  const isMobile = !screens.md;
-
   // 统一认证状态
   const auth = useAuth();
 
@@ -132,7 +123,7 @@ const AIAgentsPage: React.FC = () => {
   const [inputMessage, setInputMessage] = useState("");
 
   // 对话历史可见性
-  const [historyVisible, setHistoryVisible] = useState(!isMobile); // Default hidden on mobile
+  const [historyVisible, setHistoryVisible] = useState(true);
   const [workflowGroups, setWorkflowGroups] = useState<WorkflowGroup[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [currentStreamingMessageId, setCurrentStreamingMessageId] = useState<string | null>(null);
@@ -689,15 +680,6 @@ const AIAgentsPage: React.FC = () => {
     setHistoryVisible(!historyVisible);
   };
 
-  // Ensure sidebar is closed when switching to mobile, or open on desktop if desired
-  useEffect(() => {
-    if (isMobile) {
-      setHistoryVisible(false);
-    } else {
-      setHistoryVisible(true);
-    }
-  }, [isMobile]);
-
   const handleStartNewConversation = () => {
     if (!currentAgent) return;
     stopStream("navigation");
@@ -840,92 +822,55 @@ const AIAgentsPage: React.FC = () => {
 
   return (
     <AgentErrorBoundary>
-      <div className="ai-agents-page">
-        <div className="ai-agents-shell">
-          {/* Mobile Sidebar Sheet */}
-          <Sheet
-            open={isMobile && historyVisible}
-            onOpenChange={(open) => setHistoryVisible(open)}
-          >
-            <SheetContent
-              side="left"
-              className="ai-agents-sidebar flex w-72 flex-col gap-0 p-0 sm:max-w-72"
-            >
-              <SheetHeader className="flex h-14 shrink-0 justify-center border-b border-[var(--ws-color-border-secondary)] px-4 text-left">
-                <SheetTitle className="text-sm font-semibold text-[var(--ws-color-text)]">
-                  智能体与会话
-                </SheetTitle>
-              </SheetHeader>
-              <div className="min-h-0 flex-1">
+      <ClassroomDockProvider>
+        <div className="ai-agents-page">
+          <div className="ai-agents-shell">
+            {historyVisible && (
+              <aside
+                aria-label="智能体与会话"
+                className="ai-agents-sidebar flex h-full w-64 shrink-0 flex-col border-r border-[var(--ws-color-border-secondary)]"
+              >
                 <AgentSidebar
                   agents={agents}
                   currentAgent={currentAgent}
                   sessions={sessions}
                   currentSessionId={currentSessionId}
-                  historyVisible={true}
-                  showHeader={false}
-                  onAgentChange={(id) => {
-                    handleAgentChange(id);
-                    if (isMobile) setHistoryVisible(false);
-                  }}
-                  onToggleSidebar={() => setHistoryVisible(false)}
-                  onStartNewConversation={() => {
-                    handleStartNewConversation();
-                    if (isMobile) setHistoryVisible(false);
-                  }}
-                  onSelectSession={(id) => {
-                    void handleSelectSession(id);
-                    if (isMobile) setHistoryVisible(false);
-                  }}
+                  historyVisible={historyVisible}
+                  onAgentChange={handleAgentChange}
+                  onToggleSidebar={handleToggleSidebar}
+                  onStartNewConversation={handleStartNewConversation}
+                  onSelectSession={handleSelectSession}
                 />
-              </div>
-            </SheetContent>
-          </Sheet>
+              </aside>
+            )}
 
-          {/* Desktop Sidebar */}
-          {!isMobile && historyVisible && (
-            <aside
-              aria-label="智能体与会话"
-              className="ai-agents-sidebar flex h-full w-64 shrink-0 flex-col border-r border-[var(--ws-color-border-secondary)]"
-            >
-              <AgentSidebar
-                agents={agents}
+            {/* Chat Area */}
+            <div className="flex h-full min-w-0 flex-1 flex-col">
+              <ChatArea
+                messages={messages}
                 currentAgent={currentAgent}
-                sessions={sessions}
-                currentSessionId={currentSessionId}
+                workflowGroups={workflowGroups}
+                inputMessage={inputMessage}
                 historyVisible={historyVisible}
-                onAgentChange={handleAgentChange}
+                isAuthenticated={auth.isAuthenticated}
+                isStudent={auth.isStudent()}
+                userDisplayName={auth.getDisplayName() || undefined}
+                isStreaming={isStreaming}
+                streamingContent={streamingContent}
+                currentStreamingMessageId={currentStreamingMessageId}
+                streamStartTime={streamStartTime}
+                headerTools={dockedTools}
+                statusBanner={historyBanner}
+                onStopStream={handleStopStream}
+                onSendMessage={handleSendMessage}
+                onInputChange={setInputMessage}
                 onToggleSidebar={handleToggleSidebar}
-                onStartNewConversation={handleStartNewConversation}
-                onSelectSession={handleSelectSession}
               />
-            </aside>
-          )}
+            </div>
 
-          {/* Chat Area */}
-          <div className="flex h-full min-w-0 flex-1 flex-col">
-            <ChatArea
-              messages={messages}
-              currentAgent={currentAgent}
-              workflowGroups={workflowGroups}
-              inputMessage={inputMessage}
-              historyVisible={historyVisible}
-              isAuthenticated={auth.isAuthenticated}
-              isStudent={auth.isStudent()}
-              userDisplayName={auth.getDisplayName() || undefined}
-              isStreaming={isStreaming}
-              streamingContent={streamingContent}
-              currentStreamingMessageId={currentStreamingMessageId}
-              streamStartTime={streamStartTime}
-              headerTools={dockedTools}
-              statusBanner={historyBanner}
-              onStopStream={handleStopStream}
-              onSendMessage={handleSendMessage}
-              onInputChange={setInputMessage}
-              onToggleSidebar={handleToggleSidebar}
-            />
+            {/* 统一右侧课堂任务侧栏（小组讨论 / 自主检测 / 课堂互动互斥停靠） */}
+            <ClassroomDockRail />
           </div>
-        </div>
 
         {/* 登录弹窗 */}
         <Dialog
@@ -991,6 +936,7 @@ const AIAgentsPage: React.FC = () => {
           </DialogContent>
         </Dialog>
       </div>
+      </ClassroomDockProvider>
     </AgentErrorBoundary>
   );
 };

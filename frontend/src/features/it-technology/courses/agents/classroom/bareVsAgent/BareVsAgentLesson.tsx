@@ -17,11 +17,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -52,6 +54,7 @@ import {
   type AgentModuleId,
   type BareAgentLabLog,
 } from "./bareVsAgentEngine";
+import { readStorageJson, removeStorageItem, writeStorageJson } from "@/utils/safeStorage";
 
 interface BareVsAgentLessonProps {
   initialStep?: LessonStepKey;
@@ -91,21 +94,16 @@ const DEFAULT_STATE: PersistedBareState = {
 };
 
 function loadState(): PersistedBareState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const p = JSON.parse(raw) as Partial<PersistedBareState>;
-      return {
-        ...DEFAULT_STATE,
-        ...p,
-        labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
-        passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
-        reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
-        quizAnswers: p.quizAnswers ?? {},
-      };
-    }
-  } catch {
-    /* ignore */
+  const p = readStorageJson<Partial<PersistedBareState> | null>(STORAGE_KEY, null);
+  if (p && typeof p === "object") {
+    return {
+      ...DEFAULT_STATE,
+      ...p,
+      labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
+      passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
+      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
+      quizAnswers: p.quizAnswers ?? {},
+    };
   }
   return DEFAULT_STATE;
 }
@@ -164,11 +162,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
   const [pythonResetNonce, setPythonResetNonce] = useState(0);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
+    writeStorageJson(STORAGE_KEY, state);
   }, [state]);
 
   const goStep = (next: LessonStepKey, subTab?: string) => {
@@ -183,11 +177,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
   };
 
   const handleResetLesson = () => {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      /* ignore */
-    }
+    removeStorageItem(STORAGE_KEY);
     setState(DEFAULT_STATE);
     setPkIdx(0);
     setPkAnswers({});
@@ -548,14 +538,30 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-6 py-7 sm:px-10">
         {/* 01 情景引入 */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
-            <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                01 · 情景引入（约 4 分钟 · 刚出生的小智只会瞎聊？）
-              </span>
-              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                逐题抓包裸大模型：哪类问题它能胜任，哪类却会一本正经编造？
-              </h2>
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
+            <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
+              <div className="space-y-1.5">
+                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  01 · 情景引入（刚出生的小智 · 抓幻觉热身）
+                </span>
+                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                  逐题抓包裸大模型：点下方按钮判真伪，看哪类题最易编造
+                </h2>
+              </div>
+              <ConceptTipPopover
+                label="什么是「幻觉」？"
+                title="大模型幻觉（Hallucination）速查"
+                align="right"
+              >
+                <p className="m-0">
+                  <strong>幻觉</strong>不是模型刻意撒谎，而是它按语言概率逐词补全下一句（
+                  <MathFormula tex={String.raw`P(w_t \mid w_{<t})`} />
+                  ）时，面对未知实时或私有事实强行编造出通顺却错误的答案。
+                </p>
+                <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                  玩法：读题后二选一判别 → 看「判别解析」与智能体查证后的差异。
+                </p>
+              </ConceptTipPopover>
             </header>
 
             <div className="overflow-hidden rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
@@ -684,14 +690,32 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
 
         {/* 02 小组探究 */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
-            <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                02 · 小组探究（约 7 分钟 · 四大构件拼装实验）
-              </span>
-              <h2 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
-                开关感知、工具、记忆与规划构件，观察 4 项任务的准确率与执行链路变化
-              </h2>
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
+            <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
+              <div className="space-y-1.5">
+                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  02 · 小组探究（四大构件拼装实验）
+                </span>
+                <h2 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
+                  点左侧开关四大构件 → 观察右侧链路图与 4 项任务核验结果变化
+                </h2>
+              </div>
+              <ConceptTipPopover
+                label="实验怎么玩？"
+                title="控制变量装配指南"
+                variant="tip"
+                align="right"
+              >
+                <p className="m-0">
+                  先点<strong>「裸大模型（全关）」</strong>作基线，再逐个开启感知、工具、记忆与规划，记录每加一个构件让哪几题从「易幻觉」变成「核验过关」。
+                </p>
+                <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                  当前量化得分：
+                  <MathFormula
+                    tex={String.raw`\mathrm{Acc} = 20\% + \frac{${exploreEval.solvedCount}}{${exploreEval.totalTasks}} \times 80\% = ${exploreEval.accuracyPct}\%`}
+                  />
+                </p>
+              </ConceptTipPopover>
             </header>
 
             <div className="grid gap-6 lg:grid-cols-12">
@@ -800,11 +824,29 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
 
         {/* 03 理论讲解 */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                03 · 理论讲解（约 8 分钟 · 裸大模型到 AI 智能体的本质跃迁）
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  03 · 理论讲解（裸大模型到 AI 智能体的本质跃迁）
+                </span>
+                <ConceptTipPopover label="术语速查" title="智能体核心构件速查" align="right">
+                  <ul className="m-0 list-none space-y-1.5 p-0">
+                    <li>
+                      <strong>Perception（感知）</strong>：提取时间、地点、算式与隐含约束。
+                    </li>
+                    <li>
+                      <strong>Tools（工具）</strong>：查实时库/API 或调用计算器获得确定事实。
+                    </li>
+                    <li>
+                      <strong>Memory（记忆）</strong>：跨轮保存过敏忌口与长期档案。
+                    </li>
+                    <li>
+                      <strong>Planning（规划）</strong>：拆分多步子任务并按观测结果动态调整。
+                    </li>
+                  </ul>
+                </ConceptTipPopover>
+              </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
                   { id: 0, num: "01", title: "为何裸聊易幻觉" },
@@ -835,24 +877,52 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
                   <div className="font-semibold text-[var(--ws-color-error-dark)]">裸大模型的三大先天盲区</div>
                   <ul className="m-0 space-y-2 pl-4 leading-relaxed text-[var(--ws-color-text-secondary)]">
-                    <li><strong>时间冻结</strong>：模型权重封存于训练完成日，天然不了解今天的新闻天气。</li>
-                    <li><strong>私有屏蔽</strong>：全校课表、社团新规则、个人健康档案均不在公网语料里。</li>
-                    <li><strong>算术漂移</strong>：按概率逐 Token 吐字，复杂乘除和多步账目无法一步心算稳准。</li>
+                    <li><strong>时间冻结</strong>：参数定格在训练截止日，无法得知今日天气与实时通知。</li>
+                    <li><strong>私有屏蔽</strong>：本校课表、班规与个人忌口不在公开语料中。</li>
+                    <li><strong>算术漂移</strong>：逐词预测数字，大数乘除易出现心算偏差。</li>
                   </ul>
                 </div>
-                <div className="space-y-2 rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-5">
-                  <div className="font-semibold text-[var(--ws-color-primary)]">幻觉的本质不是「撒谎」，而是「强行补全」</div>
-                  <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
-                    语言模型在训练中被不断奖励「输出通顺连贯的下一句话」，却缺乏「先查证再作答」的外部手段。把不确定任务甩给裸模型时，它只能用最像正确答案的词汇把空白填满。
-                  </p>
+                <div className="space-y-3 rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-5">
+                  <div className="font-semibold text-[var(--ws-color-primary)]">幻觉的本质：只做概率补全，不做外部核验</div>
+                  <MathFormulaCard
+                    label="裸模型自回归逐词生成"
+                    tex={String.raw`\hat{w}_t = \arg\max_{w} P(w \mid w_1, w_2, \dots, w_{t-1})`}
+                    plainExplain="大模型每一步只挑选「接在前面最顺口」的下一个词，没有外部查证手段，遇到未知事实只能凭统计规律强行补全。"
+                    legend={[
+                      { tex: String.raw`w_{t}`, meaning: "第 t 步预测输出的词元（Token）" },
+                      { tex: String.raw`w_1,\dots,w_{t-1}`, meaning: "已出现的提示词与历史输出上下文" },
+                      { tex: String.raw`P(\cdot)`, meaning: "基于训练语料统计出的条件概率分布" },
+                    ]}
+                  />
                 </div>
               </div>
             )}
 
             {slideIdx === 1 && (
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
-                <div className="text-sm font-semibold text-[var(--ws-color-text)]">
-                  经典智能体系统公式：Agent = 大模型 (LLM) + 规划 (Planning) + 记忆 (Memory) + 工具 (Tools)
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <MathFormulaCard
+                    label="经典智能体能力闭环公式"
+                    tex={String.raw`\mathrm{Agent} = \mathrm{LLM} + \mathrm{Perception} + \mathrm{Planning} + \mathrm{Memory} + \mathrm{Tools}`}
+                    plainExplain="大模型（LLM）作为核心大脑，配齐感知、规划、记忆与工具四大构件后，才能从「闭眼猜词」升级为「先查证、再规划、可记忆」的可靠智能体。"
+                    legend={[
+                      { tex: String.raw`\mathrm{LLM}`, meaning: "核心语言大脑，负责理解意图与调度决策" },
+                      { tex: String.raw`\mathrm{Perception}`, meaning: "感知解析，抽取时间/地点/算式实体" },
+                      { tex: String.raw`\mathrm{Planning}`, meaning: "自主规划，编排多步依赖与备选方案" },
+                      { tex: String.raw`\mathrm{Memory}`, meaning: "记忆档案，跨轮留存个人忌口与偏好" },
+                      { tex: String.raw`\mathrm{Tools}`, meaning: "外部工具，查实时课表/天气与精确算术" },
+                    ]}
+                  />
+                  <MathFormulaCard
+                    label="构件装配准确率与幻觉风险模型"
+                    tex={String.raw`\mathrm{Acc} = 20\% + \frac{N_{\mathrm{verified}}}{N_{\mathrm{total}}} \times 80\%, \quad R_{\mathrm{halluc}} = 100\% - \mathrm{Acc}`}
+                    plainExplain="基线裸模型仅能稳过纯语言题（20%）；每补齐对应构件让 1 项事实任务通过核验，准确率同步跃升，幻觉风险等量下降。"
+                    legend={[
+                      { tex: String.raw`N_{\mathrm{verified}}`, meaning: "当前构件组合核验通过的校园任务数" },
+                      { tex: String.raw`N_{\mathrm{total}}`, meaning: "基准测试总任务数（本课为 4 项）" },
+                      { tex: String.raw`R_{\mathrm{halluc}}`, meaning: "因缺构件退化猜词导致的幻觉风险率" },
+                    ]}
+                  />
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {AGENT_MODULES.map((m) => (
@@ -958,22 +1028,40 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
 
         {/* 04 试验探究 + Python */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-[var(--ws-page-max-width)] flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                  04 · 试验探究（闯关调配 + 轨迹实验室 + 真 Python 接管）
+                  04 · 试验探究（闯关调配 + 轨迹实验室 + 浏览器 Python 接管）
                 </span>
-                <Button type="button" size="sm" onClick={() => goStep("report")} className="h-8 gap-1.5 text-xs font-semibold">
-                  汇总成果进 ⑤ 小组汇报
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
+                <div className="flex items-center gap-2">
+                  <ConceptTipPopover
+                    label="控变量怎么玩？"
+                    title="三舞台实测路线"
+                    variant="tip"
+                    align="right"
+                  >
+                    <p className="m-0">
+                      <strong>A 闯关</strong>：勾选构件把准确率拉到 100%，再辨析 5 个日常场景。
+                    </p>
+                    <p className="m-0">
+                      <strong>B 实验室</strong>：每次增减 1 个构件 → 点「记台账」对比 Δ 差值；下方可自由出题触发缺构件翻车现场。
+                    </p>
+                    <p className="m-0">
+                      <strong>C 编程</strong>：用浏览器 Python 实现工具路由、字典查库与准确率增量计算。
+                    </p>
+                  </ConceptTipPopover>
+                  <Button type="button" size="sm" onClick={() => goStep("report")} className="h-8 gap-1.5 text-xs font-semibold">
+                    汇总成果进 ⑤ 小组汇报
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {[
                   { id: "game" as const, icon: Gamepad2, label: "A. 构件达标 & 场景判别双关", sub: "装配 100% 过关 + 5 场景辨析" },
                   { id: "lab" as const, icon: FlaskConical, label: "B. 裸聊 vs 智能体实验室", sub: "图解对比 + 双引擎 + 台账" },
-                  { id: "python" as const, icon: Code2, label: "C. 真 Python 代码接管", sub: "3 关路由/查库/评分 + 沙箱" },
+                  { id: "python" as const, icon: Code2, label: "C. 真 Python 代码接管", sub: "3 关路由/查库/评分 + 浏览器实测" },
                 ].map((m) => {
                   const Icon = m.icon;
                   const active = expMode === m.id;
@@ -1229,6 +1317,13 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                       hallucinationPct={labEval.hallucinationPct}
                     />
 
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-2 text-xs">
+                      <span className="font-semibold text-[var(--ws-color-text-secondary)]">实时准确率核算</span>
+                      <MathFormula
+                        tex={String.raw`\mathrm{Acc} = 20\% + \frac{${labEval.solvedCount}}{${labEval.totalTasks}} \times 80\% = ${labEval.accuracyPct}\%, \quad \Delta_{\text{vs 裸}} = +${labEval.accuracyPct - 20}\%`}
+                      />
+                    </div>
+
                     <div className="grid gap-3 md:grid-cols-2">
                       <div className="space-y-1.5 rounded-xl border border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)] p-4">
                         <div className="font-semibold text-[var(--ws-color-error-dark)]">裸大模型基线回复</div>
@@ -1270,7 +1365,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                         <span>自由出题考小智（缺构件翻车现场）</span>
                       </div>
                       <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
-                        自由输入任意校园提问或点选下方 5 个刁钻考题，实时联动上方 4 大构件开关——少开一个构件立刻暴露对应翻车原因！
+                        输入问题或点考题预设 → 切换上方 4 构件开关，观察右侧执行轨迹与缺构件翻车诊断。
                       </p>
                     </div>
                     <span className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
@@ -1450,7 +1545,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                       : { ...prev, passedPythonLevels: [...prev.passedPythonLevels, lv].sort() },
                   )
                 }
-                consoleRightMeta="离线 Pyodide 真跑"
+                consoleRightMeta="浏览器 Python 实测"
               />
             )}
           </div>
@@ -1521,7 +1616,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
       </div>
 
       <footer className="flex shrink-0 items-center justify-between border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-2 text-xs text-[var(--ws-color-text-tertiary)]">
-        <span>第 0 课（序章）· 裸模型能力边界与智能体四大构件全在本地实时演算</span>
+        <span>第 0 课（序章）· 裸模型能力边界与智能体四大构件实时交互实验</span>
         <div className="flex items-center gap-3">
           {state.exploreNote && (
             <span className="hidden items-center gap-1 text-[var(--ws-color-primary)] sm:inline-flex">

@@ -231,6 +231,10 @@ class ServicesSettingsMixin:
     # ==================== IT 游戏资源库 ====================
     IT_GAME_MAX_UPLOAD_BYTES: int = Field(default=500 * 1024 * 1024, gt=0)
 
+    # ==================== 公开课中转与 AI 助教配额 ====================
+    OPEN_LESSON_TUTOR_DAILY_LIMIT: int = Field(default=500, ge=1)
+    OPEN_LESSON_TUTOR_IP_LIMIT_PER_MIN: int = Field(default=60, ge=1)
+
     # ==================== Typst 编译 ====================
     TYPST_COMPILE_MAX_CONCURRENCY: int = Field(default=2)
     TYPST_COMPILE_RATE_LIMIT_SECONDS: int = Field(default=1)

@@ -494,7 +494,7 @@ async def _finalize_attempt_submission(
     now: datetime,
     auto_settled_timeout: bool = False,
 ) -> dict:
-    q_ids, by_id = await load_attempt_questions(db, attempt.questions_snapshot_json)
+    q_ids, by_id = await load_attempt_questions(db, attempt.questions_snapshot_json, include_assets=False)
     cached_graded: dict[str, dict] = dict(ans_data.get("graded_items") or {})
     recorded: set[str] = {str(x) for x in (ans_data.get("mastery_recorded_ids") or [])}
     mastery_states: dict[str, dict] = dict(ans_data.get("mastery_recorded_states") or {})
@@ -620,7 +620,7 @@ async def get_attempt_detail(
     if not is_staff:
         await ensure_exam_enabled(db)
     attempt = await _ensure_attempt_reviewable(db, await db.get(ItExamAttempt, attempt_id), user_id, is_staff)
-    q_ids, by_id = await load_attempt_questions(db, attempt.questions_snapshot_json)
+    q_ids, by_id = await load_attempt_questions(db, attempt.questions_snapshot_json, include_assets=False)
     return build_attempt_detail_payload(attempt, q_ids, by_id)
 
 

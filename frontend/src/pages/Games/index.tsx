@@ -63,7 +63,7 @@ const GamesPage: React.FC = () => {
 
   return (
     <div className="flex h-dvh flex-col overflow-x-hidden overflow-y-auto bg-bg text-text-base">
-      <header className="sticky top-0 z-sticky shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-surface">
+      <header className="ws-dawn-band sticky top-0 z-sticky shrink-0 border-b border-[var(--ws-color-border-secondary)]">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0">
           <div className="flex min-w-0 items-center gap-2.5">
             <Button
@@ -129,19 +129,19 @@ const GamesPage: React.FC = () => {
         </div>
 
         {games.length > 0 ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="ws-stagger-grid grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {games.map((game) => (
               <a
                 key={game.id}
                 href={game.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex flex-col justify-between gap-4 rounded-md border border-[var(--ws-color-border-secondary)] bg-surface p-4 transition-colors hover:border-[var(--ws-color-border-strong)] hover:bg-[var(--ws-color-workspace-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="ws-spring-card group flex flex-col justify-between gap-4 rounded-md border border-[var(--ws-color-border-secondary)] bg-surface p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <div className="flex items-start gap-3">
                   <span
                     aria-hidden="true"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm"
+                    className="ws-spring-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-sm"
                     style={{
                       color: game.iconColor,
                       backgroundColor: game.iconBg,
@@ -166,7 +166,7 @@ const GamesPage: React.FC = () => {
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1 font-medium text-text-secondary transition-colors group-hover:text-primary">
                     进入实验
-                    <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                    <ArrowUpRight aria-hidden="true" className="ws-spring-arrow h-3.5 w-3.5 shrink-0" />
                   </span>
                 </div>
               </a>

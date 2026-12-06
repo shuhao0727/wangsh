@@ -42,7 +42,6 @@ import { PythonLabProvider, useCanvas, useFlow, useUI, CodeCtxProvider, RunnerAc
 import { shouldHandleCanvasDeleteShortcut } from "./keyboardGuards";
 import { OptimizationDialog } from "./components/OptimizationDialog";
 import { pythonlabFlowApi, pythonlabSyntaxApi } from "./services/pythonlabCodeApi";
-import { useBreakpoint } from "@/hooks/useBreakpoint";
 import useAuth from "@hooks/useAuth";
 
 function nextId(prefix: string) {
@@ -52,11 +51,9 @@ function nextId(prefix: string) {
 const PythonLabStudioInner: React.FC<{
   experiment?: PythonLabExperiment;
 }> = ({ experiment }) => {
-  const screens = useBreakpoint();
   const auth = useAuth();
   const recoveryScope = auth.user?.id && experiment?.id ? `${auth.user.id}:${experiment.id}` : undefined;
   const priorSession = usePriorPythonlabSession(recoveryScope);
-  const isCompactViewport = !screens.sm;
   const prewarmOnceRef = useRef(false);
   const readyMsgShownRef = useRef(false);
 
@@ -464,12 +461,6 @@ const PythonLabStudioInner: React.FC<{
   useEffect(() => {
     if (!selectedNodeId) setNodeInspectorOpen(false);
   }, [selectedNodeId, setNodeInspectorOpen]);
-
-  useEffect(() => {
-    if (isCompactViewport) {
-      setLeftCollapsed(true);
-    }
-  }, [isCompactViewport, setLeftCollapsed]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -920,20 +911,18 @@ const PythonLabStudioInner: React.FC<{
           background: "transparent",
           height: "100%",
           display: "flex",
-          flexDirection: isCompactViewport ? "column" : "row",
+          flexDirection: "row",
           transition: "var(--ws-transition-base)",
         }}
       >
         {!leftCollapsed && (
           <div
-            className={isCompactViewport
-              ? "overflow-hidden border-b border-[var(--ws-color-border-secondary)]"
-              : "overflow-hidden border-r border-[var(--ws-color-border-secondary)]"}
+            className="overflow-hidden border-r border-[var(--ws-color-border-secondary)]"
             style={{
-              width: isCompactViewport ? "100%" : "clamp(196px, 13.5vw, 220px)",
+              width: "clamp(196px, 13.5vw, 220px)",
               flexShrink: 0,
               background: "transparent",
-              height: isCompactViewport ? "auto" : "100%",
+              height: "100%",
             }}
           >
             <div className="h-full">
@@ -944,7 +933,7 @@ const PythonLabStudioInner: React.FC<{
 
         <div
           className="h-full min-w-0 flex-1 overflow-hidden"
-          style={{ padding: isCompactViewport ? "var(--ws-space-1) 0 0 0" : "0 var(--ws-space-2)" }}
+          style={{ padding: "0 var(--ws-space-2)" }}
         >
           <div
             className="flex h-full flex-col overflow-hidden bg-surface shadow-none"
@@ -1180,12 +1169,11 @@ const PythonLabStudioInner: React.FC<{
         </div>
 
         <div
-          className={isCompactViewport ? "border-t border-[var(--ws-color-border-secondary)]" : undefined}
           style={{
-            width: isCompactViewport ? "100%" : "clamp(380px, 28vw, 460px)",
+            width: "clamp(380px, 28vw, 460px)",
             flexShrink: 0,
             background: "transparent",
-            height: isCompactViewport ? "42vh" : "100%",
+            height: "100%",
             overflow: "hidden",
           }}
         >

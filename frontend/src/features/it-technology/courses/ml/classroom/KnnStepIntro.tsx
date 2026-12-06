@@ -172,7 +172,7 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
   }));
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 pb-10">
+    <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-8 pb-10">
       {/* 1. 开篇引导 */}
       <section className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-6">
         <div className="flex flex-wrap items-center justify-between gap-2">

@@ -27,7 +27,9 @@ import {
   type KScanEntry,
 } from "./knnData";
 import { KnnInteractiveCanvas } from "./KnnInteractiveCanvas";
+import { ConceptTipPopover } from "../../../classroom/ClassroomGuidance";
 import { LabLogCompareStrip, type LabCompareItem } from "../../../classroom/LabLogCompareStrip";
+import { MathFormula } from "../../../classroom/MathFormula";
 import type {
   DistanceMetric,
   GameProgress,
@@ -59,12 +61,15 @@ const DualKScanChart: React.FC<{
 }> = ({ data, activeK, onSelectK }) => {
   const W = 560;
   const H = 228;
-  const P = { top: 24, right: 24, bottom: 38, left: 48 };
-  const plotW = W - P.left - P.right;
-  const plotH = H - P.top - P.bottom;
-  const xOf = (k: number) => P.left + ((k - 1) / 18) * plotW;
+  const padT = 24;
+  const padR = 24;
+  const padB = 38;
+  const padL = 48;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const xOf = (k: number) => padL + ((k - 1) / 18) * plotW;
   const yOf = (acc: number) =>
-    P.top + plotH - ((Math.max(20, Math.min(100, acc)) - 20) / 80) * plotH;
+    padT + plotH - ((Math.max(20, Math.min(100, acc)) - 20) / 80) * plotH;
 
   const uPts = data.map((d) => `${xOf(d.k)},${yOf(d.uniformAcc)}`).join(" ");
   const dPts = data.map((d) => `${xOf(d.k)},${yOf(d.distanceAcc)}`).join(" ");
@@ -91,14 +96,14 @@ const DualKScanChart: React.FC<{
         viewBox={`0 0 ${W} ${H}`}
         className="block h-auto w-full rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]"
       >
-        <rect x={P.left} y={P.top} width={plotW} height={plotH} fill="#FAFCFC" stroke="#E5ECEB" />
+        <rect x={padL} y={padT} width={plotW} height={plotH} fill="#FAFCFC" stroke="#E5ECEB" />
         {[20, 40, 60, 80, 100].map((v) => {
           const y = yOf(v);
           return (
             <g key={v}>
-              <line x1={P.left} y1={y} x2={P.left + plotW} y2={y} stroke="#EEF3F2" />
+              <line x1={padL} y1={y} x2={padL + plotW} y2={y} stroke="#EEF3F2" />
               <text
-                x={P.left - 8}
+                x={padL - 8}
                 y={y + 4}
                 textAnchor="end"
                 fontSize={12}
@@ -114,9 +119,9 @@ const DualKScanChart: React.FC<{
         {/* 当前 K 竖标线 */}
         <line
           x1={xOf(activeK)}
-          y1={P.top}
+          y1={padT}
           x2={xOf(activeK)}
-          y2={P.top + plotH}
+          y2={padT + plotH}
           stroke="#086F60"
           strokeDasharray="4 3"
           strokeWidth={1.4}
@@ -501,10 +506,20 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
         <aside className="space-y-4 lg:col-span-4">
           {/* 实时 LOOCV 大指标卡 */}
           <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-3">
-            <div className="flex items-baseline justify-between">
+            <div className="flex items-baseline justify-between gap-2">
               <div>
-                <div className="text-xs text-[var(--ws-color-text-tertiary)]">
-                  留一法交叉验证（LOOCV）
+                <div className="flex items-center gap-1.5 text-xs text-[var(--ws-color-text-tertiary)]">
+                  <span>留一法交叉验证（LOOCV）</span>
+                  <ConceptTipPopover label="原理" title="留一法交叉验证（LOOCV）" align="left">
+                    <p className="m-0">
+                      轮流把 1 位同学藏起来当考题，用其余 <MathFormula tex={String.raw`N - 1`} /> 人预测他，再求全班平均命中率：
+                    </p>
+                    <MathFormula
+                      display
+                      tex={String.raw`\text{Acc} = \frac{1}{N}\sum_{i=1}^{N}\mathbb{I}\!\left(\hat{y}^{(-i)} = y_i\right)`}
+                    />
+                    <p className="m-0">不偷看自己的答案，才能测出真实泛化能力。</p>
+                  </ConceptTipPopover>
                 </div>
                 <div className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-[var(--ws-color-primary)]">
                   {loocv.accuracy.toFixed(1)}%
@@ -641,7 +656,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
                 {(
                   [
                     { v: "uniform", label: "等权投票" },
-                    { v: "distance", label: "距离加权 1/(d+ε)" },
+                    { v: "distance", label: "距离加权" },
                   ] as { v: VotingMode; label: string }[]
                 ).map((item) => (
                   <button
@@ -658,6 +673,24 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
                     {item.label}
                   </button>
                 ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-md bg-[var(--ws-color-surface-2)] px-2.5 py-1.5 text-center">
+                <MathFormula
+                  tex={
+                    config.metric === "euclidean"
+                      ? String.raw`d_2 = \sqrt{\sum_j (x_j - x'_j)^2}`
+                      : config.metric === "manhattan"
+                        ? String.raw`d_1 = \sum_j |x_j - x'_j|`
+                        : String.raw`d_\infty = \max_j |x_j - x'_j|`
+                  }
+                />
+                <MathFormula
+                  tex={
+                    (config.voting ?? "uniform") === "distance"
+                      ? String.raw`w_i = \frac{1}{d_i + \varepsilon}`
+                      : String.raw`w_i = 1`
+                  }
+                />
               </div>
             </div>
 

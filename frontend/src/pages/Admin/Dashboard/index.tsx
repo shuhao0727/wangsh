@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AdminPage } from "@components/Admin";
+import { AnimatedNumber } from "@/components/Common/AnimatedNumber";
 import { api, config } from "@services";
 import useAuth, { AuthRequestGate } from "@hooks/useAuth";
 import {
@@ -398,7 +399,11 @@ function DashboardStatus({ role }: { role: string }) {
                     className="admin-kpi-cell__value"
                     data-unreported={isUnreported || undefined}
                   >
-                    {formatted}
+                    {!isUnreported && typeof count === "number" ? (
+                      <AnimatedNumber value={count} />
+                    ) : (
+                      formatted
+                    )}
                   </strong>
                   <span className="admin-kpi-cell__sub">{subtitle}</span>
                 </>
@@ -454,7 +459,13 @@ function DashboardStatus({ role }: { role: string }) {
                       <div className="admin-telemetry-kpis">
                         <div className="admin-telemetry-kpi">
                           <span>累计请求</span>
-                          <strong>{formatCount(httpMetrics.total)}</strong>
+                          <strong>
+                            {typeof httpMetrics.total === "number" && Number.isSafeInteger(httpMetrics.total) && httpMetrics.total >= 0 ? (
+                              <AnimatedNumber value={httpMetrics.total} />
+                            ) : (
+                              formatCount(httpMetrics.total)
+                            )}
+                          </strong>
                         </div>
                         <div className="admin-telemetry-kpi">
                           <span>4xx 响应</span>
@@ -478,6 +489,64 @@ function DashboardStatus({ role }: { role: string }) {
                               <span>{durSamples.toLocaleString("zh-CN")} 次采样</span>
                             )}
                           </div>
+                          {latencyRows.length >= 2 && (() => {
+                            const svgW = 240;
+                            const svgH = 44;
+                            const padX = 12;
+                            const padY = 7;
+                            const pts = latencyRows.map((r, i) => {
+                              const x =
+                                padX +
+                                (i / Math.max(1, latencyRows.length - 1)) * (svgW - padX * 2);
+                              const norm = Math.min(1, Math.max(0.06, r.value / latencyScaleMax));
+                              const y = svgH - padY - norm * (svgH - padY * 2);
+                              return { x, y, label: r.label, value: r.value };
+                            });
+                            const lineD = pts
+                              .map((p, idx) => `${idx === 0 ? "M" : "L"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+                              .join(" ");
+                            const areaD = `${lineD} L${pts[pts.length - 1].x.toFixed(1)} ${(svgH - 2).toFixed(1)} L${pts[0].x.toFixed(1)} ${(svgH - 2).toFixed(1)} Z`;
+                            return (
+                              <svg
+                                className="admin-latency-sparkline"
+                                viewBox={`0 0 ${svgW} ${svgH}`}
+                                preserveAspectRatio="none"
+                                aria-hidden="true"
+                              >
+                                <defs>
+                                  <linearGradient id="ws-latency-area" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor="var(--ws-color-primary)" stopOpacity="0.26" />
+                                    <stop offset="100%" stopColor="var(--ws-color-primary)" stopOpacity="0.02" />
+                                  </linearGradient>
+                                  <linearGradient id="ws-latency-stroke" x1="0" y1="0" x2="1" y2="0">
+                                    <stop offset="0%" stopColor="var(--ws-color-primary)" />
+                                    <stop offset="65%" stopColor="var(--ws-color-info)" />
+                                    <stop offset="100%" stopColor="var(--ws-color-warning)" />
+                                  </linearGradient>
+                                </defs>
+                                <path d={areaD} fill="url(#ws-latency-area)" />
+                                <path
+                                  d={lineD}
+                                  fill="none"
+                                  stroke="url(#ws-latency-stroke)"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                                {pts.map((p) => (
+                                  <circle
+                                    key={p.label}
+                                    cx={p.x}
+                                    cy={p.y}
+                                    r="2.8"
+                                    fill="var(--ws-color-surface)"
+                                    stroke="var(--ws-color-primary)"
+                                    strokeWidth="1.6"
+                                  />
+                                ))}
+                              </svg>
+                            );
+                          })()}
                           {latencyRows.map((row) => (
                             <div key={row.label} className="admin-latency-row">
                               <span className="admin-latency-row__label">{row.label}</span>
@@ -509,26 +578,53 @@ function DashboardStatus({ role }: { role: string }) {
                         </span>
                       </div>
 
-                      <div className="admin-pool-meter" aria-label="连接池使用率">
-                        <div className="admin-pool-meter__bar">
-                          <span
-                            className="admin-pool-meter__active"
-                            style={{
-                              width: `${dbCapacity > 0 ? Math.min(100, Math.round((dbCheckedOut / dbCapacity) * 100)) : 0}%`,
-                            }}
-                          />
-                          {dbOverflow > 0 && dbCapacity > 0 && (
+                      <div className="admin-pool-visual">
+                        <div className="admin-pool-ring" aria-hidden="true">
+                          <svg viewBox="0 0 44 44" className="admin-pool-ring__svg">
+                            <circle
+                              cx="22"
+                              cy="22"
+                              r="17"
+                              fill="none"
+                              stroke="var(--ws-color-surface-2)"
+                              strokeWidth="4.5"
+                            />
+                            <circle
+                              cx="22"
+                              cy="22"
+                              r="17"
+                              fill="none"
+                              stroke={dbUsagePct >= 80 ? "var(--ws-color-warning)" : "var(--ws-color-primary)"}
+                              strokeWidth="4.5"
+                              strokeLinecap="round"
+                              strokeDasharray={`${(2 * Math.PI * 17).toFixed(1)}`}
+                              strokeDashoffset={`${(2 * Math.PI * 17 * (1 - dbUsagePct / 100)).toFixed(1)}`}
+                              transform="rotate(-90 22 22)"
+                            />
+                          </svg>
+                          <span className="admin-pool-ring__val">{dbUsagePct}%</span>
+                        </div>
+                        <div className="admin-pool-meter" aria-label="连接池使用率">
+                          <div className="admin-pool-meter__bar">
                             <span
-                              className="admin-pool-meter__overflow"
+                              className="admin-pool-meter__active"
                               style={{
-                                width: `${Math.min(100, Math.round((dbOverflow / dbCapacity) * 100))}%`,
+                                width: `${dbCapacity > 0 ? Math.min(100, Math.round((dbCheckedOut / dbCapacity) * 100)) : 0}%`,
                               }}
                             />
-                          )}
-                        </div>
-                        <div className="admin-pool-meter__caption">
-                          <span>已签出 {formatCount(dbMetrics.checked_out)}</span>
-                          <span>总容量 {formatCount(dbMetrics.capacity_total)}</span>
+                            {dbOverflow > 0 && dbCapacity > 0 && (
+                              <span
+                                className="admin-pool-meter__overflow"
+                                style={{
+                                  width: `${Math.min(100, Math.round((dbOverflow / dbCapacity) * 100))}%`,
+                                }}
+                              />
+                            )}
+                          </div>
+                          <div className="admin-pool-meter__caption">
+                            <span>已签出 {formatCount(dbMetrics.checked_out)}</span>
+                            <span>总容量 {formatCount(dbMetrics.capacity_total)}</span>
+                          </div>
                         </div>
                       </div>
 

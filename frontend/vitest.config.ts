@@ -46,6 +46,7 @@ export default defineConfig({
       "src/pages/Admin/ClassroomInteraction/**/*.test.{ts,tsx}",
       "src/pages/Admin/Informatics/**/*.test.{ts,tsx}",
       "src/hooks/queries/**/*.test.{ts,tsx}",
+      "src/hooks/useEventSource.test.ts",
       "src/hooks/useAppMeta.metadata.test.tsx",
       "src/layouts/*.test.tsx",
       "src/pages/Home/**/*.test.{ts,tsx}",
@@ -55,6 +56,7 @@ export default defineConfig({
       "src/pages/Admin/AIAgents/**/*.test.{ts,tsx}",
       "src/lib/**/*.test.{ts,tsx}",
       "src/services/**/*.test.{ts,tsx}",
+      "src/utils/**/*.test.{ts,tsx}",
     ],
   },
 });

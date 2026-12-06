@@ -30,6 +30,10 @@ from app.api.endpoints.it.open_lessons import (
     router as open_lessons_router,
     admin_router as open_lessons_admin_router,
 )
+from app.api.endpoints.it.open_lessons_relay import (
+    router as open_lessons_relay_router,
+    admin_router as open_lessons_relay_admin_router,
+)
 
 api_router = APIRouter()
 
@@ -62,5 +66,7 @@ api_router.include_router(it_exam_router, tags=["it-exam"])
 api_router.include_router(it_exam_admin_router, tags=["admin-it-exam"])
 api_router.include_router(open_lessons_router, tags=["it-open-lessons"])
 api_router.include_router(open_lessons_admin_router, tags=["admin-it-open-lessons"])
+api_router.include_router(open_lessons_relay_router, tags=["it-open-lessons-relay"])
+api_router.include_router(open_lessons_relay_admin_router, tags=["admin-it-open-lessons-studio"])
 
 api_router.include_router(ai_partner_router, tags=["ai-partner"], prefix="/ai-partner")

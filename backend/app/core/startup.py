@@ -24,7 +24,7 @@ from app.core.celery_app import celery_app
 from app.utils.security import hash_super_admin_password
 from app.core.http_client import HttpClientManager
 from app.core.session_family import lock_auth_mutation
-from app.utils.cache import shutdown_cache, startup_cache
+from app.utils.cache import cache, shutdown_cache, startup_cache
 from app.core.pubsub import shutdown_pubsub
 from app.models import User
 from app.services.informatics.typst_styles import read_resource_style
@@ -165,7 +165,9 @@ async def init_services():
     """初始化缓存和 HTTP 客户端"""
     try:
         await startup_cache()
-        logger.info("缓存服务初始化完成")
+        client = await cache.get_client()
+        await client.set("http:req:inflight", 0)
+        logger.info("缓存服务初始化完成（已重置 http:req:inflight 计数）")
     except Exception as e:
         logger.error(f"缓存服务初始化失败: {e}")
 
@@ -311,15 +313,6 @@ async def _validate_migration_state(conn, schema: str):
     except (RuntimeError, SyntaxError, ValueError) as exc:
         return None, f"migration_graph_invalid: {exc}"
     return validate_revision_state(rows, graph, contract_revision=VIEW_CONTRACT_MIGRATION), None
-
-
-async def _ensure_dev_schema(conn):
-    """历史遗留函数桩。
-
-    原直接在此处执行 raw SQL ALTER TABLE，现已迁移为 Alembic migration:
-        alembic/versions/20260430_migrate_dev_schema.py
-    """
-    logger.debug("_ensure_dev_schema: 已由 Alembic migration 20260430_migrate_dev_schema 接管")
 
 
 VIEW_CONTRACT_MIGRATION = VIEW_CONTRACT_REVISION

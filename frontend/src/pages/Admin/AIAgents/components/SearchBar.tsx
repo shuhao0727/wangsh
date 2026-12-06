@@ -57,7 +57,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
     <AdminFilterBar
       className={cn("px-0", className)}
       searchSlot={
-        <div className="relative w-full sm:w-64">
+        <div className="relative w-64">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary"
             aria-hidden="true"

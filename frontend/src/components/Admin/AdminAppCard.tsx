@@ -23,8 +23,8 @@ const AdminAppCard: React.FC<Props> = ({
   actionLabel, actionIcon, onAction, color = "var(--ws-color-primary)",
   showToggle = true,
 }) => (
-  <div className={`ws-admin-app-row grid min-w-0 items-center gap-x-3 gap-y-2 p-3 transition-colors duration-150 hover:bg-primary-soft ${className ?? ""}`}>
-    <div className="flex h-9 w-9 shrink-0 items-center justify-center text-lg" style={{ color }}>
+  <div className={`ws-admin-app-row ws-spring-row grid min-w-0 items-center gap-x-3 gap-y-2 p-3 transition-all duration-200 hover:bg-primary-soft ${className ?? ""}`}>
+    <div className="ws-spring-icon flex h-9 w-9 shrink-0 items-center justify-center text-lg" style={{ color }}>
       {icon}
     </div>
     <div className="min-w-0">

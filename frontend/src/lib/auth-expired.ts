@@ -1,6 +1,5 @@
 /** Shared auth-expired detail reader — used by BasicLayout banner + UserMenu login popup */
 export function getAuthExpiredReason(): string {
-  if (typeof window === "undefined") return "";
   const detail = (
     window as typeof window & {
       __wsLastAuthExpiredDetail?: { reason?: string; kind?: string } | null;

@@ -46,6 +46,11 @@ Tailwind 将其映射为语义 class。业务组件不硬编码颜色；模块�
 | **error** | `--ws-color-error` | `#DC2626` (Red) | 错误、删除、停用与危险操作 |
 | **info** | `--ws-color-info` | `#0284C7` (Sky 600) | 信息标识、Python/实验类标签与图标；不直接用作白底小号正文 |
 | **purple** | `--ws-color-purple` | `#9333EA` | 课堂互动与评测语义色 |
+| **dawn** | `--ws-color-dawn` / `--ws-color-dawn-soft` | `#FAF7EC` | 玉露晨光局部暖光底（登录视觉、课堂大屏、插画柔晕） |
+| **leaf** | `--ws-color-leaf` / `--ws-color-leaf-soft` | `#52A475` | 嫩叶辅绿（林间草地、树冠生长与轻量自然插画） |
+| **fawn** | `--ws-color-fawn` / `--ws-color-fawn-soft` | `#C98E5B` | 小鹿暖棕（林间动物与木质暖调点缀） |
+| **amber-warm** | `--ws-color-amber-warm` / `--ws-color-amber-warm-soft` | `#C9A834` | 麦穗暖黄（课堂静音偏吵提示、花瓣与微光点缀） |
+| **terracotta** | `--ws-color-terracotta` / `--ws-color-terracotta-soft` | `#C97230` | 赤陶暖橙（小红狐、高噪音警戒与温暖强调） |
 
 > 注意：Tailwind 的 `accent` 语义类（`bg-accent`、`text-accent`）映射到
 > `--ws-color-hover-bg`（`tailwind.config.js` 的 `theme.extend.colors.accent`），

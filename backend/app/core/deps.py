@@ -24,6 +24,16 @@ from app.schemas.user_info import UserInfo
 ADMIN_ROLES = ("admin", "super_admin")
 STAFF_ROLES = ("teacher", *ADMIN_ROLES)
 
+
+def is_admin_user(user: Optional[Dict[str, Any]]) -> bool:
+    """统一判断当前用户字典是否具备管理员角色（admin / super_admin）。"""
+    return bool(user and str(user.get("role_code") or "").lower() in ADMIN_ROLES)
+
+
+def is_staff_user(user: Optional[Dict[str, Any]]) -> bool:
+    """统一判断当前用户字典是否具备教职工/管理员角色（teacher / admin / super_admin）。"""
+    return bool(user and str(user.get("role_code") or "").lower() in STAFF_ROLES)
+
 # OAuth2 配置
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login", auto_error=False)
 

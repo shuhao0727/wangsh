@@ -18,17 +18,20 @@ interface CanteenScatterCanvasProps {
 
 const W = 560;
 const H = 310;
-const PAD = { left: 48, right: 20, top: 20, bottom: 42 };
+const PAD_L = 48;
+const PAD_R = 20;
+const PAD_T = 20;
+const PAD_B = 42;
 const MAX_X = 62;
 const MAX_Y = 21;
 
 function sx(people: number): number {
-  return PAD.left + (Math.max(0, Math.min(MAX_X, people)) / MAX_X) * (W - PAD.left - PAD.right);
+  return PAD_L + (Math.max(0, Math.min(MAX_X, people)) / MAX_X) * (W - PAD_L - PAD_R);
 }
 
 function sy(waitMin: number): number {
   const clamped = Math.max(0, Math.min(MAX_Y, waitMin));
-  return H - PAD.bottom - (clamped / MAX_Y) * (H - PAD.top - PAD.bottom);
+  return H - PAD_B - (clamped / MAX_Y) * (H - PAD_T - PAD_B);
 }
 
 export const CanteenScatterCanvas: React.FC<CanteenScatterCanvasProps> = ({
@@ -83,10 +86,10 @@ export const CanteenScatterCanvas: React.FC<CanteenScatterCanvasProps> = ({
     const rect = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - rect.left) / rect.width) * W;
     const py = ((e.clientY - rect.top) / rect.height) * H;
-    if (px < PAD.left || px > W - PAD.right || py < PAD.top || py > H - PAD.bottom) return;
-    const people = Math.round(((px - PAD.left) / (W - PAD.left - PAD.right)) * MAX_X);
+    if (px < PAD_L || px > W - PAD_R || py < PAD_T || py > H - PAD_B) return;
+    const people = Math.round(((px - PAD_L) / (W - PAD_L - PAD_R)) * MAX_X);
     const waitMin = Number(
-      (((H - PAD.bottom - py) / (H - PAD.top - PAD.bottom)) * MAX_Y).toFixed(1),
+      (((H - PAD_B - py) / (H - PAD_T - PAD_B)) * MAX_Y).toFixed(1),
     );
     onAddPoint(Math.max(4, Math.min(58, people)), Math.max(1, Math.min(20, waitMin)));
   };
@@ -105,15 +108,15 @@ export const CanteenScatterCanvas: React.FC<CanteenScatterCanvasProps> = ({
           {[0, 5, 10, 15, 20].map((yVal) => (
             <g key={yVal}>
               <line
-                x1={PAD.left}
+                x1={PAD_L}
                 y1={sy(yVal)}
-                x2={W - PAD.right}
+                x2={W - PAD_R}
                 y2={sy(yVal)}
                 stroke={colors.grid}
                 strokeWidth={1}
               />
               <text
-                x={PAD.left - 8}
+                x={PAD_L - 8}
                 y={sy(yVal) + 4}
                 textAnchor="end"
                 fontSize={12}
@@ -127,15 +130,15 @@ export const CanteenScatterCanvas: React.FC<CanteenScatterCanvasProps> = ({
             <g key={xVal}>
               <line
                 x1={sx(xVal)}
-                y1={PAD.top}
+                y1={PAD_T}
                 x2={sx(xVal)}
-                y2={H - PAD.bottom}
+                y2={H - PAD_B}
                 stroke={colors.grid}
                 strokeWidth={1}
               />
               <text
                 x={sx(xVal)}
-                y={H - PAD.bottom + 18}
+                y={H - PAD_B + 18}
                 textAnchor="middle"
                 fontSize={12}
                 fill={colors.axis}
@@ -147,7 +150,7 @@ export const CanteenScatterCanvas: React.FC<CanteenScatterCanvasProps> = ({
 
           {/* 坐标轴标题 */}
           <text
-            x={(PAD.left + W - PAD.right) / 2}
+            x={(PAD_L + W - PAD_R) / 2}
             y={H - 6}
             textAnchor="middle"
             fontSize={12}
@@ -157,11 +160,11 @@ export const CanteenScatterCanvas: React.FC<CanteenScatterCanvasProps> = ({
           </text>
           <text
             x={14}
-            y={(PAD.top + H - PAD.bottom) / 2}
+            y={(PAD_T + H - PAD_B) / 2}
             textAnchor="middle"
             fontSize={12}
             fill={colors.axis}
-            transform={`rotate(-90 14 ${(PAD.top + H - PAD.bottom) / 2})`}
+            transform={`rotate(-90 14 ${(PAD_T + H - PAD_B) / 2})`}
           >
             等待时间（分钟）
           </text>
@@ -179,7 +182,7 @@ export const CanteenScatterCanvas: React.FC<CanteenScatterCanvasProps> = ({
                 if (side < 2) return null;
                 const topY = Math.min(y1, y2);
                 const px = sx(pt.people);
-                const rectX = px + side > W - PAD.right ? px - side : px;
+                const rectX = px + side > W - PAD_R ? px - side : px;
                 return (
                   <rect
                     key={`sq-${pt.id}`}

@@ -71,7 +71,7 @@ export const SamplingDiceRollerCard: React.FC<SamplingDiceRollerCardProps> = ({
             <span>蒙特卡洛摇骰子采样器（按当前 T={temperature.toFixed(1)} / K={topK} / P={topP.toFixed(2)} 真实抽词）</span>
           </div>
           <p className="m-0 text-[var(--ws-color-text-secondary)]">
-            不要只看静态概率柱——亲自连抽 10 次，对比低温「复读机」与高温「胡言乱语」的真实抽样多样性！
+            连抽 10 次，实测当前分布的真实抽样多样性。
           </p>
         </div>
 
@@ -95,8 +95,7 @@ export const SamplingDiceRollerCard: React.FC<SamplingDiceRollerCardProps> = ({
 
       {rolls.length === 0 ? (
         <div className="rounded-lg border border-dashed border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-3 text-center text-[var(--ws-color-text-secondary)]">
-          当前候选池保留 <strong className="font-mono text-[var(--ws-color-text)]">{keptTokens.length}</strong> 个词：
-          点击「连续采样 10 次」，亲眼观察同一句「{promptPrefix}____」会抽出多少种不同续写。
+          当前候选池 <strong className="font-mono text-[var(--ws-color-text)]">{keptTokens.length}</strong> 词：点击「连续采样 10 次」查看续写变化。
         </div>
       ) : (
         <div className="space-y-2.5">

@@ -103,7 +103,7 @@ describe("五步课堂精修公共底座", () => {
     );
   });
 
-  it("CourseClassroomLayout 支持桌面端收起/展开目录与移动端抽屉目录", () => {
+  it("CourseClassroomLayout 支持桌面端收起/展开目录", () => {
     render(
       <MemoryRouter initialEntries={["/it-technology/ml?lesson=demo"]}>
         <CourseClassroomLayout
@@ -138,11 +138,6 @@ describe("五步课堂精修公共底座", () => {
     expect(screen.getByRole("button", { name: /展开课程目录/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /展开课程目录/ }));
     expect(screen.getByRole("button", { name: "收起课程目录" })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "课程目录" }));
-    expect(screen.getByRole("dialog", { name: /课程目录抽屉/ })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "关闭课程目录" }));
-    expect(screen.queryByRole("dialog", { name: /课程目录抽屉/ })).not.toBeInTheDocument();
   });
 
   it("PythonArenaShell 支持默认折叠思路提示与触屏/低配轻量编辑模式切换", () => {

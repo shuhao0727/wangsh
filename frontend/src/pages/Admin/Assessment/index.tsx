@@ -724,7 +724,7 @@ const AdminAssessment: React.FC = () => {
 
       <AdminFilterBar className="ws-articles-toolbar">
         <div className="ws-articles-toolbar__filters">
-          <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none xl:w-72">
+          <div className="relative w-64 xl:w-72">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
             <Input
               aria-label="搜索测评标题、章节或知识点"
@@ -762,7 +762,7 @@ const AdminAssessment: React.FC = () => {
             }}
           >
             <SelectTrigger
-              className="h-[var(--ws-control-height)] w-[calc(50%-0.25rem)] text-sm sm:w-32"
+              className="h-[var(--ws-control-height)] w-32 text-sm"
               aria-label="按年级筛选"
             >
               <SelectValue placeholder="全部年级" />
@@ -796,7 +796,7 @@ const AdminAssessment: React.FC = () => {
             }}
           >
             <SelectTrigger
-              className="h-[var(--ws-control-height)] w-[calc(50%-0.25rem)] text-sm sm:w-32"
+              className="h-[var(--ws-control-height)] w-32 text-sm"
               aria-label="按状态筛选"
             >
               <SelectValue placeholder="全部状态" />

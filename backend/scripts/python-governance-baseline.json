@@ -54,26 +54,11 @@
    "ceiling": 32,
    "moved_from": "backend/app/api/endpoints/management/users/users.py::import_users"
   },
-  "backend/app/api/endpoints/xbk/analysis.py::course_stats": {
-   "ceiling": 30
-  },
-  "backend/app/api/endpoints/xbk/analysis.py::get_summary": {
-   "ceiling": 17
-  },
   "backend/app/api/endpoints/xbk/bulk_ops.py::delete_data": {
    "ceiling": 14
   },
   "backend/app/api/endpoints/xbk/bulk_ops.py::get_meta": {
    "ceiling": 15
-  },
-  "backend/app/api/endpoints/xbk/import_export.py::export_data": {
-   "ceiling": 57
-  },
-  "backend/app/api/endpoints/xbk/import_export.py::import_data": {
-   "ceiling": 54
-  },
-  "backend/app/api/endpoints/xbk/import_export.py::preview_import": {
-   "ceiling": 21
   },
   "backend/app/api/endpoints/xbk/selections.py::list_course_results": {
    "ceiling": 14
@@ -165,9 +150,6 @@
   "backend/app/core/sandbox/docker_paths.py::DockerMountMixin._resolve_host_mount_path_from_mountinfo": {
    "ceiling": 21,
    "moved_from": "backend/app/core/sandbox/docker.py::DockerProvider._resolve_host_mount_path_from_mountinfo"
-  },
-  "backend/app/core/sandbox/k8s.py::K8sProvider.start_session": {
-   "ceiling": 14
   },
   "backend/app/core/session_guard.py::extract_client_ip": {
    "ceiling": 14
@@ -274,9 +256,6 @@
   "backend/app/services/assessment/session_service.py::get_available_configs": {
    "ceiling": 23
   },
-  "backend/app/services/assessment/session_service.py::get_config_sessions": {
-   "ceiling": 15
-  },
   "backend/app/services/assessment/session_service.py::start_session": {
    "ceiling": 15
   },
@@ -324,9 +303,6 @@
   "backend/app/api/endpoints/content/articles/articles.py": {
    "ceiling": 563
   },
-  "backend/app/api/endpoints/xbk/import_export.py": {
-   "ceiling": 792
-  },
   "backend/app/api/pythonlab/ws/bridge.py": {
    "ceiling": 793
   },
@@ -343,7 +319,7 @@
    "ceiling": 612
   },
   "backend/app/services/assessment/session_service.py": {
-   "ceiling": 1263
+   "ceiling": 741
   },
   "backend/app/services/informatics/github_sync.py": {
    "ceiling": 665

@@ -1,15 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
   CheckCircle2,
   Circle,
   Clock,
   Star,
-  ListTree,
   ArrowUp,
   ChevronDown,
   ChevronRight,
@@ -736,16 +733,6 @@ export const BookReader: React.FC<BookReaderProps> = ({
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
 
-  // Mobile sheet
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const handleSelectChapter = useCallback(
-    (slug: string) => {
-      onSelectChapter(slug);
-      setMobileNavOpen(false);
-    },
-    [onSelectChapter],
-  );
-
   if (!activeChapter) {
     return (
       <Card>
@@ -763,11 +750,11 @@ export const BookReader: React.FC<BookReaderProps> = ({
   const isFavorited = Boolean(favoriteChapters[activeChapter.slug]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[var(--ws-color-surface)] lg:flex-row">
+    <div className="flex h-full min-h-0 flex-row bg-[var(--ws-color-surface)]">
       {/* Desktop sidebar */}
       {!embedded && (
         <aside
-          className="hidden border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] lg:flex lg:min-h-0 lg:shrink-0 lg:flex-col"
+          className="flex min-h-0 shrink-0 flex-col border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]"
           style={{ width: sidebarW }}
         >
           <ChapterSidebar
@@ -780,7 +767,7 @@ export const BookReader: React.FC<BookReaderProps> = ({
             progress={progress}
             tocItems={tocItems}
             activeHeading={activeHeading}
-            onSelectChapter={handleSelectChapter}
+            onSelectChapter={onSelectChapter}
             onTocClick={scrollToHeading}
           />
         </aside>
@@ -790,7 +777,7 @@ export const BookReader: React.FC<BookReaderProps> = ({
       {!embedded && (
         <div
           aria-hidden="true"
-          className="hidden w-1.5 shrink-0 cursor-col-resize transition-colors hover:bg-[var(--ws-color-primary-soft)] active:bg-[var(--ws-color-primary-soft)] lg:block"
+          className="block w-1.5 shrink-0 cursor-col-resize transition-colors hover:bg-[var(--ws-color-primary-soft)] active:bg-[var(--ws-color-primary-soft)]"
           onMouseDown={onMouseDown}
         />
       )}
@@ -870,7 +857,7 @@ export const BookReader: React.FC<BookReaderProps> = ({
               {prevChapter ? (
                 <button
                   type="button"
-                  onClick={() => handleSelectChapter(prevChapter.slug)}
+                  onClick={() => onSelectChapter(prevChapter.slug)}
                   className="inline-flex min-w-0 max-w-xs items-center gap-2 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 text-left text-xs transition-colors hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)]"
                 >
                   <ChevronLeft className="h-4 w-4 shrink-0 text-[var(--ws-color-text-tertiary)]" />
@@ -888,7 +875,7 @@ export const BookReader: React.FC<BookReaderProps> = ({
               {nextChapter ? (
                 <button
                   type="button"
-                  onClick={() => handleSelectChapter(nextChapter.slug)}
+                  onClick={() => onSelectChapter(nextChapter.slug)}
                   className="ml-auto inline-flex min-w-0 max-w-xs items-center gap-2 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 text-right text-xs transition-colors hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)]"
                 >
                   <span className="min-w-0">
@@ -912,7 +899,7 @@ export const BookReader: React.FC<BookReaderProps> = ({
         <button
           type="button"
           onClick={scrollToTop}
-          className={`fixed bottom-8 right-8 z-10 hidden rounded-md bg-[var(--ws-color-primary)] p-2.5 text-white shadow-sm transition-all duration-300 lg:block ${
+          className={`fixed bottom-8 right-8 z-10 block rounded-md bg-[var(--ws-color-primary)] p-2.5 text-white shadow-sm transition-all duration-300 ${
             showScrollTop
               ? "translate-y-0 opacity-100"
               : "pointer-events-none translate-y-4 opacity-0"
@@ -922,51 +909,6 @@ export const BookReader: React.FC<BookReaderProps> = ({
           <ArrowUp className="h-4 w-4" />
         </button>
       </main>
-
-      {/* Mobile reader actions stay outside the article flow. */}
-      {!embedded && (
-        <div className="flex shrink-0 items-center justify-end gap-1 border-t border-[var(--ws-color-border-secondary)] px-3 py-1.5 lg:hidden">
-          {showScrollTop && (
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              className="h-8 w-8 rounded-md"
-              onClick={scrollToTop}
-              aria-label="回到顶部"
-            >
-              <ArrowUp className="h-4 w-4" />
-            </Button>
-          )}
-          <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-            <SheetTrigger asChild>
-              <Button size="sm" variant="ghost" className="h-8 gap-1.5 rounded-md">
-                <ListTree className="h-4 w-4" />
-                目录
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="flex w-72 flex-col p-0">
-              <SheetTitle className="sr-only">学习目录</SheetTitle>
-              <SheetDescription className="sr-only">
-                按章节或内容大纲选择阅读位置。
-              </SheetDescription>
-              <ChapterSidebar
-                book={book}
-                groups={groups}
-                standalone={standalone}
-                activeSlug={activeSlug}
-                completedChapters={completedChapters}
-                completedCount={completedCount}
-                progress={progress}
-                tocItems={tocItems}
-                activeHeading={activeHeading}
-                onSelectChapter={handleSelectChapter}
-                onTocClick={scrollToHeading}
-              />
-            </SheetContent>
-          </Sheet>
-        </div>
-      )}
     </div>
   );
 };

@@ -16,11 +16,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -53,6 +55,7 @@ import {
   type TrainingStageId,
   type TrapQuestionId,
 } from "./llmCotEngine";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 interface LlmCotLessonProps {
   initialStep?: LessonStepKey;
@@ -103,53 +106,80 @@ const DEFAULT_STATE: PersistedCotState = {
 };
 
 function loadState(): PersistedCotState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedCotState>;
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      inspectedTraps: Array.isArray(parsed.inspectedTraps)
-        ? parsed.inspectedTraps
-        : DEFAULT_STATE.inspectedTraps,
-      diagnosisAnswers: parsed.diagnosisAnswers ?? {},
-      labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
-      passedPythonLevels: Array.isArray(parsed.passedPythonLevels)
-        ? parsed.passedPythonLevels
-        : [],
-      quizAnswers: parsed.quizAnswers ?? {},
-      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
+  const parsed = readStorageJson<Partial<PersistedCotState> | null>(STORAGE_KEY, null);
+  if (!parsed || typeof parsed !== "object") return DEFAULT_STATE;
+  return {
+    ...DEFAULT_STATE,
+    ...parsed,
+    inspectedTraps: Array.isArray(parsed.inspectedTraps)
+      ? parsed.inspectedTraps
+      : DEFAULT_STATE.inspectedTraps,
+    diagnosisAnswers: parsed.diagnosisAnswers ?? {},
+    labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
+    passedPythonLevels: Array.isArray(parsed.passedPythonLevels)
+      ? parsed.passedPythonLevels
+      : [],
+    quizAnswers: parsed.quizAnswers ?? {},
+    reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
+  };
 }
 
 const THEORY_SLIDES = [
   {
     badge: "原理 1 · 大模型炼成四部曲分工",
-    title: "Pretrain 攒知识 → SFT 听懂指令 → Align 守底线 → Reasoning 学打草稿",
-    desc: "只做完预训练的模型像读完整个互联网的接龙器，遇到问题只会往后续写；指令微调（SFT）用示范对话教它按格式作答；偏好对齐（RLHF / DPO）教会它拒绝危险请求；慢思考强化则奖励模型先推演再作答。",
-    keyTakeaway: "四步缺一不可：缺 SFT 会答非所问，缺 Align 会沦为危险工具，缺慢思考则复杂逻辑易跳步。",
+    title: "Pretrain 攒知识 → SFT 听指令 → Align 守底线 → Reasoning 学打草稿",
+    desc: "预训练只学会续写文本；SFT 教会对话格式；偏好对齐立起安全红线；慢思考强化奖励先推演再作答。",
+    keyTakeaway: "缺 SFT 会答非所问，缺 Align 易违规越权，缺慢思考则复杂逻辑易跳步。",
+    formulaLabel: "四阶段目标演进链路",
+    formulaTex: String.raw`\text{Pretrain}\!\bigl(\mathcal{L}_{\text{NLL}}\bigr) \xrightarrow{\text{SFT}} \text{指令跟随} \xrightarrow{\text{RLHF/DPO}} \max_{\pi}\mathbb{E}[R(x,y)] \xrightarrow{\text{CoT}} P(y, r \mid x)`,
+    formulaExplain: "四个阶段依次升级：先最大化下一词预测概率攒知识，再用示范微调听懂指令，再靠奖励信号对齐人类价值观，最后强化生成推理链 r。",
+    formulaLegend: [
+      { tex: String.raw`\mathcal{L}_{\text{NLL}}`, meaning: "预训练阶段的海量文本下一词负对数似然损失" },
+      { tex: String.raw`R(x,y)`, meaning: "偏好对齐阶段衡量回答是否安全有用的奖励分" },
+      { tex: String.raw`r`, meaning: "推理阶段显式写出的思维链中间草稿" },
+    ],
   },
   {
     badge: "原理 2 · Transformer 单步前向计算深度固定",
-    title: "一口直答为什么总在多步陷阱题里翻车？因为单拍算力深度有上限",
-    desc: "自回归大模型每生成 1 个 Token，输入只会穿过固定层数 L（例如 32 层）的注意力与前馈网络。要求模型在一个 Token 里同时完成列方程、移项、除法和验算，就像不准用草稿纸直接在心里硬算四步应用题。",
-    keyTakeaway: "「11 - 10 = 1」并不是模型不懂算术，而是单步前向计算的深度装不下多步状态转移。",
+    title: "一口直答总在多步陷阱题里翻车，因为单拍算力深度有上限",
+    desc: "每吐 1 个 Token 只穿过固定层数 L 的网络。想一步到位同时列方程、移项和验算，单拍算力装不下。",
+    keyTakeaway: "「11 − 10 = 1」并非不懂算术，而是单步前向深度装不下多步状态转移。",
+    formulaLabel: "固定层数 L 的单步直答瓶颈",
+    formulaTex: String.raw`P_{\text{direct}}(y \mid x) = \operatorname{softmax}\!\Bigl(W\, f^{(L)}(x)\Bigr)`,
+    formulaExplain: "无论题目多难，直接报答案时模型只能让输入 x 穿过固定的 L 层前向计算就立刻吐出最终数字，没有中间验算缓冲。",
+    formulaLegend: [
+      { tex: String.raw`f^{(L)}(x)`, meaning: "输入 x 经过固定 L 层 Transformer 后的隐藏表示" },
+      { tex: String.raw`L`, meaning: "模型层数常量（单步推理深度无法随题难自动变深）" },
+      { tex: String.raw`y`, meaning: "跳步直接吐出的最终答案 Token" },
+    ],
   },
   {
     badge: "原理 3 · CoT 充当可读写外部草稿纸",
-    title: "把中间步骤写出来，后续 Token 的自注意力就能接力读取并验算",
-    desc: "每当模型输出一行中间推导，这些文字立刻并入上下文序列。下一个 Token 生成时，自注意力层可以回看前面写出的方程与中间结果，相当于把单步计算展开成「外接草稿纸上的多轮接力计算」。",
-    keyTakeaway: "思维链不是玄学提示词，而是用序列长度换取有效计算深度的工程技巧。",
+    title: "把中间步骤写出来，后续自注意力就能接力读取并验算",
+    desc: "每写出一行推导就立刻并入上下文，后续 Token 靠自注意力回看方程与中间数，把单拍计算展开成多轮接力。",
+    keyTakeaway: "思维链不是玄学口诀，而是用序列长度换取有效计算深度的工程技巧。",
+    formulaLabel: "思维链（CoT）边缘分解与有效算力深度",
+    formulaTex: String.raw`P_{\text{CoT}}(y \mid x) = \sum_{r} P(y \mid x, r)\,P(r \mid x), \quad D_{\text{eff}} = L \cdot (|r| + 1)`,
+    formulaExplain: "先生成包含中间推导的草稿 r，再基于题目 x 和草稿 r 得出答案 y；草稿每多写 1 个 Token，就多叠加一次完整的 L 层计算。",
+    formulaLegend: [
+      { tex: String.raw`r`, meaning: "显式输出在上下文中的中间推理步骤序列" },
+      { tex: String.raw`|r|`, meaning: "思维链草稿消耗的中间 Token 数量" },
+      { tex: String.raw`D_{\text{eff}}`, meaning: "通过外部草稿纸换取的等效前向计算深度" },
+    ],
   },
   {
     badge: "原理 4 · Test-Time Compute 时空成本权衡",
     title: "用推理时间换准确率：单路 CoT + 多数投票自洽（Self-Consistency）",
-    desc: "单条思维链偶尔仍会受采样随机性影响中途算错；同时采样 N 条独立推理路径并做多数投票（如 N ≥ 3），能让正确路径凭大概率压倒偶发失误。但 Token 成本也随之放大 N 倍。",
-    keyTakeaway: "工程上应按题目复杂度动态路由：简单查表直接快答省钱，硬核多步推理再开启 CoT 与投票。",
+    desc: "采样 N 条独立思路并做多数投票（如 N ≥ 3），用大概率压制偶发算错，但 Token 成本同步放大 N 倍。",
+    keyTakeaway: "按题难度动态路由：简单题快答省钱，难题再开 CoT 与多路投票。",
+    formulaLabel: "多数投票自洽准确率与成本公式",
+    formulaTex: String.raw`\hat{y} = \arg\max_{y} \sum_{i=1}^{N} \mathbb{I}(y_i = y),\quad P_{\text{vote}}(N) = \sum_{k=\lceil N/2 \rceil}^{N} \binom{N}{k} p^k (1-p)^{N-k}`,
+    formulaExplain: "假设单条思维链答对概率 p > 0.5，独立跑 N 条（取奇数避免平票）并少数服从多数时，整体答对概率会随 N 迅速逼近 100%，而耗时与费用近似乘以 N。",
+    formulaLegend: [
+      { tex: String.raw`N`, meaning: "并发采样的独立思维链条数（常取奇数 3 / 5 / 7）" },
+      { tex: String.raw`p`, meaning: "单条 CoT 路径独立做对的概率（如 p = 0.8）" },
+      { tex: String.raw`\mathbb{I}(y_i = y)`, meaning: "指示函数：第 i 条路径得出答案 y 时记 1 票，否则记 0" },
+    ],
   },
 ] as const;
 
@@ -214,11 +244,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
+    writeStorageJson(STORAGE_KEY, state);
   }, [state]);
 
   const goStep = (next: LessonStepKey, subTab?: string) => {
@@ -779,7 +805,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         {/* ================= ① 情景引入 ================= */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 快思考直觉陷阱 vs 慢思考思维链）
@@ -793,7 +819,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                 为什么聪明的大模型也会在小学应用题里一口猜错？
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                切换 3 道经典陷阱题，并排对比「一口直答」的直觉误判与「逐步思维链（CoT）」的外部草稿验算差异。
+                切换 3 道陷阱题，并排对比「一口直答」与「逐步思维链（CoT）」的验算差异。
               </p>
             </header>
 
@@ -932,12 +958,22 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
 
         {/* ================= ② 小组探究 ================= */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  02 · 小组探究（约 8 分钟 · 大模型炼成四阶段 + CoT 基准对比）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    02 · 小组探究（约 8 分钟 · 大模型炼成四阶段 + CoT 基准对比）
+                  </span>
+                  <ConceptTipPopover label="SFT / RLHF / CoT 速查" title="大模型训练与推理术语速查" variant="help">
+                    <ul className="m-0 list-disc space-y-1 pl-4">
+                      <li><strong>Pretrain（预训练）</strong>：海量文本续写，积累世界知识。</li>
+                      <li><strong>SFT（指令微调）</strong>：用问答范例教模型听懂人类指令与格式。</li>
+                      <li><strong>RLHF / DPO（偏好对齐）</strong>：按人类偏好打分，立起安全拒答红线。</li>
+                      <li><strong>CoT（思维链）</strong>：先写出中间推理步骤再给结论，减少多步跳错。</li>
+                    </ul>
+                  </ConceptTipPopover>
+                </div>
                 <h2
                   className={cn(
                     "m-0 font-semibold text-[var(--ws-color-text)]",
@@ -1232,12 +1268,21 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
 
         {/* ================= ③ 理论讲解 ================= */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  03 · 理论讲解（约 8 分钟 · 炼成四部曲 & CoT 慢思考核心机制）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    03 · 理论讲解（约 8 分钟 · 炼成四部曲 & CoT 慢思考核心机制）
+                  </span>
+                  <ConceptTipPopover label="术语速查" title="慢思考与自洽投票速查" variant="tip">
+                    <ul className="m-0 list-disc space-y-1 pl-4">
+                      <li><strong>Test-Time Compute</strong>：在回答时多花推理步数与 Token 来换取更高准确率。</li>
+                      <li><strong>Self-Consistency（自洽投票）</strong>：并发采样 <MathFormula tex={String.raw`N`} /> 条独立思路并少数服从多数。</li>
+                      <li><strong>动态路由</strong>：按题难度分配快答 / CoT / 投票，兼顾准确率与成本。</li>
+                    </ul>
+                  </ConceptTipPopover>
+                </div>
                 <h2
                   className={cn(
                     "m-0 font-semibold text-[var(--ws-color-text)]",
@@ -1277,6 +1322,12 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
                   {THEORY_SLIDES[slideIdx].desc}
                 </p>
+                <MathFormulaCard
+                  label={THEORY_SLIDES[slideIdx].formulaLabel}
+                  tex={THEORY_SLIDES[slideIdx].formulaTex}
+                  plainExplain={THEORY_SLIDES[slideIdx].formulaExplain}
+                  legend={[...THEORY_SLIDES[slideIdx].formulaLegend]}
+                />
                 <div className="rounded-lg border-l-4 border-[var(--ws-color-primary)] bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text)]">
                   <strong>课堂要点：</strong>
                   {THEORY_SLIDES[slideIdx].keyTakeaway}
@@ -1374,12 +1425,21 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
 
         {/* ================= ④ 试验探究 ================= */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  04 · 试验探究（约 12 分钟 · 训练故障诊断 + 多数投票救场 + Python 真代码）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    04 · 试验探究（约 12 分钟 · 训练故障诊断 + 多数投票救场 + Python 真代码）
+                  </span>
+                  <ConceptTipPopover label="闯关与实验提示" title="诊断、投票与策略对比攻略" variant="tip">
+                    <ol className="m-0 list-decimal space-y-1 pl-4">
+                      <li><strong>挑战 1（诊室）</strong>：不会答格式看 SFT，越权危险看 Align，步骤跳错看 Reasoning。</li>
+                      <li><strong>挑战 2（投票）</strong>：偶数路 <MathFormula tex={String.raw`N=2`} /> 易平票，开启奇数路 <MathFormula tex={String.raw`N \ge 3`} /> 即可破局。</li>
+                      <li><strong>B 实验室 &amp; C 代码</strong>：保持复杂度不变保存 2 组台账看 <MathFormula tex={String.raw`\Delta`} />，并完成 3 关 Python 路由编码。</li>
+                    </ol>
+                  </ConceptTipPopover>
+                </div>
                 <h2
                   className={cn(
                     "m-0 font-semibold text-[var(--ws-color-text)]",
@@ -1417,7 +1477,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                   id: "python" as const,
                   icon: Code2,
                   title: "C. 真 Python 代码接管",
-                  sub: "3 关投票 / 净提升 / 智能路由 + 沙箱",
+                  sub: "3 关投票 / 净提升 / 智能路由 + 自由试验场",
                 },
               ].map((tab) => {
                 const Icon = tab.icon;
@@ -1487,6 +1547,15 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
 
                 {challengeTab === "diagnosis" ? (
                   <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-2.5 text-xs">
+                      <span className="font-medium text-[var(--ws-color-text-secondary)]">
+                        对照炼成链路，为 3 例失灵模型定位缺失环节：
+                      </span>
+                      <MathFormula
+                        tex={String.raw`\text{Pretrain} \longrightarrow \text{SFT} \longrightarrow \text{Align} \longrightarrow \text{Reasoning}`}
+                        className="font-semibold text-[var(--ws-color-primary)]"
+                      />
+                    </div>
                     <div className="grid gap-4 lg:grid-cols-3">
                       {STAGE_DIAGNOSIS_CASES.map((item) => {
                         const chosen = state.diagnosisAnswers[item.id];
@@ -1601,8 +1670,16 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
                       <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-                        任务目标：单路 CoT 在「书架上下层拿放」上偶发算错（5 题仅 80%）。调整推理策略与并发采样路数 N，使 5 题基准稳定达到 100% 准确率。
+                        任务目标：单路 CoT 在 5 题基准仅 80%。调整策略与采样路数 <MathFormula tex={String.raw`N`} />，冲刺 100% 准确率。
                       </h3>
+
+                      <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-1.5">
+                        <MathFormula
+                          tex={String.raw`\hat{y} = \arg\max_{y} \sum_{i=1}^{N} \mathbb{I}(y_i = y),\quad P_{\text{vote}}(N) = \sum_{k=\lceil N/2 \rceil}^{N} \binom{N}{k} p^k (1-p)^{N-k}`}
+                          display
+                          className="[&_.katex]:text-xs sm:[&_.katex]:text-sm"
+                        />
+                      </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <button
@@ -1690,21 +1767,19 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
 
                       {c2Strategy === "cot" && (
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-[var(--ws-color-text-secondary)]">
-                          当前单路 CoT 准确率 {Math.round(c2Eval.accuracy * 100)}%（均值{" "}
-                          {c2Eval.avgTokens} tok）：只采样 1 条推理链若中途算错，为什么无法自行纠正？
+                          单路 CoT 准确率 {Math.round(c2Eval.accuracy * 100)}%（{c2Eval.avgTokens} tok）：单路算错时没有冗余纠错，试试开启多数投票。
                         </div>
                       )}
 
                       {c2Strategy === "cot_vote" && c2Samples === 1 && (
                         <div className="rounded-lg bg-[var(--ws-color-warning-soft)] p-3 text-[var(--ws-color-warning)]">
-                          当前 N=1，准确率仍为 {Math.round(c2Eval.accuracy * 100)}%：仅采样 1 路时，多数投票能产生纠错冗余吗？
+                          当前 <MathFormula tex={String.raw`N = 1`} />（{Math.round(c2Eval.accuracy * 100)}%）：单路无法投票纠错，提高 <MathFormula tex={String.raw`N`} /> 试试。
                         </div>
                       )}
 
                       {c2Strategy === "cot_vote" && c2Samples === 2 && (
                         <div className="rounded-lg bg-[var(--ws-color-warning-soft)] p-3 text-[var(--ws-color-warning)]">
-                          当前 N=2，第 4 题出现 1 票 24 本 vs 1 票 36 本平票（总准确率仍为{" "}
-                          {Math.round(c2Eval.accuracy * 100)}%）：为什么偶数路容易陷入僵局？怎样选 N 才能打破平票？
+                          当前 <MathFormula tex={String.raw`N = 2`} /> 出现 1:1 平票（{Math.round(c2Eval.accuracy * 100)}%）：改选奇数路 <MathFormula tex={String.raw`N \ge 3`} /> 打破僵局。
                         </div>
                       )}
 
@@ -1803,13 +1878,19 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                     </div>
                   </div>
 
-                  <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 font-mono">
+                  <div className="space-y-1.5 rounded-lg bg-[var(--ws-color-surface-2)] p-3 font-mono">
                     <div>
                       策略：{REASONING_STRATEGY_META[labStrategy].label}
                     </div>
-                    <div className="mt-1 flex justify-between text-[var(--ws-color-text-secondary)]">
+                    <div className="flex justify-between text-[var(--ws-color-text-secondary)]">
                       <span>准确率：{Math.round(labEval.accuracy * 100)}%</span>
                       <span>均值：{labEval.avgTokens} tok</span>
+                    </div>
+                    <div className="border-t border-[var(--ws-color-border-secondary)] pt-1.5 font-sans">
+                      <MathFormula
+                        tex={String.raw`\eta = \frac{\text{Acc}}{\text{Tokens}}\times 100 = ${labEval.avgTokens > 0 ? (((labEval.accuracy * 100) / labEval.avgTokens) * 100).toFixed(1) : "0.0"}\%/100\text{tok}`}
+                        className="text-xs text-[var(--ws-color-primary)]"
+                      />
                     </div>
                   </div>
 
@@ -1899,7 +1980,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
               <LabLogCompareStrip
                 items={labCompareItems}
                 title="推理策略控制变量对照（选任意两组台账对比准确率与 Token Δ 变化）"
-                emptyHint="保持题目复杂度不变，切换 1 种策略或投票路数 N 再保存 1 组实验，即可自动算出准确率与成本 Δ 差值。"
+                emptyHint="保持题目复杂度不变，切换策略或投票路数 N 再保存 1 组即可自动对比 Δ。"
               />
             </div>
             )}
@@ -1948,7 +2029,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                     ).sort(),
                   }))
                 }
-                consoleRightMeta="Pyodide 离线自动批改"
+                consoleRightMeta="浏览器 Python 自动批改"
               />
             )}
           </div>
@@ -1993,7 +2074,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
       <footer className="flex shrink-0 items-center justify-between border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-2 text-xs text-[var(--ws-color-text-tertiary)]">
         <div className="flex items-center gap-2">
           <Sparkles className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
-          <span>第 8 课 · 大模型四阶段与思维链评测全在本地实时计算</span>
+          <span>第 8 课 · 大模型四阶段与思维链评测全在浏览器实时计算</span>
         </div>
         <button
           type="button"

@@ -21,7 +21,6 @@ interface SharedResultLayoutProps {
 }
 
 export const navigateBackFromTaskAnalysis = () => {
-  if (typeof window === "undefined") return;
   if (window.opener) {
     window.close();
   } else if (window.history.length > 1) {

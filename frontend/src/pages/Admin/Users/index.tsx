@@ -57,7 +57,7 @@ import {
   statusOptions,
 } from "./data";
 import type { User } from "./types";
-import { AdminPage, AdminTablePanel, AdminFilterBar } from "@components/Admin";
+import { AdminPage, AdminTablePanel, AdminFilterBar, FloatingBulkBar } from "@components/Admin";
 import { ConfirmDialog } from "@components/Common/ConfirmDialog";
 import { PAGE_SIZE_OPTIONS } from "@/constants/tableDefaults";
 import { cn } from "@/lib/utils";
@@ -413,44 +413,6 @@ const AdminUsers: React.FC = () => {
           </>
         }
       />
-
-      {selectedUsers.length > 0 ? (
-        <div
-          role="region"
-          aria-label="批量操作栏"
-          className="mb-3 flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--ws-radius-sm)] bg-primary-soft px-4 py-2 text-sm"
-        >
-          <div className="flex items-center gap-2 text-text-base">
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-xs font-semibold tabular-nums text-primary-foreground">
-              {selectedUsers.length}
-            </span>
-            <span className="font-medium">已选择 {selectedUsers.length} 名用户</span>
-            <span className="text-xs text-[var(--ws-color-text-tertiary)]">（当前页）</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-[var(--ws-control-height-sm)] px-2.5 text-sm text-text-secondary hover:bg-surface hover:text-text-base"
-              onClick={() => actions.setSelectedRowKeys([])}
-              disabled={state.loading}
-            >
-              取消选择
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setBatchDeleteTargets(selectedUsers)}
-              className="h-[var(--ws-control-height-sm)] border-transparent bg-error-soft px-3 text-sm text-destructive hover:bg-destructive hover:text-destructive-foreground"
-              disabled={state.loading}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              删除 ({selectedUsers.length})
-            </Button>
-          </div>
-        </div>
-      ) : null}
     </>
   );
 
@@ -492,6 +454,23 @@ const AdminUsers: React.FC = () => {
           getRowClassName={() => "group"}
         />
       </AdminTablePanel>
+
+      <FloatingBulkBar
+        count={selectedUsers.length}
+        unit="名用户"
+        onClear={() => actions.setSelectedRowKeys([])}
+      >
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setBatchDeleteTargets(selectedUsers)}
+          className="h-7 border-transparent bg-error-soft px-2.5 text-xs text-destructive hover:bg-destructive hover:text-destructive-foreground"
+          disabled={state.loading}
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+          删除 ({selectedUsers.length})
+        </Button>
+      </FloatingBulkBar>
 
       <UserForm
         visible={state.formVisible}

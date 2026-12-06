@@ -381,17 +381,17 @@ export function simulateReverseDiffusion(params: {
 
   const finalFrame = frames[frames.length - 1];
   let diagnosis: DiffusionSimResult["diagnosis"] = "clean_sharp";
-  let diagnosisText = `经过 ${safeSteps} 步耐心去噪与适中 CFG(${params.cfgScale.toFixed(1)}) 引导，画面清晰还原且色彩自然（PSNR ${finalFrame.psnr.toFixed(1)} dB）！`;
+  let diagnosisText = `${safeSteps} 步去噪 + 适中 CFG(${params.cfgScale.toFixed(1)})，轮廓清晰且色彩自然（PSNR ${finalFrame.psnr.toFixed(1)} dB）。`;
 
   if (finalFrame.overSaturated) {
     diagnosis = "cfg_oversaturated";
-    diagnosisText = `CFG=${params.cfgScale.toFixed(1)} 过强：模型被硬扯向关键词极端色彩，出现高饱和色斑失真！请调回 6～9 区间。`;
+    diagnosisText = `CFG=${params.cfgScale.toFixed(1)} 过高，像素被推向色阶两端出现色斑过曝！建议回调至 6–9。`;
   } else if (safeSteps < 8) {
     diagnosis = "understep_noisy";
-    diagnosisText = `仅去噪 ${safeSteps} 步过于仓促，画面残留大量高斯雪花噪点（PSNR ${finalFrame.psnr.toFixed(1)} dB）。建议提升到 16 步以上！`;
+    diagnosisText = `仅 ${safeSteps} 步过于仓促，画面残留明显雪花噪点（PSNR ${finalFrame.psnr.toFixed(1)} dB），建议 ≥ 16 步。`;
   } else if (params.cfgScale < 2.5) {
     diagnosis = "weak_prompt";
-    diagnosisText = `CFG=${params.cfgScale.toFixed(1)} 几乎放飞提示词约束，画面偏向随机平均图而偏离文字指令。`;
+    diagnosisText = `CFG=${params.cfgScale.toFixed(1)} 过低，画面偏离提示词指令。`;
   }
 
   return {

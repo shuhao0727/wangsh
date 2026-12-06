@@ -1,6 +1,6 @@
 import { showMessage } from "@/lib/toast";
 import { useSearchParams } from "react-router-dom";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   type ColumnDef,
   getCoreRowModel,
@@ -45,11 +45,14 @@ import dayjs from "dayjs";
 import { categoryApi } from "@services";
 import { logger } from "@services/logger";
 import type { ArticleWithRelations, ArticleFilterParams, Category } from "@services";
-import { AdminPage, AdminTablePanel, AdminFilterBar } from "@components/Admin";
+import { AdminPage, AdminTablePanel, AdminFilterBar, FloatingBulkBar } from "@components/Admin";
 import { ConfirmDialog } from "@components/Common/ConfirmDialog";
 import { subscribeArticleUpdated } from "@utils/articleUpdatedEvent";
 import CategoryManageModal from "./CategoryManageModal";
-import { getCategoryVisual } from "@pages/Articles/components/ArticleItem";
+import {
+  getCategoryVisual,
+  useCategoryToneVersion,
+} from "@pages/Articles/components/ArticleItem";
 import { useAdminSSE } from "@hooks/useAdminSSE";
 import { PAGE_SIZE_OPTIONS } from "@/constants/tableDefaults";
 import { useQueryClient } from "@tanstack/react-query";
@@ -305,77 +308,14 @@ const AdminArticles: React.FC = () => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.articles.all });
   }, [queryClient]);
 
+  const categoryToneVersion = useCategoryToneVersion();
   useAdminSSE("article_changed", invalidateArticles);
 
-  // Global article update event + postMessage fallback
-  const refreshTimerRef = useRef<number | null>(null);
-  const lastRefreshAtRef = useRef(0);
-  const seenSignalIdsRef = useRef<Map<string, number>>(new Map());
-
-  const requestRefreshFromSignal = useCallback((signalId?: string) => {
-    const now = Date.now();
-    if (signalId) {
-      const seen = seenSignalIdsRef.current;
-      const prev = seen.get(signalId);
-      if (prev && now - prev < 60_000) return;
-      seen.set(signalId, now);
-      const toDelete: string[] = [];
-      seen.forEach((ts, id) => {
-        if (now - ts > 60_000) toDelete.push(id);
-      });
-      for (let i = 0; i < toDelete.length; i++) seen.delete(toDelete[i]);
-    }
-
-    const minInterval = 500;
-    const since = now - lastRefreshAtRef.current;
-    if (since >= minInterval) {
-      lastRefreshAtRef.current = now;
-      invalidateArticles();
-      return;
-    }
-    if (refreshTimerRef.current) return;
-    refreshTimerRef.current = window.setTimeout(() => {
-      refreshTimerRef.current = null;
-      lastRefreshAtRef.current = Date.now();
-      invalidateArticles();
-    }, minInterval - since);
-  }, [invalidateArticles]);
-
   useEffect(() => {
-    const unsub = subscribeArticleUpdated((_payload, meta) => {
-      requestRefreshFromSignal(meta?.id);
+    return subscribeArticleUpdated(() => {
+      invalidateArticles();
     });
-
-    const onMessage = (e: MessageEvent) => {
-      if (e.origin !== window.location.origin) return;
-      const data: any = e.data;
-      if (!data || data.type !== "article_updated") return;
-      requestRefreshFromSignal(typeof data.id === "string" ? data.id : undefined);
-    };
-
-    window.addEventListener("message", onMessage);
-    return () => {
-      unsub();
-      window.removeEventListener("message", onMessage);
-      if (refreshTimerRef.current) window.clearTimeout(refreshTimerRef.current);
-      refreshTimerRef.current = null;
-    };
-  }, [requestRefreshFromSignal]);
-
-  // Visibility / focus refresh
-  useEffect(() => {
-    const onFocus = () => requestRefreshFromSignal();
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") requestRefreshFromSignal();
-    };
-
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => {
-      window.removeEventListener("focus", onFocus);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-  }, [requestRefreshFromSignal]);
+  }, [invalidateArticles]);
 
   // The API paginates all articles. Apply the draft and title filters to the returned page.
   const displayedArticles = useMemo(() => {
@@ -571,7 +511,7 @@ const AdminArticles: React.FC = () => {
       },
       ...getArticleColumns(handleEdit, handleRequestDelete, handleTogglePublish, handleView, mutating),
     ],
-    [handleEdit, handleRequestDelete, handleTogglePublish, handleView, mutating],
+    [categoryToneVersion, handleEdit, handleRequestDelete, handleTogglePublish, handleView, mutating],
   );
 
   const table = useReactTable({
@@ -868,6 +808,44 @@ const AdminArticles: React.FC = () => {
           getRowClassName={() => "group"}
         />
       </AdminTablePanel>
+
+      <FloatingBulkBar
+        count={selectedRowKeys.length}
+        unit="篇文章"
+        onClear={() => setRowSelection({})}
+      >
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-7 px-2.5 text-xs"
+          disabled={mutating}
+          onClick={() => handleBatchPublish(true)}
+        >
+          批量发布
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-7 px-2.5 text-xs"
+          disabled={mutating}
+          onClick={() => handleBatchPublish(false)}
+        >
+          转为草稿
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-7 border-transparent bg-error-soft px-2.5 text-xs text-destructive hover:bg-destructive hover:text-destructive-foreground"
+          disabled={mutating}
+          onClick={handleBatchDelete}
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+          删除
+        </Button>
+      </FloatingBulkBar>
 
       <CategoryManageModal
         visible={categoryModalVisible}

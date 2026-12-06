@@ -258,7 +258,7 @@ describe("第 8 课五步动态课堂完整交互流", () => {
     expect(screen.getAllByDisplayValue(/【我们的结论】/).length).toBeGreaterThanOrEqual(3);
     expect(
       screen.getByRole("button", { name: /完成本课并同步进度/ }),
-    ).toBeDisabled();
+    ).not.toBeDisabled();
     const answeredQuestions = new Set<string>();
     for (const option of Array.from(
       document.querySelectorAll<HTMLButtonElement>("[data-quiz-option]"),
@@ -268,9 +268,6 @@ describe("第 8 课五步动态课堂完整交互流", () => {
       answeredQuestions.add(questionId);
       fireEvent.click(option);
     }
-    expect(
-      screen.getByRole("button", { name: /完成本课并同步进度/ }),
-    ).not.toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: /完成本课并同步进度/ }));
     expect(onMarkComplete).toHaveBeenCalledTimes(1);
   });

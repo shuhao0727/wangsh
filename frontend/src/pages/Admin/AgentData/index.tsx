@@ -3,7 +3,7 @@
  * 布局：内联统计概览 → 下划线页签栏 → 筛选与全高表格工作区（分页固定底部）
  */
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -12,9 +12,19 @@ import UsageRecordPanel from "./components/UsageRecordPanel";
 import TaskAnalysisListPanel from "./components/TaskAnalysisListPanel";
 
 import type { StatisticsData, SearchFilterParams } from "@services/znt/types";
-import { agentDataApi } from "@services/agents";
+import { useAgentDataStatistics } from "@hooks/queries/useAgentDataQuery";
 import { AdminPage } from "@components/Admin";
 import { BarChart3, MessageSquareText, GitFork } from "lucide-react";
+
+const EMPTY_STATISTICS: StatisticsData = {
+  total_usage: 0,
+  active_students: 0,
+  active_agents: 0,
+  avg_response_time: 0,
+  today_usage: 0,
+  week_usage: 0,
+  month_usage: 0,
+};
 
 type TabKey = "usage" | "hot" | "chains";
 
@@ -28,32 +38,14 @@ const normalizeTab = (tab: string | null): TabKey => {
 const AdminAgentData: React.FC = () => {
   const [urlSearchParams, setUrlSearchParams] = useSearchParams();
   const [activeTabKey, setActiveTabKey] = useState<TabKey>(normalizeTab(urlSearchParams.get("tab")));
-  const [statistics, setStatistics] = useState<StatisticsData>({
-    total_usage: 0, active_students: 0, active_agents: 0,
-    avg_response_time: 0, today_usage: 0, week_usage: 0, month_usage: 0,
-  });
-  const [statsLoading, setStatsLoading] = useState(true);
-  const filterRef = useRef<SearchFilterParams>({});
+  const [filterParams, setFilterParams] = useState<SearchFilterParams>({});
 
-  const loadStatistics = useCallback(async (filters?: SearchFilterParams) => {
-    setStatsLoading(true);
-    try {
-      const params = filters || filterRef.current;
-      const res = await agentDataApi.getStatistics(params);
-      if (res.success) setStatistics(res.data);
-    } catch {
-      /* ignore */
-    } finally {
-      setStatsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void loadStatistics(); }, [loadStatistics]);
+  const { data: statistics = EMPTY_STATISTICS, isFetching: statsLoading } =
+    useAgentDataStatistics(filterParams);
 
   const handleFilterChange = useCallback((params: SearchFilterParams) => {
-    filterRef.current = params;
-    void loadStatistics(params);
-  }, [loadStatistics]);
+    setFilterParams(params);
+  }, []);
 
   useEffect(() => {
     const next = normalizeTab(urlSearchParams.get("tab"));

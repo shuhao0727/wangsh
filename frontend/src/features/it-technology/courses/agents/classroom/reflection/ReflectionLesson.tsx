@@ -14,11 +14,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -42,6 +44,7 @@ import {
   type ReflectionTaskId,
   type RubricItemKey,
 } from "./reflectionEngine";
+import { useLessonStep, usePersistedLessonState } from "../../../../classroom/useLessonSession";
 
 interface ReflectionLessonProps {
   initialStep?: LessonStepKey;
@@ -78,46 +81,26 @@ const DEFAULT_STATE: PersistedReflectionState = {
   quizAnswers: {},
 };
 
-function loadState(): PersistedReflectionState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const p = JSON.parse(raw) as Partial<PersistedReflectionState>;
-      return {
-        ...DEFAULT_STATE,
-        ...p,
-        labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
-        passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
-        reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
-        quizAnswers: p.quizAnswers ?? {},
-      };
-    }
-  } catch {
-    // 忽略损坏缓存
-  }
-  return DEFAULT_STATE;
-}
-
 const THEORY_DIFF_ROUNDS = [
   {
     round: 0,
     label: "R0 初稿 · 58 分",
-    diff: "口号化空泛：「AI 很有用，未来大家都要学…」——无校园具体案例、无三段结构、无行动公约。",
+    diff: "空泛口号：缺校园案例、缺三段结构、无行动公约。",
   },
   {
     round: 1,
     label: "R1 一轮修订 · 80 分 (+22)",
-    diff: "+ 补充「图书馆借阅 RAG 问答」真实案例；+ 拆分为效率提升与真实性边界两段，仍缺行动公约。",
+    diff: "+ 补「图书馆 RAG 问答」实例与两段对比；仍缺可执行公约。",
   },
   {
     round: 2,
     label: "R2 二轮精修 · 92 分 (+12)",
-    diff: "+ 按「效率增益—幻觉核验—校园倡议」三段重构；+ 补齐两条可执行公约，结构与约束全达标。",
+    diff: "+ 按「效率—核验—倡议」重构并补齐公约，结构与约束全达标。",
   },
   {
     round: 3,
     label: "R3 三轮过润 · 93 分 (+1)",
-    diff: "~ 仅把「显著提升」换成「卓有成效地促成跃升」等近义词，多耗 75 Tokens 只换来 +1 分边际收益。",
+    diff: "~ 仅替换近义词，多耗 75 Tokens 却只换 +1 分（边际递减）。",
   },
 ];
 
@@ -127,9 +110,8 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
   completed,
   onMarkComplete,
 }) => {
-  const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
-  const [state, setState] = useState<PersistedReflectionState>(() => loadState());
+  const [state, setState] = usePersistedLessonState(STORAGE_KEY, DEFAULT_STATE);
   const [pythonResetNonce, setPythonResetNonce] = useState(0);
 
   // Step 1 导入对比：0 轮直出 vs 2 轮反思
@@ -177,28 +159,14 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   const logSeqRef = useRef(0);
 
-  useEffect(() => {
-    setStep(initialStep);
-  }, [initialStep]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // 忽略配额异常
-    }
-  }, [state]);
-
-  const goStep = (next: LessonStepKey, subTab?: string) => {
-    setStep(next);
+  const [step, goStep] = useLessonStep(initialStep, onChangeStepUrl, (next, subTab) => {
     if (next === "experiment" && (subTab === "game" || subTab === "lab" || subTab === "python")) {
       setExpMode(subTab);
     }
-    onChangeStepUrl?.(next);
     if (scrollRef.current) {
       scrollRef.current.scrollTop = 0;
     }
-  };
+  });
 
   const toggleRubric = (list: RubricItemKey[], key: RubricItemKey): RubricItemKey[] =>
     list.includes(key) ? list.filter((k) => k !== key) : [...list, key];
@@ -460,7 +428,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
         id: "sync-curve",
         label: "带入当前实验室反思轮次算性价比",
         code: [
-          "# 已由沙箱自动注入 STEPS 与 STOP_THRESHOLD",
+          "# 已由运行环境自动注入 STEPS 与 STOP_THRESHOLD",
           "for i, item in enumerate(STEPS):",
           "    delta = 0 if i == 0 else item['score'] - STEPS[i - 1]['score']",
           "    print(f\"第 {item['round']} 版 -> 分数 {item['score']} (+{delta}分) | 本轮耗 {item['tokens']} Tokens\")",
@@ -591,7 +559,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
         {/* 01 情境导入 */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 01 · 情境导入（约 5 分钟 · 一遍直出 58 分 vs 自检重写 92 分）
@@ -606,57 +574,78 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
               </h1>
             </header>
 
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-              <span className="text-xs font-semibold text-[var(--ws-color-text)]">切换迭代自检策略：</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setIntroRounds(0);
-                  setState((p) => ({ ...p, introCompareSeen: true }));
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
-                  introRounds === 0
-                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
-                    : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
-                )}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                  先切换反思轮次，看左侧文稿与右侧提分曲线变化：
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIntroRounds(0);
+                    setState((p) => ({ ...p, introCompareSeen: true }));
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
+                    introRounds === 0
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
+                  )}
+                >
+                  0 轮反思：一遍直出直接交卷（58 分）
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIntroRounds(2);
+                    setState((p) => ({ ...p, introCompareSeen: true }));
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
+                    introRounds === 2
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
+                  )}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  开启 2 轮质检清单反思精修（92 分）
+                </button>
+              </div>
+              <ConceptTipPopover
+                label="术语速查"
+                title="什么是 Reflection（自我反思）？"
+                align="right"
               >
-                0 轮反思：一遍直出直接交卷（58 分）
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIntroRounds(2);
-                  setState((p) => ({ ...p, introCompareSeen: true }));
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
-                  introRounds === 2
-                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
-                    : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
-                )}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                开启 2 轮质检清单反思精修（92 分）
-              </button>
+                <p className="m-0">
+                  <strong>Actor（写初稿）→ Critic（按 Rubric 挑刺）→ Revisor（定向重写）</strong>：把「写」与「审」拆成不同角色，按清单逐条排雷。
+                </p>
+                <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                  净提分：<MathFormula tex="\Delta \text{Score} = S_k - S_0" />。
+                </p>
+              </ConceptTipPopover>
             </div>
 
             <div className="grid gap-5 lg:grid-cols-12">
               <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-6">
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-[var(--ws-color-text)]">
                     {latestIntroSnap.stageLabel}
                   </span>
-                  <span
-                    className={cn(
-                      "rounded-full px-2.5 py-0.5 font-mono font-bold",
-                      latestIntroSnap.score >= 90
-                        ? "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                        : "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
-                    )}
-                  >
-                    质量评分：{latestIntroSnap.score} / 100
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-[var(--ws-color-surface-2)] px-2 py-0.5 text-[var(--ws-color-text-secondary)]">
+                      <MathFormula tex={`\\Delta S = +${introSim.scoreGain}`} />
+                    </span>
+                    <span
+                      className={cn(
+                        "rounded-full px-2.5 py-0.5 font-mono font-bold",
+                        latestIntroSnap.score >= 90
+                          ? "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                          : "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
+                      )}
+                    >
+                      质量评分：{latestIntroSnap.score} / 100
+                    </span>
+                  </div>
                 </div>
                 <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-bg)] p-3.5 text-sm leading-relaxed text-[var(--ws-color-text)]">
                   {latestIntroSnap.draftText}
@@ -691,7 +680,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
 
         {/* 02 小组探究 */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 02 · 小组探究（约 7 分钟 · 任务切换 × 质检清单勾选 × 达标早停工作台）
@@ -733,8 +722,18 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                 </div>
 
                 <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">
-                    2. 勾选审稿人自检标准（Rubric）
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="font-semibold text-[var(--ws-color-text)]">
+                      2. 勾选审稿人自检标准（Rubric）
+                    </div>
+                    <ConceptTipPopover label="权重说明" title="各项 Rubric 提分贡献" variant="tip" align="right">
+                      <ul className="m-0 list-none space-y-1 p-0">
+                        <li>• <strong>关键论据与边界</strong>：R1 +8 分 / R2 +4 分</li>
+                        <li>• <strong>逻辑分层结构</strong>：R1 +7 分 / R2 +3 分</li>
+                        <li>• <strong>字数与格式约束</strong>：R1 +5 分 / R2 +3 分</li>
+                        <li>• <strong>语言润色</strong>：R1 +2 分 / R2 +2 分</li>
+                      </ul>
+                    </ConceptTipPopover>
                   </div>
                   <div className="space-y-1.5">
                     {RUBRIC_ITEMS.map((r) => {
@@ -765,10 +764,11 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                 </div>
 
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="flex justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
                     <span>反思最大轮次：{exploreRounds} 轮</span>
-                    <span className="font-mono font-bold text-[var(--ws-color-primary)]">
-                      早停门槛：{exploreStopThreshold} 分
+                    <span className="inline-flex items-center gap-1 font-mono font-bold text-[var(--ws-color-primary)]">
+                      <span>早停</span>
+                      <MathFormula tex={`\\theta_{\\text{stop}} = ${exploreStopThreshold}`} />
                     </span>
                   </div>
                   <input
@@ -834,7 +834,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
 
         {/* 03 理论讲解 */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 03 · 理论讲解（约 8 分钟 · 从一遍蒙写到可控收敛的自检系统）
@@ -881,7 +881,20 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                       切换自检方式：为什么「自己随便看看」不如「Rubric 铁面挑刺」？
                     </h3>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ConceptTipPopover
+                      label="为什么会自我偏袒？"
+                      title="Self-Bias vs Rubric Critic"
+                      variant="tip"
+                      align="right"
+                    >
+                      <p className="m-0">
+                        <strong>无清单自检</strong>：模型顺着刚写完的句子惯性打高分，只改错别字，缺案例与边界漏洞全漏掉。
+                      </p>
+                      <p className="m-0">
+                        <strong>清单挑刺</strong>：把 Actor（写）与 Critic（审）解耦，对照 Rubric 逐条扣分，2 轮即从 58 分拉到 92 分。
+                      </p>
+                    </ConceptTipPopover>
                     <button
                       type="button"
                       onClick={() => setTheoryCriticMode("self_bias")}
@@ -909,24 +922,35 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                   </div>
                 </div>
                 {theoryCriticMode === "self_bias" ? (
-                  <div className="rounded-lg border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-4 space-y-1.5">
+                  <div className="rounded-lg border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-4 space-y-1">
                     <div className="font-semibold text-[var(--ws-color-error)]">
-                      空泛自检结果：「整体写得很好，无需大改」（仅 +2 分）
+                      空泛自检：「整体写得很好，无需大改」（仅 +2 分）
                     </div>
-                    <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
-                      没有具体检查维度时，同一个模型顺着惯性会偏袒自己刚写完的句子，只改几个错别字就草草交卷，缺案例、无边界防护等硬伤全部漏掉。
+                    <p className="m-0 text-[var(--ws-color-text)]">
+                      缺检查维度时模型只微调词句，漏掉案例与边界硬伤。
                     </p>
                   </div>
                 ) : (
-                  <div className="rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-4 space-y-1.5">
+                  <div className="rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-4 space-y-1">
                     <div className="font-semibold text-[var(--ws-color-primary)]">
-                      结构化挑刺结果：「缺校园实例(-8) · 缺三段框架(-7) · 缺行动公约(-5)」
+                      结构化挑刺：「缺案例 (-8) · 缺三段框架 (-7) · 缺行动公约 (-5)」
                     </div>
-                    <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
-                      把生成初稿（Actor）与按清单找茬（Critic）角色分离，再交由 Revisor 逐条定向修补，1～2 轮即可把 58 分拉升至 92 分。
+                    <p className="m-0 text-[var(--ws-color-text)]">
+                      Actor 写作、Critic 照单挑刺、Revisor 定向修补，2 轮即可升至 92 分。
                     </p>
                   </div>
                 )}
+                <MathFormulaCard
+                  label="反思净提分与 Rubric 累加公式"
+                  tex="\Delta \text{Score} = S_k - S_0 = \sum_{r=1}^{k} \sum_{i \in \mathcal{R}} w_{i,r}"
+                  plainExplain="最终净提分等于第 k 轮得分减去初稿 58 分，也就是每一轮命中质检清单维度的提分权重之和。"
+                  legend={[
+                    { tex: "\\Delta \\text{Score}", meaning: "反思全过程的净提分（如 92 - 58 = +34 分）" },
+                    { tex: "S_0,\\; S_k", meaning: "第 0 版直出初稿分与第 k 轮精修得分" },
+                    { tex: "\\mathcal{R}", meaning: "当前启用的 Rubric 质检维度集合" },
+                    { tex: "w_{i,r}", meaning: "第 i 项质检标准在第 r 轮带来的提分权重" },
+                  ]}
+                />
               </div>
             )}
 
@@ -957,6 +981,16 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                     ))}
                   </div>
                 </div>
+                <MathFormulaCard
+                  label="单轮边际提分性价比"
+                  tex="\eta_r = \frac{S_r - S_{r-1}}{\text{Tokens}_r} \quad (\eta_1 \approx 0.37 > \eta_2 \approx 0.18 \gg \eta_3 \approx 0.013)"
+                  plainExplain="每消耗 1 个 Token 换回的分数涨幅随轮次急剧下降：前 2 轮最值钱，第 3 轮几乎白烧费用。"
+                  legend={[
+                    { tex: "\\eta_r", meaning: "第 r 轮反思的单位 Token 提分效率" },
+                    { tex: "S_r - S_{r-1}", meaning: "本轮相对上一轮的分数净增（R1:+22, R2:+12, R3:+1）" },
+                    { tex: "\\text{Tokens}_r", meaning: "本轮反思消耗的 Token 开销（R1:60, R2:65, R3:75）" },
+                  ]}
+                />
                 <div className="grid gap-3 md:grid-cols-2">
                   {THEORY_DIFF_ROUNDS.map((item) => (
                     <div
@@ -1063,20 +1097,30 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                     ))}
                   </div>
                 </div>
+                <MathFormulaCard
+                  label="达标早停（Early Stopping）判定式"
+                  tex="\text{EarlyStop}(r) \iff (r \ge 1) \land \bigl(S_r \ge \theta_{\text{stop}}\bigr)"
+                  plainExplain="跳过第 0 版初稿，从第 1 轮反思起，只要当前得分达到或超过预设门槛，立刻停机交卷省掉后续开销。"
+                  legend={[
+                    { tex: "r", meaning: "当前完成的反思轮次（必须 ≥ 1 才参与早停判定）" },
+                    { tex: "S_r", meaning: "第 r 轮质检评分" },
+                    { tex: "\\theta_{\\text{stop}}", meaning: "预设的早停分数门槛（工程黄金区间 81～92 分）" },
+                  ]}
+                />
                 <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 leading-relaxed text-[var(--ws-color-text)]">
                   {theoryEarlyPreset === 78 && (
                     <span>
-                      <strong>门槛 78 分（过低）：</strong>第 1 轮拿到 80 分就提前收手，虽然省下 140 Tokens，但缺少第 2 轮结构精修与行动公约。
+                      <strong>门槛 78 分（过低）：</strong>R1 达 80 分即早停，省 140t 但丢了 R2 结构精修与行动公约。
                     </span>
                   )}
                   {theoryEarlyPreset === 90 && (
                     <span>
-                      <strong>门槛 90 分（推荐拐点）：</strong>第 2 轮拿到 92 分 ≥ 90 分后立刻早停！既拿下优秀档质量，又直接省下第 3 轮只涨 1 分的 75 Tokens。
+                      <strong>门槛 90 分（推荐拐点）：</strong>R2 达 92 分 ≥ 90 分立即早停，拿下优秀档并省下 R3 的 75 Tokens！
                     </span>
                   )}
                   {theoryEarlyPreset === 98 && (
                     <span>
-                      <strong>门槛 98 分（过高）：</strong>第 2 轮 92 分仍达不到 98 分，被迫多跑第 3 轮耗费 75 Tokens 仅涨 1 分到 93 分。
+                      <strong>门槛 98 分（过高）：</strong>R2 的 92 分未达线，被迫多跑 R3 耗 75 Tokens 却只涨 +1 分。
                     </span>
                   )}
                 </div>
@@ -1109,7 +1153,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
 
         {/* 04 试验探究 */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 04 · 试验探究（约 15 分钟 · 清单提分挑战 + 反思实验室 + 真 Python 代码接管）
@@ -1132,7 +1176,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                     id: "python" as const,
                     icon: Code2,
                     label: "C. 真 Python 代码接管",
-                    sub: "3 关找茬/提分/早停 + Pyodide 沙箱",
+                    sub: "3 关找茬/提分/早停 + 浏览器 Python",
                   },
                 ].map((m) => {
                   const Icon = m.icon;
@@ -1205,8 +1249,28 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                 {challengeTab === "c1" ? (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
-                        闯关 1 目标：目前仅启用了「语言润色」，初稿仍停留在 58 分。请组合质检 Rubric 清单并调节反思轮次，让终稿评分冲破 <strong>90 分</strong>。
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="font-semibold text-[var(--ws-color-text)]">
+                          目标：组合 Rubric 清单并调节轮次，让终稿冲破 <strong>90 分</strong>
+                        </div>
+                        <ConceptTipPopover
+                          label="通关提示"
+                          title="怎么让初稿 58 分突破 90 分？"
+                          variant="tip"
+                          align="right"
+                        >
+                          <p className="m-0">
+                            只勾「语言润色」2 轮最多涨 4 分；补齐「关键论据」「逻辑分层」「字数格式」三项硬指标并跑 2 轮，即可拉升到 92 分！
+                          </p>
+                        </ConceptTipPopover>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-1.5 text-[var(--ws-color-text-secondary)]">
+                        <span>
+                          目标：<MathFormula tex="S_k \ge 90" />
+                        </span>
+                        <span>
+                          净提分：<MathFormula tex={`\\Delta S = +${c1Sim.scoreGain}`} />
+                        </span>
                       </div>
                       <div className="space-y-1.5">
                         {RUBRIC_ITEMS.map((r) => {
@@ -1254,8 +1318,8 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                         )}
                       >
                         {c1LiveWin
-                          ? `闯关 1 已达成！当前总分 ${c1Sim.finalScore} 分，相比初稿 58 分净涨 +${c1Sim.scoreGain} 分。`
-                          : `当前终稿得分：${c1Sim.finalScore} 分（已勾 ${c1Rubrics.length}/${RUBRIC_ITEMS.length} 项清单 · ${c1Rounds} 轮），距 90 分还差 ${Math.max(0, 90 - c1Sim.finalScore)} 分——看右侧曲线，是遗漏了关键质检项还是反思轮次不够？`}
+                          ? `闯关 1 已达成！总分 ${c1Sim.finalScore} 分，较初稿净涨 +${c1Sim.scoreGain} 分。`
+                          : `当前终稿得分：${c1Sim.finalScore} 分（${c1Rubrics.length}/${RUBRIC_ITEMS.length} 项 · ${c1Rounds} 轮），距 90 分还差 ${Math.max(0, 90 - c1Sim.finalScore)} 分。`}
                       </div>
                     </div>
                     <div className="space-y-3 lg:col-span-7">
@@ -1269,8 +1333,25 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                 ) : (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
-                        闯关 2 场景：任务预设最多反思 3 轮，但第 3 轮只换来极小涨幅。请结合右侧曲线调节「早停门槛」，让模型刚好在第 2 轮达标早停。
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="font-semibold text-[var(--ws-color-text)]">
+                          目标：调节早停门槛，让模型刚好在第 2 轮（92 分）达标收手
+                        </div>
+                        <ConceptTipPopover
+                          label="门槛提示"
+                          title="早停门槛应该卡在哪两个分数之间？"
+                          variant="tip"
+                          align="right"
+                        >
+                          <p className="m-0">
+                            看右侧曲线：第 1 轮为 80 分，第 2 轮为 92 分。设在{" "}
+                            <MathFormula tex="80 < \theta_{\text{stop}} \le 92" /> 区间，就能跨过 R1 并在 R2 准时早停。
+                          </p>
+                        </ConceptTipPopover>
+                      </div>
+                      <div className="flex items-center gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-1.5 text-[var(--ws-color-text-secondary)]">
+                        <span>早停区间：</span>
+                        <MathFormula tex="S_1(80) < \theta_{\text{stop}} \le S_2(92)" />
                       </div>
                       <div className="flex justify-between">
                         <span>早停分数门槛</span>
@@ -1297,10 +1378,10 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                         )}
                       >
                         {c2LiveWin
-                          ? `闯关 2 已达成！在第 2 轮拿到 92 分 >= ${c2StopThreshold} 分后立刻早停，直接省下第 3 轮 75 Tokens 冗余开销！`
+                          ? `闯关 2 已达成！R2 达 92 分（≥ ${c2StopThreshold}）立即早停，省下 R3 的 75 Tokens！`
                           : c2Sim.stoppedEarly && c2Sim.executedRounds === 1
-                            ? `当前门槛 ${c2StopThreshold} 分偏低，第 1 轮（80 分）就提前停了——门槛调到哪一档，才能跨过第 1 轮又在第 2 轮及时收手？`
-                            : `当前已跑满 ${c2Sim.executedRounds} 轮（总耗 ${c2Sim.totalTokenCost} Tokens，未早停）——观察右侧第 1 轮与第 2 轮的得分，早停门槛该设在哪两个分数之间？`}
+                            ? `门槛 ${c2StopThreshold} 分偏低，第 1 轮（80 分）就提前停了——请把门槛调高到 80 与 92 之间。`
+                            : `已跑满 ${c2Sim.executedRounds} 轮（耗 ${c2Sim.totalTokenCost}t，未早停）——调低门槛到 R1 与 R2 分数之间。`}
                       </div>
                     </div>
                     <div className="space-y-3 lg:col-span-7">
@@ -1373,8 +1454,11 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                         </button>
                       ))}
                     </div>
-                    <div className="flex justify-between">
-                      <span>最大轮次 {labRounds} · 早停 {labStopThreshold}分</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>轮次 {labRounds} ·</span>
+                        <MathFormula tex={`\\theta_{\\text{stop}} = ${labStopThreshold}`} />
+                      </span>
                       <input
                         type="range"
                         min={0}
@@ -1498,7 +1582,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                       : { ...prev, passedPythonLevels: [...prev.passedPythonLevels, lv].sort() },
                   )
                 }
-                consoleRightMeta="离线 Pyodide 真跑"
+                consoleRightMeta="浏览器 Python 实测"
               />
             )}
           </div>

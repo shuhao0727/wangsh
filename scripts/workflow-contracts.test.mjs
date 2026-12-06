@@ -2194,29 +2194,30 @@ test("backend CI exposes complete test settings to migrations and pytest", () =>
   );
 });
 
-test("frontend chart dependencies use a compatible ECharts peer major", () => {
+test("frontend chart dependencies keep ECharts range and lockfile major aligned without unused wordcloud", () => {
   const packageJson = JSON.parse(read("frontend/package.json"));
   const packageLock = JSON.parse(read("frontend/package-lock.json"));
   const echartsRange = packageJson.dependencies?.echarts ?? "";
   const lockedEchartsVersion =
     packageLock.packages?.["node_modules/echarts"]?.version ?? "";
-  const wordCloudPeer =
-    packageLock.packages?.["node_modules/echarts-wordcloud"]?.peerDependencies?.echarts ?? "";
   const echartsMajor = echartsRange.match(/\d+/)?.[0];
   const lockedEchartsMajor = lockedEchartsVersion.match(/\d+/)?.[0];
-  const peerMajor = wordCloudPeer.match(/\d+/)?.[0];
 
   assert.ok(echartsMajor, "frontend ECharts dependency range is missing");
   assert.ok(lockedEchartsMajor, "frontend ECharts lockfile version is missing");
-  assert.ok(wordCloudPeer, "echarts-wordcloud peer dependency is missing from the lockfile");
   assert.equal(
     lockedEchartsMajor,
     echartsMajor,
     `lockfile ECharts ${lockedEchartsVersion} does not match package range ${echartsRange}`,
   );
   assert.equal(
-    echartsMajor,
-    peerMajor,
-    `echarts ${echartsRange} does not satisfy echarts-wordcloud peer ${wordCloudPeer}`,
+    packageJson.dependencies?.["echarts-wordcloud"],
+    undefined,
+    "unused echarts-wordcloud dependency should remain removed",
+  );
+  assert.equal(
+    packageLock.packages?.["node_modules/echarts-wordcloud"],
+    undefined,
+    "unused echarts-wordcloud lockfile entry should remain removed",
   );
 });

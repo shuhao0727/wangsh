@@ -23,8 +23,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import { LabLogCompareStrip, type LabCompareItem } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -59,6 +61,7 @@ import {
   type DoodleClassId,
   type DoodleSample,
 } from "./doodleEngine";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 interface RuleVsMlLessonProps {
   initialStep?: LessonStepKey;
@@ -119,24 +122,19 @@ const DEFAULT_STATE: PersistedLesson0State = {
 };
 
 function loadState(): PersistedLesson0State {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const p = JSON.parse(raw) as Partial<PersistedLesson0State>;
-    return {
-      ...DEFAULT_STATE,
-      ...p,
-      samples: Array.isArray(p.samples) ? p.samples : buildStarterSamples(),
-      classes: Array.isArray(p.classes) ? p.classes : [...DEFAULT_DOODLE_CLASSES],
-      triageAnswers: p.triageAnswers ?? {},
-      labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
-      passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
-      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
-      quizAnswers: p.quizAnswers ?? {},
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
+  const p = readStorageJson<Partial<PersistedLesson0State> | null>(STORAGE_KEY, null);
+  if (!p || typeof p !== "object") return DEFAULT_STATE;
+  return {
+    ...DEFAULT_STATE,
+    ...p,
+    samples: Array.isArray(p.samples) ? p.samples : buildStarterSamples(),
+    classes: Array.isArray(p.classes) ? p.classes : [...DEFAULT_DOODLE_CLASSES],
+    triageAnswers: p.triageAnswers ?? {},
+    labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
+    passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
+    reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
+    quizAnswers: p.quizAnswers ?? {},
+  };
 }
 
 const PY_LEVELS: PythonChallengeLevel[] = [
@@ -474,11 +472,7 @@ export const RuleVsMlLesson: React.FC<RuleVsMlLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
+    writeStorageJson(STORAGE_KEY, state);
   }, [state]);
 
   const handleSelectStep = (next: LessonStepKey, subTab?: string) => {
@@ -491,7 +485,8 @@ export const RuleVsMlLesson: React.FC<RuleVsMlLessonProps> = ({
     }
     onChangeStepUrl?.(next);
     if (typeof scrollRef.current?.scrollTo === "function") {
-      scrollRef.current.scrollTo({ top: 0, behavior: "smooth" });
+      const resetTop = 0;
+      scrollRef.current.scrollTo({ top: resetTop, behavior: "smooth" });
     }
   };
 
@@ -668,11 +663,21 @@ ${userCode}
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-6">
         {/* ================= ① 情景引入 ================= */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                01 · 情景引入（约 5 分钟）
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  01 · 情景引入（约 5 分钟）
+                </span>
+                <ConceptTipPopover label="先怎么玩？点我" title="3 秒看懂规则为什么翻车" variant="tip" align="right">
+                  <p className="m-0">
+                    1. 点击左侧「偏左上角小 ♥（踢馆！）」或在角落随手画一颗爱心。
+                  </p>
+                  <p className="m-0">
+                    2. 对照右侧逐行 <code className="font-mono">if-elif</code> 判定：只要偏离中心格，规则立刻全亮 ✗ 翻车。
+                  </p>
+                </ConceptTipPopover>
+              </div>
               <h2
                 className={cn(
                   "m-0 font-semibold text-[var(--ws-color-text)]",
@@ -682,7 +687,7 @@ ${userCode}
                 你随手画一颗爱心，为什么 20 行 if-else 规则当场翻车？
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                自由绘制或点击偏角预设，对照右侧逐行判定记录，观察固定坐标规则为何对位移与缩放无能为力。
+                点左侧偏角预设或自由涂鸦 → 看右侧固定坐标规则为何立刻失效。
               </p>
             </header>
 
@@ -884,7 +889,7 @@ ${userCode}
 
         {/* ================= ② 小组探究：30 秒亲手驯出你的第一个 AI ================= */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
@@ -1004,11 +1009,18 @@ ${userCode}
 
                 {/* 灵魂反转实验卡片 */}
                 <div className="w-full space-y-2 rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-3.5 text-xs">
-                  <div className="font-semibold text-[var(--ws-color-text)]">
-                    灵魂拷问实验：你的 AI 真的「看懂」什么是爱心了吗？
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--ws-color-text)]">
+                      灵魂拷问：AI 真的「看懂」爱心了吗？
+                    </span>
+                    <ConceptTipPopover label="为何换位置就错？" title="像素位置依赖与数据覆盖" align="right">
+                      <p className="m-0">
+                        初始样本全画在画布正中央。未做位置归一化时，AI 只是在比对同坐标像素重合度，所以左上角小爱心会落入样本盲区；补喂 1 张偏角样本后相似度立刻跃升。
+                      </p>
+                    </ConceptTipPopover>
                   </div>
                   <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
-                    刚才初始样本全画在正中央——点第 1 个按钮把爱心画到<strong>左上角</strong>考它，看它是不是当场认错？再点第 2 个按钮补喂 1 张左上角样本，亲眼看它瞬间学会！
+                    先点 1 把爱心挪到<strong>左上角</strong>考它，再点 2 补喂 1 张样本，观察置信度反转。
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -1115,17 +1127,22 @@ ${userCode}
                     })}
                   </div>
 
-                  <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3.5 py-2.5 text-xs">
-                    <span>
-                      进阶开关：启用「自动裁剪居中归一化」特征工程（无论画在哪个角落都能认出）
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={exploreNormalize}
-                      onChange={(e) => setExploreNormalize(e.target.checked)}
-                      className="accent-[var(--ws-color-primary)]"
-                    />
-                  </label>
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3.5 py-2.5 text-xs">
+                    <label className="flex flex-1 cursor-pointer items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={exploreNormalize}
+                        onChange={(e) => setExploreNormalize(e.target.checked)}
+                        className="accent-[var(--ws-color-primary)]"
+                      />
+                      <span>进阶开关：启用「自动裁剪居中归一化」特征工程</span>
+                    </label>
+                    <ConceptTipPopover label="原理说明" title="自动裁剪居中归一化" align="right">
+                      <p className="m-0">
+                        先找到涂鸦笔迹的外接矩形，将图案裁剪并缩放回画布中心，再转成 256 维向量。这样无论画在哪个角落都能对齐比对。
+                      </p>
+                    </ConceptTipPopover>
+                  </div>
                 </div>
 
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
@@ -1157,7 +1174,7 @@ ${userCode}
 
         {/* ================= ③ 理论讲解（4 页互动大屏，直接解剖学生画的图） ================= */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
                 03 · 理论讲解（约 8 分钟）
@@ -1214,25 +1231,39 @@ ${userCode}
                   </Button>
                 </div>
 
-                <div className="flex flex-col justify-center gap-4 lg:col-span-7">
-                  <h3 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
-                    真相一：电脑眼里根本没有「图画」，只有 256 个数字特征！
-                  </h3>
+                <div className="flex flex-col justify-center gap-3.5 lg:col-span-7">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
+                      真相一：电脑眼里根本没有「图画」，只有 256 个数字特征！
+                    </h3>
+                    <ConceptTipPopover label="为何穷举写不完？" title="组合爆炸：为什么 if-else 会崩溃" align="right">
+                      <p className="m-0">
+                        哪怕只有 <MathFormula tex={String.raw`16 \times 16 = 256`} /> 个黑白格，可能的画法总数高达{" "}
+                        <MathFormula tex={String.raw`2^{256} \approx 1.15 \times 10^{77}`} /> 种（接近宇宙原子总数级别），人类永远写不完穷举规则，只能靠向量相似度自动泛化。
+                      </p>
+                    </ConceptTipPopover>
+                  </div>
                   <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                    你刚才随手画的一张 16×16 涂鸦，进到计算机内存里会被拉直成一串长度为{" "}
-                    <strong className="font-mono text-[var(--ws-color-primary)]">256</strong>{" "}
-                    的 0/1 向量（涂黑=1，空白=0）。这正是机器学习把声音、照片、文字全变成可计算数学对象的第一步——
-                    <strong>特征向量化</strong>。
+                    涂鸦会拉直为 0/1 特征向量{" "}
+                    <MathFormula tex={String.raw`\mathbf{x} \in \{0, 1\}^{256}`} />
+                    （涂黑 = 1，空白 = 0）；任意画法多达{" "}
+                    <MathFormula tex={String.raw`2^{256} \approx 1.15 \times 10^{77}`} /> 种，必须用数学距离衡量相似度。
                   </p>
-                  <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 font-mono text-xs leading-relaxed text-[var(--ws-color-text)]">
+                  <MathFormulaCard
+                    label="核心公式 · 像素向量余弦相似度"
+                    tex={String.raw`\text{sim}(\mathbf{a}, \mathbf{b}) = \frac{\mathbf{a} \cdot \mathbf{b}}{\|\mathbf{a}\|\,\|\mathbf{b}\|} = \frac{\sum_{i=1}^{256} a_i b_i}{\sqrt{\sum_{i=1}^{256} a_i^2}\,\sqrt{\sum_{i=1}^{256} b_i^2}}`}
+                    plainExplain="分子看两张图重合的涂黑格子有多少，分母按各自墨水量归一化以消除笔迹粗细差异；结果越接近 1 越相似，完全不重合为 0。"
+                    legend={[
+                      { tex: String.raw`\mathbf{a}, \mathbf{b}`, meaning: "两张 16×16 涂鸦拉直后的 256 维 0/1 像素向量" },
+                      { tex: String.raw`\mathbf{a} \cdot \mathbf{b}`, meaning: "向量点积：两张图同一位置都为 1 的重合像素数" },
+                      { tex: String.raw`\|\mathbf{a}\|`, meaning: "向量模长（墨水总量开方），用来抵消画笔粗细差异" },
+                    ]}
+                  />
+                  <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 font-mono text-xs leading-relaxed text-[var(--ws-color-text)]">
                     <div className="mb-1 font-sans text-[var(--ws-color-text-tertiary)]">
                       你的涂鸦真实向量切片（前 48 维 / 共 256 维）：
                     </div>
                     [{theoryDemoGrid.slice(0, 48).map((v) => (v > 0.2 ? 1 : 0)).join(", ")}, ...]
-                  </div>
-                  <div className="rounded-lg border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text)]">
-                    <strong>为什么 if-else 搞不定？</strong> 哪怕只有 16×16 个黑白格子，可能的画法也有{" "}
-                    <span className="font-mono font-bold">2^256 ≈ 1.15 × 10^77</span> 种，远远超出人类能逐条枚举的范围，人类永远写不完穷举规则。
                   </div>
                 </div>
               </section>
@@ -1259,8 +1290,9 @@ ${userCode}
                       <Cpu className="h-4 w-4" />
                       机器学习：人喂样本，机器自己总结规律
                     </div>
-                    <div className="rounded-md bg-[var(--ws-color-surface)] p-3 font-mono font-semibold text-[var(--ws-color-primary)]">
-                      历史样本 + 标注答案 ──▶ 自动学出模型 ──▶ 预测新图
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-[var(--ws-color-surface)] p-3 font-mono font-semibold text-[var(--ws-color-primary)]">
+                      <span>历史样本 + 标注答案 ──▶ 自动学出模型 ──▶ 预测新图</span>
+                      <MathFormula tex={String.raw`\hat{y} = f_\theta(\mathbf{x})`} />
                     </div>
                     <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
                       适合高维、多变、难以穷举的问题（手绘识别、人脸、语音、反诈、推荐）。
@@ -1269,9 +1301,22 @@ ${userCode}
                 </div>
 
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ws-color-primary)]">
-                    <Database className="h-4 w-4" />
-                    把你刚才驯 AI 的动作翻译成 6 个机器学习专业术语（点击切换）：
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ws-color-primary)]">
+                      <Database className="h-4 w-4" />
+                      把你刚才驯 AI 的动作翻译成 6 个机器学习专业术语（点击切换）：
+                    </div>
+                    <ConceptTipPopover label="术语速查：训练 vs 推理" title="一句话分清训练与推理" align="right">
+                      <p className="m-0">
+                        <strong>训练（Training）</strong>＝给模型看带标签的历史涂鸦，调整内部参数{" "}
+                        <MathFormula tex={String.raw`\theta`} />；
+                      </p>
+                      <p className="m-0">
+                        <strong>推理（Inference）</strong>＝冻结模型，把新画出的图{" "}
+                        <MathFormula tex={String.raw`\mathbf{x}`} /> 送进去算出预测{" "}
+                        <MathFormula tex={String.raw`\hat{y}`} />。
+                      </p>
+                    </ConceptTipPopover>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
                     {ML_CORE_CONCEPTS.map((c, idx) => (
@@ -1378,35 +1423,59 @@ ${userCode}
 
             {/* 04 深刻启示：捷径与偏见 */}
             {slideIdx === 3 && (
-              <section className="grid gap-5 md:grid-cols-2 text-xs">
-                <div className="space-y-3 rounded-xl border border-[var(--ws-color-warning)] bg-[var(--ws-color-surface)] p-5">
-                  <div className="inline-flex items-center gap-1.5 text-base font-semibold text-[var(--ws-color-warning)]">
-                    <AlertTriangle className="h-4 w-4" />
-                    启示一：AI 极擅长「偷懒走捷径」（狼 vs 哈士奇）
+              <section className="space-y-4 text-xs">
+                <div className="grid gap-5 md:grid-cols-2">
+                  <div className="space-y-3 rounded-xl border border-[var(--ws-color-warning)] bg-[var(--ws-color-surface)] p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="inline-flex items-center gap-1.5 text-base font-semibold text-[var(--ws-color-warning)]">
+                        <AlertTriangle className="h-4 w-4" />
+                        启示一：AI 极擅长「偷懒走捷径」（狼 vs 哈士奇）
+                      </div>
+                      <ConceptTipPopover label="案例详解" title="雪地捷径是如何发生的？" align="right">
+                        <p className="m-0">
+                          真实研究中该模型测试准确率高达 95%，拆开热力图才发现它根本没看动物五官，只在看背景有没有雪地——把哈士奇放进雪地就误判成狼。
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
+                    <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
+                      当无关背景（雪地、水印）与标签强相关时，模型会直接抄捷径而非学本质特征。
+                    </p>
+                    <div className="rounded-lg bg-[var(--ws-color-warning-soft)] p-3 text-[var(--ws-color-text)]">
+                      实验 1 预告：用带水印的闪电骗倒 100 分 AI → 热力图抓包 → 去水印重训！
+                    </div>
                   </div>
-                  <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                    著名真实案例：科学家训练了一个区分「狼」和「哈士奇」的模型，测试准确率高达 95%。结果拆开像素关注热力图一看——
-                    <strong>AI 根本没看动物的脸，它只是在看背景里有没有雪地！</strong>
-                    只要把哈士奇放进雪地，AI 就大喊「这是狼」。
-                  </p>
-                  <div className="rounded-lg bg-[var(--ws-color-warning-soft)] p-3 text-[var(--ws-color-text)]">
-                    下一步实验 1：亲手用一张「带水印的闪电」骗倒 100 分 AI，并用热力图当场抓包！
+
+                  <div className="space-y-3 rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-surface)] p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="inline-flex items-center gap-1.5 text-base font-semibold text-[var(--ws-color-primary)]">
+                        <Scale className="h-4 w-4" />
+                        启示二：偏食数据会造出「带偏见的 AI」
+                      </div>
+                      <ConceptTipPopover label="现实警示" title="为什么总分高仍可能伤害少数群体？" align="right">
+                        <p className="m-0">
+                          早期人脸识别对深肤色与女性误判率高出数倍，正是因为训练集集中在单一群体。上线前必须按子群体拆测公平差距。
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
+                    <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
+                      训练库若只覆盖多数派样本，AI 会把数据倾斜原样放大为系统性误判。
+                    </p>
+                    <div className="rounded-lg bg-[var(--ws-color-primary-soft)] p-3 text-[var(--ws-color-text)]">
+                      实验 2 预告：拆分多数派 vs 少数派画风成绩，用多元样本与居中归一化纠偏！
+                    </div>
                   </div>
                 </div>
 
-                <div className="space-y-3 rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-surface)] p-5">
-                  <div className="inline-flex items-center gap-1.5 text-base font-semibold text-[var(--ws-color-primary)]">
-                    <Scale className="h-4 w-4" />
-                    启示二：偏食数据会造出「带偏见的 AI」
-                  </div>
-                  <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                    AI 是一面镜子，它会毫无保留地放大训练数据里的倾斜。现实中早期人脸识别对深肤色、女性误判率高出数倍，正是因为训练库过度集中在单一群体。
-                    <strong>数据采集的多样性与公平审查，决定 AI 到底服务所有人还是伤害少数人。</strong>
-                  </p>
-                  <div className="rounded-lg bg-[var(--ws-color-primary-soft)] p-3 text-[var(--ws-color-text)]">
-                    下一步实验 2：亲手检测「多数派 vs 少数派画风」的公平差距，并用多元数据 + 特征工程完成纠偏！
-                  </div>
-                </div>
+                <MathFormulaCard
+                  label="算法公平性度量 · 群体公平差距（Fairness Gap）"
+                  tex={String.raw`\text{Gap} = \bigl|\text{Acc}_{\text{多数派}} - \text{Acc}_{\text{少数派}}\bigr|`}
+                  plainExplain="总准确率高不代表对每个群体都公平；拆群评测后，多数派与少数派准确率的绝对差值越小，模型越公平。"
+                  legend={[
+                    { tex: String.raw`\text{Acc}_{\text{多数派}}`, meaning: "规范居中画风测试集的识别准确率" },
+                    { tex: String.raw`\text{Acc}_{\text{少数派}}`, meaning: "偏角/迷你随手画风测试集的识别准确率" },
+                    { tex: String.raw`\text{Gap}`, meaning: "群体公平差距（实验 2 达标目标：少数派 ≥ 83% 且 Gap ≤ 17%）" },
+                  ]}
+                />
               </section>
             )}
 
@@ -1448,7 +1517,7 @@ ${userCode}
 
         {/* ================= ④ 试验探究 ================= */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 pb-10">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5 pb-10">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -1464,15 +1533,28 @@ ${userCode}
                     验证水印捷径与偏食数据影响，并用 Python 接管涂鸦识别
                   </h2>
                 </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => handleSelectStep("report")}
-                  className="h-9 gap-1.5 px-4 text-xs font-semibold"
-                >
-                  <span>汇总成果进 ⑤ 小组汇报</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ConceptTipPopover label="实验三步走" title="试验探究操作提示" variant="tip" align="right">
+                    <p className="m-0">
+                      1. <strong>实验 1</strong>：点「开启 AI 视线热力图抓包」定位飙红角标，再点「清洗角标并重训」。
+                    </p>
+                    <p className="m-0">
+                      2. <strong>实验 2</strong>：对比「补充多元样本」与「居中归一化」如何缩小公平差距，并记入下方对照台账。
+                    </p>
+                    <p className="m-0">
+                      3. <strong>实验 3</strong>：在浏览器 Python 补全余弦相似度与去水印代码。
+                    </p>
+                  </ConceptTipPopover>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => handleSelectStep("report")}
+                    className="h-9 gap-1.5 px-4 text-xs font-semibold"
+                  >
+                    <span>汇总成果进 ⑤ 小组汇报</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
 
               <div className="grid gap-2.5 md:grid-cols-3">
@@ -1495,7 +1577,7 @@ ${userCode}
                     key: "python" as const,
                     icon: Code2,
                     label: "实验 3 · 真 Python 认出你的画",
-                    sub: "注入你亲手画的 256 维矩阵，8 行离线 Python 真跑",
+                    sub: "注入你亲手画的 256 维矩阵，8 行浏览器 Python 实测",
                     done: state.passedPythonLevels.length === 3,
                   },
                 ].map((m) => {
@@ -1762,7 +1844,7 @@ ${userCode}
                     <code className="rounded bg-[var(--ws-color-surface-2)] px-1 font-mono">
                       TRAIN_SAMPLES ({Math.min(samples.length, 12)}张)
                     </code>
-                    ，零门槛离线真跑！
+                    ，直接在浏览器 Python 中实测验证！
                   </span>
                 }
                 buildSandboxScript={buildSandboxScript}
@@ -1781,7 +1863,7 @@ ${userCode}
 
         {/* ================= ⑤ 小组汇报 ================= */}
         {step === "report" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5 pb-8">
             {/* 本组亲手驯出的 AI 样本墙 */}
             <section className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

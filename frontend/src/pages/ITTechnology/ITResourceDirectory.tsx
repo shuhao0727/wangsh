@@ -31,6 +31,8 @@ export interface DirectoryResource {
   book?: { englishTitle: string; art: CoverArt };
   lessonCategorySlug?: string;
   lessonCategoryName?: string;
+  teacherHref?: string;
+  hasTutor?: boolean;
 }
 
 export interface DirectoryLessonCategory {
@@ -130,6 +132,11 @@ function ResourceEntry({ item, progress, groupLabel, asResult, onRollCall }: Ent
         </>
       ) : item.group === 'lessons' ? (
         <span className="it-lesson-trailing" aria-hidden="true">
+          {item.hasTutor && (
+            <span className="rounded-sm bg-[var(--ws-color-primary-soft)] px-1.5 py-0.5 text-xs font-medium text-[var(--ws-color-primary)]">
+              AI 助教
+            </span>
+          )}
           {item.lessonCategoryName && item.lessonCategoryName !== '未分类' && (
             <span
               className="it-lesson-cat-chip"
@@ -185,15 +192,31 @@ function ResourceEntry({ item, progress, groupLabel, asResult, onRollCall }: Ent
       </a>
     );
   }
-  return (
+  const linkNode = (
     <Link
       {...props}
+      className={item.teacherHref ? `${props.className} flex-1` : props.className}
       to={item.href}
       target={item.newTab ? '_blank' : undefined}
       rel={item.newTab ? 'noopener noreferrer' : undefined}
     >
       {content}
     </Link>
+  );
+  if (!item.teacherHref) return linkNode;
+  return (
+    <div className="flex items-stretch gap-1.5">
+      {linkNode}
+      <Link
+        to={item.teacherHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex shrink-0 items-center justify-center rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 text-xs font-medium text-[var(--ws-color-text-secondary)] transition-colors hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)] hover:text-[var(--ws-color-primary)]"
+        aria-label={`${item.title} 教师端`}
+      >
+        教师端
+      </Link>
+    </div>
   );
 }
 
@@ -234,6 +257,11 @@ function LessonCard({ item, showCategory }: { item: DirectoryResource; showCateg
               {item.lessonCategoryName}
             </span>
           )}
+          {item.hasTutor && (
+            <span className="rounded-sm bg-[var(--ws-color-primary-soft)] px-1.5 py-0.5 text-xs font-medium text-[var(--ws-color-primary)]">
+              AI 助教
+            </span>
+          )}
         </span>
         <small id={metaId} className="it-lesson-card-meta">
           {item.meta}
@@ -251,33 +279,46 @@ function LessonCard({ item, showCategory }: { item: DirectoryResource; showCateg
   );
 
   if (!item.href) return null;
-  if (isExternalUrl) {
-    return (
-      <a
-        href={item.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="it-lesson-card"
-        style={style}
-        aria-label={item.title}
-        aria-describedby={metaId}
-      >
-        {inner}
-      </a>
-    );
-  }
-  return (
+  const cardNode = isExternalUrl ? (
+    <a
+      href={item.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="it-lesson-card flex-1"
+      style={style}
+      aria-label={item.title}
+      aria-describedby={metaId}
+    >
+      {inner}
+    </a>
+  ) : (
     <Link
       to={item.href}
       target={item.newTab ? '_blank' : undefined}
       rel={item.newTab ? 'noopener noreferrer' : undefined}
-      className="it-lesson-card"
+      className="it-lesson-card flex-1"
       style={style}
       aria-label={item.title}
       aria-describedby={metaId}
     >
       {inner}
     </Link>
+  );
+
+  if (!item.teacherHref) return cardNode;
+  return (
+    <div className="flex items-stretch gap-1.5">
+      {cardNode}
+      <Link
+        to={item.teacherHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex shrink-0 items-center justify-center rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 text-xs font-medium text-[var(--ws-color-text-secondary)] transition-colors hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)] hover:text-[var(--ws-color-primary)]"
+        aria-label={`${item.title} 教师端`}
+      >
+        教师端
+      </Link>
+    </div>
   );
 }
 
@@ -352,7 +393,15 @@ export default function ITResourceDirectory({
             <span className="it-section-accent-bar" aria-hidden="true" />
             <h3 id={`it-group-${group.key}`}>{group.label}</h3>
           </div>
-          <small className="it-section-count">{group.items.length} 项</small>
+          <div className="flex items-center gap-2">
+            {group.key === 'lessons' && onManageLessons && (
+              <Button variant="outline" size="sm" className="h-7 px-2.5 text-xs" onClick={onManageLessons}>
+                <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+                上传课件 / 管理公开课
+              </Button>
+            )}
+            <small className="it-section-count">{group.items.length} 项</small>
+          </div>
         </header>
         <div className={`it-directory-${group.key}`}>
           {group.items.map(item => (
@@ -446,7 +495,7 @@ export default function ITResourceDirectory({
             {manageAction && resources.length > 0 && (
               <Button variant="outline" className="shrink-0" onClick={manageAction}>
                 <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
-                {activeGroup?.key === 'lessons' && onManageLessons ? '管理公开课' : '前往管理'}
+                {activeGroup?.key === 'lessons' && onManageLessons ? '上传课件 / 管理公开课' : '前往管理'}
               </Button>
             )}
           </div>

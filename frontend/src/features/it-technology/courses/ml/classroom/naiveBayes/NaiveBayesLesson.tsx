@@ -23,11 +23,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -67,6 +69,7 @@ import {
   NbMiniConfusionMatrix,
 } from "./NaiveBayesVisuals";
 import { WordSuspicionView } from "./WordSuspicionView";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 interface NaiveBayesLessonProps {
   initialStep?: LessonStepKey;
@@ -107,21 +110,16 @@ const DEFAULT_STATE: PersistedNbState = {
 };
 
 function loadState(): PersistedNbState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedNbState>;
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
-      passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
-      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
-      quizAnswers: parsed.quizAnswers ?? {},
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
+  const parsed = readStorageJson<Partial<PersistedNbState> | null>(STORAGE_KEY, null);
+  if (!parsed || typeof parsed !== "object") return DEFAULT_STATE;
+  return {
+    ...DEFAULT_STATE,
+    ...parsed,
+    labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
+    passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
+    reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
+    quizAnswers: parsed.quizAnswers ?? {},
+  };
 }
 
 const ZERO_PROB_ATTACK_SMS = "恭喜 中奖 免费领取 蓝牙耳机 点击链接 立刻转账";
@@ -370,11 +368,7 @@ export const NaiveBayesLesson: React.FC<NaiveBayesLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-    } catch {
-      // ignore storage errors
-    }
+    writeStorageJson(STORAGE_KEY, persisted);
   }, [persisted]);
 
   const handleSelectStep = (next: LessonStepKey, subTab?: string) => {
@@ -768,7 +762,7 @@ export const NaiveBayesLesson: React.FC<NaiveBayesLessonProps> = ({
     {
       label: "真 Python 代码",
       value: `${persisted.passedPythonLevels.length} / 3 关`,
-      sub: "离线 Pyodide 亲手实现平滑与对数打分",
+      sub: "浏览器 Python 亲手实现平滑与对数打分",
       highlight: persisted.passedPythonLevels.length === 3,
       jumpLabel: "去编程",
       jumpStep: "experiment",
@@ -858,7 +852,7 @@ ${userCode}
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6">
         {/* ================= ① 情景引入 ================= */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟）
@@ -1043,14 +1037,37 @@ ${userCode}
 
         {/* ================= ② 小组探究 ================= */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
-            <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                02 · 小组探究（约 8 分钟）
-              </span>
-              <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-                动态反诈词库工作台：改短信、喂样本，实时看逐词红绿嫌疑条
-              </h2>
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
+            <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
+              <div className="space-y-1">
+                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  02 · 小组探究（约 8 分钟）
+                </span>
+                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  动态反诈词库工作台：改短信、喂样本，实时看逐词红绿嫌疑条
+                </h2>
+                <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
+                  先点预设短信或「一键打乱词序」，再在右侧投喂新样本或开启投毒，观察逐词红绿条与后验曲线如何同步变化。
+                </p>
+              </div>
+              <ConceptTipPopover
+                label="实验观察提示"
+                title="词袋、平滑与投毒速查"
+                variant="tip"
+                align="right"
+              >
+                <p className="m-0">
+                  <strong>词袋假设：</strong>朴素贝叶斯只数词频不看语序，所以把整句倒序打乱后概率差值严格为{" "}
+                  <MathFormula tex={String.raw`\Delta = 0\%`} />。
+                </p>
+                <p className="m-0">
+                  <strong>生词归零：</strong>切到「含生词蓝牙耳机」并把{" "}
+                  <MathFormula tex="\alpha" /> 调为 0，观察未见词如何让整条诈骗概率链归零。
+                </p>
+                <p className="m-0">
+                  <strong>数据投毒：</strong>勾选投毒会把诈骗样本误标为正常，直接拉低高危词的诈骗概率。
+                </p>
+              </ConceptTipPopover>
             </header>
 
             <div className="grid gap-6 lg:grid-cols-12">
@@ -1121,7 +1138,9 @@ ${userCode}
                 {/* α 与 先验 快速调节条 */}
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[var(--ws-color-text-secondary)]">平滑 α：</span>
+                    <span className="text-[var(--ws-color-text-secondary)]">
+                      平滑 <MathFormula tex="\alpha" />：
+                    </span>
                     {[0, 1, 20].map((a) => (
                       <button
                         key={a}
@@ -1139,7 +1158,9 @@ ${userCode}
                     ))}
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[var(--ws-color-text-secondary)]">先验 P(诈)：</span>
+                    <span className="text-[var(--ws-color-text-secondary)]">
+                      先验 <MathFormula tex={String.raw`P(\text{诈})`} />：
+                    </span>
                     {[0.2, 0.5, 0.8].map((pr) => (
                       <button
                         key={pr}
@@ -1306,12 +1327,28 @@ ${userCode}
 
         {/* ================= ③ 理论讲解 ================= */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  03 · 理论讲解（约 8 分钟）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    03 · 理论讲解（约 8 分钟）
+                  </span>
+                  <ConceptTipPopover label="术语速查" title="朴素贝叶斯核心术语">
+                    <p className="m-0">
+                      <strong>先验概率 <MathFormula tex={String.raw`P(\text{诈})`} />：</strong>
+                      还没读短信内容前，凭经验估计它属于诈骗的基础比例。
+                    </p>
+                    <p className="m-0">
+                      <strong>条件概率 <MathFormula tex={String.raw`P(w \mid \text{诈})`} />：</strong>
+                      在所有诈骗短信里，词 <MathFormula tex="w" /> 出现的频率。
+                    </p>
+                    <p className="m-0">
+                      <strong>后验概率 <MathFormula tex={String.raw`P(\text{诈} \mid w_1,\dots,w_n)`} />：</strong>
+                      看完短信全部词语后，综合更新得到的最终诈骗概率。
+                    </p>
+                  </ConceptTipPopover>
+                </div>
                 <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
                   4 页互动图解：词袋光谱 → 贝叶斯信念链 → α 平滑曲线 → 朴素边界攻防
                 </h2>
@@ -1351,10 +1388,27 @@ ${userCode}
                       第一步：把短信倒进「词袋」，数清每个词的极性赔率
                     </h3>
                     <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      朴素贝叶斯不纠结语法，只统计词在两类里的出现比例：
-                      <code className="font-mono">log(P(词|诈) / P(词|正))</code>{" "}
-                      越靠右越像诈骗，越靠左越像正常校园通知。
+                      悬停左图词条对比条件概率：对数赔率大于 0 推向诈骗，小于 0 推向正常通知。
                     </p>
+                    <MathFormulaCard
+                      label="词项对数赔率（单次投票权重）"
+                      tex={String.raw`\text{LogOdds}(w) = \ln \frac{P(w \mid \text{诈})}{P(w \mid \text{正})}`}
+                      plainExplain="比较词 w 在诈骗库和正常库里谁更常见：比值大于 1（对数 > 0）加诈骗分，小于 1（对数 < 0）加正常分。"
+                      legend={[
+                        {
+                          tex: String.raw`P(w \mid \text{诈})`,
+                          meaning: "诈骗短信中出现词 w 的条件概率",
+                        },
+                        {
+                          tex: String.raw`P(w \mid \text{正})`,
+                          meaning: "正常通知中出现词 w 的条件概率",
+                        },
+                        {
+                          tex: String.raw`\ln(\cdot)`,
+                          meaning: "自然对数，把比例映射为正负对称的投票分",
+                        },
+                      ]}
+                    />
                     <div className="space-y-2.5 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-error-soft)] p-3">
                         <div className="font-semibold text-[var(--ws-color-error)]">
@@ -1451,24 +1505,44 @@ ${userCode}
                     <h3 className="m-0 text-lg font-semibold text-[var(--ws-color-text)]">
                       第二步：连乘会下溢，工程师用「对数相加」来投票
                     </h3>
-                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 font-mono text-xs text-[var(--ws-color-primary)]">
-                      P(诈|词₁..词ₙ) ∝ P(诈) × ∏ P(词ᵢ|诈)
+                    <MathFormulaCard
+                      label="贝叶斯后验与对数相加公式"
+                      tex={String.raw`P(\text{诈} \mid w_1,\dots,w_n) \propto P(\text{诈}) \prod_{i=1}^{n} P(w_i \mid \text{诈})`}
+                      plainExplain="把先验概率与每个词的条件概率连乘即可更新信念；工程中两边取自然对数，把容易下溢归零的连乘转化为逐词相加。"
+                      legend={[
+                        {
+                          tex: String.raw`P(\text{诈})`,
+                          meaning: "先验概率，决定曲线第 0 步的起点高度",
+                        },
+                        {
+                          tex: String.raw`P(w_i \mid \text{诈})`,
+                          meaning: "第 i 个词在诈骗语料中的条件概率",
+                        },
+                        {
+                          tex: String.raw`\ln(a\times b)=\ln a + \ln b`,
+                          meaning: "取对数后变为对数先验加逐词对数条件概率之和",
+                        },
+                      ]}
+                    />
+                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                      <MathFormula
+                        display
+                        tex={String.raw`\ln P(\text{诈} \mid w_{1:n}) \propto \ln P(\text{诈}) + \sum_{i=1}^{n} \ln P(w_i \mid \text{诈})`}
+                      />
+                      <p className="m-0 mt-1.5">
+                        10 词直接连乘已缩水至{" "}
+                        <code className="font-mono">
+                          {theoryChainTrace.finalRawSpamProd.toExponential(2)}
+                        </code>
+                        ，取对数即可防止浮点下溢。
+                      </p>
                     </div>
-                    <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      10 个词的概率直接相乘已缩水到{" "}
-                      <code className="font-mono">
-                        {theoryChainTrace.finalRawSpamProd.toExponential(2)}
-                      </code>
-                      （更长文本会浮点下溢为 0.0）。两边取对数后{" "}
-                      <code className="font-mono">log(a×b)=log(a)+log(b)</code>
-                      ，即可将连乘转化为逐词加减分。
-                    </p>
                     <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text)]">
-                      观察左图：前 5 个正常词（班主任/教务处/通知/明天/上课）把诈骗概率拉低至{" "}
+                      点左上方「单步推演」：前 5 个正常词先把概率压低到{" "}
                       <strong>
                         {(theoryChainTrace.steps[5]?.cumulativeSpamProb ?? 0.9).toFixed(1)}%
                       </strong>
-                      ，尾部出现「扫码+补交+立刻转账」也仅回升到{" "}
+                      ，尾部诈骗词也仅拉回{" "}
                       <strong>
                         {(
                           theoryChainTrace.steps[theoryChainTrace.steps.length - 1]
@@ -1476,7 +1550,7 @@ ${userCode}
                         ).toFixed(1)}
                         %
                       </strong>
-                      ——大量正常词的负权重会压过尾部诈骗词。
+                      ——大量正常词会稀释尾部高危词。
                     </div>
                   </div>
                 </div>
@@ -1533,6 +1607,30 @@ ${userCode}
                       </button>
                     </div>
                   </div>
+
+                  <MathFormulaCard
+                    label="拉普拉斯平滑条件概率公式"
+                    tex={String.raw`P(w \mid c) = \frac{\operatorname{count}(w, c) + \alpha}{N_c + \alpha \cdot |V|}`}
+                    plainExplain="给每个词预先补上 α 次虚拟出现，让生词（count=0）不归零；分母同步补上 α·|V| 保证全词表概率之和仍为 1。α 过大会抹平词频差距。"
+                    legend={[
+                      {
+                        tex: String.raw`\operatorname{count}(w, c)`,
+                        meaning: "词 w 在类别 c 训练语料中的出现次数",
+                      },
+                      {
+                        tex: String.raw`N_c`,
+                        meaning: "类别 c 训练语料的总词数",
+                      },
+                      {
+                        tex: String.raw`|V|`,
+                        meaning: "词表去重后的总词条数",
+                      },
+                      {
+                        tex: String.raw`\alpha`,
+                        meaning: "平滑系数：α=0 生词归零；0.5~2 为黄金区；α=20 过度稀释",
+                      },
+                    ]}
+                  />
 
                   <div className="grid gap-5 lg:grid-cols-12">
                     <div className="lg:col-span-6">
@@ -1595,10 +1693,27 @@ ${userCode}
                       </div>
                     </div>
 
-                    <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      这本是一条提醒大家<strong>“切勿点击链接、不要立刻转账”</strong>
-                      的反诈科普通知！但因为词袋把词语各自拆开计分，“切勿”挡不住“点击链接/立刻转账”的高分投票，而且整句话倒着念结果也一模一样。
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ws-color-text-secondary)]">
+                      <span>
+                        这是一条<strong>“切勿点击链接、不要立刻转账”</strong>的反诈提醒，却因词袋拆分被误判且倒序不变。
+                      </span>
+                      <ConceptTipPopover
+                        label="为什么叫「朴素」？"
+                        title="条件独立假设与两大盲区"
+                        align="right"
+                      >
+                        <p className="m-0">
+                          模型假设每个词在给定类别下彼此独立：
+                        </p>
+                        <MathFormula
+                          display
+                          tex={String.raw`P(w_1,\dots,w_n \mid c) \approx \prod_{i=1}^{n} P(w_i \mid c)`}
+                        />
+                        <p className="m-0">
+                          因此它既看不懂「切勿 + 点击链接」的否定搭配，也无法识别词序调换，且容易被大量正常词注水稀释。
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
                   </div>
 
                   {/* 实验 B：红队注水稀释模拟器 */}
@@ -1689,14 +1804,37 @@ ${userCode}
 
         {/* ================= ④ 试验探究 ================= */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  04 · 试验探究（约 12 分钟）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    04 · 试验探究（约 12 分钟）
+                  </span>
+                  <ConceptTipPopover
+                    label="调参与指标速查"
+                    title="平滑系数、阈值与混淆矩阵"
+                    variant="tip"
+                  >
+                    <p className="m-0">
+                      <strong>生词保底：</strong>当 <MathFormula tex="\alpha > 0" /> 时，未见词概率为{" "}
+                      <MathFormula tex={String.raw`\frac{\alpha}{N_c + \alpha|V|} > 0`} />，不再归零。
+                    </p>
+                    <p className="m-0">
+                      <strong>拦截决策：</strong>当{" "}
+                      <MathFormula tex={String.raw`P(\text{诈}\mid\text{短信}) \ge \tau`} /> 时拦截；调低{" "}
+                      <MathFormula tex="\tau" /> 提升召回率，但可能增加误杀（FP）。
+                    </p>
+                    <p className="m-0">
+                      <strong>召回率：</strong>
+                      <MathFormula tex={String.raw`\text{Recall} = \frac{\text{TP}}{\text{TP}+\text{FN}}`} />
+                      ；<strong>准确率：</strong>
+                      <MathFormula tex={String.raw`\text{Acc} = \frac{\text{TP}+\text{TN}}{N}`} />。
+                    </p>
+                  </ConceptTipPopover>
+                </div>
                 <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-                  反诈红蓝拆弹 · 防火墙调参实验室 · 离线 Python 真代码
+                  反诈红蓝拆弹 · 防火墙调参实验室 · 浏览器 Python 真代码
                 </h2>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -1793,14 +1931,17 @@ ${userCode}
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
                         <div className="mb-1 flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
                           <AlertTriangle className="h-4 w-4 text-[var(--ws-color-warning)]" />
-                          漏洞现场：未见生词「蓝牙耳机」导致连乘概率归零
+                          漏洞现场：生词「蓝牙耳机」触发 <MathFormula tex="\alpha = 0" /> 归零
                         </div>
-                        观察左侧 α 平滑曲线与逐词嫌疑条，调节拉普拉斯平滑系数 α，使防火墙重新拦下这条诈骗短信。
+                        拖动下方平滑系数 <MathFormula tex="\alpha" /> 滑块（或点击左图节点），让生词拿到保底概率{" "}
+                        <MathFormula tex={String.raw`\frac{\alpha}{N_c + \alpha|V|}`} /> 并重新拦下短信。
                       </div>
 
                       <label className="block space-y-1 text-xs">
                         <div className="flex justify-between">
-                          <span>拉普拉斯平滑系数 α</span>
+                          <span>
+                            拉普拉斯平滑系数 <MathFormula tex="\alpha" />
+                          </span>
                           <span className="font-mono font-semibold tabular-nums text-[var(--ws-color-primary)]">
                             α = {g1Alpha}
                           </span>
@@ -1897,7 +2038,9 @@ ${userCode}
 
                       <label className="block space-y-1 text-xs">
                         <div className="flex justify-between">
-                          <span>平滑系数 α</span>
+                          <span>
+                            平滑系数 <MathFormula tex="\alpha" />
+                          </span>
                           <span className="font-mono tabular-nums">{g2Alpha}</span>
                         </div>
                         <input
@@ -1913,7 +2056,9 @@ ${userCode}
 
                       <label className="block space-y-1 text-xs">
                         <div className="flex justify-between">
-                          <span>拦截阈值</span>
+                          <span>
+                            拦截阈值 <MathFormula tex="\tau" />
+                          </span>
                           <span className="font-mono tabular-nums">
                             {Math.round(g2Threshold * 100)}%
                           </span>
@@ -1971,11 +2116,37 @@ ${userCode}
                   </div>
 
                   <div className="space-y-4 lg:col-span-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                        防火墙三参联动控制
+                      </span>
+                      <ConceptTipPopover
+                        label="三参数怎么调？"
+                        title="先验、平滑与阈值的分工"
+                        variant="tip"
+                        align="right"
+                      >
+                        <p className="m-0">
+                          <strong>先验 <MathFormula tex={String.raw`P(\text{诈})`} />：</strong>
+                          调高代表校园处于诈骗高发期，起点概率整体抬升。
+                        </p>
+                        <p className="m-0">
+                          <strong>平滑 <MathFormula tex="\alpha" />：</strong>
+                          防生词归零，但过大（≥5）会稀释关键词区分度。
+                        </p>
+                        <p className="m-0">
+                          <strong>阈值 <MathFormula tex="\tau" />：</strong>
+                          决定 <MathFormula tex={String.raw`P(\text{诈}\mid\text{短信}) \ge \tau`} /> 才拦截，建议每次只改 1 项并记入下方台账做控制变量对比。
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
                     <NbMiniConfusionMatrix evalResult={labEval} />
 
                     <label className="block space-y-1 text-xs">
                       <div className="flex justify-between">
-                        <span>先验概率 P(诈骗)</span>
+                        <span>
+                          先验概率 <MathFormula tex={String.raw`P(\text{诈骗})`} />
+                        </span>
                         <span className="font-mono tabular-nums">
                           {Math.round(labPrior * 100)}%
                         </span>
@@ -1994,7 +2165,9 @@ ${userCode}
 
                     <label className="block space-y-1 text-xs">
                       <div className="flex justify-between">
-                        <span>拉普拉斯平滑系数 α</span>
+                        <span>
+                          拉普拉斯平滑系数 <MathFormula tex="\alpha" />
+                        </span>
                         <span className="font-mono tabular-nums">{labAlpha}</span>
                       </div>
                       <input
@@ -2010,7 +2183,9 @@ ${userCode}
 
                     <label className="block space-y-1 text-xs">
                       <div className="flex justify-between">
-                        <span>诈骗拦截阈值</span>
+                        <span>
+                          诈骗拦截阈值 <MathFormula tex="\tau" />
+                        </span>
                         <span className="font-mono tabular-nums">
                           {Math.round(labThreshold * 100)}%
                         </span>

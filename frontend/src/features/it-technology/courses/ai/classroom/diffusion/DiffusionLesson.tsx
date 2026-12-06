@@ -14,11 +14,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -50,6 +52,7 @@ import {
   type DiffusionPromptId,
   type DiffusionSchedule,
 } from "./diffusionEngine";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 interface DiffusionLessonProps {
   initialStep?: LessonStepKey;
@@ -102,47 +105,81 @@ const DEFAULT_STATE: PersistedDiffusionState = {
 };
 
 function loadState(): PersistedDiffusionState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedDiffusionState>;
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
-      passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
-      quizAnswers: parsed.quizAnswers ?? {},
-      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
+  const parsed = readStorageJson<Partial<PersistedDiffusionState> | null>(STORAGE_KEY, null);
+  if (!parsed || typeof parsed !== "object") return DEFAULT_STATE;
+  return {
+    ...DEFAULT_STATE,
+    ...parsed,
+    labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
+    passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
+    quizAnswers: parsed.quizAnswers ?? {},
+    reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
+  };
 }
 
 const THEORY_SLIDES = [
   {
     badge: "原理 1 · 破坏再重建（前向制造教材）",
     title: "不会画画怎么办？先把真画逐级加噪成雪花，再学「往回撤一步」",
-    desc: "前向扩散不需神经网络：按 √ᾱ_t 与 √(1-ᾱ_t) 将原图与随机噪声混合，即可低成本生成海量带有精确标准噪声 ε 的训练样本。",
-    keyTakeaway: "训练时模型不必一次背出整张高清图，只需学会预测当前画面混入了哪一份噪声。",
+    desc: "前向扩散按调度系数把原图与随机噪声混合，低成本造出带标准答案的去噪练习题。",
+    keyTakeaway: "模型不必一次背出整幅画，只需学会预测当前画面混入了哪一份噪声。",
+    formulaLabel: "DDPM 前向加噪与训练目标",
+    formulaTex: String.raw`x_t = \sqrt{\bar{\alpha}_t}\,x_0 + \sqrt{1-\bar{\alpha}_t}\,\varepsilon,\qquad \mathcal{L}=\mathbb{E}\!\left[\|\varepsilon - \varepsilon_\theta(x_t, t)\|^2\right]`,
+    formulaExplain: "训练时把原图按比例加噪得到 x_t，让网络猜出混进去的噪声 ε，再最小化预测噪声与真实噪声的均方误差。",
+    formulaLegend: [
+      { tex: "x_0, x_t", meaning: "干净原图与第 t 步含噪图像" },
+      { tex: String.raw`\sqrt{\bar{\alpha}_t}`, meaning: "第 t 步保留的原图信号权重" },
+      { tex: String.raw`\varepsilon,\;\varepsilon_\theta`, meaning: "真实注入噪声与神经网络预测的噪声" },
+    ],
+    tipTitle: "为什么不让 AI 直接一步画完？",
+    tipBody: "从满屏随机雪花一步猜出高清风景太难，画面容易糊成一团平均色；拆成「每次只猜并减掉一小层噪声」，每一步任务都简单稳定得多。",
   },
   {
     badge: "原理 2 · 多步逆向迭代雕刻",
     title: "3 步仓促去噪残留麻点，16 步渐进雕刻出清晰轮廓",
-    desc: "反向推理从纯高斯噪声（由 Seed 决定）出发，先定构图与色块，再勾勒边界轮廓，最后几步精修细节。",
-    keyTakeaway: "每一步只修正少量误差才能保持去噪轨迹稳定；步数过少会残留明显噪点。",
+    desc: "反向推理从 Seed 决定的纯雪花出发：先定构图色块，再描边界轮廓，最后精修细节。",
+    keyTakeaway: "每步只修正少量误差才稳健；步数过少会留下明显雪花麻点。",
+    formulaLabel: "反向单步去噪还原公式",
+    formulaTex: String.raw`\hat{x}_0 = \frac{x_t - \sqrt{1-\bar{\alpha}_t}\,\varepsilon_\theta(x_t,t)}{\sqrt{\bar{\alpha}_t}},\qquad x_T \to x_{T-1} \to \cdots \to x_0`,
+    formulaExplain: "把含噪图减去预测出的噪声分量，再除以原图权重就能估算干净画面；连续迭代 T 步即可渐进清晰。",
+    formulaLegend: [
+      { tex: String.raw`\hat{x}_0`, meaning: "当前步反推出的干净图近似" },
+      { tex: "T", meaning: "反向去噪总步数（如 3 步 vs 16 步）" },
+    ],
+    tipTitle: "点击右侧胶片看三阶段雕刻",
+    tipBody: "前 1/3 步确定天空/主体的大色块布局，中间 1/3 步拉清边缘轮廓，最后 1/3 步擦掉残余噪点并微调质感。",
   },
   {
     badge: "原理 3 · CFG 提示词引导的双刃剑",
-    title: "无条件预测 + CFG ×（条件差值）：适度贴题，过高过曝",
-    desc: "Classifier-Free Guidance 同时计算有提示词与空提示词两次预测，并把差值放大 CFG 倍；强度过高会把像素推向色阶极限导致色斑过曝。",
-    keyTakeaway: "提示词引导需要在「贴合文字」与「色彩自然」之间取平衡，并非越大越好。",
+    title: "无条件预测 + 引导倍数 × 条件差值：适度贴题，过高过曝",
+    desc: "同时算「有提示词」与「无提示词」两次预测，把差值放大 CFG 倍；过高会把色彩推爆。",
+    keyTakeaway: "CFG 需在「紧扣文字」与「色彩自然」间平衡，常用 6–9 区间。",
+    formulaLabel: "CFG 提示词引导公式",
+    formulaTex: String.raw`\varepsilon_{\text{cfg}} = \varepsilon_\theta(x_t,\varnothing) + s\cdot\Big(\varepsilon_\theta(x_t,c) - \varepsilon_\theta(x_t,\varnothing)\Big)`,
+    formulaExplain: "用「有文字 − 无文字」的方向作为语义推力，乘上倍数 s 加回基础预测；s 太大时像素冲出 [0,1] 边界造成硬边色斑。",
+    formulaLegend: [
+      { tex: String.raw`\varepsilon_\theta(x_t,\varnothing)`, meaning: "空提示词下的无条件噪声预测" },
+      { tex: String.raw`\varepsilon_\theta(x_t,c)`, meaning: "给定文字提示词 c 时的有条件预测" },
+      { tex: "s", meaning: "CFG 引导强度（推荐 6–9，≥13 易过曝）" },
+    ],
+    tipTitle: "为什么 CFG=16 会出现刺眼色斑？",
+    tipBody: "差值向量被放大 16 倍后，原本温和的蓝天和雪峰像素会被强行推到 0 或 255 极限截断，丢失中间过渡层次，呈现高对比色块失真。",
   },
   {
     badge: "原理 4 · Seed 复现与潜空间加速",
     title: "Seed 决定随机起点，潜空间（Latent Space）大幅压缩显存算力",
-    desc: "百万像素原图直接加减噪显存开销极大；现代扩散模型先压缩到潜空间完成多步去噪，再经解码器还原高清画面。",
-    keyTakeaway: "固定 Prompt + Steps + CFG + Seed 可精确复现画面，换 Seed 则得到构图变体。",
+    desc: "现代扩散模型先将大图压入低维潜空间做多步去噪，最后再解码回高清像素图。",
+    keyTakeaway: "固定 Prompt + Steps + CFG + Seed 可精确复现，换 Seed 得构图变体。",
+    formulaLabel: "潜空间压缩与画质指标 PSNR",
+    formulaTex: String.raw`z = \mathcal{E}(x)\in\mathbb{R}^{128\times 128\times 4},\qquad \text{PSNR}=10\log_{10}\!\left(\frac{1}{\text{MSE}}\right)`,
+    formulaExplain: "把 1024×1024 原图压缩约 48 倍到潜空间去噪，大幅省显存；画质用峰值信噪比 PSNR 衡量（越大越接近清晰原图）。",
+    formulaLegend: [
+      { tex: String.raw`\mathcal{E}(x)`, meaning: "将像素图像压缩为潜变量 z 的编码器" },
+      { tex: String.raw`\text{MSE}`, meaning: "生成图与参考图之间的像素均方误差" },
+      { tex: String.raw`\text{PSNR}`, meaning: "画质清晰度指标（单位 dB，≥ 22 dB 清晰达标）" },
+    ],
+    tipTitle: "科研与校园创作为什么要记录 Seed？",
+    tipBody: "Seed 是随机数发生器的种子，决定了第 0 步那团雪花的每个像素值。记录完整参数与 Seed，别人就能复现同一张作品，也便于规范标注 AIGC 来源。",
   },
 ] as const;
 
@@ -195,11 +232,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
+    writeStorageJson(STORAGE_KEY, state);
   }, [state]);
 
   const goStep = (next: LessonStepKey, subTab?: string) => {
@@ -675,7 +708,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         {/* ================= ① 情景引入 ================= */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 从纯雪花噪点雕刻出画面）
@@ -691,7 +724,18 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12">
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                 <div className="space-y-2">
-                  <div className="font-semibold text-[var(--ws-color-text)]">选择想生成的画作主题</div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--ws-color-text)]">选择想生成的画作主题</span>
+                    <ConceptTipPopover label="PSNR 是什么？" title="清晰度指标与去噪步数" align="right">
+                      <p className="m-0">
+                        <MathFormula tex={String.raw`\text{PSNR} = 10\log_{10}\!\left(\frac{1}{\text{MSE}}\right)`} />{" "}
+                        衡量画面与清晰目标的接近度（单位 dB），数值越高噪点越少，一般 ≥ 22 dB 轮廓清晰。
+                      </p>
+                      <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                        先点「3 步」看模糊麻点，再点「一键 16 步」并点击下方胶片逐帧对比！
+                      </p>
+                    </ConceptTipPopover>
+                  </div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {DIFFUSION_PROMPTS.map((p) => (
                       <button
@@ -799,7 +843,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
 
         {/* ================= ② 小组探究 ================= */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
@@ -852,29 +896,65 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                   />
                 </label>
 
-                <div className="grid grid-cols-2 gap-2">
-                  {(["linear", "cosine"] as const).map((sch) => (
-                    <button
-                      key={sch}
-                      type="button"
-                      onClick={() => setExpSchedule(sch)}
-                      className={cn(
-                        "rounded border py-1.5 font-mono font-medium",
-                        expSchedule === sch
-                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                          : "border-[var(--ws-color-border-secondary)]",
-                      )}
-                    >
-                      {sch} 调度
-                    </button>
-                  ))}
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium text-[var(--ws-color-text-secondary)]">噪声调度方式</span>
+                    <ConceptTipPopover label="Linear vs Cosine 区别" title="两种噪声调度曲线" variant="tip" align="right">
+                      <p className="m-0">
+                        <strong>Linear</strong>：<MathFormula tex={String.raw`\bar{\alpha}_t`} /> 匀速线性下降，前期画质掉得较快。
+                      </p>
+                      <p className="m-0">
+                        <strong>Cosine</strong>：按 <MathFormula tex={String.raw`\cos^2(\cdot)`} /> 缓坡衰减，前中期保留更多细节轮廓，常用于高质量生图。
+                      </p>
+                    </ConceptTipPopover>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(["linear", "cosine"] as const).map((sch) => (
+                      <button
+                        key={sch}
+                        type="button"
+                        onClick={() => setExpSchedule(sch)}
+                        className={cn(
+                          "rounded border py-1.5 font-mono font-medium",
+                          expSchedule === sch
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                            : "border-[var(--ws-color-border-secondary)]",
+                        )}
+                      >
+                        {sch} 调度
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 font-mono leading-relaxed">
-                  <div>原图信号权重 √ᾱ_t = {Math.sqrt(expAlphaBar).toFixed(3)}</div>
-                  <div>高斯噪声权重 √(1-ᾱ_t) = {Math.sqrt(1 - expAlphaBar).toFixed(3)}</div>
-                  <div className="mt-1 text-[var(--ws-color-text-secondary)]">
-                    混合公式：x_t = √ᾱ_t·x_0 + √(1-ᾱ_t)·ε
+                <MathFormulaCard
+                  label="DDPM 前向加噪混合公式"
+                  tex={String.raw`x_t = \sqrt{\bar{\alpha}_t}\,x_0 + \sqrt{1 - \bar{\alpha}_t}\,\varepsilon`}
+                  plainExplain="只需一个闭式公式，就能直接算出任意第 t 步的含噪图，无需一步步循环加噪。"
+                  legend={[
+                    { tex: String.raw`\sqrt{\bar{\alpha}_t}`, meaning: "原图信号保留权重（t 越大越小）" },
+                    { tex: String.raw`\sqrt{1-\bar{\alpha}_t}`, meaning: "高斯噪声注入权重（t 越大越大）" },
+                    { tex: String.raw`\varepsilon`, meaning: "由 Seed 决定的标准随机雪花噪声" },
+                  ]}
+                />
+
+                <div className="space-y-1.5 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs">
+                  <div className="flex items-center justify-between font-mono">
+                    <span className="inline-flex items-center gap-1 font-sans">
+                      原图信号权重 <MathFormula tex={String.raw`\sqrt{\bar{\alpha}_t}`} />
+                    </span>
+                    <strong>{Math.sqrt(expAlphaBar).toFixed(3)}</strong>
+                  </div>
+                  <div className="flex items-center justify-between font-mono">
+                    <span className="inline-flex items-center gap-1 font-sans">
+                      高斯噪声权重 <MathFormula tex={String.raw`\sqrt{1 - \bar{\alpha}_t}`} />
+                    </span>
+                    <strong>{Math.sqrt(1 - expAlphaBar).toFixed(3)}</strong>
+                  </div>
+                  <div className="border-t border-[var(--ws-color-border-secondary)] pt-1.5 text-center">
+                    <MathFormula
+                      tex={String.raw`x_{${expT}} = ${Math.sqrt(expAlphaBar).toFixed(3)}\,x_0 + ${Math.sqrt(1 - expAlphaBar).toFixed(3)}\,\varepsilon`}
+                    />
                   </div>
                 </div>
 
@@ -917,7 +997,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
 
         {/* ================= ③ 理论讲解 ================= */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
@@ -948,15 +1028,30 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
 
             <div className="grid gap-6 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6 lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-5">
-                <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  {THEORY_SLIDES[slideIdx].badge}
-                </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    {THEORY_SLIDES[slideIdx].badge}
+                  </span>
+                  <ConceptTipPopover
+                    label="术语速查"
+                    title={THEORY_SLIDES[slideIdx].tipTitle}
+                    align="right"
+                  >
+                    <p className="m-0">{THEORY_SLIDES[slideIdx].tipBody}</p>
+                  </ConceptTipPopover>
+                </div>
                 <h3 className="m-0 text-lg font-semibold leading-snug text-[var(--ws-color-text)]">
                   {THEORY_SLIDES[slideIdx].title}
                 </h3>
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
                   {THEORY_SLIDES[slideIdx].desc}
                 </p>
+                <MathFormulaCard
+                  label={THEORY_SLIDES[slideIdx].formulaLabel}
+                  tex={THEORY_SLIDES[slideIdx].formulaTex}
+                  plainExplain={THEORY_SLIDES[slideIdx].formulaExplain}
+                  legend={[...THEORY_SLIDES[slideIdx].formulaLegend]}
+                />
                 <div className="rounded-lg border-l-4 border-[var(--ws-color-primary)] bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text)]">
                   <strong>课堂要点：</strong>
                   {THEORY_SLIDES[slideIdx].keyTakeaway}
@@ -1001,7 +1096,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                           当前胶片帧：{theoryShownFrame.tLabel} · PSNR {theoryShownFrame.psnr.toFixed(1)} dB
                         </div>
                         <div className="text-[var(--ws-color-text-secondary)]">
-                          点击下方 16 步去噪胶片任意一帧，对照查看噪声怎样一步步让位于清晰图像。
+                          点下方胶片任意帧，观察雪花如何渐变成清晰画面。
                         </div>
                       </div>
                     </div>
@@ -1044,7 +1139,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
 
         {/* ================= ④ 试验探究 ================= */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
@@ -1064,7 +1159,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
               {[
                 { id: "game" as const, icon: Gamepad2, title: "A. 清晰还原 & 去过曝双关", sub: "PSNR ≥ 22dB + 纠正 CFG=16" },
                 { id: "lab" as const, icon: FlaskConical, title: "B. 文生图参数与胶片实验室", sub: "步数/CFG/Seed/调度全对照" },
-                { id: "python" as const, icon: Code2, title: "C. 真 Python 代码接管", sub: "3 关加噪/去噪/CFG + 沙箱" },
+                { id: "python" as const, icon: Code2, title: "C. 真 Python 代码接管", sub: "3 关加噪/去噪/CFG + 浏览器实测" },
               ].map((tab) => {
                 const Icon = tab.icon;
                 const active = expTab === tab.id;
@@ -1092,38 +1187,49 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
 
             {expTab === "game" && (
               <div className="space-y-4">
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setChallengeTab("sharp")}
-                    className={cn(
-                      "rounded-lg border px-4 py-2 text-xs font-semibold",
-                      challengeTab === "sharp"
-                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                        : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
-                    )}
-                  >
-                    关卡 1：3 步废片清晰复原挑战（PSNR ≥ 22dB） {state.sharpChallengeWon ? "✓" : ""}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setChallengeTab("cfg")}
-                    className={cn(
-                      "rounded-lg border px-4 py-2 text-xs font-semibold",
-                      challengeTab === "cfg"
-                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                        : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
-                    )}
-                  >
-                    关卡 2：抢救 CFG=16 过曝色斑并换 Seed 对比 {state.cfgFixWon ? "✓" : ""}
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setChallengeTab("sharp")}
+                      className={cn(
+                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        challengeTab === "sharp"
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                          : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
+                      )}
+                    >
+                      关卡 1：3 步废片清晰复原挑战（PSNR ≥ 22dB） {state.sharpChallengeWon ? "✓" : ""}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChallengeTab("cfg")}
+                      className={cn(
+                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        challengeTab === "cfg"
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                          : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
+                      )}
+                    >
+                      关卡 2：抢救 CFG=16 过曝色斑并换 Seed 对比 {state.cfgFixWon ? "✓" : ""}
+                    </button>
+                  </div>
+                  <ConceptTipPopover label="调参排雷提示" title="步数、CFG 与 Seed 规律" variant="tip" align="right">
+                    <p className="m-0">
+                      <strong>关卡 1</strong>：拉高步数（≥ 14）清掉残噪，同时把 CFG 保持在 6–9 之间兼顾清晰与贴题。
+                    </p>
+                    <p className="m-0">
+                      <strong>关卡 2</strong>：把 CFG 从 16 回调至 6–9 解除色阶裁切过曝，再换一个新 Seed 观察构图氛围变化。
+                    </p>
+                  </ConceptTipPopover>
                 </div>
 
                 {challengeTab === "sharp" ? (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
                       <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-                        任务目标：调节「碧海帆船」的去噪步数与 CFG，使清晰度 PSNR ≥ 22 dB、吻合度 ≥ 80% 且不过曝。
+                        目标：调步数与 CFG，让「碧海帆船」达{" "}
+                        <MathFormula tex={String.raw`\text{PSNR}\ge 22\,\text{dB}`} />、吻合 ≥ 80% 且不过曝
                       </h3>
                       <label className="block space-y-1">
                         <div className="flex justify-between">
@@ -1171,7 +1277,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                           </div>
                         ) : (
                           <div className="mt-1">
-                            当前 {c1Steps} 步 / CFG={c1Cfg.toFixed(1)} → PSNR {c1Sim.finalFrame.psnr.toFixed(1)} dB、吻合度 {c1Sim.finalFrame.promptMatchPct}%：画面问题是由步数不足、还是 CFG 偏离合理区间引起的？
+                            当前 {c1Steps} 步 / CFG={c1Cfg.toFixed(1)} → PSNR {c1Sim.finalFrame.psnr.toFixed(1)} dB、吻合 {c1Sim.finalFrame.promptMatchPct}%（先调高步数清噪点，再稳住 CFG）。
                           </div>
                         )}
                       </div>
@@ -1189,8 +1295,13 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
                       <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-                        任务目标：初始 CFG=16.0 让朝阳雪山过曝发刺，回调 CFG 并更换一个新的 Seed 观察构图变化！
+                        目标：回调 CFG 消除过曝，再换一个新 Seed 对比构图
                       </h3>
+                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-center">
+                        <MathFormula
+                          tex={String.raw`\varepsilon_{\text{cfg}} = \varepsilon_\varnothing + ${c2Cfg.toFixed(1)}\,(\varepsilon_c - \varepsilon_\varnothing)`}
+                        />
+                      </div>
                       <label className="block space-y-1">
                         <div className="flex justify-between">
                           <span>提示词引导强度 CFG</span>
@@ -1241,15 +1352,15 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                           </div>
                         ) : c2Sim.finalFrame.overSaturated ? (
                           <div className="mt-1">
-                            当前 CFG={c2Cfg.toFixed(1)} 仍触发色斑过曝：对照 CFG 引导公式，倍数过大为何会把像素推向色阶两端？
+                            当前 CFG={c2Cfg.toFixed(1)} 仍过曝，试着把引导倍数拉回 6–9 区间。
                           </div>
                         ) : c2Seed === 11 ? (
                           <div className="mt-1 text-[var(--ws-color-text-tertiary)]">
-                            过曝已消除（PSNR {c2Sim.finalFrame.psnr.toFixed(1)} dB），但仍在初始 Seed=11：换一个 Seed 对照，画面哪些细节变了、主题是否仍稳定？
+                            过曝已消除（PSNR {c2Sim.finalFrame.psnr.toFixed(1)} dB）！再点上方新 Seed 观察氛围变体。
                           </div>
                         ) : (
                           <div className="mt-1 text-[var(--ws-color-text-tertiary)]">
-                            当前 PSNR {c2Sim.finalFrame.psnr.toFixed(1)} dB（目标 ≥ 22 dB）：CFG 过低或过高分别会影响哪项指标？
+                            当前 PSNR {c2Sim.finalFrame.psnr.toFixed(1)} dB（目标 ≥ 22 dB），微调 CFG 至适中区间。
                           </div>
                         )}
                       </div>
@@ -1271,6 +1382,17 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
               <div className="space-y-4">
                 <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--ws-color-text)]">主题与采样超参</span>
+                    <ConceptTipPopover label="控制变量技巧" title="如何对比扩散超参？" variant="tip" align="right">
+                      <p className="m-0">
+                        保持主题与 Seed 不变，每次只改 <strong>步数</strong>、<strong>CFG</strong> 或 <strong>调度</strong> 中的一项并保存台账，即可在下方对照 Δ PSNR 与 Δ 吻合度。
+                      </p>
+                      <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                        当前实时公式：<MathFormula tex={String.raw`\varepsilon_{\text{cfg}}=\varepsilon_\varnothing + ${labCfg.toFixed(1)}(\varepsilon_c-\varepsilon_\varnothing)`} />
+                      </p>
+                    </ConceptTipPopover>
+                  </div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {DIFFUSION_PROMPTS.map((p) => (
                       <button
@@ -1394,6 +1516,14 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                 </div>
 
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-1.5 text-xs text-[var(--ws-color-text-secondary)]">
+                    <MathFormula
+                      tex={String.raw`\varepsilon_{\text{cfg}} = \varepsilon_\varnothing + ${labCfg.toFixed(1)}(\varepsilon_c - \varepsilon_\varnothing)`}
+                    />
+                    <MathFormula
+                      tex={String.raw`\text{PSNR} = ${labShownFrame.psnr.toFixed(1)}\,\text{dB}`}
+                    />
+                  </div>
                   <div className="mx-auto max-w-xs">
                     <RgbPixelGridSvg
                       grid={labShownFrame.image}
@@ -1460,7 +1590,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                     passedPythonLevels: Array.from(new Set([...prev.passedPythonLevels, lv])).sort(),
                   }))
                 }
-                consoleRightMeta="Pyodide 离线自动批改"
+                consoleRightMeta="浏览器 Python 自动批改"
               />
             )}
           </div>
@@ -1503,7 +1633,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
       <footer className="flex shrink-0 items-center justify-between border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-2 text-xs text-[var(--ws-color-text-tertiary)]">
         <div className="flex items-center gap-2">
           <Sparkles className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
-          <span>第 4 课 · 纯前端像素矩阵实时演示扩散加噪与去噪过程</span>
+          <span>第 4 课 · 浏览器实时像素扩散加噪、去噪与 Python 实验</span>
         </div>
         <button
           type="button"

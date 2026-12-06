@@ -46,8 +46,8 @@ async def list_conversations(
         # 保留最近 500 个样本
         await client.lpush("ai_agents:conversations:dur_ms", duration_ms)
         await client.ltrim("ai_agents:conversations:dur_ms", 0, 499)
-    except Exception:
-        pass  # 监控指标失败不影响主业务
+    except Exception as exc:
+        logger.debug("记录智能体会话列表响应耗时指标失败: {}", exc)
 
     return result
 

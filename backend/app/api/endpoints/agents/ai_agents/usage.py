@@ -83,12 +83,9 @@ async def read_agent_usage_statistics(
         start_date=start_date or "",
         end_date=end_date or "",
     )
-    try:
-        cached = await cache.get(cache_key)
-        if cached is not None:
-            return cached
-    except Exception:
-        pass
+    cached = await cache.get(cache_key)
+    if cached is not None:
+        return cached
 
     try:
         result = await get_agent_usage_statistics(
@@ -102,10 +99,7 @@ async def read_agent_usage_statistics(
             start_date=start_date,
             end_date=end_date,
         )
-        try:
-            await cache.set(cache_key, result, expire_seconds=120)
-        except Exception:
-            pass
+        await cache.set(cache_key, result, expire_seconds=120)
         return result
     except Exception as e:
         raise HTTPException(
@@ -148,10 +142,7 @@ async def create_usage_record(
             session_id=usage_in.session_id,
             response_time_ms=usage_in.response_time_ms,
         )
-        try:
-            await cache.clear_pattern("agent_usage_stats:*")
-        except Exception:
-            pass
+        await cache.clear_pattern("agent_usage_stats:*")
         return usage
     except HTTPException:
         raise

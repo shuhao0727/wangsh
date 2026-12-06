@@ -617,11 +617,15 @@ function buildSelfAssessmentTableXml(
       : `____ / ${quizTotal} 题（请简记一道最易错题的关键原因：                              ）`;
 
   const rows = [
-    {
-      label: "当堂微检验战绩",
-      val: quizLine,
-      rowH: 480,
-    },
+    ...(quizTotal > 0
+      ? [
+          {
+            label: "当堂微检验战绩",
+            val: quizLine,
+            rowH: 480,
+          },
+        ]
+      : []),
     {
       label: "课堂收获与疑问",
       val: `${template.step5Report.reflectionPrompt}\n`,
@@ -776,13 +780,16 @@ function buildDocumentXml(
       keepNext: true,
     }),
     buildReportOutlineTableXml(template, mode, liveData),
-    multiLineParagraphsXml("当堂微检验与学习自评：", {
-      bold: true,
-      sizeHalfPt: 19,
-      spaceBefore: 110,
-      spaceAfter: 50,
-      keepNext: true,
-    }),
+    multiLineParagraphsXml(
+      (liveData?.quizTotal ?? 5) > 0 ? "当堂微检验与学习自评：" : "课堂反思与学习自评：",
+      {
+        bold: true,
+        sizeHalfPt: 19,
+        spaceBefore: 110,
+        spaceAfter: 50,
+        keepNext: true,
+      },
+    ),
     buildSelfAssessmentTableXml(template, mode, liveData),
   ];
 

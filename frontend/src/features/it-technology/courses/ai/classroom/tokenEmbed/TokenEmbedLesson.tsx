@@ -13,11 +13,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -46,6 +48,7 @@ import {
   TOKEN_PRESETS,
   WORD_EMBEDDINGS,
 } from "./tokenEmbedEngine";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 interface TokenEmbedLessonProps {
   initialStep?: LessonStepKey;
@@ -100,47 +103,74 @@ const DEFAULT_STATE: PersistedTokenState = {
 };
 
 function loadState(): PersistedTokenState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedTokenState>;
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
-      passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
-      quizAnswers: parsed.quizAnswers ?? {},
-      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
+  const parsed = readStorageJson<Partial<PersistedTokenState> | null>(STORAGE_KEY, null);
+  if (!parsed || typeof parsed !== "object") return DEFAULT_STATE;
+  return {
+    ...DEFAULT_STATE,
+    ...parsed,
+    labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
+    passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
+    quizAnswers: parsed.quizAnswers ?? {},
+    reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
+  };
 }
 
 const THEORY_SLIDES = [
   {
     badge: "原理 1 · 为什么不切单个字母，也不收全部整词？",
     title: "子词（Subword / Token）站在「逐字符太长」与「整词表太胖」的平衡点",
-    desc: "逐字母切分会让序列拉长 4～5 倍拖慢算力；整词词表则膨胀到数百万，遇到新组合词仍会变成 <UNK>。",
+    desc: "逐字母会让序列拉长 4～5 倍拖慢算力；整词词表则过胖，遇到新词仍会变成 <UNK>。",
     keyTakeaway: "常用词整体编码，生僻词拆成已知前后缀（如 un + happ + iness），兼顾长度与覆盖率。",
+    formulaLabel: "分词压缩比（Token Compression Ratio）",
+    formulaTex: String.raw`r = \frac{L_{\text{char}}}{L_{\text{token}}}`,
+    formulaExplain: "把一段文本从字符序列压缩成 Token 序列后，序列缩短的倍数；压缩比越高，模型一次能读进的上下文越长。",
+    formulaLegend: [
+      { tex: String.raw`L_{\text{char}}`, meaning: "原始字符长度（例如 strawberry 为 10）" },
+      { tex: String.raw`L_{\text{token}}`, meaning: "BPE 切分后的 Token 数量（例如 str/aw/berry 为 3）" },
+      { tex: String.raw`r`, meaning: "压缩倍数（数值越大越省算力，但也越容易遮挡单字母细节）" },
+    ],
   },
   {
     badge: "原理 2 · BPE（字节对编码）怎么自动造词表",
     title: "哪对相邻片段最常共现，就把哪对反复合并成新词条",
-    desc: "BPE 从单个字符起步扫描语料，每轮挑选共现频次最高的相邻片段对合并，迭代至预设词表规模。",
-    keyTakeaway: "因语料分布与字符密度不同，表达同一含义时中英文消耗的 Token 数量存在差异。",
+    desc: "BPE 从单字符出发扫描语料，每轮挑选共现频次最高的相邻片段对合并，直至词表达到目标规模。",
+    keyTakeaway: "语料分布与字符密度不同，表达同一含义时中英文消耗的 Token 数存在差异。",
+    formulaLabel: "BPE 贪心合并准则",
+    formulaTex: String.raw`(u^*, v^*) = \arg\max_{(u,\,v)} \operatorname{count}(u, v)`,
+    formulaExplain: "每一轮在当前序列里数一遍所有相邻两块的出现次数，挑出最高频的那一对融合成一个新子词。",
+    formulaLegend: [
+      { tex: String.raw`(u, v)`, meaning: "序列中紧挨着出现的任意一对片段" },
+      { tex: String.raw`\operatorname{count}(u, v)`, meaning: "这对相邻片段在语料里的共现次数" },
+      { tex: String.raw`(u^*, v^*)`, meaning: "本轮胜出、将被合并成新 Token 的最高频相邻对" },
+    ],
   },
   {
     badge: "原理 3 · 从离散编码到连续「词向量 Embedding」",
     title: "离散 ID 彼此孤立无法比远近；词向量用高维坐标刻画语义",
-    desc: "单凭整数编号，模型看不出「苹果」和「草莓」比跟「火箭」更接近；映射到稠密词向量后，近义词在空间中自然聚簇。",
+    desc: "整数编号本身没有远近之分；查表映射到稠密词向量后，近义词在空间中自然聚成一簇。",
     keyTakeaway: "词向量（Embedding）是把离散文字符号送入神经网络可微计算的入口。",
+    formulaLabel: "离散 ID → 高维词向量映射",
+    formulaTex: String.raw`\mathbf{e}_w = \mathbf{E}[\operatorname{id}(w)] \in \mathbb{R}^d`,
+    formulaExplain: "每个 Token ID 就像字典页码，模型按页码在词向量表里取出一串实数坐标，从此词语可以参与加减与微积分。",
+    formulaLegend: [
+      { tex: String.raw`\operatorname{id}(w)`, meaning: "词语或子词 w 对应的整数 Token 编号" },
+      { tex: String.raw`\mathbf{E}`, meaning: "可训练的词向量查表矩阵（Embedding Table）" },
+      { tex: String.raw`\mathbb{R}^d`, meaning: "d 维连续实数空间（本课为 6D，大模型常达数千维）" },
+    ],
   },
   {
     badge: "原理 4 · 语义空间的「加减几何魔法」",
     title: "国王 − 男人 + 女人 ≈ 女王：空间方向编码着隐含语义关系",
-    desc: "模型从上下文中学到性别、国家-首都等相对位移方向，因此在向量空间做加减平移即可检索出对应类比词。",
+    desc: "模型从上下文学到性别、国家—首都等位移方向，做向量加减平移并用余弦夹角即可检索类比词。",
     keyTakeaway: "余弦相似度衡量两向量的夹角：0° 为 +1.00（最接近），90° 为 0（无关联）。",
+    formulaLabel: "余弦相似度与词向量类比算术",
+    formulaTex: String.raw`\cos(\mathbf{a}, \mathbf{b}) = \frac{\mathbf{a} \cdot \mathbf{b}}{\|\mathbf{a}\|_2\,\|\mathbf{b}\|_2}, \quad \mathbf{v}_{\text{目标}} = \mathbf{v}(\text{国王}) - \mathbf{v}(\text{男人}) + \mathbf{v}(\text{女人})`,
+    formulaExplain: "先用向量加减算出目标落点，再与词表里所有词算余弦夹角，夹角最小（cos 最接近 1）的词就是类比答案。",
+    formulaLegend: [
+      { tex: String.raw`\mathbf{a}\cdot\mathbf{b}`, meaning: "两向量逐维相乘再求和（点积）" },
+      { tex: String.raw`\|\mathbf{a}\|_2`, meaning: "向量的 L2 长度（模长），消除词频幅度干扰" },
+      { tex: String.raw`\mathbf{v}_{\text{目标}}`, meaning: "经语义平移后得到的目标查询向量" },
+    ],
   },
 ] as const;
 
@@ -188,11 +218,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
+    writeStorageJson(STORAGE_KEY, state);
   }, [state]);
 
   const goStep = (next: LessonStepKey, subTab?: string) => {
@@ -615,7 +641,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         {/* ================= ① 情景引入 ================= */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 大模型数字母翻车案）
@@ -711,12 +737,22 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
 
         {/* ================= ② 小组探究 ================= */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  02 · 小组探究（约 8 分钟 · BPE 子词合并工作台）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    02 · 小组探究（约 8 分钟 · BPE 子词合并工作台）
+                  </span>
+                  <ConceptTipPopover label="什么是 BPE？" title="BPE（字节对编码）速查" variant="help">
+                    <p className="m-0">
+                      <strong>BPE（Byte Pair Encoding）</strong>从单个字符出发，反复把相邻出现次数最多的片段对合并成新子词。
+                    </p>
+                    <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                      观察技巧：先看轮数 = 0（全单字符），再慢慢往右拖，留意 <code>er</code>、<code>rr</code> 等高频对怎样先抱团。
+                    </p>
+                  </ConceptTipPopover>
+                </div>
                 <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
                   输入任意文本并拖动 BPE 合并轮数，观察字符是如何一步步抱团成 Token 的
                 </h2>
@@ -814,12 +850,22 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
 
         {/* ================= ③ 理论讲解 ================= */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  03 · 理论讲解（约 8 分钟 · 子词词表与词向量几何）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    03 · 理论讲解（约 8 分钟 · 子词词表与词向量几何）
+                  </span>
+                  <ConceptTipPopover label="术语速查" title="Token / BPE / Embedding 速查" variant="tip">
+                    <ul className="m-0 list-disc space-y-1 pl-4">
+                      <li><strong>Token（子词）</strong>：模型读取文本的最小切分单位，介于字母与整词之间。</li>
+                      <li><strong>&lt;UNK&gt;</strong>：词表外未知词（Unknown），子词切分可大幅减少它。</li>
+                      <li><strong>Embedding（词向量）</strong>：把整数 ID 映射成连续坐标，让近义词在空间聚簇。</li>
+                      <li><strong>余弦相似度</strong>：只看方向夹角，不看向量长短，范围 <MathFormula tex={String.raw`[-1, +1]`} />。</li>
+                    </ul>
+                  </ConceptTipPopover>
+                </div>
                 <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
                   如何把人类语言稳稳变成神经网络能做微积分的「语义坐标」？
                 </h2>
@@ -854,6 +900,12 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
                   {THEORY_SLIDES[slideIdx].desc}
                 </p>
+                <MathFormulaCard
+                  label={THEORY_SLIDES[slideIdx].formulaLabel}
+                  tex={THEORY_SLIDES[slideIdx].formulaTex}
+                  plainExplain={THEORY_SLIDES[slideIdx].formulaExplain}
+                  legend={[...THEORY_SLIDES[slideIdx].formulaLegend]}
+                />
                 <div className="rounded-lg border-l-4 border-[var(--ws-color-primary)] bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text)]">
                   <strong>课堂要点：</strong>
                   {THEORY_SLIDES[slideIdx].keyTakeaway}
@@ -912,12 +964,21 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
 
         {/* ================= ④ 试验探究 ================= */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  04 · 试验探究（约 12 分钟 · BPE 压缩 + 词向量星图 + Python 真代码）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    04 · 试验探究（约 12 分钟 · BPE 压缩 + 词向量星图 + Python 真代码）
+                  </span>
+                  <ConceptTipPopover label="实验操作提示" title="三舞台通关指引" variant="tip">
+                    <ol className="m-0 list-decimal space-y-1 pl-4">
+                      <li><strong>A 双关卡</strong>：把 <code>strawberry</code> 合并到 <MathFormula tex={String.raw`\le 3`} /> 枚 Token，并分别点亮王室与首都类比。</li>
+                      <li><strong>B 星图台</strong>：点星图圆点或下拉挑词，保存 2 组台账自动对比余弦 <MathFormula tex={String.raw`\Delta`} /> 差值。</li>
+                      <li><strong>C 代码关</strong>：浏览器内直接运行 Python，完成 3 道核心函数填空。</li>
+                    </ol>
+                  </ConceptTipPopover>
+                </div>
                 <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
                   完成双挑战、用算式游走语义星图，再用 Python 手写 BPE 与余弦函数
                 </h2>
@@ -932,7 +993,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
               {[
                 { id: "game" as const, icon: Gamepad2, title: "A. 子词压缩 & 双类比挑战", sub: "≤3 Token + 两组语义加减" },
                 { id: "lab" as const, icon: FlaskConical, title: "B. 词向量语义星图 & 余弦台", sub: "自由选词测距 + 类比箭头" },
-                { id: "python" as const, icon: Code2, title: "C. 真 Python 代码接管", sub: "3 关 BPE/余弦 + 自由沙箱" },
+                { id: "python" as const, icon: Code2, title: "C. 真 Python 代码接管", sub: "3 关 BPE/余弦 + 自由试验场" },
               ].map((tab) => {
                 const Icon = tab.icon;
                 const active = expTab === tab.id;
@@ -989,9 +1050,18 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
 
                 {challengeTab === "bpe" ? (
                   <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
-                    <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-                      任务目标：推动 BPE 合并轮数，将 10 个字符的「strawberry」压缩到 ≤ 3 枚子词 Token！
-                    </h3>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                        任务目标：推动 BPE 合并轮数，将 10 个字符的「strawberry」压缩到 ≤ 3 枚子词 Token！
+                      </h3>
+                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ws-color-surface-2)] px-2.5 py-1 text-xs text-[var(--ws-color-text-secondary)]">
+                        <span>压缩比</span>
+                        <MathFormula
+                          tex={String.raw`r = \frac{10}{${c1Bpe.tokens.length}} = ${c1Bpe.compressionRatio}\times`}
+                          className="font-semibold text-[var(--ws-color-primary)]"
+                        />
+                      </span>
+                    </div>
                     <label className="block max-w-md space-y-1">
                       <div className="flex justify-between">
                         <span>BPE 合并次数</span>
@@ -1057,6 +1127,13 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                           验证 2：北京 − 中国 + 日本 {state.analogyGeoWon ? "✓" : ""}
                         </Button>
                       </div>
+                      <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2">
+                        <MathFormula
+                          tex={String.raw`\mathbf{v}_{\text{目标}} = \mathbf{v}(A) - \mathbf{v}(B) + \mathbf{v}(C),\quad w^* = \arg\max_w \cos(\mathbf{v}_{\text{目标}}, \mathbf{v}_w)`}
+                          display
+                          className="[&_.katex]:text-xs sm:[&_.katex]:text-sm"
+                        />
+                      </div>
                       {c2AnalogyMode === "none" ? (
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-[var(--ws-color-text-secondary)]">
                           请点击上方「验证 1」或「验证 2」按钮，触发 6D 词向量算式并在右侧星图观察平行位移箭头！
@@ -1097,7 +1174,13 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                 <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                   <div className="space-y-2">
-                    <div className="font-semibold text-[var(--ws-color-text)]">余弦距离测算器（点击星图或下拉挑词）</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[var(--ws-color-text)]">余弦距离测算器（点击星图或下拉挑词）</span>
+                      <MathFormula
+                        tex={String.raw`\cos(\mathbf{a},\mathbf{b}) = \frac{\mathbf{a}\cdot\mathbf{b}}{\|\mathbf{a}\|_2\|\mathbf{b}\|_2}`}
+                        className="text-xs text-[var(--ws-color-primary)]"
+                      />
+                    </div>
                     <div className="grid grid-cols-2 gap-2">
                       <select
                         value={labWordA}
@@ -1128,7 +1211,13 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                   </div>
 
                   <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                    <div className="font-semibold text-[var(--ws-color-text)]">自定义语义向量算式（A − B + C）</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[var(--ws-color-text)]">自定义语义向量算式</span>
+                      <MathFormula
+                        tex={String.raw`\mathbf{v}(A) - \mathbf{v}(B) + \mathbf{v}(C)`}
+                        className="text-xs text-[var(--ws-color-primary)]"
+                      />
+                    </div>
                     <div className="grid grid-cols-3 gap-1.5">
                       <select
                         value={labBase}
@@ -1245,7 +1334,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                     passedPythonLevels: Array.from(new Set([...prev.passedPythonLevels, lv])).sort(),
                   }))
                 }
-                consoleRightMeta="Pyodide 离线自动批改"
+                consoleRightMeta="浏览器 Python 自动批改"
               />
             )}
           </div>
@@ -1288,7 +1377,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
       <footer className="flex shrink-0 items-center justify-between border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-2 text-xs text-[var(--ws-color-text-tertiary)]">
         <div className="flex items-center gap-2">
           <Sparkles className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
-          <span>第 5 课 · BPE 子词切分与 6D 词向量检索全在前端实时计算</span>
+          <span>第 5 课 · BPE 子词切分与 6D 词向量检索全在浏览器实时计算</span>
         </div>
         <button
           type="button"

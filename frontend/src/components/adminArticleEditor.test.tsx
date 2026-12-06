@@ -39,10 +39,6 @@ vi.mock("@/lib/toast", () => ({
   },
 }));
 
-vi.mock("@/hooks/useBreakpoint", () => ({
-  useBreakpoint: () => ({ sm: true, md: true, lg: true, xl: true, xxl: true }),
-}));
-
 vi.mock("@services", () => ({
   articleApi: {
     getArticle: getArticleMock,

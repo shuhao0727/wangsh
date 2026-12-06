@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom';
 import 'katex/dist/katex.min.css';
 import './styles/index.css';
 import './styles/ui-polish.css';
+import './styles/woodland-motion.css';
 import "./styles/responsive-audit.css";
 import "./utils/dayjs";
 import App from './App';

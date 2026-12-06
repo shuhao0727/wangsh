@@ -11,13 +11,15 @@ import {
   GraduationCap,
   LogIn,
   RotateCcw,
-  ShieldAlert,
   Sparkles,
-  TriangleAlert,
   Users,
 } from 'lucide-react';
-import rollcallHeroUrl from '@/assets/it-technology/rollcall-hero.svg';
-import rollcallStateUrl from '@/assets/it-technology/rollcall-state.svg';
+import {
+  HedgehogAlertIllustration,
+  OwlGuardIllustration,
+  RollCallMeadowHeroIllustration,
+  SproutSeedlingIllustration,
+} from '@/features/woodland/WoodlandIllustrations';
 
 interface Props {
   onSelect: (record: DianmingClass) => void;
@@ -133,10 +135,7 @@ const ClassSelector: React.FC<Props> = ({ onSelect }) => {
         <div className="it-rollcall-state-wrap">
           <div className="it-rollcall-state-card" role="status" aria-live="polite">
             <div className="it-rollcall-state-visual">
-              <img src={rollcallStateUrl} alt="" aria-hidden="true" className="it-rollcall-state-art" />
-              <span className="it-rollcall-state-badge" data-tone="indigo" aria-hidden="true">
-                <LogIn className="h-4 w-4" />
-              </span>
+              <OwlGuardIllustration className="h-20 w-20" />
             </div>
             <h2 className="it-rollcall-state-title">请先登录查看班级名单</h2>
             <p className="it-rollcall-state-desc">{loadError.message}</p>
@@ -167,14 +166,11 @@ const ClassSelector: React.FC<Props> = ({ onSelect }) => {
           aria-live={isForbidden ? 'polite' : 'assertive'}
         >
           <div className="it-rollcall-state-visual">
-            <img src={rollcallStateUrl} alt="" aria-hidden="true" className="it-rollcall-state-art" />
-            <span
-              className="it-rollcall-state-badge"
-              data-tone={isForbidden ? 'error' : 'warning'}
-              aria-hidden="true"
-            >
-              {isForbidden ? <ShieldAlert className="h-4 w-4" /> : <TriangleAlert className="h-4 w-4" />}
-            </span>
+            {isForbidden ? (
+              <OwlGuardIllustration className="h-20 w-20" />
+            ) : (
+              <HedgehogAlertIllustration className="h-20 w-20" />
+            )}
           </div>
           <h2 className="it-rollcall-state-title">
             {isForbidden ? '暂无访问权限' : '班级名单加载失败'}
@@ -202,10 +198,7 @@ const ClassSelector: React.FC<Props> = ({ onSelect }) => {
       <div className="it-rollcall-state-wrap">
         <div className="it-rollcall-state-card" role="status" aria-live="polite">
           <div className="it-rollcall-state-visual">
-            <img src={rollcallStateUrl} alt="" aria-hidden="true" className="it-rollcall-state-art" />
-            <span className="it-rollcall-state-badge" data-tone="primary" aria-hidden="true">
-              <Users className="h-4 w-4" />
-            </span>
+            <SproutSeedlingIllustration className="h-20 w-20" />
           </div>
           <h2 className="it-rollcall-state-title">暂无班级名单</h2>
           <p className="it-rollcall-state-desc">暂无班级数据，请联系管理员添加</p>
@@ -254,7 +247,7 @@ const ClassSelector: React.FC<Props> = ({ onSelect }) => {
           </div>
         </div>
         <div className="it-rollcall-hero-visual" aria-hidden="true">
-          <img src={rollcallHeroUrl} alt="" className="it-rollcall-hero-art" />
+          <RollCallMeadowHeroIllustration className="it-rollcall-hero-art" />
         </div>
       </section>
 

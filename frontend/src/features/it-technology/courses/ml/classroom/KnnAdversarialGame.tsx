@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { LABELS, type KnnLabel } from "@/services/knn";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../classroom/ClassroomGuidance";
+import { MathFormula, MathFormulaCard } from "../../../classroom/MathFormula";
 import {
   buildSandboxPreset,
   DEFAULT_EXPERIMENT_CONFIG,
@@ -534,9 +536,17 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
             {/* 攻防控制卡 */}
             {spyPhase === "attack" ? (
               <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-red-600">
-                  <Swords className="h-3.5 w-3.5 shrink-0" />
-                  <span>进攻任务：在右图点击空白处投放卧底（{spies.length}/5），骗翻 K=1 AI！</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-red-600">
+                    <Swords className="h-3.5 w-3.5 shrink-0" />
+                    <span>进攻任务：在右图点击空白处投放卧底（{spies.length}/5），骗翻 K=1 AI！</span>
+                  </div>
+                  <ConceptTipPopover label="为何 K=1 易上当？" title="过拟合噪点与 K 值平滑" align="right">
+                    <p className="m-0">
+                      当 <MathFormula tex={String.raw`K = 1`} /> 时，模型只听最近 1 个点的意见，极易被 1 个噪声/卧底点篡改决策边界；增大{" "}
+                      <MathFormula tex={String.raw`K`} /> 可用多数表决抑制个别异常点。
+                    </p>
+                  </ConceptTipPopover>
                 </div>
                 <div className="space-y-1.5">
                   <div className="text-xs text-[var(--ws-color-text-secondary)]">
@@ -906,6 +916,16 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
             </div>
 
             {/* 准确率仪表盘 */}
+            <MathFormulaCard
+              label="拆弹公式 · Min-Max 归一化 & Z-Score 标准化"
+              tex={String.raw`x'_{\text{MinMax}} = \frac{x - x_{\min}}{x_{\max} - x_{\min}},\qquad x'_{\text{Z}} = \frac{x - \mu}{\sigma}`}
+              plainExplain="单一维度被放大千倍后，其差值平方会彻底淹没其余 5 维；两种预处理都能消除单位量纲差异，让 6 个特征公平参与距离计算。"
+              legend={[
+                { tex: String.raw`x_{\min}, x_{\max}`, meaning: "该特征列在全班样本中的最小值与最大值" },
+                { tex: String.raw`\mu, \sigma`, meaning: "该特征列的样本均值与标准差" },
+              ]}
+            />
+
             <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-2.5">
               <div className="flex items-baseline justify-between">
                 <span className="text-xs font-medium text-[var(--ws-color-text-secondary)]">

@@ -6,7 +6,7 @@ import { configureMonacoWorkers } from "./monacoWorkers";
 let configured = false;
 
 export function configureMonaco(): void {
-  if (configured || typeof window === "undefined") return;
+  if (configured) return;
 
   configureMonacoWorkers();
   loader.config({ monaco });

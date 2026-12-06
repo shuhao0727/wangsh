@@ -277,7 +277,7 @@ async def export_my_data(
         ]
 
         export_data = {
-            "export_date": datetime.utcnow().isoformat(),
+            "export_date": datetime.now(timezone.utc).isoformat(),
             "data_subject": "GDPR 数据导出（仅本人 AI 对话与小组讨论消息）",
             "operation_id": operation_id,
             "data_scope": DATA_SCOPE,
@@ -368,7 +368,7 @@ async def delete_my_data(
             "message": "已删除本人 AI 对话与小组讨论消息；账号、课堂互动、学习进度、测评、分析结果及备份未包含。",
             "operation_id": operation_id,
             "data_scope": DATA_SCOPE,
-            "deleted_at": datetime.utcnow().isoformat(),
+            "deleted_at": datetime.now(timezone.utc).isoformat(),
             "deleted_items": {
                 "conversations": conversations_count,
                 "discussion_messages": messages_count,

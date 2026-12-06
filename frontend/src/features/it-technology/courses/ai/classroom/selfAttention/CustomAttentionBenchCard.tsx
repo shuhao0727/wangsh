@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MathFormula } from "../../../../classroom/MathFormula";
 import {
   computeCustomSentenceAttention,
   CUSTOM_CAMPUS_SENTENCES,
@@ -47,7 +48,8 @@ export const CustomAttentionBenchCard: React.FC<CustomAttentionBenchCardProps> =
             <span>自造句子注意力试验台（自由填词，实时测双向 vs 因果遮罩）</span>
           </div>
           <p className="m-0 text-[var(--ws-color-text-secondary)]">
-            输入 3～6 个空格分隔的词语，点击任意词作为 Query，联动当前实验室的注意力头、√d_k 缩放与因果遮罩实时计算权重。
+            输入 3～6 个空格分隔的词语，点击任意词作为 Query，联动当前实验室的注意力头、
+            <MathFormula tex={String.raw`\sqrt{d_k}`} /> 缩放与因果遮罩实时计算权重。
           </p>
         </div>
 
@@ -125,7 +127,14 @@ export const CustomAttentionBenchCard: React.FC<CustomAttentionBenchCardProps> =
                   <div className="flex items-center justify-between font-mono">
                     <span className="font-semibold text-[var(--ws-color-text)]">Key: {tok}</span>
                     <span className="text-[var(--ws-color-primary)]">
-                      {masked ? "遮罩 (-∞)" : `${pct}%`}
+                      {masked ? (
+                        <span className="inline-flex items-center gap-0.5 font-sans">
+                          <span>遮罩</span>
+                          <MathFormula tex={String.raw`(-\infty)`} />
+                        </span>
+                      ) : (
+                        `${pct}%`
+                      )}
                     </span>
                   </div>
                   <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--ws-color-surface)]">

@@ -8,7 +8,7 @@ from typing import Annotated, Any, Dict, List, Optional, Tuple
 import pandas as pd
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
-from sqlalchemy import Numeric, and_, case, cast, func, or_, select, tuple_
+from sqlalchemy import and_, func, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -19,8 +19,8 @@ from app.api.endpoints.xbk.import_errors import (is_constraint_violation, record
 from app.api.endpoints.xbk.import_snapshots import (
     prepare_import_row, require_xlsx_format, validate_import_parent_snapshots,
 )
-from app.api.endpoints.xbk._common import (UNSELECTED_COURSE_CODES, apply_common_filters,
-                                           apply_search_filter, selection_reference_errors)
+from app.api.endpoints.xbk._common import selection_reference_errors
+from app.services.xbk.export_service import build_export_frames, write_export_workbook
 from app.services.xbk.locking import lock_key_rows
 from app.services.xbk.selection_rules import (SelectionMutation, apply_selection_mutations,
                                               guard_course_change, guard_student_change,
@@ -28,9 +28,8 @@ from app.services.xbk.selection_rules import (SelectionMutation, apply_selection
                                               prefetch_student_references)
 from app.core.deps import require_admin
 from app.db.database import get_db
-from app.models import XbkCourse, XbkSelection, XbkStudent
+from app.models import XbkStudent
 from app.schemas.xbk.academic_year import AcademicYear, normalize_academic_year
-from app.services.xbk.exports.common import force_text_cells
 from app.schemas.xbk.data import XbkCourseUpsert, XbkSelectionUpsert, XbkStudentUpsert
 from pydantic import ValidationError
 
@@ -460,22 +459,7 @@ def _write_export_workbook(
     df: pd.DataFrame,
     diagnostics_df: Optional[pd.DataFrame],
 ) -> io.BytesIO:
-    """同步生成导出工作簿（openpyxl 写盘 + 逐 sheet 样式）。
-
-    openpyxl 的写入与样式全为 CPU 密集的同步调用（3000 行实测约 0.18s，
-    更大的表线性增长），直接放在 async 路由里会阻塞事件循环，因此由调用方
-    放进线程池执行。
-    """
-    output = io.BytesIO()
-    with pd.ExcelWriter(output, engine="openpyxl") as writer:
-        df.to_excel(writer, index=False, sheet_name="data")
-        if diagnostics_df is not None:
-            diagnostics_df.to_excel(writer, index=False, sheet_name="diagnostics")
-        for ws in writer.book.worksheets:
-            _style_worksheet(ws)
-            force_text_cells(ws)
-    output.seek(0)
-    return output
+    return write_export_workbook(df, diagnostics_df, _style_worksheet)
 
 
 @router.get("/export")
@@ -491,295 +475,15 @@ async def export_data(
     _: Dict[str, Any] = Depends(require_admin),
 ) -> StreamingResponse:
     require_xlsx_format(format)
-    diagnostics_df = None
-    if scope == "students":
-        stmt = select(XbkStudent).where(XbkStudent.is_deleted.is_(False))
-        if year is not None:
-            stmt = stmt.where(XbkStudent.year == year)
-        if term:
-            stmt = stmt.where(XbkStudent.term == term)
-        if grade:
-            stmt = stmt.where(XbkStudent.grade == grade)
-        if class_name:
-            stmt = stmt.where(XbkStudent.class_name == class_name)
-        if search_text and search_text.strip():
-            keyword = f"%{search_text.strip()}%"
-            stmt = stmt.where(
-                or_(
-                    XbkStudent.student_no.ilike(keyword),
-                    XbkStudent.name.ilike(keyword),
-                    XbkStudent.class_name.ilike(keyword),
-                )
-            )
-        rows = (await db.execute(stmt.order_by(XbkStudent.class_name.asc(), XbkStudent.student_no.asc()))).scalars().all()
-        df = pd.DataFrame(
-            [
-                {
-                    "学年": r.year,
-                    "学期": r.term,
-                    "年级": r.grade,
-                    "班级": r.class_name,
-                    "学号": r.student_no,
-                    "姓名": r.name,
-                    "性别": r.gender,
-                }
-                for r in rows
-            ]
-        )
-    elif scope == "courses":
-        stmt = select(XbkCourse).where(XbkCourse.is_deleted.is_(False))
-        if year is not None:
-            stmt = stmt.where(XbkCourse.year == year)
-        if term:
-            stmt = stmt.where(XbkCourse.term == term)
-        if grade:
-            stmt = stmt.where(XbkCourse.grade == grade)
-        if search_text and search_text.strip():
-            keyword = f"%{search_text.strip()}%"
-            stmt = stmt.where(
-                or_(
-                    XbkCourse.course_code.ilike(keyword),
-                    XbkCourse.course_name.ilike(keyword),
-                    XbkCourse.teacher.ilike(keyword),
-                    XbkCourse.location.ilike(keyword),
-                )
-            )
-        rows = (await db.execute(stmt.order_by(XbkCourse.course_code.asc()))).scalars().all()
-        df = pd.DataFrame(
-            [
-                {
-                    "学年": r.year,
-                    "学期": r.term,
-                    "年级": r.grade,
-                    "课程代码": r.course_code,
-                    "课程名称": r.course_name,
-                    "课程负责人": r.teacher,
-                    "各班限报人数": r.quota,
-                    "上课地点": r.location,
-                }
-                for r in rows
-            ]
-        )
-    elif scope in {"selections", "course_results"}:
-        student_join = and_(
-            XbkStudent.is_deleted.is_(False),
-            XbkStudent.year == XbkSelection.year,
-            XbkStudent.term == XbkSelection.term,
-            XbkStudent.student_no == XbkSelection.student_no,
-        )
-        selection_join = and_(
-            XbkSelection.is_deleted.is_(False),
-            XbkSelection.year == XbkStudent.year,
-            XbkSelection.term == XbkStudent.term,
-            XbkSelection.student_no == XbkStudent.student_no,
-        )
-        course_join = and_(
-            XbkCourse.is_deleted.is_(False),
-            XbkCourse.year == XbkSelection.year,
-            XbkCourse.term == XbkSelection.term,
-            XbkCourse.course_code == XbkSelection.course_code,
-        )
-        missing_label = case((XbkSelection.id.is_(None), "休学或其他"), else_="未选")
-        student_name = (
-            XbkStudent.name if scope == "course_results" else
-            case((XbkSelection.id.is_not(None), XbkSelection.name), else_=XbkStudent.name)
-        )
-        columns = [
-            XbkStudent.year.label("year"), XbkStudent.term.label("term"),
-            XbkStudent.grade.label("grade"), XbkStudent.student_no.label("student_no"),
-            student_name.label("student_name"),
-            func.coalesce(func.nullif(XbkSelection.course_code, ""), missing_label).label("course_code"),
-        ]
-        if scope == "course_results":
-            columns.extend([
-                XbkStudent.class_name.label("class_name"),
-                func.coalesce(func.nullif(XbkCourse.course_name, ""), missing_label).label("course_name"),
-                XbkCourse.teacher.label("teacher"), XbkCourse.location.label("location"),
-            ])
-        # Match the list's active-roster row set, including virtual unselected rows.
-        # Grade remains live-roster grade, not the historical selection snapshot.
-        stmt = (
-            select(*columns)
-            .select_from(XbkStudent)
-            .outerjoin(XbkSelection, selection_join)
-            .outerjoin(XbkCourse, course_join)
-        )
-        stmt = apply_common_filters(
-            stmt.where(XbkStudent.is_deleted.is_(False)), XbkStudent, year, term, grade, None,
-        )
-        search_columns = [
-            XbkStudent.student_no, XbkStudent.name, XbkStudent.class_name,
-            XbkSelection.course_code,
-        ]
-        if scope == "course_results":
-            search_columns.extend([
-                XbkCourse.course_name, XbkCourse.teacher, XbkCourse.location,
-            ])
-        stmt = apply_search_filter(stmt, search_text, search_columns)
-        if class_name:
-            stmt = stmt.where(XbkStudent.class_name == class_name)
-        order = [XbkStudent.class_name.asc()]
-        if scope == "course_results":
-            numeric_student_no = cast(
-                func.nullif(func.regexp_replace(XbkStudent.student_no, r"\D", "", "g"), ""),
-                Numeric(50, 0),
-            )
-            order.append(numeric_student_no.asc().nulls_last())
-        order.extend([XbkStudent.student_no.asc(), XbkSelection.course_code.asc()])
-        rows = (await db.execute(stmt.order_by(*order))).all()
-
-        # Retain the previous orphan diagnostics, but not as fictitious list rows.
-        # A soft-deleted parent is deliberately equivalent to a missing active one.
-        diagnostic_columns = [
-            XbkSelection.year.label("year"), XbkSelection.term.label("term"),
-            XbkSelection.grade.label("grade"), XbkSelection.student_no.label("student_no"),
-            XbkSelection.name.label("student_name"), XbkSelection.course_code.label("course_code"),
-        ]
-        if scope == "course_results":
-            diagnostic_columns.extend([
-                XbkStudent.class_name.label("class_name"), XbkCourse.course_name.label("course_name"),
-                XbkCourse.teacher.label("teacher"), XbkCourse.location.label("location"),
-            ])
-        diagnostic_stmt = (
-            select(*diagnostic_columns).select_from(XbkSelection)
-            .outerjoin(XbkStudent, student_join)
-            .where(XbkSelection.is_deleted.is_(False), XbkStudent.id.is_(None))
-        )
-        if scope == "course_results":
-            diagnostic_stmt = diagnostic_stmt.outerjoin(XbkCourse, course_join)
-        if year is not None:
-            diagnostic_stmt = diagnostic_stmt.where(XbkSelection.year == year)
-        if term:
-            diagnostic_stmt = diagnostic_stmt.where(XbkSelection.term == term)
-        if grade:
-            diagnostic_stmt = diagnostic_stmt.where(XbkSelection.grade == grade)
-        if class_name:
-            # No active roster means no class membership, as before this change.
-            diagnostic_stmt = diagnostic_stmt.where(XbkStudent.class_name == class_name)
-        if search_text and search_text.strip():
-            keyword = f"%{search_text.strip()}%"
-            search_columns = [XbkSelection.student_no, XbkSelection.course_code, XbkSelection.name]
-            if scope == "course_results":
-                search_columns.extend([
-                    XbkStudent.class_name, XbkCourse.course_name, XbkCourse.teacher, XbkCourse.location,
-                ])
-            diagnostic_stmt = diagnostic_stmt.where(or_(*(col.ilike(keyword) for col in search_columns)))
-        diagnostic_rows = (await db.execute(diagnostic_stmt.order_by(
-            XbkSelection.student_no.asc(), XbkSelection.course_code.asc(),
-        ))).all()
-
-        headers = ["学年", "学期", "年级", "学号", "姓名", "课程代码"]
-        if scope == "course_results":
-            headers = ["学年", "学期", "年级", "班级", "学号", "姓名", "课程代码", "课程名称", "负责人", "地点"]
-
-        def export_row(row):
-            result = {
-                "学年": row.year, "学期": row.term, "年级": row.grade,
-                "学号": row.student_no, "姓名": row.student_name, "课程代码": row.course_code,
-            }
-            if scope == "course_results":
-                result.update({
-                    "年级": row.grade or None, "姓名": row.student_name or None,
-                    "班级": row.class_name or None, "课程名称": row.course_name or None,
-                    "负责人": row.teacher or None, "地点": row.location or None,
-                })
-            return result
-
-        # Explicit columns retain an intelligible sheet even when there are no rows.
-        df = pd.DataFrame([export_row(row) for row in rows], columns=headers)
-        diagnostics_df = pd.DataFrame([export_row(row) for row in diagnostic_rows], columns=headers)
-    elif scope == "unselected":
-        stmt = (
-            select(XbkStudent)
-            .select_from(XbkSelection)
-            .join(
-                XbkStudent,
-                and_(
-                    XbkStudent.is_deleted.is_(False),
-                    XbkStudent.year == XbkSelection.year,
-                    XbkStudent.term == XbkSelection.term,
-                    XbkStudent.student_no == XbkSelection.student_no,
-                ),
-            )
-            .where(
-                XbkSelection.is_deleted.is_(False),
-                XbkSelection.course_code.in_(UNSELECTED_COURSE_CODES)
-            )
-        )
-        if year is not None:
-            stmt = stmt.where(XbkSelection.year == year)
-        if term:
-            stmt = stmt.where(XbkSelection.term == term)
-        if grade:
-            stmt = stmt.where(XbkStudent.grade == grade)
-        if class_name:
-            stmt = stmt.where(XbkStudent.class_name == class_name)
-        stmt = apply_search_filter(stmt, search_text, [
-            XbkStudent.student_no, XbkStudent.name, XbkStudent.class_name,
-        ])
-
-        rows = (await db.execute(stmt.order_by(XbkStudent.class_name.asc(), XbkStudent.student_no.asc()))).scalars().all()
-        df = pd.DataFrame(
-            [
-                {
-                    "学年": r.year,
-                    "学期": r.term,
-                    "年级": r.grade,
-                    "班级": r.class_name,
-                    "学号": r.student_no,
-                    "姓名": r.name,
-                    "性别": r.gender,
-                }
-                for r in rows
-            ]
-        )
-    elif scope == "suspended":
-        students_stmt = select(XbkStudent).where(XbkStudent.is_deleted.is_(False))
-        selections_stmt = (
-            select(XbkSelection.id)
-            .where(
-                XbkSelection.is_deleted.is_(False),
-                XbkSelection.year == XbkStudent.year,
-                XbkSelection.term == XbkStudent.term,
-                XbkSelection.student_no == XbkStudent.student_no,
-            )
-        )
-        if year is not None:
-            students_stmt = students_stmt.where(XbkStudent.year == year)
-        if term:
-            students_stmt = students_stmt.where(XbkStudent.term == term)
-        if grade:
-            students_stmt = students_stmt.where(XbkStudent.grade == grade)
-        if class_name:
-            students_stmt = students_stmt.where(XbkStudent.class_name == class_name)
-        if search_text and search_text.strip():
-            keyword = f"%{search_text.strip()}%"
-            students_stmt = students_stmt.where(
-                or_(
-                    XbkStudent.student_no.ilike(keyword),
-                    XbkStudent.name.ilike(keyword),
-                    XbkStudent.class_name.ilike(keyword),
-                )
-            )
-        students_stmt = students_stmt.where(~selections_stmt.exists())
-        students = (await db.execute(students_stmt.order_by(XbkStudent.class_name.asc(), XbkStudent.student_no.asc()))).scalars().all()
-        df = pd.DataFrame(
-            [
-                {
-                    "学年": r.year,
-                    "学期": r.term,
-                    "年级": r.grade,
-                    "班级": r.class_name,
-                    "学号": r.student_no,
-                    "姓名": r.name,
-                    "性别": r.gender,
-                }
-                for r in students
-            ]
-        )
-    else:
-        raise HTTPException(status_code=422, detail=f"不支持的导出范围: {scope}")
-
+    df, diagnostics_df = await build_export_frames(
+        db,
+        scope=scope,
+        year=year,
+        term=term,
+        grade=grade,
+        class_name=class_name,
+        search_text=search_text,
+    )
     # Excel 生成是同步 CPU 操作，放进线程池，避免单 worker 下阻塞事件循环
     output = await run_in_threadpool(_write_export_workbook, df, diagnostics_df)
 

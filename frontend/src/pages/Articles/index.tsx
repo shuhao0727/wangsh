@@ -29,7 +29,10 @@ import type {
 } from "@services";
 import EmptyState from "@components/Common/EmptyState";
 import articlesEmptyUrl from "@/assets/articles/articles-empty.svg";
-import ArticleItem, { getCategoryVisual } from "./components/ArticleItem";
+import ArticleItem, {
+  getCategoryVisual,
+  useCategoryToneVersion,
+} from "./components/ArticleItem";
 import "./Articles.css";
 
 const DEFAULT_PAGE_SIZE = 12;
@@ -169,6 +172,7 @@ const ArticlesPage: React.FC = () => {
   );
   const debouncedKeyword = useDebounce(searchKeyword, 450);
   const [refreshKey, setRefreshKey] = useState(0);
+  useCategoryToneVersion();
 
   const refreshTimerRef = useRef<number | null>(null);
   const lastRefreshAtRef = useRef(0);

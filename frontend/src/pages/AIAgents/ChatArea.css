@@ -67,13 +67,23 @@
   white-space: nowrap;
   border: var(--ws-border-width) solid var(--ws-color-border);
   text-decoration: none;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.2s ease,
+    transform 0.26s var(--ws-ease-spring);
 }
 
 .ai-dock-chip:hover {
   background: var(--ws-color-primary-soft);
   border-color: color-mix(in srgb, var(--ws-color-primary) 28%, transparent);
   color: var(--ws-color-primary);
+  transform: translateY(-0.08rem);
+}
+
+.ai-dock-chip:active {
+  transform: scale(0.96);
 }
 
 .ai-dock-chip--active {
@@ -152,9 +162,10 @@
   opacity: 0.45;
 }
 
-/* 聊天气泡：用户使用柔青发丝气泡，智能体直接落于纯白画布 */
+/* 聊天气泡：用户使用柔青发丝气泡，智能体直接落于纯白画布，丝滑入场 */
 .message-bubble-container {
   display: flex;
+  animation: ws-stagger-in 0.28s var(--ws-ease-out-expo) both;
 }
 
 .message-bubble-container.user {
@@ -415,13 +426,96 @@
 }
 
 /* 欢迎空状态极简徽章 */
+.ai-welcome-canvas {
+  border-radius: var(--ws-radius-xl);
+  background:
+    radial-gradient(
+      ellipse 56% 52% at 50% 42%,
+      var(--ws-color-dawn-soft) 0%,
+      color-mix(in srgb, var(--ws-color-leaf-soft) 45%, transparent) 48%,
+      transparent 78%
+    );
+}
+
 .ai-welcome-badge {
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--ws-color-primary) 12%, var(--ws-color-surface)) 0%,
-    color-mix(in srgb, var(--ws-color-indigo) 10%, var(--ws-color-surface)) 100%
+    color-mix(in srgb, var(--ws-color-dawn) 70%, var(--ws-color-surface)) 0%,
+    color-mix(in srgb, var(--ws-color-primary-muted) 52%, var(--ws-color-surface)) 100%
   );
-  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 16%, transparent);
+  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 20%, transparent);
+}
+
+/* 欢迎提问灵感卡（玉露轻卡片，点击即填入输入框） */
+.ai-prompt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ws-space-3);
+  text-align: left;
+}
+
+.ai-prompt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--ws-radius-md);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  background: color-mix(in srgb, var(--ws-color-surface) 92%, var(--ws-color-primary-soft));
+  text-align: left;
+  cursor: pointer;
+}
+
+.ai-prompt-card:hover {
+  border-color: color-mix(in srgb, var(--ws-color-primary) 34%, var(--ws-color-border));
+  background: var(--ws-dawn-card-glow);
+}
+
+.ai-prompt-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ws-space-2);
+}
+
+.ai-prompt-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-block: 0.125rem;
+  padding-inline: 0.5rem;
+  border-radius: 999rem;
+  background: var(--ws-color-primary-soft);
+  color: var(--ws-color-primary);
+  font-size: var(--ws-text-xs);
+  font-weight: 500;
+}
+
+.ai-prompt-arrow {
+  color: var(--ws-color-text-tertiary);
+  transition: transform 0.22s var(--ws-ease-spring), color 0.18s ease;
+}
+
+.ai-prompt-card:hover .ai-prompt-arrow {
+  color: var(--ws-color-primary);
+  transform: translate(0.125rem, -0.125rem);
+}
+
+.ai-prompt-title {
+  font-size: var(--ws-text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ws-color-text);
+}
+
+.ai-prompt-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--ws-text-xs);
+  line-height: 1.55;
+  color: var(--ws-color-text-secondary);
 }
 
 /* Thinking 动画 */
@@ -458,25 +552,4 @@
   color: var(--ws-color-text);
   border-radius: var(--ws-radius-md);
   border-bottom-right-radius: 0.3125rem;
-}
-
-/* 移动端 */
-@media (max-width: 48rem) {
-  .ai-agents-page {
-    padding: 0.25rem var(--ws-space-2) var(--ws-space-3);
-  }
-
-  .message-content-wrapper.user {
-    max-width: 90%;
-    gap: var(--ws-space-1);
-  }
-
-  .message-content-wrapper.agent {
-    max-width: 100%;
-    gap: var(--ws-space-2);
-  }
-
-  .message-bubble.user {
-    padding: var(--ws-space-2) 0.75rem;
-  }
 }

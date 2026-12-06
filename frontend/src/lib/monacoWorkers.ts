@@ -11,7 +11,6 @@ declare global {
 }
 
 function configureMonacoWorkers() {
-  if (typeof window === "undefined") return;
   if (window.MonacoEnvironment?.getWorker) return;
 
   window.MonacoEnvironment = {

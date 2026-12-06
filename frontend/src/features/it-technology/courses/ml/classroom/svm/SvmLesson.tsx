@@ -17,11 +17,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -64,6 +66,7 @@ import {
   type SvmPresetKey,
   type SvmScaleNormalizeMode,
 } from "./svmEngine";
+import { useLessonStep, usePersistedLessonState } from "../../../../classroom/useLessonSession";
 
 interface SvmLessonProps {
   initialStep?: LessonStepKey;
@@ -101,24 +104,6 @@ const DEFAULT_STATE: PersistedSvmState = {
   reportDraft: { groupName: "", members: "", section1: "", section2: "", section3: "" },
   quizAnswers: {},
 };
-
-function loadState(): PersistedSvmState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedSvmState>;
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
-      passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
-      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
-      quizAnswers: parsed.quizAnswers ?? {},
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
-}
 
 function candidateToAngleOffset(w1: number, w2: number, b: number): { angleDeg: number; offset: number } {
   const norm = Math.hypot(w1, w2) || 1;
@@ -348,9 +333,8 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
   completed,
   onMarkComplete,
 }) => {
-  const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
-  const [persisted, setPersisted] = useState<PersistedSvmState>(() => loadState());
+  const [persisted, setPersisted] = usePersistedLessonState(STORAGE_KEY, DEFAULT_STATE);
 
   // Step 1 Intro PK (Angle/Offset interactive + A/B/C presets vs SVM optimal)
   const [pkSelectedId, setPkSelectedId] = useState<string>(persisted.pkChoice || "line-a");
@@ -399,28 +383,14 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
   const [labC, setLabC] = useState<number>(0.5);
   const [labGamma, setLabGamma] = useState<number>(2.5);
 
-  useEffect(() => {
-    setStep(initialStep);
-  }, [initialStep]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-    } catch {
-      // ignore storage errors
-    }
-  }, [persisted]);
-
-  const handleSelectStep = (next: LessonStepKey, subTab?: string) => {
+  const [step, handleSelectStep] = useLessonStep(initialStep, onChangeStepUrl, (next, subTab) => {
     if (
       next === "experiment" &&
       (subTab === "game" || subTab === "lab" || subTab === "python")
     ) {
       setExpTab(subTab);
     }
-    setStep(next);
-    onChangeStepUrl?.(next);
-  };
+  });
 
   // Reference datasets
   const lgPoints = useMemo(() => buildSvmDataset("linear_gap"), []);
@@ -878,7 +848,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         <div
           className={cn(
-            "mx-auto w-full max-w-7xl space-y-6 pb-8",
+            "mx-auto w-full max-w-screen-2xl space-y-6 pb-8",
             projectorMode ? "text-base" : "text-sm",
           )}
         >
@@ -893,7 +863,8 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                   最宽安全隔离带挑战：3 条 100% 全对的直线，谁能顶住测试点漂移？
                 </h2>
                 <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                  点选候选直线或拖动角度 θ 与截距 b，与右侧 SVM 最大间隔同屏对比漂移测试点的抗噪表现。
+                  先点选候选直线或拖动角度 <MathFormula tex={String.raw`\theta`} /> 与截距{" "}
+                  <MathFormula tex="b" />，再释放漂移测试点，对比贴边线与 SVM 最宽隔离带的抗噪表现。
                 </p>
               </header>
 
@@ -949,10 +920,10 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                     </div>
 
                     <div className="grid gap-3 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3 sm:grid-cols-2">
-                      <label className="block space-y-1 text-xs">
+                      <div className="space-y-1 text-xs">
                         <div className="flex justify-between">
                           <span className="font-medium text-[var(--ws-color-text)]">
-                            手调法线角度 θ
+                            手调法线角度 <MathFormula tex={String.raw`\theta`} />
                           </span>
                           <span className="font-mono font-bold text-[var(--ws-color-indigo)] tabular-nums">
                             {pkAngleDeg}°
@@ -971,12 +942,12 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           }}
                           className="w-full accent-[var(--ws-color-indigo)]"
                         />
-                      </label>
+                      </div>
 
-                      <label className="block space-y-1 text-xs">
+                      <div className="space-y-1 text-xs">
                         <div className="flex justify-between">
                           <span className="font-medium text-[var(--ws-color-text)]">
-                            手调平移截距 b
+                            手调平移截距 <MathFormula tex="b" />
                           </span>
                           <span className="font-mono font-bold text-[var(--ws-color-indigo)] tabular-nums">
                             {pkOffset >= 0 ? `+${pkOffset.toFixed(2)}` : pkOffset.toFixed(2)}
@@ -995,7 +966,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           }}
                           className="w-full accent-[var(--ws-color-indigo)]"
                         />
-                      </label>
+                      </div>
                     </div>
                   </div>
 
@@ -1061,20 +1032,32 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                 </div>
               </div>
 
-              {/* 观察思考 + 同心圆预告对比 */}
+              {/* 核心公式与同心圆预告对比 */}
               <div className="grid gap-5 lg:grid-cols-12">
-                <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
+                <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
                   <div className="text-xs font-semibold text-[var(--ws-color-primary)]">
-                    观察思考：三条线在训练集上都 100% 全对，差距藏在哪里？
+                    观察思考：三条线训练集全对，为何只有居中的最宽隔离带扛住了漂移？
                   </div>
-                  <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                    对照不同候选线的最小安全间距（min-margin）与漂移测试率：当分界线紧贴某一方样本时，新样本稍有测量抖动会发生什么？
-                  </p>
+                  <MathFormulaCard
+                    label="分离超平面与最大几何间隔"
+                    tex={String.raw`w \cdot x + b = 0,\qquad f(x) = \operatorname{sign}(w \cdot x + b),\qquad \text{Margin} = \frac{2}{\|w\|}`}
+                    plainExplain="把两类样本分开的直线叫分离超平面；SVM 专门挑让两类最近点到它的对称走廊（几何间隔 2/‖w‖）最宽的那一条，面对未来测量抖动容错最高。"
+                    legend={[
+                      { tex: String.raw`w,\, b`, meaning: "法向量与偏置项，分别决定分界线的倾角和平移位置" },
+                      { tex: String.raw`f(x)`, meaning: "决策函数，依据 w·x + b 的正负号判定类别 +1 或 -1" },
+                      { tex: String.raw`\frac{2}{\|w\|}`, meaning: "两条间隔边界 w·x + b = ±1 之间的最大安全带宽度" },
+                    ]}
+                  />
                 </div>
 
-                <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-5">
-                  <div className="text-xs font-semibold text-[var(--ws-color-primary)]">
-                    如果 2D 直线根本切不开同心圆呢？
+                <div className="flex flex-col justify-between space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-5">
+                  <div className="space-y-1">
+                    <div className="text-xs font-semibold text-[var(--ws-color-primary)]">
+                      悬念预告：如果 2D 直线根本切不开同心圆呢？
+                    </div>
+                    <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
+                      下一步和理论页将揭晓：只需 1 行径向特征升维，就能在三维空间一刀切开。
+                    </p>
                   </div>
                   <div className="grid grid-cols-2 gap-3 font-mono text-xs tabular-nums">
                     <div className="rounded-lg border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-3">
@@ -1087,7 +1070,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                     </div>
                     <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-3">
                       <div className="font-sans font-semibold text-[var(--ws-color-success)]">
-                        +1 行 z = x² + y²
+                        +1 行 <MathFormula tex={String.raw`z = x^2 + y^2`} />
                       </div>
                       <div className="mt-1 text-xl font-bold text-[var(--ws-color-success)]">
                         {crLiftRef.testAcc}%
@@ -1121,23 +1104,47 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                   <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
                     动态隔离带工作台：删内部点看马路动不动，1 行升维破同心圆
                   </h2>
+                  <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
+                    依次点右侧 4 组对比，或点画布增删样本，观察隔离带、红竖线{" "}
+                    <MathFormula tex={String.raw`\xi_i`} /> 与目标天平的实时联动。
+                  </p>
                 </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    handleSwitchExplorePreset(explorePreset);
-                    setExploreKernel("linear");
-                    setExploreC(0.2);
-                    setScaleBomb(false);
-                    setScaleNormalized(false);
-                  }}
-                  className="h-8 gap-1.5 text-xs"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>恢复默认分布</span>
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ConceptTipPopover
+                    label="删点与量纲提示"
+                    title="删点不变性与量纲 ×10 翻车原理"
+                    variant="tip"
+                    align="right"
+                  >
+                    <p className="m-0">
+                      <strong>删内部点不动：</strong>只有贴边支持向量满足{" "}
+                      <MathFormula tex={String.raw`\alpha_i > 0`} />，内部普通点权重为{" "}
+                      <MathFormula tex="0" />，移除不影响分界线。
+                    </p>
+                    <p className="m-0">
+                      <strong>量纲 ×10 为何翻车：</strong>线性正则项惩罚{" "}
+                      <MathFormula tex={String.raw`\|w\|^2`} />、RBF 核计算{" "}
+                      <MathFormula tex={String.raw`\|x - x'\|^2`} />；未标准化时大尺度轴会主导距离，Min-Max 缩回{" "}
+                      <MathFormula tex={String.raw`[-1, 1]`} /> 即可恢复对称。
+                    </p>
+                  </ConceptTipPopover>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      handleSwitchExplorePreset(explorePreset);
+                      setExploreKernel("linear");
+                      setExploreC(0.2);
+                      setScaleBomb(false);
+                      setScaleNormalized(false);
+                    }}
+                    className="h-8 gap-1.5 text-xs"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>恢复默认分布</span>
+                  </Button>
+                </div>
               </header>
 
               <div className="grid gap-5 lg:grid-cols-12">
@@ -1368,9 +1375,11 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       </button>
                     </div>
 
-                    <label className="block space-y-1 pt-1 text-xs">
+                    <div className="space-y-1 pt-1 text-xs">
                       <div className="flex justify-between">
-                        <span>惩罚系数 C</span>
+                        <span>
+                          惩罚系数 <MathFormula tex="C" />
+                        </span>
                         <span className="font-mono font-bold tabular-nums">{exploreC}</span>
                       </div>
                       <input
@@ -1383,7 +1392,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         onChange={(e) => setExploreC(Number(e.target.value))}
                         className="w-full accent-[var(--ws-color-primary)]"
                       />
-                    </label>
+                    </div>
 
                     <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
@@ -1421,12 +1430,16 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
 
                   {/* 实时目标函数天平：½||w||² vs C·Σξ_i */}
                   <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[var(--ws-color-text)]">
-                        目标函数拔河天平：min ½||w||² + C·Σξ_i
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex flex-wrap items-center gap-1 font-semibold text-[var(--ws-color-text)]">
+                        <span className="sr-only">目标函数拔河天平：min ½||w||² + C·Σξ_i</span>
+                        <span aria-hidden="true" className="inline-flex flex-wrap items-center gap-1">
+                          目标函数拔河天平：
+                          <MathFormula tex={String.raw`\min\tfrac{1}{2}\|w\|^2 + C\sum\xi_i`} />
+                        </span>
                       </span>
                       <span className="font-mono font-bold text-[var(--ws-color-text)] tabular-nums">
-                        J = {exploreModel.objective.total.toFixed(2)}
+                        <MathFormula tex="J" /> = {exploreModel.objective.total.toFixed(2)}
                       </span>
                     </div>
 
@@ -1444,13 +1457,13 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                     <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded bg-[var(--ws-color-indigo-soft)] px-2.5 py-1.5 text-[var(--ws-color-indigo)]">
                         <div className="font-sans text-[var(--ws-color-text-secondary)]">
-                          ½||w||² 窄马路代价 ({exploreWSqPct}%)
+                          <MathFormula tex={String.raw`\tfrac{1}{2}\|w\|^2`} /> 窄马路代价 ({exploreWSqPct}%)
                         </div>
                         <div className="font-bold">{exploreModel.objective.halfWSq.toFixed(3)}</div>
                       </div>
                       <div className="rounded bg-[var(--ws-color-error-soft)] px-2.5 py-1.5 text-[var(--ws-color-error)]">
                         <div className="font-sans text-[var(--ws-color-text-secondary)]">
-                          C·Σξ_i 越界惩罚 ({exploreSlackPct}%)
+                          <MathFormula tex={String.raw`C\sum\xi_i`} /> 越界惩罚 ({exploreSlackPct}%)
                         </div>
                         <div className="font-bold">
                           {exploreModel.objective.cSumSlack.toFixed(3)} ({exploreModel.objective.slackCount}点)
@@ -1469,27 +1482,41 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       >
                         {scaleNormalized ? (
                           <span>
-                            <strong>标准化已修复：</strong>X₁ 与 X₂ 缩回 [-1, 1] 同等尺度（测试率{" "}
-                            {exploreModel.testAcc}% · SV {exploreModel.svCount} 个），最大间隔与 RBF
-                            核重回稳健对称状态。
+                            <strong>标准化已修复：</strong>
+                            <MathFormula tex={String.raw`X_1,\, X_2`} /> 缩回{" "}
+                            <MathFormula tex={String.raw`[-1, 1]`} />，测试率 {exploreModel.testAcc}% · SV{" "}
+                            {exploreModel.svCount} 个，隔离带重回稳健对称。
                           </span>
                         ) : (
                           <span>
                             <strong>量纲 ×10 翻车实况：</strong>
-                            {exploreKernel === "linear"
-                              ? `X₁ 放大 10 倍后正则项重罚 w₂ 轻罚 w₁，超平面倾角被拽偏（${exploreAngleInfo.baseAng ?? "--"}° → ${exploreAngleInfo.curAng ?? "--"}°），间隔读数虚胖至 ${exploreModel.marginWidth.toFixed(2)}！`
-                              : `RBF 核计算 ||x-z||² 时 (10Δx)² 占绝对主导，高斯核被压成细长竖条（SV 激增至 ${exploreModel.svCount} 个，测试率跌至 ${exploreModel.testAcc}%）！`}
+                            {exploreKernel === "linear" ? (
+                              <>
+                                <MathFormula tex={String.raw`X_1`} /> 放大 10 倍导致重罚{" "}
+                                <MathFormula tex={String.raw`w_2`} /> 轻罚{" "}
+                                <MathFormula tex={String.raw`w_1`} />，倾角偏斜（
+                                {exploreAngleInfo.baseAng ?? "--"}° → {exploreAngleInfo.curAng ?? "--"}°），间隔读数虚胖至{" "}
+                                {exploreModel.marginWidth.toFixed(2)}。
+                              </>
+                            ) : (
+                              <>
+                                RBF 计算 <MathFormula tex={String.raw`\|x - z\|^2`} /> 时{" "}
+                                <MathFormula tex={String.raw`(10\Delta x)^2`} /> 占绝对主导，边界被压成竖条（SV 激增至{" "}
+                                {exploreModel.svCount} 个，测试率 {exploreModel.testAcc}%）。
+                              </>
+                            )}
                           </span>
                         )}
                       </div>
                     )}
                   </div>
 
-                  <label className="block space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
-                    <span className="font-semibold text-[var(--ws-color-text)]">
-                      小组观察与猜想（支持向量、惩罚 C 与升维如何共同决定边界？）：
-                    </span>
+                  <div className="space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
+                    <div className="font-semibold text-[var(--ws-color-text)]">
+                      小组观察记录（删内部点、调 <MathFormula tex="C" /> 与量纲 ×10 后你发现了什么？）：
+                    </div>
                     <textarea
+                      aria-label="小组观察记录"
                       rows={2}
                       value={persisted.exploreGuess}
                       onChange={(e) =>
@@ -1498,7 +1525,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       placeholder="记录你们删内部点、调节 C 与量纲 ×10 炸弹后的观察……"
                       className="w-full rounded-md border border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] p-2.5 text-xs focus:border-[var(--ws-color-primary)] focus:bg-[var(--ws-color-surface)] focus:outline-none"
                     />
-                  </label>
+                  </div>
                 </div>
               </div>
 
@@ -1534,6 +1561,9 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                 <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
                   4 页互动图解：支持向量 → 软间隔 C → 3D 升维起飞 → RBF 核函数
                 </h2>
+                <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
+                  按顺序切页互动并对照公式卡；遇到易混概念可随时点击右上角提示卡片展开速查。
+                </p>
               </header>
 
               <div className="grid gap-2 sm:grid-cols-4">
@@ -1582,14 +1612,37 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                     />
                   </div>
                   <div className="space-y-4 lg:col-span-5">
-                    <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      根据对偶问题与 KKT 互补松弛条件，法向量{" "}
-                      <code className="font-mono font-semibold text-[var(--ws-color-indigo)]">
-                        w = Σ α_i·y_i·x_i
-                      </code>{" "}
-                      只对紧贴安全带边缘的少数<strong>支持向量</strong>赋予{" "}
-                      <strong>α_i &gt; 0</strong>；其余内部普通点权重全为 <strong>α_i = 0</strong>，删掉后乘积求和一字不改！
-                    </p>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <p className="m-0 flex-1 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                        点下方按钮删光 32 个内部普通点，对比左右画布与隔离带宽度是否丝毫不变。
+                      </p>
+                      <ConceptTipPopover
+                        label="支持向量与最大间隔直觉"
+                        title="支持向量与最大间隔直觉"
+                        align="right"
+                      >
+                        <p className="m-0">
+                          把隔离带想象成不断充气变宽的马路，最先顶住马路两侧护栏的少数样本就是<strong>支持向量</strong>。
+                        </p>
+                        <p className="m-0">
+                          由 KKT 互补松弛条件，仅支持向量拥有{" "}
+                          <MathFormula tex={String.raw`\alpha_i > 0`} />；远离边界的内部点{" "}
+                          <MathFormula tex={String.raw`\alpha_i = 0`} />，在{" "}
+                          <MathFormula tex={String.raw`w = \sum \alpha_i y_i x_i`} /> 中贡献为零，删光后马路纹丝不动。
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
+
+                    <MathFormulaCard
+                      label="硬间隔约束与支持向量表示"
+                      tex={String.raw`\min_{w,b}\frac{1}{2}\|w\|^2 \;\;\text{s.t.}\;\; y_i(w \cdot x_i + b) \ge 1,\qquad w = \sum_{i=1}^{n}\alpha_i y_i x_i`}
+                      plainExplain="最大化间隔 2/‖w‖ 等价于最小化 ½‖w‖²；求解对偶问题后，超平面法向量完全由少数 αᵢ > 0 的支持向量撑起。"
+                      legend={[
+                        { tex: String.raw`y_i(w \cdot x_i + b) \ge 1`, meaning: "硬间隔约束：要求所有样本均位于隔离带外侧" },
+                        { tex: String.raw`\alpha_i \ge 0`, meaning: "拉格朗日乘子：支持向量非零，内部普通点归零" },
+                        { tex: String.raw`\frac{2}{\|w\|}`, meaning: "最大几何隔离带宽度，与 ‖w‖ 成反比" },
+                      ]}
+                    />
 
                     <Button
                       type="button"
@@ -1614,7 +1667,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       </div>
                       <div className="flex justify-between">
                         <span className="font-sans text-[var(--ws-color-text-secondary)]">
-                          非零 α_i 稀疏占比
+                          非零 <MathFormula tex={String.raw`\alpha_i`} /> 稀疏占比
                         </span>
                         <strong className="text-[var(--ws-color-indigo)]">
                           {Math.round(lgSlide0Model.svRatio * 100)}%
@@ -1622,7 +1675,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       </div>
                       <div className="flex justify-between">
                         <span className="font-sans text-[var(--ws-color-text-secondary)]">
-                          安全隔离带宽度 2/||w||
+                          安全隔离带宽度 <MathFormula tex={String.raw`\frac{2}{\|w\|}`} />
                         </span>
                         <strong className="text-[var(--ws-color-primary)]">
                           {lgSlide0Model.marginWidth.toFixed(3)}（原 {lgFullModel.marginWidth.toFixed(3)}）
@@ -1665,14 +1718,40 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                     />
                   </div>
                   <div className="space-y-4 lg:col-span-5">
-                    <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      合页损失{" "}
-                      <code className="font-mono font-semibold text-[var(--ws-color-indigo)]">
-                        ξ_i = max(0, 1 - y_i·f(x_i))
-                      </code>{" "}
-                      将样本分成三区：<strong>安全达标区 (≥1)</strong> 代价为 0，
-                      <strong>走廊违例 [0,1)</strong> 与 <strong>错分区 (&lt;0)</strong> 按线性斜坡受罚。悬停任意点可联动观察空间位置与损失值！
-                    </p>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <p className="m-0 flex-1 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                        切换下方 <MathFormula tex="C" /> 档位并悬停散点，联动观察隔离带宽窄与三分区样本数变化。
+                      </p>
+                      <ConceptTipPopover
+                        label="惩罚系数 C 与松弛变量速查"
+                        title="惩罚系数 C 与松弛变量速查"
+                        align="right"
+                      >
+                        <p className="m-0">
+                          <strong>合页损失三分区：</strong>
+                          <MathFormula tex={String.raw`y_i f(x_i) \ge 1`} /> 为安全达标区（
+                          <MathFormula tex={String.raw`\xi_i = 0`} />）；
+                          <MathFormula tex={String.raw`[0, 1)`} /> 为走廊违例；
+                          <MathFormula tex={String.raw`< 0`} /> 为错分，惩罚随越界深度线性增长。
+                        </p>
+                        <p className="m-0">
+                          <strong><MathFormula tex="C" /> 的权衡：</strong>小{" "}
+                          <MathFormula tex="C" /> 宽容少数噪点、保住宽马路高泛化；大{" "}
+                          <MathFormula tex="C" /> 严惩越界、强行拧歪边界导致过拟合。
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
+
+                    <MathFormulaCard
+                      label="软间隔优化目标与合页损失（Hinge Loss）"
+                      tex={String.raw`\min_{w,b,\xi}\frac{1}{2}\|w\|^2 + C\sum_{i=1}^{n}\xi_i,\qquad \xi_i = \max\bigl(0,\, 1 - y_i f(x_i)\bigr) \ge 0`}
+                      plainExplain="现实数据常有越界噪点：软间隔引入松弛变量 ξᵢ 允许少量点进入隔离带，再用惩罚系数 C 平衡「马路宽」与「少越界」。"
+                      legend={[
+                        { tex: String.raw`\frac{1}{2}\|w\|^2`, meaning: "宽马路正则项，越小代表隔离带越宽" },
+                        { tex: String.raw`\xi_i \ge 0`, meaning: "松弛变量（合页损失），记录第 i 个样本的越界代价" },
+                        { tex: String.raw`C > 0`, meaning: "惩罚系数：越小越宽容噪点，越大越趋近硬间隔" },
+                      ]}
+                    />
 
                     <div className="flex flex-wrap gap-2">
                       {[0.05, 0.2, 1, 5, 50].map((cVal) => (
@@ -1717,15 +1796,21 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       </div>
                       <div className="grid grid-cols-3 gap-2 text-center font-mono tabular-nums">
                         <div className="rounded bg-[var(--ws-color-success-soft)] p-2 text-[var(--ws-color-success)]">
-                          <div>安全 ≥1</div>
+                          <div>
+                            安全 <MathFormula tex={String.raw`\ge 1`} />
+                          </div>
                           <div className="mt-0.5 text-base font-bold">{hingeZoneCounts.safe}</div>
                         </div>
                         <div className="rounded bg-[var(--ws-color-warning-soft)] p-2 text-[var(--ws-color-warning)]">
-                          <div>违例 [0,1)</div>
+                          <div>
+                            违例 <MathFormula tex={String.raw`[0, 1)`} />
+                          </div>
                           <div className="mt-0.5 text-base font-bold">{hingeZoneCounts.margin}</div>
                         </div>
                         <div className="rounded bg-[var(--ws-color-error-soft)] p-2 text-[var(--ws-color-error)]">
-                          <div>错分 &lt;0</div>
+                          <div>
+                            错分 <MathFormula tex={String.raw`< 0`} />
+                          </div>
                           <div className="mt-0.5 text-base font-bold">
                             {hingeZoneCounts.misclassified}
                           </div>
@@ -1742,8 +1827,14 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         />
                       </div>
                       <div className="flex justify-between font-mono text-[var(--ws-color-text-secondary)] tabular-nums">
-                        <span>½||w||² = {theorySoftModel.objective.halfWSq.toFixed(2)}</span>
-                        <span>C·Σξ_i = {theorySoftModel.objective.cSumSlack.toFixed(2)}</span>
+                        <span>
+                          <MathFormula tex={String.raw`\tfrac{1}{2}\|w\|^2`} /> ={" "}
+                          {theorySoftModel.objective.halfWSq.toFixed(2)}
+                        </span>
+                        <span>
+                          <MathFormula tex={String.raw`C\sum\xi_i`} /> ={" "}
+                          {theorySoftModel.objective.cSumSlack.toFixed(2)}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -1763,8 +1854,12 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                     {/* 显式升维 vs 核技巧计算验证台 */}
                     <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-[var(--ws-color-text)]">
-                          显式升维 φ(x)·φ(z) vs 核技巧 K(x, z) 数值对照台
+                        <span className="inline-flex flex-wrap items-center gap-1 font-semibold text-[var(--ws-color-text)]">
+                          <span className="sr-only">显式升维 φ(x)·φ(z) vs 核技巧 K(x, z) 数值对照台</span>
+                          <span aria-hidden="true" className="inline-flex flex-wrap items-center gap-1">
+                            显式升维 <MathFormula tex={String.raw`\phi(x)\cdot\phi(z)`} /> vs 核技巧{" "}
+                            <MathFormula tex={String.raw`K(x, z)`} /> 数值对照台
+                          </span>
                         </span>
                         <div className="flex flex-wrap gap-1.5">
                           {KERNEL_TRICK_PRESETS.map((p) => (
@@ -1786,63 +1881,100 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       </div>
 
                       <div className="font-mono text-xs text-[var(--ws-color-text-secondary)] tabular-nums">
-                        选取点 x = ({activeKtPreset.x[0]}, {activeKtPreset.x[1]})，z = (
-                        {activeKtPreset.z[0]}, {activeKtPreset.z[1]}) · {activeKtPreset.desc}
+                        选取点{" "}
+                        <MathFormula
+                          tex={String.raw`x = (${activeKtPreset.x[0]},\, ${activeKtPreset.x[1]})`}
+                        />
+                        ，
+                        <MathFormula
+                          tex={String.raw`z = (${activeKtPreset.z[0]},\, ${activeKtPreset.z[1]})`}
+                        />{" "}
+                        · {activeKtPreset.desc}
                       </div>
 
                       <div className="grid gap-3 md:grid-cols-2">
                         <div className="space-y-1.5 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3 font-mono tabular-nums">
                           <div className="font-sans font-semibold text-[var(--ws-color-indigo)]">
-                            2 次多项式核：φ(x) = (x₁², √2x₁x₂, x₂²)
+                            2 次多项式核：
+                            <MathFormula tex={String.raw`\phi(x)=(x_1^2,\,\sqrt{2}\,x_1 x_2,\,x_2^2)`} />
                           </div>
                           <div className="text-[var(--ws-color-text-secondary)]">
-                            先升维再点积 φ(x)·φ(z) ={" "}
+                            先升维再点积 <MathFormula tex={String.raw`\phi(x)\cdot\phi(z)`} /> ={" "}
                             <strong className="text-[var(--ws-color-text)]">
                               {ktComparison.poly2.explicitDot.toFixed(4)}
                             </strong>
                           </div>
                           <div className="text-[var(--ws-color-text-secondary)]">
-                            核技巧 (x·z)² ={" "}
+                            核技巧 <MathFormula tex={String.raw`(x \cdot z)^2`} /> ={" "}
                             <strong className="text-[var(--ws-color-primary)]">
                               {ktComparison.poly2.kernelValue.toFixed(4)}
                             </strong>
                           </div>
                           <div className="text-[var(--ws-color-success)]">
-                            误差 Δ = {ktComparison.poly2.diff.toFixed(6)}（完全等价！）
+                            误差 <MathFormula tex={String.raw`\Delta`} /> ={" "}
+                            {ktComparison.poly2.diff.toFixed(6)}（完全等价！）
                           </div>
                         </div>
 
                         <div className="space-y-1.5 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3 font-mono tabular-nums">
                           <div className="font-sans font-semibold text-[var(--ws-color-primary)]">
-                            径向升维核：φ(x) = (x₁, x₂, 2(x₁²+x₂²))
+                            径向升维核：
+                            <MathFormula tex={String.raw`\phi(x)=\bigl(x_1,\,x_2,\,2(x_1^2+x_2^2)\bigr)`} />
                           </div>
                           <div className="text-[var(--ws-color-text-secondary)]">
-                            3D 显式点积 φ(x)·φ(z) ={" "}
+                            3D 显式点积 <MathFormula tex={String.raw`\phi(x)\cdot\phi(z)`} /> ={" "}
                             <strong className="text-[var(--ws-color-text)]">
                               {ktComparison.liftR2.explicitDot.toFixed(4)}
                             </strong>
                           </div>
                           <div className="text-[var(--ws-color-text-secondary)]">
-                            核技巧 K_lift(x,z) ={" "}
+                            核技巧 <MathFormula tex={String.raw`K_{\text{lift}}(x, z)`} /> ={" "}
                             <strong className="text-[var(--ws-color-primary)]">
                               {ktComparison.liftR2.kernelValue.toFixed(4)}
                             </strong>
                           </div>
                           <div className="text-[var(--ws-color-success)]">
-                            误差 Δ = {ktComparison.liftR2.diff.toFixed(6)}（O(d) 原地算出！）
+                            误差 <MathFormula tex={String.raw`\Delta`} /> ={" "}
+                            {ktComparison.liftR2.diff.toFixed(6)}（
+                            <MathFormula tex={String.raw`O(d)`} /> 原地算出！）
                           </div>
                         </div>
                       </div>
                     </div>
                   </div>
                   <div className="space-y-4 lg:col-span-5">
-                    <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      在二维平面里，外圈红点把内圈绿点围得水泄不通；只需加上 1 维特征{" "}
-                      <code className="font-mono font-semibold text-[var(--ws-color-primary)]">
-                        z = x² + y²
-                      </code>
-                      ，离圆心越远的外环立刻在 Z 轴腾空升起，三维空间中一张水平切割平面就 100% 切开了！
-                    </p>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <p className="m-0 flex-1 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
+                        点「一键 2D→3D 升维起飞」并旋转视角，看外环抬升后如何被水平面一刀切开。
+                      </p>
+                      <ConceptTipPopover
+                        label="核技巧升维类比"
+                        title="核技巧升维类比：高维之威，低维之耗"
+                        align="right"
+                      >
+                        <p className="m-0">
+                          <strong>拍桌升维类比：</strong>桌面上红豆围住绿豆，一刀切不开；猛拍桌面让离中心更远的红豆弹得更高（
+                          <MathFormula tex={String.raw`z = x^2 + y^2`} />），拿纸板横向一划即可完美分开。
+                        </p>
+                        <p className="m-0">
+                          <strong>为何 RBF 无穷维却不算爆内存？</strong>
+                          <MathFormula tex={String.raw`K(x, x') = \exp(-\gamma\|x - x'\|^2)`} />{" "}
+                          按泰勒展开等价于无穷多项式内积之和，但核技巧只需在低维算 1 次欧氏距离平方（
+                          <MathFormula tex={String.raw`O(d)`} /> 耗时），不必真构造高维向量！
+                        </p>
+                      </ConceptTipPopover>
+                    </div>
+
+                    <MathFormulaCard
+                      label="径向升维与多项式核技巧"
+                      tex={String.raw`z = x_1^2 + x_2^2,\qquad K(x, x') = \phi(x)\cdot\phi(x'),\qquad K_{\text{poly}}(x, x') = (x \cdot x' + 1)^d`}
+                      plainExplain="低维直线切不开时，把样本映射到高维即可线性可分；核技巧把高维点积折算成低维直接计算，兼得高维表达力与低维速度。"
+                      legend={[
+                        { tex: String.raw`\phi(x)`, meaning: "特征升维映射，如新增高度维 z = x₁² + x₂²" },
+                        { tex: String.raw`K(x, x')`, meaning: "核函数：原地输出高维空间的点积相似度" },
+                        { tex: String.raw`(x \cdot x' + 1)^d`, meaning: "d 次多项式核，自动覆盖所有 ≤ d 次的交叉项" },
+                      ]}
+                    />
 
                     <div className="flex gap-2">
                       <Button
@@ -1869,15 +2001,18 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       </Button>
                     </div>
 
-                    <label className="block space-y-1 text-xs">
+                    <div className="space-y-1 text-xs">
                       <div className="flex justify-between">
-                        <span>升维高度因子（z = k · (x² + y²)）</span>
+                        <span>
+                          升维高度因子（<MathFormula tex={String.raw`z = k(x^2 + y^2)`} />）
+                        </span>
                         <span className="font-mono tabular-nums">
                           {Math.round(liftFactor * 100)}%
                         </span>
                       </div>
                       <input
                         type="range"
+                        aria-label="升维高度因子"
                         min="0"
                         max="1"
                         step="0.02"
@@ -1888,7 +2023,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         }}
                         className="w-full accent-[var(--ws-color-primary)]"
                       />
-                    </label>
+                    </div>
 
                     <label className="block space-y-1 text-xs">
                       <div className="flex justify-between">
@@ -1906,20 +2041,16 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       />
                     </label>
 
-                    <div className="space-y-1.5 rounded-lg border border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text)]">
-                      <div className="font-semibold text-[var(--ws-color-indigo)]">
-                        为什么 RBF 核能映射「无穷维」却不算爆内存？
-                      </div>
-                      <p className="m-0 text-[var(--ws-color-text-secondary)]">
-                        高斯函数{" "}
-                        <code className="font-mono font-semibold">
-                          K(x,z) = exp(-γ||x-z||²)
-                        </code>{" "}
-                        按泰勒级数展开等价于无穷多项式的内积之和（∞ 维特征空间），但核技巧只算 1 次欧氏距离平方（当前点对 ||x-z||² ={" "}
-                        <strong className="font-mono">{ktComparison.rbf.distSq}</strong>，相似度{" "}
-                        <strong className="font-mono">{ktComparison.rbf.kernelValue.toFixed(4)}</strong>
-                        ），真正做到「高维之威，低维之耗」！
-                      </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] px-3.5 py-2.5 text-xs text-[var(--ws-color-text)]">
+                      <span className="font-semibold text-[var(--ws-color-indigo)]">
+                        当前点对 RBF 核速读
+                      </span>
+                      <span className="font-mono tabular-nums">
+                        <MathFormula tex={String.raw`\|x - z\|^2`} /> ={" "}
+                        <strong>{ktComparison.rbf.distSq}</strong> ·{" "}
+                        <MathFormula tex={String.raw`K_{\text{RBF}}`} /> ={" "}
+                        <strong>{ktComparison.rbf.kernelValue.toFixed(4)}</strong>
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -1948,11 +2079,11 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                     />
                   </div>
                   <div className="space-y-4 lg:col-span-5">
-                    <div className="flex items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-2 text-xs">
                       <span className="font-medium text-[var(--ws-color-text-secondary)]">
                         网格验证场景：
                       </span>
-                      <div className="flex gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => setGridPreset("concentric_rings")}
@@ -1977,12 +2108,40 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         >
                           含噪越界场
                         </button>
+                        <ConceptTipPopover
+                          label="RBF 核 γ 调参指南"
+                          title="RBF 核 (C, γ) 调参指南"
+                          align="right"
+                        >
+                          <p className="m-0">
+                            <strong>欠拟合区：</strong>
+                            <MathFormula tex="C" /> 或 <MathFormula tex={String.raw`\gamma`} /> 过小，边界过于平缓切不开复杂分布。
+                          </p>
+                          <p className="m-0">
+                            <strong>黄金泛化区：</strong>适中的 <MathFormula tex={String.raw`(C, \gamma)`} />{" "}
+                            勾勒出丝滑圆环，支持向量占比低、测试准确率最高。
+                          </p>
+                          <p className="m-0">
+                            <strong>孤岛过拟合：</strong>
+                            <MathFormula tex={String.raw`\gamma`} /> 过大时每颗点的辐射圈缩成孤岛，SV 占比飙升、泛化暴跌。
+                          </p>
+                        </ConceptTipPopover>
                       </div>
                     </div>
 
-                    <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      <strong>(C, γ) 黄金搭档：</strong>C 过小会<strong>欠拟合</strong>；γ
-                      过大则每个点辐射圈缩小成点状，SV 占比飙升、形成<strong>孤岛过拟合</strong>。点击左侧 4×4 网格任意格，实时观察边界与支持向量变化！
+                    <MathFormulaCard
+                      label="RBF 高斯核与对偶决策预测"
+                      tex={String.raw`K_{\text{RBF}}(x, x') = \exp\bigl(-\gamma\|x - x'\|^2\bigr),\qquad f(x) = \operatorname{sign}\!\left(\sum_{i \in \text{SV}}\alpha_i y_i K(x_i, x) + b\right)`}
+                      plainExplain="RBF 核按距离指数衰减打分，预测新样本只需计算它与少数支持向量的核相似度再加权投票。"
+                      legend={[
+                        { tex: String.raw`\gamma > 0`, meaning: "带宽系数：决定单颗支持向量的辐射范围，越大越局部" },
+                        { tex: String.raw`\|x - x'\|^2`, meaning: "两点欧氏距离平方，越近核值越接近 1" },
+                        { tex: String.raw`i \in \text{SV}`, meaning: "仅需对 αᵢ > 0 的支持向量求和，稀疏高效" },
+                      ]}
+                    />
+
+                    <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
+                      点左侧 4×4 网格或拖下方滑块，观察三区边界形态与支持向量占比的变化。
                     </p>
 
                     <div className="grid grid-cols-3 gap-1.5 text-xs">
@@ -2025,13 +2184,16 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             </button>
                           ))}
                         </div>
-                        <label className="block space-y-1 text-xs">
+                        <div className="space-y-1 text-xs">
                           <div className="flex justify-between">
-                            <span>惩罚系数 C</span>
+                            <span>
+                              惩罚系数 <MathFormula tex="C" />
+                            </span>
                             <span className="font-mono tabular-nums">{theoryRbfC}</span>
                           </div>
                           <input
                             type="range"
+                            aria-label="理论页惩罚系数 C"
                             min="0.05"
                             max="50"
                             step="0.05"
@@ -2039,14 +2201,17 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             onChange={(e) => setTheoryRbfC(Number(e.target.value))}
                             className="w-full accent-[var(--ws-color-indigo)]"
                           />
-                        </label>
-                        <label className="block space-y-1 text-xs">
+                        </div>
+                        <div className="space-y-1 text-xs">
                           <div className="flex justify-between">
-                            <span>高斯核带宽 γ</span>
+                            <span>
+                              高斯核带宽 <MathFormula tex={String.raw`\gamma`} />
+                            </span>
                             <span className="font-mono tabular-nums">{theoryGamma}</span>
                           </div>
                           <input
                             type="range"
+                            aria-label="理论页高斯核带宽 γ"
                             min="0.2"
                             max="55"
                             step="0.2"
@@ -2054,7 +2219,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             onChange={(e) => setTheoryGamma(Number(e.target.value))}
                             className="w-full accent-[var(--ws-color-primary)]"
                           />
-                        </label>
+                        </div>
                       </div>
                     )}
 
@@ -2119,11 +2284,35 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                     04 · 试验探究（约 12 分钟）
                   </span>
                   <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
-                    软间隔与升维双关卡 · SVM 核实验室 · 离线 Python 接管
+                    软间隔与升维双关卡 · SVM 核实验室 · 浏览器 Python 接管
                   </h2>
+                  <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
+                    先闯双关卡验证软间隔与升维，再在实验室记入对照台账，最后用浏览器 Python 实测核心公式。
+                  </p>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ConceptTipPopover
+                    label="调参闯关速查"
+                    title="双关卡与核实验室调参攻略"
+                    variant="tip"
+                    align="right"
+                  >
+                    <p className="m-0">
+                      1. <strong>关卡 1（软间隔）：</strong>调小 <MathFormula tex="C" /> 允许个别噪点越界（
+                      <MathFormula tex={String.raw`\xi_i > 0`} />），换取更宽隔离带{" "}
+                      <MathFormula tex={String.raw`\frac{2}{\|w\|}`} />。
+                    </p>
+                    <p className="m-0">
+                      2. <strong>关卡 2（同心圆）：</strong>选用{" "}
+                      <MathFormula tex={String.raw`x^2+y^2`} /> 升维或适中{" "}
+                      <MathFormula tex={String.raw`\gamma`} /> 的 RBF 核，并控住 SV 占比{" "}
+                      <MathFormula tex={String.raw`< 78\%`} /> 防孤岛化。
+                    </p>
+                    <p className="m-0">
+                      3. <strong>实验室与浏览器 Python：</strong>每次仅改 1 项参数记入台账对比，再在浏览器 Python 手写合页损失与高斯核。
+                    </p>
+                  </ConceptTipPopover>
                   {[
                     { key: "game" as const, icon: Gamepad2, label: "攻防破局双关卡" },
                     { key: "lab" as const, icon: FlaskConical, label: "SVM 核与参数实验室" },
@@ -2190,8 +2379,16 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       </div>
                       <div className="space-y-4 lg:col-span-5">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>调节惩罚系数 <strong>C</strong>，在隔离带宽度与越界松弛 ξ 之间取得平衡，实现{" "}
-                          <strong>测试率 ≥ 90%</strong> 且 <strong>安全带宽度 ≥ 0.400</strong>。
+                          <strong>通关条件：</strong>拖动 <MathFormula tex="C" /> 平衡隔离带宽度与越界松弛{" "}
+                          <MathFormula tex={String.raw`\xi`} />，同时达成{" "}
+                          <strong>
+                            测试率 <MathFormula tex={String.raw`\ge 90\%`} />
+                          </strong>{" "}
+                          且{" "}
+                          <strong>
+                            安全带宽度 <MathFormula tex={String.raw`\ge 0.400`} />
+                          </strong>
+                          。
                         </div>
 
                         <div className="grid grid-cols-2 gap-3 font-mono text-xs tabular-nums">
@@ -2213,10 +2410,12 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                              越界松弛点数 (ξ&gt;0)
+                              越界松弛点数 (<MathFormula tex={String.raw`\xi > 0`} />)
                             </div>
                             <div className="mt-1 text-base font-bold text-[var(--ws-color-error)]">
-                              {g1Model.objective.slackCount} 个 (Σξ={g1Model.objective.sumSlack.toFixed(2)})
+                              {g1Model.objective.slackCount} 个 (
+                              <MathFormula tex={String.raw`\sum\xi`} />=
+                              {g1Model.objective.sumSlack.toFixed(2)})
                             </div>
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
@@ -2229,13 +2428,16 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           </div>
                         </div>
 
-                        <label className="block space-y-1 text-xs">
+                        <div className="space-y-1 text-xs">
                           <div className="flex justify-between">
-                            <span>惩罚系数 C</span>
+                            <span>
+                              惩罚系数 <MathFormula tex="C" />
+                            </span>
                             <span className="font-mono font-bold tabular-nums">{g1C}</span>
                           </div>
                           <input
                             type="range"
+                            aria-label="关卡 1 惩罚系数 C"
                             min="0.05"
                             max="50"
                             step="0.05"
@@ -2243,7 +2445,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             onChange={(e) => setG1C(Number(e.target.value))}
                             className="w-full accent-[var(--ws-color-primary)]"
                           />
-                        </label>
+                        </div>
 
                         <div className="flex gap-2">
                           <Button
@@ -2277,9 +2479,19 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       </div>
                       <div className="space-y-4 lg:col-span-5">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                          <strong>通关条件：</strong>为同心圆靶场选择合适的核函数与带宽，达成{" "}
-                          <strong>测试率 ≥ 95%</strong>、<strong>落差 ≤ 8%</strong> 且{" "}
-                          <strong>SV 占比 &lt; 78%</strong>。
+                          <strong>通关条件：</strong>切换核函数与带宽，同时达成{" "}
+                          <strong>
+                            测试率 <MathFormula tex={String.raw`\ge 95\%`} />
+                          </strong>
+                          、
+                          <strong>
+                            落差 <MathFormula tex={String.raw`\le 8\%`} />
+                          </strong>{" "}
+                          且{" "}
+                          <strong>
+                            SV 占比 <MathFormula tex={String.raw`< 78\%`} />
+                          </strong>
+                          。
                         </div>
 
                         <div className="grid grid-cols-3 gap-1.5 text-xs">
@@ -2305,13 +2517,16 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         </div>
 
                         {g2Kernel === "rbf" && (
-                          <label className="block space-y-1 text-xs">
+                          <div className="space-y-1 text-xs">
                             <div className="flex justify-between">
-                              <span>RBF 带宽 γ</span>
+                              <span>
+                                RBF 带宽 <MathFormula tex={String.raw`\gamma`} />
+                              </span>
                               <span className="font-mono tabular-nums">{g2Gamma}</span>
                             </div>
                             <input
                               type="range"
+                              aria-label="关卡 2 RBF 带宽 γ"
                               min="0.5"
                               max="25"
                               step="0.5"
@@ -2319,7 +2534,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                               onChange={(e) => setG2Gamma(Number(e.target.value))}
                               className="w-full accent-[var(--ws-color-primary)]"
                             />
-                          </label>
+                          </div>
                         )}
 
                         <div className="grid grid-cols-2 gap-3 font-mono text-xs tabular-nums">
@@ -2347,7 +2562,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                              越界松弛点数 (ξ&gt;0)
+                              越界松弛点数 (<MathFormula tex={String.raw`\xi > 0`} />)
                             </div>
                             <div className="mt-1 text-base font-bold text-[var(--ws-color-error)]">
                               {g2Model.objective.slackCount} 个
@@ -2397,6 +2612,11 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                     </div>
 
                     <div className="space-y-4 lg:col-span-5">
+                      <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs text-[var(--ws-color-text-secondary)]">
+                        每次仅改 <MathFormula tex="C" />、核函数或 <MathFormula tex={String.raw`\gamma`} />{" "}
+                        中的 1 项并记入台账，用下方 A/B 条对比实测变化。
+                      </p>
+
                       <div className="flex flex-wrap gap-1.5">
                         {(Object.keys(SVM_PRESET_META) as SvmPresetKey[]).map((key) => (
                           <button
@@ -2438,13 +2658,16 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       </div>
 
                       <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] p-3.5 text-xs">
-                        <label className="block space-y-1">
+                        <div className="space-y-1">
                           <div className="flex justify-between">
-                            <span>惩罚系数 C</span>
+                            <span>
+                              惩罚系数 <MathFormula tex="C" />
+                            </span>
                             <span className="font-mono tabular-nums">{labC}</span>
                           </div>
                           <input
                             type="range"
+                            aria-label="实验室惩罚系数 C"
                             min="0.05"
                             max="50"
                             step="0.05"
@@ -2452,15 +2675,18 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             onChange={(e) => setLabC(Number(e.target.value))}
                             className="w-full accent-[var(--ws-color-primary)]"
                           />
-                        </label>
+                        </div>
                         {labKernel === "rbf" && (
-                          <label className="block space-y-1">
+                          <div className="space-y-1">
                             <div className="flex justify-between">
-                              <span>RBF 带宽 γ</span>
+                              <span>
+                                RBF 带宽 <MathFormula tex={String.raw`\gamma`} />
+                              </span>
                               <span className="font-mono tabular-nums">{labGamma}</span>
                             </div>
                             <input
                               type="range"
+                              aria-label="实验室 RBF 带宽 γ"
                               min="0.3"
                               max="25"
                               step="0.2"
@@ -2468,7 +2694,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                               onChange={(e) => setLabGamma(Number(e.target.value))}
                               className="w-full accent-[var(--ws-color-indigo)]"
                             />
-                          </label>
+                          </div>
                         )}
                       </div>
 
@@ -2490,7 +2716,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         </div>
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">
-                            越界松弛点数 (Σξ)
+                            越界松弛点数 (<MathFormula tex={String.raw`\sum\xi`} />)
                           </div>
                           <div className="mt-1 text-base font-bold text-[var(--ws-color-error)]">
                             {labModel.objective.slackCount} 点 ({labModel.objective.sumSlack.toFixed(2)})
@@ -2549,7 +2775,13 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                                 {log.summary}
                               </span>
                               <span className="shrink-0 text-[var(--ws-color-primary)]">
-                                测 {log.testAcc}%{log.slackCount !== undefined ? ` · ξ=${log.slackCount}` : ""}
+                                测 {log.testAcc}%
+                                {log.slackCount !== undefined && (
+                                  <>
+                                    {" "}
+                                    · <MathFormula tex={String.raw`\xi`} />={log.slackCount}
+                                  </>
+                                )}
                               </span>
                             </div>
                           ))}
@@ -2568,7 +2800,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                   sandboxHeaderInfo={
                     <span>
                       已自动注入步骤 ② 当前样本 <code className="font-mono">SVM_TRAIN</code> /{" "}
-                      <code className="font-mono">SVM_TEST</code>（共 {explorePoints.length} 个点），自由验证合页损失、RBF 核、量纲标准化与升维公式！
+                      <code className="font-mono">SVM_TEST</code>（共 {explorePoints.length} 点），在浏览器 Python 中自由实测合页损失、RBF 核与升维公式。
                     </span>
                   }
                   buildSandboxScript={buildSandboxScript}

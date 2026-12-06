@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import get_db, get_current_user, require_admin
+from app.core.deps import get_db, get_current_user, is_admin_user, require_admin
 from app.schemas.learning.content import MindmapCreate, MindmapUpdate
 from app.services.learning import mindmap_service as mindmap_svc
 
@@ -54,7 +54,7 @@ async def delete_mindmap(
 ):
     """删除个人思维导图（所有者或管理员）。"""
     user_id = int(current_user["id"])
-    is_admin = current_user.get("role_code") in ("admin", "super_admin")
+    is_admin = is_admin_user(current_user)
     return await mindmap_svc.delete_mindmap(db, user_id, mindmap_id, is_admin)
 
 

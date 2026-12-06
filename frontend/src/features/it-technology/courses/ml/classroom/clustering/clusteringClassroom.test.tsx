@@ -339,4 +339,50 @@ describe("第 7 课五步动态课堂完整交互流", () => {
     fireEvent.click(screen.getByRole("button", { name: "去编程" }));
     expect(screen.getByRole("button", { name: /自由 Python 试验场/ })).toBeInTheDocument();
   }, 30000);
+
+  it("Step 3 与 Step 4 渲染 KaTeX 公式卡片无报错，且 5 处独立提示卡片均可按需展开", () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/it-technology/ml?lesson=kmeans-dbscan&step=theory"]}>
+        <LearningPage />
+      </MemoryRouter>,
+    );
+
+    // Slide 0: 两张核心公式卡片 (欧氏距离归队与质心更新 + SSE)
+    expect(screen.getByText(/核心公式 · 欧氏距离归队与质心更新/)).toBeInTheDocument();
+    expect(screen.getByText(/优化目标 · 簇内误差平方和（SSE）/)).toBeInTheDocument();
+    expect(container.querySelectorAll(".katex").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll(".katex-error")).toHaveLength(0);
+
+    // Slide 1: K-Means++ 概率采样公式卡 + 局部最优提示卡
+    fireEvent.click(screen.getByRole("button", { name: "2. 初始点敏感 vs ++" }));
+    expect(screen.getByText(/核心公式 · K-Means\+\+ 远距概率采样/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "局部最优与 K-Means++ 原理" }));
+    expect(screen.getByRole("dialog", { name: /为什么扎堆种子会卡死/ })).toBeInTheDocument();
+    expect(container.querySelectorAll(".katex-error")).toHaveLength(0);
+
+    // Slide 2: 轮廓系数公式卡 + 肘部法则与轮廓系数速查提示卡
+    fireEvent.click(screen.getByRole("button", { name: "3. 肘部法则选 K" }));
+    expect(screen.getByText(/核心公式 · 轮廓系数与平均轮廓系数/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "SSE 肘部法则与轮廓系数速查" }));
+    expect(screen.getByRole("dialog", { name: /手肘拐点怎么找/ })).toBeInTheDocument();
+    expect(container.querySelectorAll(".katex-error")).toHaveLength(0);
+
+    // Slide 3: DBSCAN 公式卡 + 核心点/边界点/噪声点速查提示卡
+    fireEvent.click(screen.getByRole("button", { name: "4. DBSCAN 密度破月牙" }));
+    expect(screen.getByText(/核心公式 · DBSCAN ε-邻域与核心点条件/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "核心点/边界点/噪声点速查" }));
+    expect(screen.getByRole("dialog", { name: /DBSCAN 三类点与密度可达定义/ })).toBeInTheDocument();
+    expect(container.querySelectorAll(".katex-error")).toHaveLength(0);
+
+    // Step 4: 关卡 1 RGB MSE 公式卡 + 关卡 2 调参秘籍提示卡 + 实验室选型速查提示卡
+    fireEvent.click(screen.getByRole("button", { name: /进入 ④ 试验探究/ }));
+    expect(screen.getByText(/量化指标 · 三维 RGB 均方误差/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /关卡 2 · 拯救双月牙/ }));
+    fireEvent.click(screen.getByRole("button", { name: "ε 与 MinPts 调参秘籍" }));
+    expect(screen.getByRole("dialog", { name: /DBSCAN 调参三步口诀/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /聚类算法对照实验室/ }));
+    fireEvent.click(screen.getByRole("button", { name: "K-Means vs DBSCAN 选型速查" }));
+    expect(screen.getByRole("dialog", { name: /什么时候选 K-Means/ })).toBeInTheDocument();
+    expect(container.querySelectorAll(".katex-error")).toHaveLength(0);
+  });
 });

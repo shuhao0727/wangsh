@@ -11,22 +11,13 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
   ChevronLeft,
   ChevronRight,
   CircleCheck,
   CircleX,
   FilePenLine,
   Loader2,
-  Pin,
-  PinOff,
   RotateCcw,
-  X,
 } from "lucide-react";
 import { BasicProfileView, AdvancedProfileView, AdvancedProfileEmpty } from "@components/ProfileView";
 import {
@@ -42,13 +33,9 @@ import {
 import EmptyState from "@components/Common/EmptyState";
 import { ConfirmDialog } from "@components/Common/ConfirmDialog";
 import { cn } from "@/lib/utils";
+import { ClassroomDockPane } from "./ClassroomDock";
+import { useClassroomDockPanel } from "./ClassroomDockContext";
 import "./ChatArea.css";
-
-const STORAGE_KEYS = {
-  FLOATING_POS: "assessment_floating_pos",
-  FLOATING_SIZE: "assessment_floating_size",
-  FLOATING_PINNED: "assessment_floating_pinned",
-};
 
 type ViewType = "list" | "quiz" | "result";
 
@@ -59,8 +46,6 @@ interface Props {
   userId?: number;
 }
 
-const DEFAULT_W = 560;
-const DEFAULT_H = 620;
 const PROFILE_POLL_INTERVAL_MS = 3000;
 const MAX_PROFILE_POLL_ATTEMPTS = 40; // 约 2 分钟
 
@@ -93,19 +78,6 @@ const clampPercent = (value?: number | null) => {
   if (typeof value !== "number" || Number.isNaN(value)) return 0;
   return Math.max(0, Math.min(100, value));
 };
-
-const InlineTooltip = ({
-  title,
-  children,
-}: {
-  title: React.ReactNode;
-  children: React.ReactElement;
-}) => (
-  <Tooltip>
-    <TooltipTrigger asChild>{children}</TooltipTrigger>
-    <TooltipContent>{title}</TooltipContent>
-  </Tooltip>
-);
 
 const LineProgress = ({
   percent,
@@ -169,27 +141,12 @@ const CircleProgress = ({
 };
 
 const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
-  // ─── 窗口状态 ───
-  const [open, setOpen] = useState(false);
-  const [pinned, setPinned] = useState(() => {
-    try { return localStorage.getItem(STORAGE_KEYS.FLOATING_PINNED) === "true"; } catch { return false; }
-  });
-  const [pos, setPos] = useState(() => {
-    const defaultX = Math.max(16, (typeof window !== "undefined" ? window.innerWidth : 1280) - DEFAULT_W - 24);
-    try {
-      const s = localStorage.getItem(STORAGE_KEYS.FLOATING_POS);
-      return s ? JSON.parse(s) : { x: defaultX, y: 92 };
-    } catch { return { x: defaultX, y: 92 }; }
-  });
-  const [size, _setSize] = useState(() => {
-    try {
-      const s = localStorage.getItem(STORAGE_KEYS.FLOATING_SIZE);
-      return s ? JSON.parse(s) : { w: DEFAULT_W, h: DEFAULT_H };
-    } catch { return { w: DEFAULT_W, h: DEFAULT_H }; }
-  });
-
   // ─── 业务状态 ───
   const [view, setView] = useState<ViewType>("list");
+  // ─── 停靠侧栏状态（答题期间锁定防误关） ───
+  const { open, setOpen, openPanel: handleOpen } = useClassroomDockPanel("assessment", {
+    locked: view === "quiz",
+  });
   const [loading, setLoading] = useState(false);
   const [availableList, setAvailableList] = useState<AvailableAssessment[]>([]);
   // 答题
@@ -226,44 +183,6 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
   const [startingConfigId, setStartingConfigId] = useState<number | null>(null);
 
   const [confirmState, setConfirmState] = useState<{ message: string; onOk: () => void } | null>(null);
-
-  // ─── 拖拽 ───
-  const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
-
-  const handleDragStart = useCallback((e: React.PointerEvent) => {
-    if (pinned || (e.target as HTMLElement).closest("button, input, textarea, .assessment-radio-option")) return;
-    dragRef.current = { startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y };
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  }, [pinned, pos]);
-
-  const handleDragMove = useCallback((e: React.PointerEvent) => {
-    if (!dragRef.current) return;
-    const dx = e.clientX - dragRef.current.startX;
-    const dy = e.clientY - dragRef.current.startY;
-    setPos({ x: dragRef.current.origX + dx, y: dragRef.current.origY + dy });
-  }, []);
-
-  const handleDragEnd = useCallback(() => {
-    if (dragRef.current) {
-      dragRef.current = null;
-      try { localStorage.setItem(STORAGE_KEYS.FLOATING_POS, JSON.stringify(pos)); } catch {}
-    }
-  }, [pos]);
-
-  // ─── 互斥：监听其他面板打开 ───
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const detail = (e as CustomEvent).detail;
-      if (detail !== "assessment" && open && view !== "quiz") setOpen(false);
-    };
-    window.addEventListener("panel-open", handler);
-    return () => window.removeEventListener("panel-open", handler);
-  }, [open, view]);
-
-  const handleOpen = useCallback(() => {
-    setOpen(true);
-    window.dispatchEvent(new CustomEvent("panel-open", { detail: "assessment" }));
-  }, []);
 
   // ─── 倒计时 ───
   useEffect(() => {
@@ -997,115 +916,70 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
     );
   };
 
-  // ─── 渲染窗口 ───
-  const renderWindow = () => (
-    <div
-      className="ai-c1-panel flex flex-col"
-      style={{
-        position: "fixed", left: pos.x, top: pos.y,
-        width: size.w, height: size.h,
-        // During a quiz, keep the active panel above the blocking overlay.
-        zIndex: view === "quiz" ? "var(--ws-z-modal)" : "var(--ws-z-floating-panel)",
-        resize: "both", minWidth: "20rem", minHeight: "25rem",
-      }}
-    >
-      {/* 头部 */}
-      <div
-        className="ai-c1-panel-header select-none"
-        style={{ cursor: pinned ? "default" : "move" }}
-        onPointerDown={handleDragStart}
-        onPointerMove={handleDragMove}
-        onPointerUp={handleDragEnd}
-      >
-        <span className="flex items-center gap-2 text-sm font-semibold text-[var(--ws-color-text)]">
-          <span className="inline-flex h-6 w-6 items-center justify-center rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]">
-            <FilePenLine className="h-3.5 w-3.5" />
-          </span>
-          {view === "list" ? "自我评价" : view === "quiz" ? configTitle : "自我评价"}
-        </span>
-        <div className="flex gap-1" onPointerDown={e => e.stopPropagation()}>
-          {view !== "list" && view !== "quiz" && (
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="返回列表"
-              className="ai-c1-panel-action h-8 w-8"
-              onClick={() => setView("list")}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={pinned ? "取消固定" : "固定窗口"}
-            className="ai-c1-panel-action h-8 w-8"
-            onClick={() => { const v = !pinned; setPinned(v); try { localStorage.setItem(STORAGE_KEYS.FLOATING_PINNED, String(v)); } catch {} }}
-          >
-            {pinned ? <Pin className="h-4 w-4" /> : <PinOff className="h-4 w-4" />}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="刷新"
-            className="ai-c1-panel-action h-8 w-8"
-            disabled={loading}
-            onClick={handleManualRefresh}
-          >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
-          </Button>
-          <InlineTooltip title={view === "quiz" ? "自我检查中不可关闭，请先提交" : "关闭"}>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="关闭窗口"
-              className="ai-c1-panel-action h-8 w-8"
-              disabled={view === "quiz"}
-              onClick={() => setOpen(false)}
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </InlineTooltip>
-        </div>
-      </div>
-      {/* 内容 */}
-      {view === "list" && renderList()}
-      {view === "quiz" && renderQuiz()}
-      {view === "result" && renderResult()}
-    </div>
-  );
-
   const isQuizzing = open && view === "quiz";
 
   return (
     <>
       {dockedChip}
-      {ReactDOM.createPortal(
-        <TooltipProvider delayDuration={120}>
+      <ClassroomDockPane
+        open={open}
+        title={view === "quiz" ? configTitle : "自我评价"}
+        icon={<FilePenLine className="h-3.5 w-3.5" />}
+        closeDisabled={view === "quiz"}
+        closeTooltip={view === "quiz" ? "自我检查中不可关闭，请先提交" : "关闭"}
+        elevated={isQuizzing}
+        onClose={() => setOpen(false)}
+        headerActions={
           <>
-            {/* 答题时遮罩：模糊背景 + 禁止交互 */}
-            {isQuizzing && (
-              <div
-                className="fixed inset-0 backdrop-blur-sm"
-                style={{
-                  zIndex: "var(--ws-z-panel-overlay)",
-                  background: "var(--ws-color-overlay)",
-                }}
-              />
+            {view !== "list" && view !== "quiz" && (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="返回列表"
+                className="ai-c1-panel-action h-8 w-8"
+                onClick={() => setView("list")}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
             )}
-            {open && renderWindow()}
-
-            <ConfirmDialog
-              open={confirmState !== null}
-              onOpenChange={(open) => { if (!open) setConfirmState(null); }}
-              title="确认操作"
-              description={confirmState?.message ?? ""}
-              confirmText="确认"
-              variant="destructive"
-              onConfirm={() => { confirmState?.onOk(); setConfirmState(null); }}
-            />
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="刷新"
+              className="ai-c1-panel-action h-8 w-8"
+              disabled={loading}
+              onClick={handleManualRefresh}
+            >
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
+            </Button>
           </>
-        </TooltipProvider>,
+        }
+      >
+        {view === "list" && renderList()}
+        {view === "quiz" && renderQuiz()}
+        {view === "result" && renderResult()}
+      </ClassroomDockPane>
+      {ReactDOM.createPortal(
+        <>
+          {isQuizzing && (
+            <div
+              className="fixed inset-0 backdrop-blur-sm"
+              style={{
+                zIndex: "var(--ws-z-panel-overlay)",
+                background: "var(--ws-color-overlay)",
+              }}
+            />
+          )}
+          <ConfirmDialog
+            open={confirmState !== null}
+            onOpenChange={(nextOpen) => { if (!nextOpen) setConfirmState(null); }}
+            title="确认操作"
+            description={confirmState?.message ?? ""}
+            confirmText="确认"
+            variant="destructive"
+            onConfirm={() => { confirmState?.onOk(); setConfirmState(null); }}
+          />
+        </>,
         document.body,
       )}
     </>

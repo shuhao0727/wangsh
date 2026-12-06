@@ -3,7 +3,7 @@
  *
  * 5 种性格数据集 × 5 种分类算法（KNN / 逻辑回归 / 决策树 / 高斯朴素贝叶斯 / RBF-SVM）
  * 同场训练、测试、绘制决策边界并计算 Accuracy / Precision / Recall / F1。
- * 所有随机数使用固定种子，课堂演示、测试与离线 Python 结果可复现。
+ * 所有随机数使用固定种子，课堂演示、测试与浏览器 Python 结果可复现。
  */
 
 import type { ClassroomQuizQuestion } from "../../../../classroom/types";

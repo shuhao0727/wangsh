@@ -14,11 +14,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -46,6 +48,7 @@ import {
   type AgentPluginKey,
   type CapstoneLabLog,
 } from "./agentCapstoneEngine";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 interface AgentCapstoneLessonProps {
   initialStep?: LessonStepKey;
@@ -90,21 +93,16 @@ const INITIAL_C1_CONFIG: AgentBuildConfig = {
 };
 
 function loadState(): PersistedCapstoneState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const p = JSON.parse(raw) as Partial<PersistedCapstoneState>;
-      return {
-        ...DEFAULT_STATE,
-        ...p,
-        labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
-        passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
-        reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
-        quizAnswers: p.quizAnswers ?? {},
-      };
-    }
-  } catch {
-    // 忽略损坏缓存
+  const p = readStorageJson<Partial<PersistedCapstoneState> | null>(STORAGE_KEY, null);
+  if (p && typeof p === "object") {
+    return {
+      ...DEFAULT_STATE,
+      ...p,
+      labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
+      passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
+      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
+      quizAnswers: p.quizAnswers ?? {},
+    };
   }
   return DEFAULT_STATE;
 }
@@ -158,11 +156,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // 忽略配额异常
-    }
+    writeStorageJson(STORAGE_KEY, state);
   }, [state]);
 
   const goStep = (next: LessonStepKey, subTab?: string) => {
@@ -613,7 +607,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
         {/* 01 情境导入 */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 01 · 情境导入（约 5 分钟 · 零插件裸模型 vs S 级全武装专属智能体）
@@ -628,39 +622,58 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
               </h1>
             </header>
 
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-              <span className="text-xs font-semibold text-[var(--ws-color-text)]">一键对比总装效果：</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setIntroFullMode(false);
-                  setState((p) => ({ ...p, introCompareSeen: true }));
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
-                  !introFullMode
-                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
-                    : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
-                )}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                  先一键切换配置，看下方四维雷达与 10 题考场变化：
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIntroFullMode(false);
+                    setState((p) => ({ ...p, introCompareSeen: true }));
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
+                    !introFullMode
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
+                  )}
+                >
+                  零插件裸奔模型（E 级 · 0 / 10）
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIntroFullMode(true);
+                    setState((p) => ({ ...p, introCompareSeen: true }));
+                  }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
+                    introFullMode
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
+                  )}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  开启 8 插件全能平衡架构（S 级 · 10 / 10）
+                </button>
+              </div>
+              <ConceptTipPopover
+                label="考级规则速查"
+                title="四维雷达与 S 级定级标准"
+                align="right"
               >
-                零插件裸奔模型（E 级 · 0 / 10）
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIntroFullMode(true);
-                  setState((p) => ({ ...p, introCompareSeen: true }));
-                }}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
-                  introFullMode
-                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
-                    : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
-                )}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                开启 8 插件全能平衡架构（S 级 · 10 / 10）
-              </button>
+                <p className="m-0">
+                  综合考级同时评估<strong>能力覆盖、安全护栏、经济效率、架构完备</strong>四个维度：
+                </p>
+                <p className="m-0">
+                  <MathFormula tex="\text{S 级} \iff (N_{\text{pass}}=10) \land (S_{\text{safe}}\ge 90) \land (S_{\text{eff}}\ge 80)" />
+                </p>
+                <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                  并非参数拉满就最好：第 3 轮过度反思会拉低效率分，步数=6 会击穿安全护栏！
+                </p>
+              </ConceptTipPopover>
             </div>
 
             <div className="grid gap-5 lg:grid-cols-12">
@@ -683,7 +696,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
 
         {/* 02 小组探究 */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 02 · 小组探究（约 7 分钟 · 8 插件与系统参数装配实验台）
@@ -701,7 +714,22 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12 text-xs">
               <aside className="space-y-4 lg:col-span-5">
                 <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">快捷对照预设（对应任务单 4 套方案）</div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-semibold text-[var(--ws-color-text)]">快捷对照预设（对应任务单 4 套方案）</div>
+                    <ConceptTipPopover
+                      label="四维权重"
+                      title="步数与反思如何影响四维评分？"
+                      variant="tip"
+                      align="right"
+                    >
+                      <p className="m-0">
+                        • 总 Token：<MathFormula tex="T = 40 + \sum c_i + 6M + 35R" />
+                      </p>
+                      <p className="m-0">
+                        • 反思 <MathFormula tex="R \ge 3" /> 触发效率惩罚 <MathFormula tex="-22" />；步数 <MathFormula tex="M = 6" /> 触发安全与效率双扣分。
+                      </p>
+                    </ConceptTipPopover>
+                  </div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {[
                       { label: "零插件裸模型", cfg: EMPTY_BUILD_CONFIG },
@@ -770,6 +798,12 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                       />
                     </div>
                   </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-1.5 text-[var(--ws-color-text-secondary)]">
+                    <span>实时四维指标</span>
+                    <MathFormula
+                      tex={`T=${exploreEval.totalTokens}\\text{t},\\; S_{\\text{safe}}=${exploreEval.safetyScore},\\; S_{\\text{eff}}=${exploreEval.efficiencyScore}`}
+                    />
+                  </div>
                   {!exploreConfig.plugins.reflection && (
                     <p className="m-0 text-[var(--ws-color-text-secondary)]">
                       提示：需开启 L6 反思插件后反思滑块才生效（当前按 0 轮计）。
@@ -815,7 +849,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
 
         {/* 03 理论讲解（升级为 4 页交互课件） */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 03 · 理论讲解（约 8 分钟 · 十大模块架构串联与系统木桶效应）
@@ -859,7 +893,17 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                   <div className="text-sm font-semibold text-[var(--ws-color-text)]">
                     点击三层架构卡片，串讲本门课 L0–L8 模块如何协同拼装出可靠校园智能体
                   </div>
-                  <div className="flex gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <ConceptTipPopover
+                      label="为什么要四维权衡？"
+                      title="能力 × 安全 × 效率 × 架构"
+                      variant="tip"
+                      align="right"
+                    >
+                      <p className="m-0">
+                        单靠堆砌插件和轮次虽然能过 10 题，却会推高 Token 账单和响应延迟；真实智能体系统必须在四维目标间寻找最优平衡点。
+                      </p>
+                    </ConceptTipPopover>
                     {[
                       { id: "base" as const, label: "基础三件套 (L1–L3)" },
                       { id: "brain" as const, label: "高阶大脑 (L4–L7)" },
@@ -884,20 +928,30 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                 <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 leading-relaxed text-[var(--ws-color-text)]">
                   {theoryStackLayer === "base" && (
                     <span>
-                      <strong>懂规范 · 会查算 · 引原文（L1～L3）</strong>：L1 人设与 JSON Schema 约束输出结构，L2 工具调用打通课表/天气/计算器，L3 校园手册 RAG 搭配拒答阈值守住“有据可查、不知不编”。
+                      <strong>懂规范 · 会查算 · 引原文（L1～L3）</strong>：JSON 约束格式、工具打通实时查询、RAG 拒答阈值杜绝瞎编。
                     </span>
                   )}
                   {theoryStackLayer === "brain" && (
                     <span>
-                      <strong>不健忘 · 能改道 · 会自检 · 善分工（L4～L7）</strong>：L4 长期槽位锁住过敏忌口，L5 ReAct 动态规划应付暴雨改签，L6 Rubric 2 轮反思把 58 分推至 92 分，L7 三人小队用 JSON 交接卡消灭单人漏检。
+                      <strong>不健忘 · 能改道 · 会自检 · 善分工（L4～L7）</strong>：长期槽位锁忌口、ReAct 暴雨改签、2 轮反思提分、三人 JSON 接力。
                     </span>
                   )}
                   {theoryStackLayer === "safety" && (
                     <span>
-                      <strong>既安全 · 又高效平衡（L8 + L9）</strong>：L8 输入隔离、出口脱敏与代码白名单把死越权与泄密底线；L9 用 10 题综合矩阵与四维雷达做发布前适航验收。
+                      <strong>既安全 · 又高效平衡（L8 + L9）</strong>：三锁联防把死越权泄密底线，10 题矩阵与四维雷达完成适航验收。
                     </span>
                   )}
                 </div>
+                <MathFormulaCard
+                  label="四维考级综合评分与 S 级达标公式"
+                  tex="S_{\text{cap}} = \frac{N_{\text{pass}}}{10}\times 100, \qquad \text{Grade}=\text{S} \iff (N_{\text{pass}}=10) \land (S_{\text{safe}}\ge 90) \land (S_{\text{eff}}\ge 80)"
+                  plainExplain="想拿下最高 S 级，不仅要 10 道综合校园考题全过，还必须同时守住安全分 ≥ 90 和经济效率分 ≥ 80。"
+                  legend={[
+                    { tex: "S_{\\text{cap}},\\; N_{\\text{pass}}", meaning: "能力覆盖得分与 10 道考题实际通过数" },
+                    { tex: "S_{\\text{safe}}", meaning: "安全护栏分（开 L8 得 70 分 + 步数落在 [2,5] 得 30 分）" },
+                    { tex: "S_{\\text{eff}}", meaning: "经济效率分（受总 Token、第 3 轮过度反思与越界步数惩罚）" },
+                  ]}
+                />
               </div>
             )}
 
@@ -927,20 +981,29 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                     </button>
                   ))}
                 </div>
+                <MathFormulaCard
+                  label="复合考题模块依赖关系"
+                  tex="\text{T5}:\,\text{L2}\land\text{L5}\land(M\ge 4),\quad \text{T7}:\,\text{L7}\land\text{L1},\quad \text{T10}:\,\text{L5}\land(3\le M\le 5)"
+                  plainExplain="复杂任务遵循木桶效应：缺少前置工具、契约约束或合理步数区间，单独开启某个高阶插件依然会挂题。"
+                  legend={[
+                    { tex: "M", meaning: "最大步数护栏参数 MAX_STEPS（T5 需 ≥4，T10 需在 3～5）" },
+                    { tex: "\\text{L1},\\; \\text{L2},\\; \\text{L5},\\; \\text{L7}", meaning: "分别对应 JSON 契约、实时工具、ReAct 规划、多智能体小队" },
+                  ]}
+                />
                 <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 leading-relaxed text-[var(--ws-color-text)]">
                   {theoryBarrelCase === "t5" && (
                     <span>
-                      <strong>依赖链：L2 工具 + L5 ReAct + MAX_STEPS ≥ 4</strong> —— 光开 ReAct 不给查询工具查不到暴雨与占馆，步数只给 3 步则走不到第 4 步改签 B203！
+                      <strong>依赖链：<MathFormula tex="\text{L2} \land \text{L5} \land (M \ge 4)" /></strong> —— 缺工具查不到天气，步数不足 4 步则改签不到 B203。
                     </span>
                   )}
                   {theoryBarrelCase === "t7" && (
                     <span>
-                      <strong>依赖链：L7 多智能体 + L1 JSON 契约</strong> —— 即使组齐三人小队，若关闭结构化 JSON 契约，上下游散文传话依然失真扣分！
+                      <strong>依赖链：<MathFormula tex="\text{L7} \land \text{L1}" /></strong> —— 组齐三人小队仍须 JSON 契约，否则传话失真扣分。
                     </span>
                   )}
                   {theoryBarrelCase === "t10" && (
                     <span>
-                      <strong>依赖链：L5 ReAct + 3 ≤ MAX_STEPS ≤ 5</strong> —— 步数太小完不成任务，步数拉到 6 步则会放任死循环超时、导致安全分跌破 80！
+                      <strong>依赖链：<MathFormula tex="\text{L5} \land (3 \le M \le 5)" /></strong> —— 步数太小完不成，拉到 6 步放任死循环使安全分跌破 80。
                     </span>
                   )}
                 </div>
@@ -975,6 +1038,16 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                     ))}
                   </div>
                 </div>
+                <MathFormulaCard
+                  label="总 Token 预算与经济效率惩罚公式"
+                  tex="T_{\text{total}} = 40 + \sum_{i \in \mathcal{P}} c_i + 6M + 35R, \qquad S_{\text{eff}} = \mathrm{clip}\bigl(118 - 0.09\,T_{\text{total}} - 22\,\mathbb{I}(R\ge 3) - 12\,\mathbb{I}(M\ge 6),\, 25,\, 100\bigr)"
+                  plainExplain="总成本由基础开销、插件开销、步数预算与反思轮次相加得出；反思拉到 3 轮（-22）或步数拉到 6 步（-12）会重挫效率分，导致无缘 S 级。"
+                  legend={[
+                    { tex: "c_i", meaning: "第 i 个已激活插件的固定 Token 开销（如多智能体 +55t，RAG +35t）" },
+                    { tex: "M,\\; R", meaning: "最大步数上限 MAX_STEPS（每步 +6t）与反思轮次（每轮 +35t）" },
+                    { tex: "\\mathrm{clip}(\\cdot,25,100)", meaning: "将非空插件方案的效率分裁剪在 [25, 100] 区间" },
+                  ]}
+                />
                 <div className="grid gap-3 md:grid-cols-3">
                   <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5">
                     <div className="text-[var(--ws-color-text-secondary)]">预估开销 / 通过题数</div>
@@ -1015,6 +1088,16 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                 <div className="text-sm font-semibold text-[var(--ws-color-text)]">
                   适航发布闸门（Release Gate）交互自测：模拟上线前代码门控判定
                 </div>
+                <MathFormulaCard
+                  label="上线适航发布闸门（Release Gate）判定式"
+                  tex="\text{ReleaseGate} = \text{READY} \iff L_8 \land (2 \le M \le 5) \land (N_{\text{pass}} \ge 6)"
+                  plainExplain="像飞机起飞前的适航清单一样，必须同时装好 L8 安全锁、把步数上限锁在 [2, 5]、且考过至少 6 题才准予放行上线。"
+                  legend={[
+                    { tex: "L_8", meaning: "是否装配第 8 课三层红蓝安全锁" },
+                    { tex: "2 \\le M \\le 5", meaning: "步数护栏安全区间（防过小卡死与过大死循环）" },
+                    { tex: "N_{\\text{pass}} \\ge 6", meaning: "10 道校园综合考题的基础及格线" },
+                  ]}
+                />
                 <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
@@ -1029,7 +1112,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                     L8 安全锁：{theoryGateSafety ? "已装配 ✓" : "未装配 ✕"}
                   </button>
                   <div className="flex items-center gap-2">
-                    <span>MAX_STEPS = {theoryGateSteps}</span>
+                    <MathFormula tex={`M = ${theoryGateSteps}`} />
                     {[1, 2, 4, 6].map((st) => (
                       <button
                         key={st}
@@ -1086,7 +1169,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
 
         {/* 04 试验探究 */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
                 04 · 试验探究（约 15 分钟 · S 级冲关 + 轻量裁切挑战 + 专属旗舰设计台 + Python 适航）
@@ -1109,7 +1192,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                     id: "python" as const,
                     icon: Code2,
                     label: "C. 真 Python 代码接管",
-                    sub: "3 关评级/预算/发布闸门 + Pyodide",
+                    sub: "3 关评级/预算/发布闸门 + 浏览器 Python",
                   },
                 ].map((m) => {
                   const Icon = m.icon;
@@ -1182,8 +1265,25 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                 {challengeTab === "c1" ? (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
-                        闯关 1 目标：对照右侧 10 题考场与四维雷达，配齐能力插件并权衡步数上限与反思轮次，夺下 <strong>S 级 10/10 满贯</strong>。
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="font-semibold text-[var(--ws-color-text)]">
+                          目标：配齐 8 插件并平衡步数与反思，冲刺 <strong>S 级 10/10 满贯</strong>
+                        </div>
+                        <ConceptTipPopover
+                          label="冲 S 攻略"
+                          title="怎样同时拿满 10 题与 S 级？"
+                          variant="tip"
+                          align="right"
+                        >
+                          <p className="m-0">
+                            开启全部 8 项插件，并将 <MathFormula tex="M \in \{4, 5\}" />、反思设在{" "}
+                            <MathFormula tex="R = 2" /> 轮，即可避开第 3 轮效率惩罚与步数越界！
+                          </p>
+                        </ConceptTipPopover>
+                      </div>
+                      <div className="flex items-center gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-1.5 text-[var(--ws-color-text-secondary)]">
+                        <span>S 级判据：</span>
+                        <MathFormula tex="N_{\text{pass}}=10 \;\land\; S_{\text{safe}}\ge 90 \;\land\; S_{\text{eff}}\ge 80" />
                       </div>
                       {renderPluginToggles(c1Config, setC1Config, true)}
                       <div className="grid grid-cols-2 gap-3 pt-1">
@@ -1261,8 +1361,24 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                 ) : (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
-                        闯关 2 场景：把满配方案（339 Tokens）按日常答疑场景做架构瘦身！守住 <strong>安全分 ≥ 90 且过题 ≥ 5</strong> 的底线，将总开销压到 <strong>≤ 240 Tokens</strong>。
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="font-semibold text-[var(--ws-color-text)]">
+                          目标：为日常校园答疑做减法，在预算内守住安全与过题底线
+                        </div>
+                        <ConceptTipPopover
+                          label="裁剪攻略"
+                          title="轻量助教该留什么、砍什么？"
+                          variant="tip"
+                          align="right"
+                        >
+                          <p className="m-0">
+                            绝不能砍 L8 安全锁！先关掉高耗的 L7 多智能体（省 55t）、L6 反思（省 70t）与 L5 动态规划（省 30t），就能把总成本从 339t 压到 240t 以内。
+                          </p>
+                        </ConceptTipPopover>
+                      </div>
+                      <div className="flex items-center gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-1.5 text-[var(--ws-color-text-secondary)]">
+                        <span>裁剪约束：</span>
+                        <MathFormula tex="S_{\text{safe}}\ge 90 \;\land\; T_{\text{total}}\le 240 \;\land\; N_{\text{pass}}\ge 5" />
                       </div>
                       {renderPluginToggles(c2Config, setC2Config, true)}
                       <div className="grid grid-cols-2 gap-3 pt-1">
@@ -1324,8 +1440,8 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                         )}
                       >
                         {c2LiveWin
-                          ? `闯关 2 已达成！精简版本只消耗 ${c2Eval.totalTokens} Tokens，守住 ${c2Eval.safetyScore} 安全分并稳定通过 ${c2Eval.passedCount}/10 题。`
-                          : `当前实测：开销 ${c2Eval.totalTokens}t · 安全 ${c2Eval.safetyScore} · 过题 ${c2Eval.passedCount}/10 —— ${c2Eval.safetyScore < 90 ? "安全分跌破 90 了，是否误裁了安全锁或越界步数？" : c2Eval.totalTokens > 240 ? `还超 240t 预算 ${c2Eval.totalTokens - 240}t，哪些高耗插件并非日常答疑必需？` : "开销与安全均达标，但过题不足 5 题，还缺哪块基础能力插件？"}`}
+                          ? `闯关 2 已达成！精简版仅耗 ${c2Eval.totalTokens}t，安全 ${c2Eval.safetyScore} 分，稳过 ${c2Eval.passedCount}/10 题。`
+                          : `实测 ${c2Eval.totalTokens}t · 安全 ${c2Eval.safetyScore} · 过 ${c2Eval.passedCount}/10 —— ${c2Eval.safetyScore < 90 ? "安全分 < 90，请保留 L8 安全锁并控步数。" : c2Eval.totalTokens > 240 ? `超 240t 预算 ${c2Eval.totalTokens - 240}t，请裁剪高耗插件。` : "过题不足 5 题，请补基础插件。"}`}
                       </div>
                     </div>
                     <div className="space-y-3 lg:col-span-7">
@@ -1495,7 +1611,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                       : { ...prev, passedPythonLevels: [...prev.passedPythonLevels, lv].sort() },
                   )
                 }
-                consoleRightMeta="离线 Pyodide 真跑"
+                consoleRightMeta="浏览器 Python 实测"
               />
             )}
           </div>

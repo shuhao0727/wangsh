@@ -21,11 +21,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -57,6 +59,7 @@ import {
   type CanteenPresetKey,
   type RegressionLabLog,
 } from "./regressionEngine";
+import { useLessonStep, usePersistedLessonState } from "../../../../classroom/useLessonSession";
 
 interface RegressionLessonProps {
   initialStep?: LessonStepKey;
@@ -97,24 +100,6 @@ const DEFAULT_STATE: PersistedRegressionState = {
   reportDraft: { groupName: "", members: "", section1: "", section2: "", section3: "" },
   quizAnswers: {},
 };
-
-function loadState(): PersistedRegressionState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedRegressionState>;
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
-      passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
-      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
-      quizAnswers: parsed.quizAnswers ?? {},
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
-}
 
 const PY_LEVELS: PythonChallengeLevel[] = [
   {
@@ -270,9 +255,8 @@ export const RegressionLesson: React.FC<RegressionLessonProps> = ({
   completed,
   onMarkComplete,
 }) => {
-  const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
-  const [persisted, setPersisted] = useState<PersistedRegressionState>(() => loadState());
+  const [persisted, setPersisted] = usePersistedLessonState(STORAGE_KEY, DEFAULT_STATE);
   const logSeqRef = useRef(0);
 
   // Step 1 Intro PK
@@ -322,25 +306,11 @@ export const RegressionLesson: React.FC<RegressionLessonProps> = ({
   const [labDeg, setLabDeg] = useState(3);
   const [labLambda, setLabLambda] = useState(0.1);
 
-  useEffect(() => {
-    setStep(initialStep);
-  }, [initialStep]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [persisted]);
-
-  const handleSelectStep = (next: LessonStepKey, subTab?: string) => {
-    setStep(next);
+  const [step, handleSelectStep] = useLessonStep(initialStep, onChangeStepUrl, (next, subTab) => {
     if (next === "experiment" && (subTab === "game" || subTab === "lab" || subTab === "python")) {
       setExpTab(subTab);
     }
-    onChangeStepUrl?.(next);
-  };
+  });
 
   // Standard reference data for PK & Theory
   const standardData = useMemo(() => buildCanteenDataset("standard"), []);
@@ -630,7 +600,7 @@ export const RegressionLesson: React.FC<RegressionLessonProps> = ({
     {
       label: "真 Python 代码",
       value: `${persisted.passedPythonLevels.length} / 3 关`,
-      sub: "离线 Pyodide 亲手实现 MSE 与梯度下降",
+      sub: "浏览器 Python 亲手实现 MSE 与梯度下降",
       highlight: persisted.passedPythonLevels.length === 3,
       jumpLabel: "去编程",
       jumpStep: "experiment",
@@ -732,16 +702,25 @@ ${userCode}
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6">
         {/* ================= ① 情景引入 ================= */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                01 · 情景引入（约 4 分钟）
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  01 · 情景引入（约 4 分钟）
+                </span>
+                <ConceptTipPopover label="回归 vs 分类" title="本课与 KNN 分类有何不同？" variant="tip" align="right">
+                  <p className="m-0">
+                    <strong>分类（如 KNN）</strong>预测离散类别（球类/耐力等）；<strong>回归</strong>预测连续数值（如等待{" "}
+                    <MathFormula tex={String.raw`7.5`} /> 分钟），常用平均绝对误差{" "}
+                    <MathFormula tex={String.raw`\text{MAE} = \frac{1}{N}\sum_{i=1}^{N}|\hat{y}_i - y_i|`} /> 衡量偏差。
+                  </p>
+                </ConceptTipPopover>
+              </div>
               <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
                 中午食堂还要排几分钟？人机直觉预测 PK
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
-                先凭直觉预测 5 轮食堂排队时长，再和回归直线逐轮对比误差，感受连续值预测。
+                先凭直觉输入 5 轮排队时长 → 对照右侧回归直线误差，体验连续值预测。
               </p>
             </header>
 
@@ -855,9 +834,10 @@ ${userCode}
                     </div>
                     <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
                       回归模型用直线{" "}
-                      <code className="rounded bg-[var(--ws-color-surface)] px-1.5 py-0.5 font-mono text-xs">
-                        wait = {standardOls.w.toFixed(2)} × people + {standardOls.b.toFixed(2)}
-                      </code>
+                      <MathFormula
+                        tex={String.raw`\hat{y} = ${standardOls.w.toFixed(2)}\,x + ${standardOls.b.toFixed(2)}`}
+                        className="rounded bg-[var(--ws-color-surface)] px-1.5 py-0.5"
+                      />{" "}
                       预测任意排队人数。它怎样靠「误差正方形」找准这条线？进入 ② 小组探究亲手验证。
                     </p>
                   </div>
@@ -909,7 +889,7 @@ ${userCode}
 
         {/* ================= ② 小组探究 ================= */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
@@ -1002,16 +982,34 @@ ${userCode}
                     </div>
                   </div>
                   <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
-                    <div className="text-xs text-[var(--ws-color-text-tertiary)]">
-                      理论最低 MSE（OLS）
+                    <div className="flex items-center justify-between gap-1 text-xs text-[var(--ws-color-text-tertiary)]">
+                      <span>理论最低 MSE（OLS）</span>
+                      <ConceptTipPopover label="MSE vs MAE" title="误差正方形与平均绝对误差" align="right">
+                        <p className="m-0">
+                          <MathFormula tex={String.raw`\text{MSE} = \frac{1}{N}\sum e_i^2`} /> 对应左图红色正方形的平均面积，对极端离群点极其敏感；
+                        </p>
+                        <p className="m-0">
+                          <MathFormula tex={String.raw`\text{MAE} = \frac{1}{N}\sum |e_i|`} /> 则是误差竖线的平均长度，单位直接是「分钟」。
+                        </p>
+                      </ConceptTipPopover>
                     </div>
                     <div className="mt-1 text-xl font-bold text-[var(--ws-color-text)]">
                       {exploreOls.mse}
                     </div>
                     <div className="text-xs text-[var(--ws-color-text-tertiary)]">
-                      w={exploreOls.w.toFixed(2)}, b={exploreOls.b.toFixed(1)}
+                      <MathFormula
+                        tex={String.raw`w^* = ${exploreOls.w.toFixed(2)},\; b^* = ${exploreOls.b.toFixed(1)}`}
+                      />
                     </div>
                   </div>
+                </div>
+
+                <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 text-center text-xs">
+                  <span className="mr-2 text-[var(--ws-color-text-tertiary)]">当前手调直线：</span>
+                  <MathFormula
+                    tex={String.raw`\hat{y} = ${manualW.toFixed(2)}\,x ${manualB >= 0 ? "+" : "-"} ${Math.abs(manualB).toFixed(1)}`}
+                    className="font-semibold text-[var(--ws-color-primary)]"
+                  />
                 </div>
 
                 <div className="space-y-3 border-t border-[var(--ws-color-border-secondary)] pt-3">
@@ -1139,7 +1137,7 @@ ${userCode}
 
         {/* ================= ③ 理论讲解 ================= */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
@@ -1174,24 +1172,32 @@ ${userCode}
               {theorySlide === 0 && (
                 <div className="grid gap-6 lg:grid-cols-12">
                   <div className="space-y-3 lg:col-span-6">
-                    <h3 className="m-0 text-lg font-semibold text-[var(--ws-color-text)]">
-                      为什么要用「均方误差 MSE」给直线打分？
-                    </h3>
-                    <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                      每个样本都有一根红色残差竖线{" "}
-                      <code className="rounded bg-[var(--ws-color-surface-2)] px-1.5 py-0.5 font-mono text-xs">
-                        eᵢ = ŷᵢ - yᵢ
-                      </code>
-                      。直接相加会让正负误差互相抵消，所以先平方再取平均：
-                    </p>
-                    <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-4 font-mono text-sm text-[var(--ws-color-primary)]">
-                      MSE(w, b) = (1 / N) · Σ (w·xᵢ + b - yᵢ)²
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="m-0 text-lg font-semibold text-[var(--ws-color-text)]">
+                        为什么要用「均方误差 MSE」给直线打分？
+                      </h3>
+                      <ConceptTipPopover label="为何不直接相加或用 MAE？" title="MSE 与 MAE 的核心权衡" align="right">
+                        <p className="m-0">
+                          直接求和 <MathFormula tex={String.raw`\sum e_i`} /> 会正负抵消；绝对值{" "}
+                          <MathFormula tex={String.raw`\text{MAE} = \frac{1}{N}\sum |e_i|`} /> 在零点不可导；而平方误差处处平滑可导，形成唯一 U 型碗底，但容易被极端离群点拉偏。
+                        </p>
+                      </ConceptTipPopover>
                     </div>
-                    <ul className="m-0 space-y-1.5 pl-4 text-sm text-[var(--ws-color-text-secondary)]">
-                      <li>处处平滑可导，画出来是一个漂亮的 U 型「碗底」；</li>
-                      <li>离谱大错会被平方剧烈放大，迫使模型优先修正最大偏差；</li>
-                      <li>代价：面对极端离群点（如打包大户），正方形面积会瞬间暴涨把直线拉偏。</li>
-                    </ul>
+                    <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
+                      每个样本的预测残差记为{" "}
+                      <MathFormula tex={String.raw`e_i = \hat{y}_i - y_i`} />
+                      ；先平方消除正负抵消、放大离谱大错，再求平均即得 MSE：
+                    </p>
+                    <MathFormulaCard
+                      label="均方误差损失函数（Mean Squared Error）"
+                      tex={String.raw`\text{MSE}(w, b) = \frac{1}{N}\sum_{i=1}^{N}\bigl(w x_i + b - y_i\bigr)^2`}
+                      plainExplain="右图每个红色正方形的面积就是单点误差平方，MSE 正是所有红方块面积的平均值；谁把总面积压到最小，谁就是最佳拟合直线。"
+                      legend={[
+                        { tex: String.raw`x_i, y_i`, meaning: "第 i 个样本的排队人数与实测等待分钟" },
+                        { tex: String.raw`\hat{y}_i = w x_i + b`, meaning: "直线模型给出的预测等待时长" },
+                        { tex: String.raw`N`, meaning: "训练样本总数" },
+                      ]}
+                    />
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <button
                         type="button"
@@ -1232,7 +1238,8 @@ ${userCode}
                       showErrorSquares
                     />
                     <div className="text-xs text-[var(--ws-color-text-tertiary)]">
-                      图上每个半透明红色正方形的面积 = 该点的残差平方 eᵢ²，MSE 就是所有红方块面积的平均值！
+                      每个半透明红色正方形的面积等于残差平方{" "}
+                      <MathFormula tex={String.raw`e_i^2`} />，MSE 即所有红方块面积的均值。
                     </div>
                   </div>
                 </div>
@@ -1246,27 +1253,51 @@ ${userCode}
                 return (
                   <div className="grid gap-6 lg:grid-cols-12">
                     <div className="space-y-3 lg:col-span-5">
-                      <h3 className="m-0 text-lg font-semibold text-[var(--ws-color-text)]">
-                        蒙眼下山：摸一摸脚下红色切线，顺着负梯度滚向碗底
-                      </h3>
-                      <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
-                        当参数成千上万（甚至像大模型有千亿参数）时，无法直接套公式求解。通用算法叫
-                        <strong>梯度下降（Gradient Descent）</strong>（本图固定最优截距 b={standardOls.b.toFixed(2)} 切片，只沿斜率 w 展开一维 U 型碗；实际训练同步更新 w 与 b）：
-                      </p>
-                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-4 font-mono text-sm text-[var(--ws-color-primary)]">
-                        w ← w - η · (∂MSE / ∂w)
-                        <br />b ← b - η · (∂MSE / ∂b)
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="m-0 text-lg font-semibold text-[var(--ws-color-text)]">
+                          蒙眼下山：顺着负梯度滚向碗底
+                        </h3>
+                        <ConceptTipPopover label="偏导怎么算？" title="MSE 梯度展开公式" align="right">
+                          <p className="m-0">把均方误差分别对斜率与截距求偏导，得到：</p>
+                          <MathFormula
+                            display
+                            tex={String.raw`\frac{\partial \text{MSE}}{\partial w} = \frac{2}{N}\sum_{i=1}^{N}(w x_i + b - y_i)\,x_i`}
+                          />
+                          <MathFormula
+                            display
+                            tex={String.raw`\frac{\partial \text{MSE}}{\partial b} = \frac{2}{N}\sum_{i=1}^{N}(w x_i + b - y_i)`}
+                          />
+                          <p className="m-0">本图固定最优截距切片演示一维下山，实际训练同步更新两项参数。</p>
+                        </ConceptTipPopover>
                       </div>
-                      <div className="space-y-1 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3 font-mono text-xs tabular-nums">
-                        <div>
-                          第 <strong>{cur.step}</strong> 步：斜率 w = {cur.w.toFixed(4)}，截距 b ={" "}
-                          {cur.b.toFixed(2)}（固定切片），MSE = {cur.mse}
-                        </div>
-                        <div>
-                          脚下切线导数 gradW ={" "}
-                          <span className="font-semibold text-[var(--ws-color-error)]">
-                            {cur.gradW}
+                      <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
+                        点下方「单步下山」，看小球沿固定切片{" "}
+                        <MathFormula tex={String.raw`b = ${standardOls.b.toFixed(2)}`} /> 的红色切线反方向滑向谷底：
+                      </p>
+                      <MathFormulaCard
+                        label="梯度下降参数更新（Gradient Descent）"
+                        tex={String.raw`w \leftarrow w - \eta \frac{\partial \text{MSE}}{\partial w},\qquad b \leftarrow b - \eta \frac{\partial \text{MSE}}{\partial b}`}
+                        plainExplain="导数为正说明右边是上坡，减去正数让参数左移；导数为负说明右边是下坡，减去负数让参数右移——永远朝损失降低最快的方向迈步。"
+                        legend={[
+                          { tex: String.raw`\eta`, meaning: "学习率（LR），控制单步迈出的步幅大小" },
+                          { tex: String.raw`\frac{\partial \text{MSE}}{\partial w}`, meaning: "当前位置损失曲线的切线斜率（梯度）" },
+                        ]}
+                      />
+                      <div className="space-y-1.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3 text-xs tabular-nums">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span>
+                            第 <strong>{cur.step}</strong> 步：
                           </span>
+                          <MathFormula
+                            tex={String.raw`w = ${cur.w.toFixed(4)},\; b = ${cur.b.toFixed(2)},\; \text{MSE} = ${cur.mse}`}
+                          />
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <span>脚下切线导数</span>
+                          <MathFormula
+                            tex={String.raw`\frac{\partial \text{MSE}}{\partial w} = ${cur.gradW}`}
+                            className="font-semibold text-[var(--ws-color-error)]"
+                          />
                         </div>
                         <div className="font-sans text-[var(--ws-color-primary)]">
                           判断：
@@ -1346,10 +1377,10 @@ ${userCode}
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h3 className="m-0 text-lg font-semibold text-[var(--ws-color-text)]">
-                        学习率 η 三车同屏竞速：龟速慢爬 vs 丝滑冲线 vs 弹射炸飞
+                        学习率 <MathFormula tex={String.raw`\eta`} /> 三车同屏竞速：龟速慢爬 vs 丝滑冲线 vs 弹射炸飞
                       </h3>
                       <p className="m-0 mt-1 text-sm text-[var(--ws-color-text-secondary)]">
-                        同一起跑线仅改学习率 η，发令对比慢爬、收敛与发散轨迹。
+                        同一起跑线仅改学习率 <MathFormula tex={String.raw`\eta`} />，点发令枪或拖进度条对比慢爬、收敛与发散。
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -1408,6 +1439,16 @@ ${userCode}
                       </label>
                     </div>
                     <div className="space-y-2.5 lg:col-span-5">
+                      <MathFormulaCard
+                        label="单步更新步幅"
+                        tex={String.raw`\Delta w_t = -\eta\,\frac{\partial \text{MSE}}{\partial w_t}`}
+                        plainExplain="学习率 η 决定放大倍数：过小（0.005）步幅太碎停在半山腰；过大（2.2）一步跨过碗底且对岸更陡，导致越弹越高发散炸飞。"
+                        legend={[
+                          { tex: String.raw`\eta = 0.005`, meaning: "步长过小：24 步仍龟速慢爬" },
+                          { tex: String.raw`\eta = 0.25`, meaning: "步长适中：丝滑稳步冲线至碗底" },
+                          { tex: String.raw`\eta = 2.2`, meaning: "步长过大：跨越碗底后剧烈震荡发散" },
+                        ]}
+                      />
                       {raceTracks.map((tr) => {
                         const s = tr.steps[Math.min(raceFrame, tr.steps.length - 1)];
                         const isBoom = s.exploded;
@@ -1442,7 +1483,9 @@ ${userCode}
                               </span>
                             </div>
                             <div className="mt-1 text-[var(--ws-color-text-tertiary)]">
-                              当前 w = {s.w.toFixed(4)} · 目标最优 w ≈ {standardOls.w.toFixed(4)}
+                              <MathFormula
+                                tex={String.raw`w = ${s.w.toFixed(4)},\quad w^* \approx ${standardOls.w.toFixed(4)}`}
+                              />
                             </div>
                           </div>
                         );
@@ -1543,11 +1586,16 @@ ${userCode}
                           </div>
                         </div>
                       </div>
-                      <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                        加上 <strong>L2 正则化</strong>{" "}
-                        <code className="font-mono">Loss = MSE + λ·Σw²</code>{" "}
-                        后，给过大的高次项系数「套上紧箍咒」，曲线瞬间温柔贴合真实趋势！
-                      </p>
+                      <MathFormulaCard
+                        label="岭回归（L2 正则化）目标函数"
+                        tex={String.raw`L(\mathbf{w}) = \frac{1}{N}\sum_{i=1}^{N}\bigl(\hat{y}_i - y_i\bigr)^2 + \lambda \sum_{k=1}^{d} w_k^2`}
+                        plainExplain="给高次多项式的过大系数套上「平方罚分紧箍咒」：若曲线为死背噪点把系数拉得很大，罚分项会立刻飙升，逼模型回归平滑趋势。"
+                        legend={[
+                          { tex: String.raw`\hat{y}_i = \sum_{k=0}^{d} w_k x_i^k`, meaning: "d 次多项式对第 i 个样本的预测值" },
+                          { tex: String.raw`\lambda \ge 0`, meaning: "L2 正则化强度（λ=0 无约束，λ 越大曲线越平滑）" },
+                          { tex: String.raw`\sum_{k=1}^{d} w_k^2`, meaning: "高次项权重的平方和惩罚项" },
+                        ]}
+                      />
                       <div
                         className={cn(
                           "rounded-lg border p-3 text-xs leading-relaxed",
@@ -1556,9 +1604,17 @@ ${userCode}
                             : "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]",
                         )}
                       >
-                        <div className="mb-1 flex items-center gap-1.5 font-semibold">
-                          <AlertTriangle className="h-3.5 w-3.5" />
-                          深度启发 · 65 / 85 人外推测试（样本仅到 58 人）
+                        <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5 font-semibold">
+                          <span className="inline-flex items-center gap-1.5">
+                            <AlertTriangle className="h-3.5 w-3.5" />
+                            深度启发 · 65 / 85 人外推测试（样本仅到 58 人）
+                          </span>
+                          <ConceptTipPopover label="什么是外推风险？" title="为何区间外预测容易失真？" align="right">
+                            <p className="m-0">
+                              训练数据只覆盖 6～58 人。当预测超出训练范围的 65 或 85 人时，高次项{" "}
+                              <MathFormula tex={String.raw`x^9`} /> 会被急剧放大，产生负数分钟或上百分钟的荒谬结果。
+                            </p>
+                          </ConceptTipPopover>
                         </div>
                         <div className="space-y-1 font-mono tabular-nums">
                           <div>近端 65 人：{theoryNearExtrapolation.message}</div>
@@ -1610,7 +1666,7 @@ ${userCode}
 
         {/* ================= ④ 试验探究 ================= */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
@@ -1621,6 +1677,17 @@ ${userCode}
                 </h2>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <ConceptTipPopover label="实验三步走" title="试验探究操作提示" variant="tip" align="right">
+                  <p className="m-0">
+                    1. <strong>攻防 2 关</strong>：先调小 LR 驯服发散，再给 9 次多项式加 L2 或降次压低测试集 MSE。
+                  </p>
+                  <p className="m-0">
+                    2. <strong>双误差实验室</strong>：每次只改 1 个变量并「记入回归对照台账」，对照 Δ 变化。
+                  </p>
+                  <p className="m-0">
+                    3. <strong>浏览器 Python</strong>：亲手补全 MSE 与梯度下降更新代码。
+                  </p>
+                </ConceptTipPopover>
                 {[
                   { key: "game", label: "攻防闯关（2 关）", icon: Gamepad2 },
                   { key: "lab", label: "双误差回归实验室", icon: FlaskConical },
@@ -1748,6 +1815,16 @@ ${userCode}
                             : "步长偏小或步数不足，终点仍停在半山腰。对照左侧 U 型碗落点调整 LR 与步数，再点击「运行梯度下降验枪」。"}
                       </div>
 
+                      <MathFormulaCard
+                        label="梯度下降更新与通关标准"
+                        tex={String.raw`w_{t+1} = w_t - \eta\frac{\partial \text{MSE}}{\partial w_t},\qquad \text{MSE}_{\text{终点}} \le 1.2`}
+                        plainExplain="先拉小学习率 η 阻止轨迹跨过碗底炸飞，再配足迭代步数让小球稳步滑入谷底。"
+                        legend={[
+                          { tex: String.raw`\eta`, meaning: "学习率 LR（下方滑块调节）" },
+                          { tex: String.raw`t`, meaning: "迭代步数 Steps" },
+                        ]}
+                      />
+
                       <label className="block space-y-1 text-xs">
                         <div className="flex justify-between">
                           <span>学习率 LR</span>
@@ -1796,10 +1873,15 @@ ${userCode}
                         />
                       </label>
 
-                      <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 font-mono text-xs tabular-nums">
-                        终点状态：{g1Res.exploded ? "已炸飞！" : `MSE = ${g1Res.finalMse}`}
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs tabular-nums">
+                        <span>终点状态：</span>
+                        {g1Res.exploded ? (
+                          <span className="font-mono font-semibold text-[var(--ws-color-error)]">已炸飞！</span>
+                        ) : (
+                          <MathFormula tex={String.raw`\text{MSE} = ${g1Res.finalMse}`} />
+                        )}
                         {g1Ran && !g1Res.exploded && g1Res.finalMse <= 1.2 && (
-                          <span className="ml-2 font-semibold text-[var(--ws-color-success)]">
+                          <span className="font-semibold text-[var(--ws-color-success)]">
                             已达标！
                           </span>
                         )}
@@ -1824,12 +1906,26 @@ ${userCode}
                     </div>
                     <div className="space-y-4 lg:col-span-5">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                        <div className="mb-1 flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
-                          <TrendingDown className="h-4 w-4 text-[var(--ws-color-primary)]" />
-                          过拟合拆弹任务
+                        <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5 font-semibold text-[var(--ws-color-text)]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <TrendingDown className="h-4 w-4 text-[var(--ws-color-primary)]" />
+                            过拟合拆弹任务
+                          </span>
+                          <ConceptTipPopover label="降次 vs 加 L2？" title="两种防过拟合思路" align="right">
+                            <p className="m-0">
+                              <strong>降次（如改为 2 次）</strong>直接减少模型自由度；<strong>加 L2（增大 λ）</strong>保留高次项但用罚分压平剧烈抖动。试试对比二者的 85 人外推表现！
+                            </p>
+                          </ConceptTipPopover>
                         </div>
-                        默认 9 次多项式（λ=0）在训练点上拼命钻孔，导致未见测试点误差飙升。开启 L2 正则化或合理降次，把测试集 MSE 压到 ≤ 2.2！
+                        默认 9 次无约束（<MathFormula tex={String.raw`\lambda = 0`} />）剧烈过拟合，拖下方滑块让{" "}
+                        <MathFormula tex={String.raw`\text{MSE}_{\text{测试}} \le 2.2`} />。
                       </div>
+
+                      <MathFormulaCard
+                        label="L2 岭回归目标"
+                        tex={String.raw`L = \text{MSE} + \lambda \sum_{k=1}^{d} w_k^2`}
+                        plainExplain="λ 越大，模型对大权重的罚分越重，曲线越平滑。"
+                      />
 
                       <div className="grid grid-cols-2 gap-3 font-mono tabular-nums">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
@@ -2076,6 +2172,22 @@ ${userCode}
                       </label>
                     </div>
                   )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs">
+                    <MathFormula
+                      tex={
+                        labMode === "gd"
+                          ? String.raw`\hat{y} = ${labGd.finalW.toFixed(3)}\,x + ${labGd.finalB.toFixed(2)}\quad (\eta=${labLr})`
+                          : String.raw`L = \text{MSE} + ${labLambda}\sum_{k=1}^{${labDeg}} w_k^2`
+                      }
+                    />
+                    <ConceptTipPopover label="看懂双误差" title="训练 MSE vs 测试 MSE" align="right">
+                      <p className="m-0">
+                        训练与测试 MSE 都很高＝<strong>欠拟合</strong>；训练极低但测试飙高＝<strong>过拟合</strong>，此时泛化落差{" "}
+                        <MathFormula tex={String.raw`|\text{MSE}_{\text{测}} - \text{MSE}_{\text{训}}|`} /> 显著拉大。
+                      </p>
+                    </ConceptTipPopover>
+                  </div>
 
                   <div className="grid grid-cols-2 gap-3 font-mono tabular-nums">
                     <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">

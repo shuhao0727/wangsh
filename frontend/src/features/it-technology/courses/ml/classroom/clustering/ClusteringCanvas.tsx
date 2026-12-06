@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { MathFormula } from "../../../../classroom/MathFormula";
 import {
   projectRgbTo2D,
   rgbToCss,
@@ -219,7 +220,7 @@ export const CampusPhotoQuantSvg: React.FC<CampusPhotoQuantSvgProps> = ({
               {K} 色 K-Means++ 重绘图
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-[var(--ws-color-text-secondary)] tabular-nums">
-              MSE={mse}
+              <MathFormula tex={String.raw`\text{MSE}`} /> = {mse}
             </span>
           </div>
           <div className="overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)]">
@@ -260,7 +261,7 @@ export const CampusPhotoQuantSvg: React.FC<CampusPhotoQuantSvgProps> = ({
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-semibold text-[var(--ws-color-text)]">
-            提取出的 {K} 色主题色卡（点击或悬停色卡，透视它在原画与 3D 颜色云中的位置）
+            {K} 色主题色卡（点击或悬停定位原画与 3D 色云）
           </span>
           {highlightedIndex !== null && (
             <button
@@ -471,7 +472,8 @@ export const RgbColorCloud3DSvg: React.FC<RgbColorCloud3DSvgProps> = ({
     <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-[var(--ws-color-text)]">
-          3D RGB 颜色云空间投影（{result.scene.pixels.length} 像素点 + 连线归属 {result.K} 个主题质心）
+          3D RGB 颜色云空间投影（{result.scene.pixels.length} 点 →{" "}
+          <MathFormula tex={String.raw`K = ${result.K}`} /> 质心）
         </span>
         <div className="flex flex-wrap gap-1">
           {[
@@ -694,7 +696,7 @@ export const RgbColorCloud3DSvg: React.FC<RgbColorCloud3DSvgProps> = ({
       <div className="grid gap-3 text-xs sm:grid-cols-2">
         <label className="block space-y-1">
           <div className="flex justify-between">
-            <span>水平旋转视角 Yaw（可直接拖拽画布）</span>
+            <span>水平旋转 Yaw（可拖拽画布）</span>
             <span className="font-mono font-semibold tabular-nums">{yawDeg}°</span>
           </div>
           <input
@@ -1250,15 +1252,16 @@ export const ClusterScatterSvg: React.FC<ClusterScatterSvgProps> = ({
             <>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rotate-45 bg-[var(--ws-color-primary)]" />
-                菱形 = 簇质心 Ck
+                菱形 = 簇质心 <MathFormula tex={String.raw`C_k\,(\boldsymbol{\mu}_k)`} />
               </span>
-              <span>淡色块 = Voronoi 直线分界势力区</span>
+              <span>淡色块 = Voronoi 直线分界区</span>
             </>
           ) : (
             <>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-[var(--ws-color-primary)]" />
-                实心圆 = 核心点 (N≥{minPts})
+                实心圆 = 核心点（
+                <MathFormula tex={String.raw`|N_\varepsilon| \ge ${minPts}`} />）
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full border border-dashed border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)]" />
@@ -1278,24 +1281,32 @@ export const ClusterScatterSvg: React.FC<ClusterScatterSvgProps> = ({
           {hoveredPoint ? (
             mode === "kmeans" && centroids[hoveredAssign] ? (
               <span>
-                {hoveredPoint.name} → 归属 C{hoveredAssign + 1} · 距质心 d=
-                {Math.hypot(
-                  hoveredPoint.x - centroids[hoveredAssign][0],
-                  hoveredPoint.y - centroids[hoveredAssign][1],
-                ).toFixed(3)}
+                {hoveredPoint.name} → 归属{" "}
+                <MathFormula tex={String.raw`C_{${hoveredAssign + 1}}`} /> · 欧氏距离{" "}
+                <MathFormula
+                  tex={String.raw`d = ${Math.hypot(
+                    hoveredPoint.x - centroids[hoveredAssign][0],
+                    hoveredPoint.y - centroids[hoveredAssign][1],
+                  ).toFixed(3)}`}
+                />
               </span>
             ) : (
               <span>
-                {hoveredPoint.name} · ε={eps} 内共 {hoveredNb} 点 (需≥{minPts}) →{" "}
+                {hoveredPoint.name} · <MathFormula tex={String.raw`\varepsilon = ${eps}`} /> 内共{" "}
+                {hoveredNb} 点（需 <MathFormula tex={String.raw`\ge ${minPts}`} />）→{" "}
                 {roleLabel(hoveredRole)}
               </span>
             )
           ) : (
             <span>
               {interactive
-                ? "点击空白新增离群测试点，点击已有散点删除"
+                ? "点空白处加测试点，点已有散点移除"
                 : mode === "dbscan"
-                  ? "悬停任意散点，透视它的 ε 雷达搜索圈"
+                  ? (
+                    <>
+                      悬停任意散点，查看它的 <MathFormula tex={String.raw`\varepsilon`} />-邻域搜索圈
+                    </>
+                  )
                   : "悬停散点查看所属质心与欧氏距离"}
             </span>
           )}
@@ -1334,11 +1345,13 @@ export const SseConvergenceCurveSvg: React.FC<SseConvergenceCurveSvgProps> = ({
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-[var(--ws-color-text)]">
-          每半步单调下降曲线（Assign 圆点与 Update 菱形交替压缩 SSE）
+          每半步单调下降曲线（Assign 圆点与 Update 菱形交替压缩{" "}
+          <MathFormula tex={String.raw`\text{SSE}`} />）
         </span>
         {activeFrame && (
           <span className="font-mono text-[var(--ws-color-primary)] tabular-nums">
-            第 {activeStepIdx} 帧 · SSE={activeFrame.sse.toFixed(3)}
+            第 {activeStepIdx} 帧 · <MathFormula tex={String.raw`\text{SSE}`} /> ={" "}
+            {activeFrame.sse.toFixed(3)}
             {delta > 1e-4 ? ` (-${delta.toFixed(3)})` : ""}
           </span>
         )}
@@ -1616,8 +1629,10 @@ export const InitStabilityChartSvg: React.FC<InitStabilityChartSvgProps> = ({
           10 次独立试验 SSE 稳定性对比（纯随机初始化 vs K-Means++）
         </span>
         <span className="font-mono text-[var(--ws-color-text-secondary)] tabular-nums">
-          随机成功 {benchmark.randomSuccessCount}/10 (均SSE={benchmark.randomMeanSse}) · ++成功{" "}
-          {benchmark.ppSuccessCount}/10 (均SSE={benchmark.ppMeanSse})
+          随机达标 {benchmark.randomSuccessCount}/10（
+          <MathFormula tex={String.raw`\overline{\text{SSE}} = ${benchmark.randomMeanSse}`} />）· ++达标{" "}
+          {benchmark.ppSuccessCount}/10（
+          <MathFormula tex={String.raw`\overline{\text{SSE}} = ${benchmark.ppMeanSse}`} />）
         </span>
       </div>
 
@@ -1758,12 +1773,14 @@ export const ElbowCurveSvg: React.FC<ElbowCurveSvgProps> = ({
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-[var(--ws-color-text)]">
-          肘部法则（Elbow Method）：SSE 随簇数 K 的折线与拐点
+          肘部法则（Elbow Method）：<MathFormula tex={String.raw`\text{SSE}`} /> 随簇数{" "}
+          <MathFormula tex={String.raw`K`} /> 的折线与拐点
         </span>
         {activeEntry && (
           <span className="font-mono text-[var(--ws-color-primary)] tabular-nums">
-            当前 K={activeEntry.K} · SSE={activeEntry.sse.toFixed(2)} · 轮廓系数=
-            {activeEntry.silhouette.toFixed(3)}
+            <MathFormula tex={String.raw`K = ${activeEntry.K}`} /> ·{" "}
+            <MathFormula tex={String.raw`\text{SSE} = ${activeEntry.sse.toFixed(2)}`} /> ·{" "}
+            <MathFormula tex={String.raw`\bar{s} = ${activeEntry.silhouette.toFixed(3)}`} />
           </span>
         )}
       </div>
@@ -1898,7 +1915,10 @@ export const SilhouetteKnifePlotSvg: React.FC<SilhouetteKnifePlotSvgProps> = ({
   if (profile.blades.length < 2) {
     return (
       <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 text-xs text-[var(--ws-color-text-secondary)]">
-        当前 K={selectedK} 只有 1 个簇，轮廓系数刀锋图需要至少 2 个簇才能对比簇内紧凑度与邻簇隔离度。请点击 K=3 / 4 / 5 观察！
+        当前 <MathFormula tex={String.raw`K = ${selectedK}`} /> 只有 1 个簇，轮廓系数需要至少 2 个簇才能比较簇内距离{" "}
+        <MathFormula tex={String.raw`a(i)`} /> 与邻簇距离{" "}
+        <MathFormula tex={String.raw`b(i)`} />，请切换{" "}
+        <MathFormula tex={String.raw`K = 3 / 4 / 5`} />。
       </div>
     );
   }
@@ -1939,10 +1959,10 @@ export const SilhouetteKnifePlotSvg: React.FC<SilhouetteKnifePlotSvgProps> = ({
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-[var(--ws-color-text)]">
-          轮廓系数刀锋图（Silhouette Knife Plot · K={selectedK}）
+          轮廓系数刀锋图（Silhouette · <MathFormula tex={String.raw`K = ${selectedK}`} />）
         </span>
         <span className="font-mono tabular-nums text-[var(--ws-color-text-secondary)]">
-          均值 {profile.avgScore.toFixed(3)} · 负值错配点{" "}
+          均值 <MathFormula tex={String.raw`\bar{s} = ${profile.avgScore.toFixed(3)}`} /> · 负值错配点{" "}
           <strong
             className={
               profile.negativeCount > 0
@@ -2114,10 +2134,12 @@ export const KDistanceElbowSvg: React.FC<KDistanceElbowSvgProps> = ({
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-[var(--ws-color-text)]">
-          排序 k-距离图（k=MinPts-1={result.k}）科学定 ε 拐点
+          排序 k-距离图（
+          <MathFormula tex={String.raw`k = \text{MinPts} - 1 = ${result.k}`} />）科学定 ε 拐点
         </span>
         <span className="font-mono text-[var(--ws-color-primary)] tabular-nums">
-          科学拐点建议 ε≈{result.suggestedEps} · 当前线 ε={currentEps}
+          拐点建议 <MathFormula tex={String.raw`\varepsilon \approx ${result.suggestedEps}`} /> · 当前{" "}
+          <MathFormula tex={String.raw`\varepsilon = ${currentEps}`} />
         </span>
       </div>
 

@@ -53,6 +53,7 @@ const MindMapViewer: React.FC<Props> = ({
     void ensureContentRuntime("markmap").catch(() => undefined);
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let fitRetryTimer: ReturnType<typeof setTimeout> | null = null;
     let fitFrame: number | null = null;
     let fitObserver: ResizeObserver | null = null;
     let mmInstance: MarkmapInstance | null = null;
@@ -99,6 +100,13 @@ const MindMapViewer: React.FC<Props> = ({
           fitObserver?.disconnect();
           fitObserver = null;
           void instance.fit();
+          if (compact) {
+            fitRetryTimer = setTimeout(() => {
+              if (!cancelled && mmInstance === instance) {
+                void instance.fit();
+              }
+            }, 180);
+          }
           return;
         }
         if (!fitObserver && typeof ResizeObserver !== "undefined") {
@@ -118,6 +126,7 @@ const MindMapViewer: React.FC<Props> = ({
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
+      if (fitRetryTimer) clearTimeout(fitRetryTimer);
       if (fitFrame != null) window.cancelAnimationFrame(fitFrame);
       fitObserver?.disconnect();
       if (mmInstance) {

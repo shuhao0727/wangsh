@@ -6,7 +6,12 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.db.database import Base
-from app.models.it.open_lesson import ItOpenLesson, ItOpenLessonCategory
+from app.models.it.open_lesson import (
+    ItOpenLesson,
+    ItOpenLessonBatch,
+    ItOpenLessonCategory,
+    ItOpenLessonSubmission,
+)
 from app.schemas.it.open_lesson import (
     OpenLessonCategoryCreate,
     OpenLessonCategoryUpdate,
@@ -21,7 +26,12 @@ async def _make_session_factory():
     async with engine.begin() as conn:
         await conn.run_sync(
             Base.metadata.create_all,
-            tables=[ItOpenLessonCategory.__table__, ItOpenLesson.__table__],
+            tables=[
+                ItOpenLessonCategory.__table__,
+                ItOpenLesson.__table__,
+                ItOpenLessonBatch.__table__,
+                ItOpenLessonSubmission.__table__,
+            ],
         )
     return engine, async_sessionmaker(engine, expire_on_commit=False)
 

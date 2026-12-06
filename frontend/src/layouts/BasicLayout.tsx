@@ -7,14 +7,11 @@ import {
   Laptop,
   LayoutGrid,
   FileText,
-  Menu as MenuIcon, PanelsTopLeft,
+  PanelsTopLeft,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { useWoodlandPreferences } from "@/features/woodland/preferences";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import "./BasicLayout.css";
@@ -27,7 +24,6 @@ import { logger } from "@services/logger";
 import { featureFlagsApi } from "@/services/system/featureFlags";
 import { NAV_VISIBILITY_ITEMS } from "@/constants/navVisibility";
 
-import { useBreakpoint } from "@hooks/useBreakpoint";
 import { getAuthExpiredReason } from "@/lib/auth-expired";
 
 // 这些页面需要 overflow:hidden + flex-col（子页面自己处理滚动）
@@ -53,8 +49,6 @@ const NAV_ITEMS = [
 const BasicLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const screens = useBreakpoint();
-  const isMobile = !screens.md;
   const {
     isLoading,
     isAuthenticated,
@@ -63,7 +57,7 @@ const BasicLayout: React.FC = () => {
     getToken,
     isLoggedIn,
   } = useAuth();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { soundEnabled, toggleSound } = useWoodlandPreferences();
   const [navVisibleMap, setNavVisibleMap] = useState<Record<string, boolean | undefined>>({});
   const [navAttempt, setNavAttempt] = useState(0);
   const navFailed = Object.values(navVisibleMap).some(value => value === undefined);
@@ -81,11 +75,6 @@ const BasicLayout: React.FC = () => {
       token: getToken() ? "[exists]" : "[null]",
     });
   }, [isLoading, isAuthenticated, user, isLoggedIn, getToken]);
-
-
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [location.pathname]);
 
   useEffect(() => {
     let mounted = true;
@@ -131,64 +120,12 @@ const BasicLayout: React.FC = () => {
               aria-label="返回首页"
             >
               <div className="logo-icon">W</div>
-              {!isMobile && (
-                <span className="logo-text">WangSh</span>
-              )}
+              <span className="logo-text">WangSh</span>
             </button>
           </div>
 
-          {/* 桌面端居中胶囊导航岛 */}
-          {!isMobile && (
-            <nav className="horizontal-menu" aria-label="主导航">
-              {visibleNavItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = isNavItemActive(item.key);
-                return (
-                  <NavLink
-                    key={item.key}
-                    to={item.key}
-                    className={cn(
-                      "nav-item appearance-none border-0",
-                      isActive && "nav-item-active"
-                    )}
-                  >
-                    <Icon className="nav-icon" />
-                    <span>{item.label}</span>
-                  </NavLink>
-                );
-              })}
-            </nav>
-          )}
-
-          <div className="header-right">
-            {!isMobile && <EntrySearch entries={visibleNavItems} onRetry={navFailed ? retryNavigation : undefined} />}
-            {isMobile && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="mobile-menu-btn"
-                onClick={() => setMobileMenuOpen(true)}
-                aria-label="打开菜单"
-              >
-                <MenuIcon className="h-5 w-5" />
-              </Button>
-            )}
-            <UserMenu
-              showName={!isMobile}
-              onMenuClick={(key) => { if (key === "login") void navigate("/login"); }}
-            />
-          </div>
-        </div>
-      </header>
-
-      {/* 移动端侧边栏菜单 */}
-      <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-        <SheetContent side="left" className="w-72 p-0">
-          <SheetHeader className="px-4 py-3 border-b">
-            <SheetTitle>导航菜单</SheetTitle>
-          </SheetHeader>
-          {navFailed && <Button variant="ghost" onClick={retryNavigation}>重试加载导航</Button>}
-          <nav className="flex flex-col py-2">
+          {/* 居中胶囊导航岛 */}
+          <nav className="horizontal-menu" aria-label="主导航">
             {visibleNavItems.map((item) => {
               const Icon = item.icon;
               const isActive = isNavItemActive(item.key);
@@ -197,24 +134,39 @@ const BasicLayout: React.FC = () => {
                   key={item.key}
                   to={item.key}
                   className={cn(
-                    "appearance-none border-0 flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors",
-                    "hover:bg-accent hover:text-accent-foreground",
-                    isActive
-                      ? "text-primary bg-[var(--ws-color-hover-bg)] border-r-2 border-primary"
-                      : "text-muted-foreground"
+                    "nav-item appearance-none border-0",
+                    isActive && "nav-item-active"
                   )}
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                  }}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="nav-icon" />
                   <span>{item.label}</span>
                 </NavLink>
               );
             })}
           </nav>
-        </SheetContent>
-      </Sheet>
+
+          <div className="header-right">
+            <EntrySearch
+              entries={visibleNavItems}
+              roleCode={user?.role_code}
+              onRetry={navFailed ? retryNavigation : undefined}
+            />
+            <button
+              type="button"
+              className={cn("header-ambience-btn", soundEnabled && "is-active")}
+              onClick={toggleSound}
+              aria-label={soundEnabled ? "关闭全站林间音效" : "开启全站林间音效"}
+              title={soundEnabled ? "林间音效已开启（点击静音）" : "林间音效已静音（点击开启）"}
+            >
+              {soundEnabled ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
+            </button>
+            <UserMenu
+              showName={true}
+              onMenuClick={(key) => { if (key === "login") void navigate("/login"); }}
+            />
+          </div>
+        </div>
+      </header>
 
       {/* 内容区域 — 统一两种模式并与顶栏严格对齐 */}
       <main
@@ -235,7 +187,7 @@ const BasicLayout: React.FC = () => {
             ) : null}
           </div>
         ) : null}
-        <PageTransitionShell variant="fade">
+        <PageTransitionShell key={location.pathname} variant="slide-up">
           <Outlet />
         </PageTransitionShell>
       </main>

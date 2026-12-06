@@ -116,6 +116,54 @@
   --ws-color-purple-active: #6B21A8;
   --ws-color-purple-soft: rgba(147, 51, 234, 0.095);
 
+  /* 玉露晨光点缀（课堂大屏 / 登录视觉 / 林间微插画专用暖润辅色） */
+  --ws-color-dawn: #FAF7EC;
+  --ws-color-dawn-soft: rgba(250, 245, 224, 0.78);
+  --ws-color-leaf: #52A475;
+  --ws-color-leaf-soft: rgba(82, 164, 117, 0.14);
+  --ws-color-fawn: #C98E5B;
+  --ws-color-fawn-soft: rgba(201, 142, 91, 0.16);
+  --ws-color-amber-warm: #C9A834;
+  --ws-color-amber-warm-soft: rgba(201, 168, 52, 0.16);
+  --ws-color-terracotta: #C97230;
+  --ws-color-terracotta-soft: rgba(201, 114, 48, 0.15);
+
+  /* 玉露晨光画布与柔玻璃（非纯色 token） */
+  --ws-dawn-stage-bg:
+    radial-gradient(ellipse 84% 72% at 15% 10%, rgba(255, 250, 228, 0.88) 0%, rgba(255, 250, 228, 0) 64%),
+    radial-gradient(ellipse 76% 66% at 88% 18%, rgba(206, 235, 223, 0.68) 0%, rgba(206, 235, 223, 0) 64%),
+    linear-gradient(156deg, #F6F9F6 0%, #EBF3EE 48%, #F8F5EA 100%);
+  --ws-dawn-sunroom-bg:
+    radial-gradient(ellipse 84% 72% at 18% 12%, rgba(255, 238, 198, 0.88) 0%, rgba(255, 238, 198, 0) 66%),
+    radial-gradient(ellipse 74% 68% at 88% 22%, rgba(244, 225, 198, 0.65) 0%, rgba(244, 225, 198, 0) 65%),
+    linear-gradient(156deg, #FDF8EE 0%, #F5ECDC 52%, #FAF4E6 100%);
+  --ws-dawn-glass-bg: rgba(252, 254, 250, 0.78);
+  --ws-dawn-glass-strong: rgba(252, 254, 250, 0.94);
+  --ws-dawn-glass-border: rgba(255, 255, 255, 0.84);
+  --ws-dawn-amber: #C9A834;
+  --ws-dawn-header-glow: linear-gradient(
+    112deg,
+    color-mix(in srgb, var(--ws-color-dawn) 76%, var(--ws-color-surface)) 0%,
+    var(--ws-color-surface) 48%,
+    color-mix(in srgb, var(--ws-color-primary-soft) 52%, var(--ws-color-surface)) 100%
+  );
+  --ws-dawn-card-glow: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--ws-color-dawn) 56%, var(--ws-color-surface)) 0%,
+    var(--ws-color-surface) 60%,
+    color-mix(in srgb, var(--ws-color-primary-soft) 28%, var(--ws-color-surface)) 100%
+  );
+  --ws-dawn-card-hover-shadow:
+    0 0.625rem 1.75rem -0.55rem rgba(8, 111, 96, 0.12),
+    0 0.25rem 0.75rem -0.25rem rgba(201, 142, 91, 0.08);
+  --ws-dawn-pill-shadow:
+    0 0.25rem 0.85rem -0.25rem rgba(8, 111, 96, 0.16),
+    inset 0 0.0625rem 0 rgba(255, 255, 255, 0.9);
+  --ws-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ws-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ws-ease-gentle: cubic-bezier(0.22, 1, 0.36, 1);
+  --ws-font-serif: "Songti SC", "STSong", "Noto Serif SC", "PingFang SC", "Microsoft YaHei", Georgia, serif;
+
   /* 代码块 */
   --ws-color-code-bg: #162622;
   --ws-color-code-text: #DCEEE8;
@@ -400,19 +448,7 @@ tr:hover td {
 .border-top { border-top: 1px solid var(--ws-color-border); }
 .border-left { border-left: 1px solid var(--ws-color-border); }
 
-/* 响应式断点 */
-@media (max-width: 768px) {
-  .hidden-mobile { display: none !important; }
-
-  .ws-shell {
-    padding-inline: var(--ws-space-2);
-  }
-}
-
-@media (min-width: 769px) {
-  .hidden-desktop { display: none !important; }
-}
-
+/* 桌面大屏宽度断点 */
 @media (min-width: 1366px) {
   :root {
     --ws-page-max-width: clamp(1100px, 88vw, 1700px);
@@ -452,28 +488,6 @@ tr:hover td {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-}
-
-/* ── 响应式适配 ── */
-@media (max-width: 640px) {
-  /* 仅模态 Dialog 小屏全屏；Popover / Tooltip / 非 modal 浮层保留原布局 */
-  [role="dialog"][aria-modal="true"] {
-    max-height: 100dvh !important;
-    max-width: 100vw !important;
-    border-radius: 0 !important;
-    margin: 0 !important;
-  }
-
-  /* 卡片移动端单列 */
-  .card-grid {
-    grid-template-columns: 1fr !important;
-  }
-
-  /* 数据表移动端横向滚动 */
-  .data-table {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
   }
 }
 
@@ -536,17 +550,5 @@ tr:hover td {
 .ws-grid-cards {
   display: grid;
   gap: var(--ws-space-3);
-  grid-template-columns: 1fr;
-}
-
-@media (min-width: 640px) {
-  .ws-grid-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .ws-grid-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }

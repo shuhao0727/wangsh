@@ -16,8 +16,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import { LabLogCompareStrip, type LabCompareItem } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -52,6 +54,7 @@ import {
   type KernelPresetId,
   type SamplePatternId,
 } from "./cnnEngine";
+import { readStorageJson, writeStorageJson } from "@/utils/safeStorage";
 
 interface CnnLessonProps {
   initialStep?: LessonStepKey;
@@ -97,21 +100,16 @@ const DEFAULT_STATE: PersistedCnnState = {
 };
 
 function loadState(): PersistedCnnState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const p = JSON.parse(raw) as Partial<PersistedCnnState>;
-      return {
-        ...DEFAULT_STATE,
-        ...p,
-        labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
-        passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
-        reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
-        quizAnswers: p.quizAnswers ?? {},
-      };
-    }
-  } catch {
-    /* ignore */
+  const p = readStorageJson<Partial<PersistedCnnState> | null>(STORAGE_KEY, null);
+  if (p && typeof p === "object") {
+    return {
+      ...DEFAULT_STATE,
+      ...p,
+      labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
+      passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
+      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
+      quizAnswers: p.quizAnswers ?? {},
+    };
   }
   return DEFAULT_STATE;
 }
@@ -147,29 +145,68 @@ const THEORY_SLIDES = [
     id: "share",
     badge: "01 · 权值共享省参数",
     title: "为什么电脑看 1000×1000 照片不能直接用全连接硬连，而要靠 3×3 小窗滑动？",
-    desc: "全连接层给每个像素单独配权重，参数量会膨胀到上亿，且无法复用「同一类边缘出现在任意位置都相同」的规律。",
+    desc: "全连接给每个像素单独配权重会参数爆炸；卷积让同一组 3×3 权重滑遍全图，复用同一类边缘规律。",
     keyTakeaway: "局部感受野 + 权值共享：同一组 9 个权重滑遍全图，参数量压缩数十倍。",
+    formulaLabel: "卷积输出尺寸与参数量公式",
+    formulaTex: String.raw`O = \left\lfloor\frac{W - K + 2P}{S}\right\rfloor + 1,\qquad \text{Params}_{\text{conv}} = C_{\text{out}}(K^2 C_{\text{in}} + 1)`,
+    formulaExplain: "输出边长由输入边长 W、核大小 K、补零 P 和步幅 S 共同决定；每个 3×3 核不管图多大都只占 9 个权重 + 1 个偏置。",
+    formulaLegend: [
+      { tex: "W, K", meaning: "输入图像边长与卷积核边长（本课 W=12, K=3）" },
+      { tex: "P, S", meaning: "边界补零 Padding 与滑动步幅 Stride" },
+      { tex: String.raw`C_{\text{out}}`, meaning: "卷积核（输出通道）个数" },
+    ],
+    tipTitle: "什么是「局部感受野」与「权值共享」？",
+    tipBody: "每个神经元只看局部 3×3 小块像素叫「局部感受野」；整张图从左上滑到右下共用同一套 9 个权重叫「权值共享」，因此一只猫出现在左上角还是右下角都能被同一个核认出来。",
   },
   {
     id: "relu",
     badge: "02 · 卷积 + ReLU 非线性滤镜",
     title: "卷积核作为局部模式探测器：匹配度越高得分越高，ReLU 将负响应清零",
-    desc: "不同卷积核分工探测横边、竖边或斜线；经 ReLU(max(0, x)) 只保留正响应边缘。",
+    desc: "不同卷积核分工探测横边、竖边或斜线；做完 9 项乘加后经 ReLU 清零负响应，只留清晰边缘。",
     keyTakeaway: "叠加多组不同方向的卷积核，即可同步提取多通道边缘特征图。",
+    formulaLabel: "二维卷积点积 + ReLU 激活公式",
+    formulaTex: String.raw`Y[r,c] = \operatorname{ReLU}\!\left(\sum_{u=0}^{K-1}\sum_{v=0}^{K-1} I[r\cdot S + u,\, c\cdot S + v]\cdot K[u,v]\right)`,
+    formulaExplain: "窗口与卷积核对应格子相乘求和，越匹配正分越高；ReLU 把反向边缘的负分直接清零，画面更干净。",
+    formulaLegend: [
+      { tex: "I", meaning: "输入图像（含补零后的像素网格）" },
+      { tex: "K", meaning: "3×3 卷积核权重矩阵" },
+      { tex: String.raw`\operatorname{ReLU}(z)=\max(0,z)`, meaning: "保留正响应边缘、抑制负响应" },
+    ],
+    tipTitle: "为什么需要多通道（多个卷积核）？",
+    tipBody: "单个横边核只对横线敏感，看不见竖线；同时并排运行横边、竖边、正斜、反斜 4 个核，就能给同一张图拍出 4 张不同角度的「特征透视图」。",
   },
   {
     id: "pool",
     badge: "03 · 最大池化抗平移",
     title: "手写数字向右挪 1 格，平铺像素直接错位，2×2 最大池化如何扛住小偏移？",
-    desc: "MaxPool2x2 只保留 2×2 邻域里的最强边缘响应并压缩分辨率，既降低算力，又缓冲像素微移带来的坐标变化。",
+    desc: "2×2 最大池化每块只取最强边缘响应并把边长减半，既降算力，又缓冲像素微移带来的坐标错位。",
     keyTakeaway: "池化保留局部最强特征摘要，使轻量 CNN 在轻微平移后仍比平铺像素模型更稳健。",
+    formulaLabel: "2×2 最大池化（MaxPool）公式",
+    formulaTex: String.raw`P[r,c] = \max_{0\le u,v<2} Y[2r+u,\, 2c+v],\qquad O_{\text{pool}} = \left\lfloor\frac{O}{2}\right\rfloor`,
+    formulaExplain: "把 2×2 区域压成 1 格并取最大值：只要边缘还在这个小格子里，不管偏左还是偏右 1 格，池化输出都保持一致。",
+    formulaLegend: [
+      { tex: "Y", meaning: "卷积并经 ReLU 激活后的特征图" },
+      { tex: String.raw`O_{\text{pool}}`, meaning: "池化后特征图边长（10×10 压缩为 5×5）" },
+    ],
+    tipTitle: "最大池化为什么比平铺像素更抗平移？",
+    tipBody: "平铺像素逐格死对坐标，数字右移 1 格几乎全部错位；而 2×2 MaxPool 只关心「这小块里有没有强边缘」，小幅度移动后最大值往往依然落回同一格。",
   },
   {
     id: "adv",
     badge: "04 · 层层抽象与对抗脆性",
     title: "底层抓线条 → 中层拼拐角部件 → 顶层认数字；但仅改 3 像素仍可能欺骗 AI",
-    desc: "多层卷积把局部边缘组合为高级结构特征；但关键边界处的卷积响应对像素变化高度敏感，微调几个边角点仍可能改判。",
-    keyTakeaway: "视觉模型用于安防门禁或辅助驾驶前，除常规准确率外，还须检验平移鲁棒性与对抗样本风险。",
+    desc: "多层卷积把局部边缘拼成高级形状；但关键开口或拐角像素被微调时，通道打分仍可能骤变导致误判。",
+    keyTakeaway: "视觉模型部署前，除常规准确率外，还须检验平移鲁棒性与对抗样本风险。",
+    formulaLabel: "极微像素扰动对抗模型",
+    formulaTex: String.raw`x_{\text{adv}} = x + \delta,\qquad \|\delta\|_0 \le 3\;\text{且}\;\arg\max f(x_{\text{adv}}) \ne y`,
+    formulaExplain: "在原图上只反转不超过 3 个关键边缘像素，人眼几乎看不出变化，却可能让 CNN 的最高置信度类别翻转。",
+    formulaLegend: [
+      { tex: String.raw`\delta`, meaning: "施加在原图上的稀疏像素扰动" },
+      { tex: String.raw`\|\delta\|_0 \le 3`, meaning: "被改动的像素总格数不超过 3 格" },
+      { tex: String.raw`\arg\max f(\cdot)`, meaning: "模型预测得分最高的数字类别" },
+    ],
+    tipTitle: "对抗样本给现实安全带来什么警示？",
+    tipBody: "自动驾驶路标贴上几块特定色块、门禁镜头遭遇局部遮挡，都可能触发类似「3 像素翻盘」的误判，因此高安全场景需结合对抗训练与多传感器冗余校验。",
   },
 ] as const;
 
@@ -265,11 +302,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
   }, [initialStep]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
+    writeStorageJson(STORAGE_KEY, state);
   }, [state]);
 
   const goStep = (next: LessonStepKey, subTab?: string) => {
@@ -669,7 +702,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         {/* ================= ① 情景引入 ================= */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 神秘滤镜侦探赛）
@@ -711,8 +744,18 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
             />
 
             <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
-              <div className="font-semibold text-[var(--ws-color-text)]">
-                右侧高亮特征图由哪种 3×3 滤镜核提取？
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-[var(--ws-color-text)]">
+                  右侧高亮特征图由哪种 3×3 滤镜核提取？
+                </span>
+                <ConceptTipPopover label="看图破案技巧" title="怎么从特征图反推卷积核？" variant="tip" align="right">
+                  <p className="m-0">
+                    只看右侧<strong>绿色亮起的位置</strong>：亮横线是横边核、亮竖线是竖边核、只亮外轮廓和拐角则是轮廓核。
+                  </p>
+                  <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                    选中答案后，中间神秘 3×3 权重矩阵和 9 项乘加公式会立刻揭晓！
+                  </p>
+                </ConceptTipPopover>
               </div>
               <div className="grid gap-2.5 sm:grid-cols-3">
                 {(["horizontal", "vertical", "outline"] as const).map((kid) => {
@@ -757,7 +800,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
 
         {/* ================= ② 小组探究 ================= */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
@@ -773,87 +816,100 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
               </Button>
             </header>
 
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[var(--ws-color-text-tertiary)]">示例图：</span>
-                {(["house", "cross", "stairs"] as const).map((sid) => (
+            <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2">
+                <span className="font-semibold text-[var(--ws-color-text)]">卷积滑窗与超参控制台</span>
+                <ConceptTipPopover label="Padding / Stride 是什么？" title="卷积超参速查" align="right">
+                  <p className="m-0">
+                    <strong>Padding（补零）</strong>：在图像四周补 1 圈 0，让 3×3 滑窗能覆盖边角，输出尺寸保持 12×12。
+                  </p>
+                  <p className="m-0">
+                    <strong>Stride（步幅）</strong>：滑窗每次移动的格数；改为 2 后跳跃扫描，输出边长缩减一半。
+                  </p>
+                </ConceptTipPopover>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[var(--ws-color-text-tertiary)]">示例图：</span>
+                  {(["house", "cross", "stairs"] as const).map((sid) => (
+                    <button
+                      key={sid}
+                      type="button"
+                      onClick={() => setSampleId(sid)}
+                      className={cn(
+                        "rounded border px-2.5 py-1 font-medium",
+                        sampleId === sid
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                          : "border-[var(--ws-color-border-secondary)]",
+                      )}
+                    >
+                      {CNN_SAMPLE_IMAGES[sid].label.split("（")[0]}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[var(--ws-color-text-tertiary)]">预设核：</span>
+                  {PRESET_KERNELS.map((kp) => (
+                    <button
+                      key={kp.id}
+                      type="button"
+                      onClick={() => {
+                        setKernelPreset(kp.id);
+                        setKernelMatrix(kp.kernel.map((row) => [...row]));
+                      }}
+                      className={cn(
+                        "rounded border px-2.5 py-1 font-medium",
+                        kernelPreset === kp.id
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                          : "border-[var(--ws-color-border-secondary)]",
+                      )}
+                    >
+                      {kp.name}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
                   <button
-                    key={sid}
                     type="button"
-                    onClick={() => setSampleId(sid)}
+                    onClick={() => setUseRelu((v) => !v)}
                     className={cn(
-                      "rounded border px-2.5 py-1 font-medium",
-                      sampleId === sid
+                      "rounded border px-2.5 py-1 font-mono font-medium",
+                      useRelu
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)]",
                     )}
                   >
-                    {CNN_SAMPLE_IMAGES[sid].label.split("（")[0]}
+                    ReLU: {useRelu ? "开" : "关"}
                   </button>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[var(--ws-color-text-tertiary)]">预设核：</span>
-                {PRESET_KERNELS.map((kp) => (
                   <button
-                    key={kp.id}
                     type="button"
-                    onClick={() => {
-                      setKernelPreset(kp.id);
-                      setKernelMatrix(kp.kernel.map((row) => [...row]));
-                    }}
+                    onClick={() => setShowPooled((v) => !v)}
                     className={cn(
-                      "rounded border px-2.5 py-1 font-medium",
-                      kernelPreset === kp.id
+                      "rounded border px-2.5 py-1 font-mono font-medium",
+                      showPooled
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)]",
                     )}
                   >
-                    {kp.name}
+                    2×2 最大池化: {showPooled ? "开" : "关"}
                   </button>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setUseRelu((v) => !v)}
-                  className={cn(
-                    "rounded border px-2.5 py-1 font-mono font-medium",
-                    useRelu
-                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                      : "border-[var(--ws-color-border-secondary)]",
-                  )}
-                >
-                  ReLU: {useRelu ? "开" : "关"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowPooled((v) => !v)}
-                  className={cn(
-                    "rounded border px-2.5 py-1 font-mono font-medium",
-                    showPooled
-                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                      : "border-[var(--ws-color-border-secondary)]",
-                  )}
-                >
-                  2×2 最大池化: {showPooled ? "开" : "关"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPadding((p) => (p === 0 ? 1 : 0))}
-                  className="rounded border border-[var(--ws-color-border-secondary)] px-2.5 py-1 font-mono"
-                >
-                  Padding={padding}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStride((s) => (s === 1 ? 2 : 1))}
-                  className="rounded border border-[var(--ws-color-border-secondary)] px-2.5 py-1 font-mono"
-                >
-                  Stride={stride}
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setPadding((p) => (p === 0 ? 1 : 0))}
+                    className="rounded border border-[var(--ws-color-border-secondary)] px-2.5 py-1 font-mono"
+                  >
+                    Padding={padding}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStride((s) => (s === 1 ? 2 : 1))}
+                    className="rounded border border-[var(--ws-color-border-secondary)] px-2.5 py-1 font-mono"
+                  >
+                    Stride={stride}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -889,7 +945,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
 
         {/* ================= ③ 理论讲解 ================= */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
                 03 · 理论讲解（约 8 分钟 · 4 页核心视觉原理）
@@ -918,7 +974,18 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
             </div>
 
             <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6">
-              <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text)]">{slide.desc}</p>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <p className="m-0 flex-1 text-sm leading-relaxed text-[var(--ws-color-text)]">{slide.desc}</p>
+                <ConceptTipPopover label="术语速查" title={slide.tipTitle} align="right">
+                  <p className="m-0">{slide.tipBody}</p>
+                </ConceptTipPopover>
+              </div>
+              <MathFormulaCard
+                label={slide.formulaLabel}
+                tex={slide.formulaTex}
+                plainExplain={slide.formulaExplain}
+                legend={[...slide.formulaLegend]}
+              />
               <div className="rounded-lg border-l-4 border-[var(--ws-color-primary)] bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text)]">
                 {slide.keyTakeaway}
               </div>
@@ -977,7 +1044,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
 
         {/* ================= ④ 试验探究 ================= */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 pb-10">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5 pb-10">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -999,7 +1066,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                   [
                     { id: "game", icon: Gamepad2, title: "A. 滤镜工坊与 3 像素对抗", sub: "自制横边检测核 + 对抗攻击" },
                     { id: "lab", icon: FlaskConical, title: "B. 手写数字 CNN 实时实验室", sub: "12×12 手写 0–9 + 平移鲁棒实测" },
-                    { id: "python", icon: Code2, title: "C. 真 Python 代码接管", sub: "3 关手写卷积/池化 + 自由沙盒" },
+                    { id: "python", icon: Code2, title: "C. 真 Python 代码接管", sub: "3 关手写卷积/池化 + 浏览器实测" },
                   ] as const
                 ).map((t) => {
                   const Icon = t.icon;
@@ -1030,33 +1097,43 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
             {/* 舞台 A：滤镜工坊与 3 像素对抗 */}
             {expTab === "game" && (
               <div className="space-y-4">
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setChallengeTab("kernel")}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
-                      challengeTab === "kernel"
-                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                        : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
-                    )}
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>关卡 1：自造专属横边检测核 {state.kernelChallengeWon && "✓"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setChallengeTab("adv")}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
-                      challengeTab === "adv"
-                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                        : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
-                    )}
-                  >
-                    <Swords className="h-3.5 w-3.5" />
-                    <span>关卡 2：3 像素对抗迷惑视觉 AI {state.advAttackWon && "✓"}</span>
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setChallengeTab("kernel")}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
+                        challengeTab === "kernel"
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                          : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
+                      )}
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>关卡 1：自造专属横边检测核 {state.kernelChallengeWon && "✓"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChallengeTab("adv")}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
+                        challengeTab === "adv"
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                          : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
+                      )}
+                    >
+                      <Swords className="h-3.5 w-3.5" />
+                      <span>关卡 2：3 像素对抗迷惑视觉 AI {state.advAttackWon && "✓"}</span>
+                    </button>
+                  </div>
+                  <ConceptTipPopover label="闯关思路" title="造核与 3 像素对抗技巧" variant="tip" align="right">
+                    <p className="m-0">
+                      <strong>关卡 1（造横边核）</strong>：让第一行权重为正、第三行权重为负、每行左右对称，这样遇到横边得高正分，纯色和竖线正负抵消归零。
+                    </p>
+                    <p className="m-0">
+                      <strong>关卡 2（3 像素对抗）</strong>：专挑数字的「封口或拐角」边缘（如数字 8 右上缺口），只改 2–3 格就能翻盘！
+                    </p>
+                  </ConceptTipPopover>
                 </div>
 
                 {challengeTab === "kernel" ? (
@@ -1350,7 +1427,23 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                       </div>
 
                       <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="font-semibold text-[var(--ws-color-text)]">实时提取的 4 通道边缘特征图 + 池化摘要</div>
+                        <div className="flex items-center gap-2">
+                          <MathFormula
+                            tex={String.raw`12^2 \xrightarrow{3\times 3} 10^2 \xrightarrow{\text{Pool}} 5^2`}
+                            className="text-xs text-[var(--ws-color-text-secondary)]"
+                          />
+                          <ConceptTipPopover label="抗平移原理" title="为何右移 1 格 CNN 依然稳健？" variant="tip" align="right">
+                            <p className="m-0">
+                              点击左侧「右移 1 格」对比两个模型：平铺像素基线按固定格子比对，移 1 格就会大幅掉分；
+                            </p>
+                            <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                              CNN 先经 4 通道卷积提取局部边缘，再经 <MathFormula tex={String.raw`2\times 2`} /> 最大池化汇总，小位移后最强响应仍留在原池化格。
+                            </p>
+                          </ConceptTipPopover>
+                        </div>
+                      </div>
                         <FeatureChannelStripSvg
                           channelNames={labCnnPred.channelNames}
                           channels={labCnnPred.channels}
@@ -1433,7 +1526,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                       : { ...prev, passedPythonLevels: [...prev.passedPythonLevels, lv].sort() },
                   )
                 }
-                consoleRightMeta="离线 Pyodide 真跑"
+                consoleRightMeta="浏览器 Python 实测"
               />
             )}
           </div>

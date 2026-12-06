@@ -14,11 +14,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -46,6 +48,7 @@ import {
   type AttentionHeadKind,
   type AttentionPresetId,
 } from "./selfAttentionEngine";
+import { useLessonStep, usePersistedLessonState } from "../../../../classroom/useLessonSession";
 
 interface SelfAttentionLessonProps {
   initialStep?: LessonStepKey;
@@ -99,48 +102,62 @@ const DEFAULT_STATE: PersistedAttnState = {
   },
 };
 
-function loadState(): PersistedAttnState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<PersistedAttnState>;
-    return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      labLogs: Array.isArray(parsed.labLogs) ? parsed.labLogs : [],
-      passedPythonLevels: Array.isArray(parsed.passedPythonLevels) ? parsed.passedPythonLevels : [],
-      quizAnswers: parsed.quizAnswers ?? {},
-      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(parsed.reportDraft ?? {}) },
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
-}
-
 const THEORY_SLIDES = [
   {
     badge: "原理 1 · Q / K / V 图书馆检索比喻",
     title: "每个词同时扮演三个角色：发问者 (Q)、标签 (K) 与内容 (V)",
-    desc: "如同查资料：当前词提出问题 Q，与全句各词的索引标签 K 匹配打分，再按分数提取对应内容 V。",
+    desc: "如同查资料：当前词提出问题 Q，与全句各词的索引标签 K 匹配打分，再按权重提取对应内容 V。",
     keyTakeaway: "不同于 CNN 只看局部 3×3 窗口，自注意力一步直连全句任意距离的相关词。",
+    formulaLabel: "线性投影生成 Q / K / V",
+    formulaTex: String.raw`Q = X W_Q,\quad K = X W_K,\quad V = X W_V`,
+    formulaExplain: "把同一批词向量 X 分别乘以三组可学习权重矩阵，就能让每个词同时生成「我要找什么」「我是什么标签」「我携带什么信息」。",
+    formulaLegend: [
+      { tex: String.raw`X`, meaning: "输入句子的词向量矩阵（每行对应一个 Token）" },
+      { tex: String.raw`W_Q, W_K, W_V`, meaning: "模型训练出的三组线性投影参数矩阵" },
+      { tex: String.raw`Q, K, V`, meaning: "分别代表查询（Query）、键（Key）、值（Value）" },
+    ],
   },
   {
     badge: "原理 2 · 缩放点积四步公式",
-    title: "Q·Kᵀ 打分 → ÷ √d_k 缩放 → Softmax 归一化 → 加权聚合 V",
-    desc: "先算两两内积匹配度，再除以 √d_k 控制方差，经 Softmax 让每行权重和为 100%，最后加权汇聚各词的 V。",
+    title: "内积打分 → 方差缩放 → Softmax 归一化 → 加权聚合内容",
+    desc: "先算两两内积匹配度，再按维度开方缩放控制方差，经 Softmax 让每行权重和为 100%，最后加权汇聚各词的 V。",
     keyTakeaway: "经上下文加权聚合后，同一个词「苹果」在不同句子中输出的表征向量截然不同。",
+    formulaLabel: "缩放点积自注意力（Scaled Dot-Product Attention）",
+    formulaTex: String.raw`\operatorname{Attention}(Q, K, V) = \operatorname{softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}}\right) V`,
+    formulaExplain: "用 Q 与 K 的转置相乘得到两两相关度矩阵，除以根号维度稳住数值，经 Softmax 转成百分比权重，再把 V 按权重融合成新语义。",
+    formulaLegend: [
+      { tex: String.raw`Q K^\top`, meaning: "所有词两两之间的点积相似度打分矩阵" },
+      { tex: String.raw`\sqrt{d_k}`, meaning: "Key 向量维度的平方根，用于压低高维方差" },
+      { tex: String.raw`\operatorname{softmax}(\cdot)`, meaning: "把每行分数转成非负且总和为 1 的概率分布" },
+    ],
   },
   {
-    badge: "原理 3 · 为什么要除以 √d_k？",
-    title: "高维点积方差放大——不除 √d_k 会让 Softmax 坍塌成极端单峰",
-    desc: "维度升至 d_k=64 时，未缩放点积差距被拉大，Softmax 几乎把 99% 权重压给单一词，反向传播梯度趋近于零。",
-    keyTakeaway: "除以 √d_k 把点积方差拉回 1.0，保住分布弹性与有效梯度回传。",
+    badge: "原理 3 · 为什么要做维度缩放？",
+    title: "高维点积方差随维度线性放大——不缩放会让 Softmax 坍塌成极端单峰",
+    desc: "高维下未缩放点积差距会被拉大，Softmax 几乎把 99% 权重压给单一词，反向传播梯度趋近于零。",
+    keyTakeaway: "除以维度平方根可把点积方差拉回 1.0，保住分布弹性与有效梯度回传。",
+    formulaLabel: "高维点积方差守恒与归一化分布熵",
+    formulaTex: String.raw`\operatorname{Var}\!\left(\frac{\mathbf{q}\cdot\mathbf{k}}{\sqrt{d_k}}\right) = \frac{d_k}{d_k} = 1,\quad H_{\text{norm}} = -\frac{1}{\ln N}\sum_{j=1}^{N} w_j \ln w_j`,
+    formulaExplain: "若 q、k 每维方差为 1，点积方差会膨胀成 d_k 倍；除以根号 d_k 刚好把方差归一。分布熵越接近 0，说明权重越极端集中在单个词上。",
+    formulaLegend: [
+      { tex: String.raw`d_k`, meaning: "每个注意力头里 Query / Key 向量的特征维度" },
+      { tex: String.raw`w_j`, meaning: "当前 Query 分配给第 j 个 Key 的归一化权重" },
+      { tex: String.raw`H_{\text{norm}} \in [0, 1]`, meaning: "归一化信息熵；低于 0.15 表示分布已极端坍塌" },
+    ],
   },
   {
     badge: "原理 4 · 多头分工 & 因果遮罩",
-    title: "多头并行捕捉语义与句法；上三角 -∞ 因果遮罩防止偷看下文",
-    desc: "双向编码器可通读全句；GPT 等自回归模型在位置 i 必须用 -∞ 遮蔽未来位置 j>i，确保只依据上文预测下词。",
-    keyTakeaway: "N×N 矩阵支持整句并行计算，但显存随句长平方级增长，是长上下文成本的主要来源。",
+    title: "多头并行捕捉语义与句法；上三角负无穷因果遮罩防止偷看下文",
+    desc: "双向编码器可通读全句；GPT 等自回归模型在当前位置必须用负无穷遮蔽所有未来位置，确保只靠上文预测下词。",
+    keyTakeaway: "全对全注意力矩阵支持整句并行计算，但显存随句长平方级增长，是长上下文成本的主要来源。",
+    formulaLabel: "因果遮罩矩阵与平方级显存复杂度",
+    formulaTex: String.raw`M_{ij} = \begin{cases} 0, & j \le i \\ -\infty, & j > i \end{cases}, \quad \text{复杂度} = \mathcal{O}(N^2)`,
+    formulaExplain: "把未来位置（列号 j > 行号 i）的分数加上负无穷，经 Softmax 指数运算后权重严格变成 0%，彻底杜绝偷看答案。",
+    formulaLegend: [
+      { tex: String.raw`M_{ij}`, meaning: "第 i 个 Query 看第 j 个 Key 时叠加的遮罩偏置" },
+      { tex: String.raw`e^{-\infty} = 0`, meaning: "负无穷经 Softmax 映射为严格零权重" },
+      { tex: String.raw`\mathcal{O}(N^2)`, meaning: "句长 N 翻倍时，注意力矩阵格子数变为 4 倍" },
+    ],
   },
 ] as const;
 
@@ -150,10 +167,9 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
   completed,
   onMarkComplete,
 }) => {
-  const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const [state, setState] = useState<PersistedAttnState>(() => loadState());
+  const [state, setState] = usePersistedLessonState(STORAGE_KEY, DEFAULT_STATE);
 
   // Step 1
   const [introCtx, setIntroCtx] = useState<"apple_fruit" | "apple_tech">("apple_fruit");
@@ -186,28 +202,14 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
   const [labFocusQ, setLabFocusQ] = useState(4);
   const logSeqRef = useRef(0);
 
-  useEffect(() => {
-    setStep(initialStep);
-  }, [initialStep]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
-  }, [state]);
-
-  const goStep = (next: LessonStepKey, subTab?: string) => {
+  const [step, goStep] = useLessonStep(initialStep, onChangeStepUrl, (next, subTab) => {
     if (next === "experiment" && (subTab === "game" || subTab === "lab" || subTab === "python")) {
       setExpTab(subTab);
     }
-    setStep(next);
-    onChangeStepUrl?.(next);
     if (scrollRef.current) {
       scrollRef.current.scrollTop = 0;
     }
-  };
+  });
 
   const introAttn = useMemo(
     () =>
@@ -687,7 +689,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
         {/* ================= ① 情景引入 ================= */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 多义词动态消歧）
@@ -757,14 +759,24 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
 
         {/* ================= ② 小组探究 ================= */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  02 · 小组探究（约 8 分钟 · Q·K 匹配与因果遮罩透视台）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    02 · 小组探究（约 8 分钟 · Q·K 匹配与因果遮罩透视台）
+                  </span>
+                  <ConceptTipPopover label="Q / K / V 速查" title="自注意力三角色与因果遮罩" variant="help">
+                    <ul className="m-0 list-disc space-y-1 pl-4">
+                      <li><strong>Q（Query）</strong>：当前正在理解的词，负责向全句发问。</li>
+                      <li><strong>K（Key）</strong>：句中每个词的检索标签，与 Q 做点积打分。</li>
+                      <li><strong>V（Value）</strong>：按 Softmax 权重提取并混合的真实语义内容。</li>
+                      <li><strong>因果遮罩</strong>：将右侧未来词分数置为 <MathFormula tex={String.raw`-\infty`} />，使其权重归零。</li>
+                    </ul>
+                  </ConceptTipPopover>
+                </div>
                 <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                  点击词元拆看 Q·K 权重，切换因果遮罩对比双向与单向读取
+                  点击词元拆看 <MathFormula tex={String.raw`\mathbf{q}\cdot\mathbf{k}`} /> 权重，切换因果遮罩对比双向与单向读取
                 </h2>
               </div>
               <Button type="button" onClick={() => goStep("theory")} className="h-9 gap-1.5 text-xs font-semibold">
@@ -822,16 +834,25 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                 </div>
 
                 <div className="space-y-1.5 rounded-lg bg-[var(--ws-color-surface-2)] p-3 font-mono">
-                  <div className="font-semibold text-[var(--ws-color-text)]">
-                    Query「{exploreQueryRow.queryToken}」逐词算分过程：
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-sans font-semibold text-[var(--ws-color-text)]">
+                    <span>Query「{exploreQueryRow.queryToken}」逐词算分过程</span>
+                    <MathFormula
+                      tex={String.raw`s_j = \frac{\mathbf{q}\cdot\mathbf{k}_j}{\sqrt{d_k}}`}
+                      className="text-xs text-[var(--ws-color-primary)]"
+                    />
                   </div>
                   {exploreQueryRow.keys.map((k) => (
                     <div key={k.keyIdx} className="flex justify-between">
                       <span>K={k.keyToken}</span>
                       <span>
-                        {k.masked
-                          ? "遮罩 (-∞ → 0%)"
-                          : `score=${k.scaledScore.toFixed(2)} → ${(k.weight * 100).toFixed(1)}%`}
+                        {k.masked ? (
+                          <span className="inline-flex items-center gap-1 font-sans">
+                            <span>遮罩</span>
+                            <MathFormula tex={String.raw`(-\infty \to 0\%)`} />
+                          </span>
+                        ) : (
+                          `score=${k.scaledScore.toFixed(2)} → ${(k.weight * 100).toFixed(1)}%`
+                        )}
                       </span>
                     </div>
                   ))}
@@ -864,14 +885,26 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
 
         {/* ================= ③ 理论讲解 ================= */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  03 · 理论讲解（约 8 分钟 · Transformer 自注意力四大机制）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    03 · 理论讲解（约 8 分钟 · Transformer 自注意力四大机制）
+                  </span>
+                  <ConceptTipPopover label="术语速查" title="自注意力关键指标速查" variant="tip">
+                    <ul className="m-0 list-disc space-y-1 pl-4">
+                      <li><strong>缩放因子 <MathFormula tex={String.raw`\frac{1}{\sqrt{d_k}}`} /></strong>：防止高维点积过大导致 Softmax 梯度消失。</li>
+                      <li><strong>归一化熵 <MathFormula tex={String.raw`H_{\text{norm}}`} /></strong>：衡量权重分散度；接近 0 表示坍塌成单峰，接近 1 表示均匀关注。</li>
+                      <li><strong>多头（Multi-Head）</strong>：多个注意力头并行工作，有的盯语义消歧，有的盯主谓句法。</li>
+                      <li><strong>平方级显存 <MathFormula tex={String.raw`\mathcal{O}(N^2)`} /></strong>：句长翻倍，注意力矩阵元素数翻 4 倍。</li>
+                    </ul>
+                  </ConceptTipPopover>
+                </div>
                 <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                  Attention(Q, K, V) = softmax(Q·Kᵀ / √d_k) · V
+                  <MathFormula
+                    tex={String.raw`\operatorname{Attention}(Q, K, V) = \operatorname{softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}}\right) V`}
+                  />
                 </h2>
               </div>
               <div className="flex items-center gap-1.5">
@@ -904,6 +937,12 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
                   {THEORY_SLIDES[slideIdx].desc}
                 </p>
+                <MathFormulaCard
+                  label={THEORY_SLIDES[slideIdx].formulaLabel}
+                  tex={THEORY_SLIDES[slideIdx].formulaTex}
+                  plainExplain={THEORY_SLIDES[slideIdx].formulaExplain}
+                  legend={[...THEORY_SLIDES[slideIdx].formulaLegend]}
+                />
                 <div className="rounded-lg border-l-4 border-[var(--ws-color-primary)] bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text)]">
                   <strong>课堂要点：</strong>
                   {THEORY_SLIDES[slideIdx].keyTakeaway}
@@ -913,8 +952,9 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                 {slideIdx === 2 ? (
                   <>
                     <div className="flex items-center justify-between rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs">
-                      <span className="text-[var(--ws-color-text-secondary)]">
-                        d_k=64 缩放对照：
+                      <span className="inline-flex items-center gap-1 text-[var(--ws-color-text-secondary)]">
+                        <MathFormula tex={String.raw`d_k = 64`} />
+                        <span>高维缩放对照：</span>
                       </span>
                       <button
                         type="button"
@@ -976,14 +1016,25 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
 
         {/* ================= ④ 试验探究 ================= */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
-                  04 · 试验探究（约 12 分钟 · 指代消歧 + ÷√d_k 救梯度 + Python 真代码）
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    <span>04 · 试验探究（约 12 分钟 · 指代消歧 +</span>
+                    <MathFormula tex={String.raw`\div\sqrt{d_k}`} className="text-[var(--ws-color-primary)]" />
+                    <span>救梯度 + Python 真代码）</span>
+                  </span>
+                  <ConceptTipPopover label="实验操作提示" title="自注意力三舞台玩法" variant="tip">
+                    <ol className="m-0 list-decimal space-y-1 pl-4">
+                      <li><strong>A 双关卡</strong>：分别验证「它太大 / 它太小」焦点翻转，再在 <MathFormula tex={String.raw`d_k=64`} /> 开启缩放救回分布熵。</li>
+                      <li><strong>B 全景台</strong>：每次只改 1 个开关并保存台账，观察 <MathFormula tex={String.raw`\Delta H_{\text{norm}}`} /> 与自造句权重对比。</li>
+                      <li><strong>C 代码关</strong>：在浏览器内直接完成 Softmax、缩放点积与因果遮罩 3 关编程。</li>
+                    </ol>
+                  </ConceptTipPopover>
+                </div>
                 <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                  解开「它到底是谁」，救活 d_k=64 Softmax，并用 Python 手写自注意力
+                  解开「它到底是谁」，救活 <MathFormula tex={String.raw`d_k = 64`} /> Softmax，并用 Python 手写自注意力
                 </h2>
               </div>
               <Button type="button" onClick={() => goStep("report")} className="h-9 gap-1.5 text-xs font-semibold">
@@ -994,9 +1045,9 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
 
             <div className="grid gap-3 sm:grid-cols-3">
               {[
-                { id: "game" as const, icon: Gamepad2, title: "A. 指代消歧 & 防坍塌双关", sub: "奖杯/箱子反转 + 救活 ÷√d" },
+                { id: "game" as const, icon: Gamepad2, title: "A. 指代消歧 & 防坍塌双关", sub: "奖杯/箱子反转 + 高维缩放救梯度" },
                 { id: "lab" as const, icon: FlaskConical, title: "B. 自注意力全景实验台", sub: "多句 / 多头 / 维数 / 遮罩" },
-                { id: "python" as const, icon: Code2, title: "C. 真 Python 代码接管", sub: "3 关 Softmax/权重/遮罩 + 沙箱" },
+                { id: "python" as const, icon: Code2, title: "C. 真 Python 代码接管", sub: "3 关 Softmax/权重/遮罩 + 自由试验场" },
               ].map((tab) => {
                 const Icon = tab.icon;
                 const active = expTab === tab.id;
@@ -1057,6 +1108,13 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                       <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
                         对比仅一字之差的两句歧义句，验证代词「它」的关注焦点如何倒转。
                       </h3>
+                      <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2">
+                        <MathFormula
+                          tex={String.raw`w_{\text{它}\to j} = \operatorname{softmax}_j\!\left(\frac{\mathbf{q}_{\text{它}}\cdot\mathbf{k}_j}{\sqrt{d_k}}\right)`}
+                          display
+                          className="[&_.katex]:text-xs sm:[&_.katex]:text-sm"
+                        />
+                      </div>
                       <button
                         type="button"
                         onClick={() => setC1Preset("pronoun_heavy")}
@@ -1101,8 +1159,18 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
                       <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-                        任务目标：在 d_k=64 下使分布熵恢复至 ≥ 0.30，解除 Softmax 单峰坍塌。
+                        任务目标：在 <MathFormula tex={String.raw`d_k = 64`} /> 下使分布熵恢复至{" "}
+                        <MathFormula tex={String.raw`H_{\text{norm}} \ge 0.30`} />，解除 Softmax 单峰坍塌。
                       </h3>
+                      <MathFormulaCard
+                        label="高维缩放与分布熵判定"
+                        tex={String.raw`\tilde{s}_{ij} = \frac{\mathbf{q}_i \cdot \mathbf{k}_j}{\sqrt{d_k}},\quad H_{\text{norm}} = -\frac{1}{\ln N}\sum_{j=1}^{N} w_j \ln w_j`}
+                        plainExplain="维度扩大到 64 时，未缩放点积标准差变为 8 倍，Softmax 会把近全部权重压到单个词上；开启除以 √d_k 后熵值立即回升。"
+                        legend={[
+                          { tex: String.raw`\sqrt{64} = 8`, meaning: "维度 64 下的缩放除数" },
+                          { tex: String.raw`H_{\text{norm}} \ge 0.30`, meaning: "本关判定分布恢复弹性的目标阈值" },
+                        ]}
+                      />
                       <div className="flex gap-2">
                         {([4, 16, 64] as const).map((d) => (
                           <button
@@ -1116,7 +1184,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                                 : "border-[var(--ws-color-border-secondary)]",
                             )}
                           >
-                            d_k={d}
+                            d<sub>k</sub>={d}
                           </button>
                         ))}
                       </div>
@@ -1139,9 +1207,17 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                         </div>
                       ) : (
                         <div className="rounded-md bg-[var(--ws-color-surface-2)] p-2.5 text-[var(--ws-color-text-secondary)]">
-                          {c2Dim !== 64
-                            ? `当前维度 d_k=${c2Dim}（任务需在 d_k=64 验证）：维度从 ${c2Dim} 升至 64 时，点积方差会放大多少倍？`
-                            : `当前 d_k=64 分布熵仅 ${c2Attn.rows[0].normalizedEntropy.toFixed(2)}（最高权重 ${(c2Attn.rows[0].topWeight * 100).toFixed(1)}%）：点积方差过大时，怎样缩放才能恢复分布弹性？`}
+                          {c2Dim !== 64 ? (
+                            <span>
+                              当前维度 <MathFormula tex={`d_k = ${c2Dim}`} />（任务需在 <MathFormula tex={String.raw`d_k = 64`} /> 验证）：维度从 {c2Dim} 升至 64 时，点积方差会放大多少倍？
+                            </span>
+                          ) : (
+                            <span>
+                              当前 <MathFormula tex={String.raw`d_k = 64`} /> 分布熵仅{" "}
+                              <MathFormula tex={`H_{\\text{norm}} = ${c2Attn.rows[0].normalizedEntropy.toFixed(2)}`} />（最高权重{" "}
+                              {(c2Attn.rows[0].topWeight * 100).toFixed(1)}%）：点积方差过大时，怎样缩放才能恢复分布弹性？
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1217,7 +1293,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                             : "border-[var(--ws-color-border-secondary)]",
                         )}
                       >
-                        d={d}
+                        d<sub>k</sub>={d}
                       </button>
                     ))}
                     <button
@@ -1232,6 +1308,23 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                     >
                       {labScaling ? "÷√d 开" : "÷√d 关"}
                     </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-[var(--ws-color-text-secondary)]">
+                    <span className="inline-flex items-center gap-1">
+                      <span>均值熵</span>
+                      <MathFormula
+                        tex={`H_{\\text{norm}} = ${labAttn.meanEntropy.toFixed(2)}`}
+                        className="font-semibold text-[var(--ws-color-primary)]"
+                      />
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span>矩阵格数</span>
+                      <MathFormula
+                        tex={`N^2 = ${labAttn.preset.tokens.length}^2 = ${labAttn.preset.tokens.length * labAttn.preset.tokens.length}`}
+                        className="font-semibold text-[var(--ws-color-text)]"
+                      />
+                    </span>
                   </div>
 
                   <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-9 w-full gap-1.5 text-xs font-semibold">
@@ -1333,7 +1426,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                     passedPythonLevels: Array.from(new Set([...prev.passedPythonLevels, lv])).sort(),
                   }))
                 }
-                consoleRightMeta="Pyodide 离线自动批改"
+                consoleRightMeta="浏览器 Python 自动批改"
               />
             )}
           </div>
@@ -1376,7 +1469,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
       <footer className="flex shrink-0 items-center justify-between border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-2 text-xs text-[var(--ws-color-text-tertiary)]">
         <div className="flex items-center gap-2">
           <Sparkles className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
-          <span>第 6 课 · Q/K/V 缩放点积矩阵与熵值全在本地实时计算</span>
+          <span>第 6 课 · Q/K/V 缩放点积矩阵与熵值全在浏览器实时计算</span>
         </div>
         <button
           type="button"

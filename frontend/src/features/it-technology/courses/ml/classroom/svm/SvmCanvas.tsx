@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { MathFormula } from "../../../../classroom/MathFormula";
 import {
   type CSweepPoint,
   type RbfGridCell,
@@ -316,7 +317,14 @@ export const SvmMarginCanvasSvg: React.FC<SvmMarginCanvasSvgProps> = ({
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">{title}</span>
+        <span className="inline-flex flex-wrap items-center gap-1 font-semibold text-[var(--ws-color-text)]">
+          {title ?? (
+            <>
+              惩罚系数 <MathFormula tex="C" /> 扫描：宽马路（小 <MathFormula tex="C" />）vs 窄马路过拟合（大{" "}
+              <MathFormula tex="C" />）
+            </>
+          )}
+        </span>
         <span className="font-mono text-[var(--ws-color-primary)] tabular-nums">
           安全带宽度 {model.marginWidth.toFixed(3)} · 支持向量 {model.svCount} 个 · 越界{" "}
           {model.objective.slackCount} 个
@@ -560,20 +568,28 @@ export const SvmMarginCanvasSvg: React.FC<SvmMarginCanvasSvgProps> = ({
         <div className="flex flex-wrap items-center gap-3 text-[var(--ws-color-text-secondary)]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[var(--ws-color-success)]" />
-            正类 (+1)
+            <span>
+              正类 (<MathFormula tex="+1" />)
+            </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[var(--ws-color-error)]" />
-            负类 (-1)
+            <span>
+              负类 (<MathFormula tex="-1" />)
+            </span>
           </span>
           <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-indigo)]">
             <span className="h-3 w-3 rounded-full border-2 border-[var(--ws-color-indigo)]" />
-            支持向量 (α&gt;0)
+            <span>
+              支持向量 (<MathFormula tex={String.raw`\alpha > 0`} />)
+            </span>
           </span>
           {showSlacks && (
             <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-error)]">
               <span className="h-3.5 w-0.5 bg-[var(--ws-color-error)]" />
-              松弛惩罚 ξ_i
+              <span>
+                松弛惩罚 <MathFormula tex={String.raw`\xi_i`} />
+              </span>
             </span>
           )}
           <span className="inline-flex items-center gap-1.5">
@@ -586,15 +602,27 @@ export const SvmMarginCanvasSvg: React.FC<SvmMarginCanvasSvgProps> = ({
           {activeHovered ? (
             <span>
               {activeHovered.name} ({activeHovered.x.toFixed(2)}, {activeHovered.y.toFixed(2)}) ·{" "}
-              {svSet.has(activeHovered.id) ? "★支持向量" : "内部点"} · α=
-              {(model.alphas[activeHovered.id] ?? 0).toFixed(2)}
-              {activeDiag ? ` · ξ=${activeDiag.slack.toFixed(2)}` : ""}
+              {svSet.has(activeHovered.id) ? "★支持向量" : "内部点"} ·{" "}
+              <MathFormula tex={String.raw`\alpha`} />={(model.alphas[activeHovered.id] ?? 0).toFixed(2)}
+              {activeDiag && (
+                <>
+                  {" "}
+                  · <MathFormula tex={String.raw`\xi`} />={activeDiag.slack.toFixed(2)}
+                </>
+              )}
             </span>
           ) : (
             <span>
-              {interactive
-                ? "点击空白加点，点击训练点移除（红竖线为越界松弛变量 ξ_i）"
-                : "悬停散点查看 α 权重与松弛变量 ξ_i"}
+              {interactive ? (
+                <>
+                  点空白加点、点训练点移除（红竖线为 <MathFormula tex={String.raw`\xi_i`} />）
+                </>
+              ) : (
+                <>
+                  悬停散点查看 <MathFormula tex={String.raw`\alpha`} /> 与{" "}
+                  <MathFormula tex={String.raw`\xi_i`} />
+                </>
+              )}
             </span>
           )}
         </div>
@@ -669,8 +697,10 @@ export const ConcentricLift3DSvg: React.FC<ConcentricLift3DSvgProps> = ({
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">
-          3D 升维投影：z = {liftFactor.toFixed(2)} × (x² + y²)
+        <span className="inline-flex flex-wrap items-center gap-1 font-semibold text-[var(--ws-color-text)]">
+          3D 升维投影：
+          <MathFormula tex="z" /> = {liftFactor.toFixed(2)}
+          <MathFormula tex={String.raw`\cdot (x^2 + y^2)`} />
         </span>
         <span className="font-mono text-[var(--ws-color-primary)] tabular-nums">
           升维进度 {Math.round(liftFactor * 100)}% · 水平视角 {yawDeg}°
@@ -800,7 +830,7 @@ export const CSweepCurveSvg: React.FC<CSweepCurveSvgProps> = ({
   sweep,
   currentC,
   onSelectC,
-  title = "惩罚系数 C 扫描：宽马路 (小 C) vs 窄马路过拟合 (大 C)",
+  title,
 }) => {
   const len = sweep.length;
 
@@ -839,7 +869,14 @@ export const CSweepCurveSvg: React.FC<CSweepCurveSvgProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">{title}</span>
+        <span className="inline-flex flex-wrap items-center gap-1 font-semibold text-[var(--ws-color-text)]">
+          {title ?? (
+            <>
+              惩罚系数 <MathFormula tex="C" /> 扫描：宽马路（小 <MathFormula tex="C" />）vs 窄马路过拟合（大{" "}
+              <MathFormula tex="C" />）
+            </>
+          )}
+        </span>
         <div className="flex items-center gap-3 text-xs text-[var(--ws-color-text-secondary)]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-0.5 w-4 border-b-2 border-dashed border-[var(--ws-color-warning)]" />
@@ -1572,8 +1609,12 @@ export const LagrangeAlphaBarChartSvg: React.FC<LagrangeAlphaBarChartSvgProps> =
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">
-          拉格朗日乘子 α_i 稀疏柱状图（仅支持向量 α_i &gt; 0）
+        <span className="inline-flex flex-wrap items-center gap-1 font-semibold text-[var(--ws-color-text)]">
+          <span className="sr-only">拉格朗日乘子 α_i 稀疏柱状图（仅支持向量 α_i &gt; 0）</span>
+          <span aria-hidden="true" className="inline-flex flex-wrap items-center gap-1">
+            拉格朗日乘子 <MathFormula tex={String.raw`\alpha_i`} /> 稀疏柱状图（仅支持向量{" "}
+            <MathFormula tex={String.raw`\alpha_i > 0`} />）
+          </span>
         </span>
         <span className="font-mono text-[var(--ws-color-indigo)] tabular-nums">
           非零 {model.svCount}/{n} · 稀疏归零 {sparsityPct}%
@@ -1712,11 +1753,13 @@ export const HingeLossCurveSvg: React.FC<HingeLossCurveSvgProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">
-          合页损失曲线 Hinge Loss = max(0, 1 − y·f(x))
+        <span className="inline-flex flex-wrap items-center gap-1 font-semibold text-[var(--ws-color-text)]">
+          合页损失曲线 Hinge Loss：
+          <MathFormula tex={String.raw`\max\bigl(0,\, 1 - y_i f(x_i)\bigr)`} />
         </span>
-        <span className="font-mono text-[var(--ws-color-error)] tabular-nums">
-          Σξ_i = {model.objective.sumSlack.toFixed(2)} · 违例 {model.objective.slackCount} 点
+        <span className="inline-flex items-center gap-1 font-mono text-[var(--ws-color-error)] tabular-nums">
+          <MathFormula tex={String.raw`\sum\xi_i`} /> = {model.objective.sumSlack.toFixed(2)} · 违例{" "}
+          {model.objective.slackCount} 点
         </span>
       </div>
 
@@ -1919,8 +1962,11 @@ export const RbfParamGridMatrix: React.FC<RbfParamGridMatrixProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">
-          4×4 超参数 (C, γ) 网格热力图（点击任意格一键切换参数）
+        <span className="inline-flex flex-wrap items-center gap-1 font-semibold text-[var(--ws-color-text)]">
+          <span className="sr-only">4×4 超参数 (C, γ) 网格热力图（点击任意格一键切换参数）</span>
+          <span aria-hidden="true" className="inline-flex flex-wrap items-center gap-1">
+            4×4 超参数 <MathFormula tex={String.raw`(C, \gamma)`} /> 网格热力图（点格即切换）
+          </span>
         </span>
         <div className="flex items-center gap-2 text-xs text-[var(--ws-color-text-secondary)]">
           <span className="rounded bg-[var(--ws-color-error-soft)] px-1.5 py-0.5 text-[var(--ws-color-error)]">
@@ -1938,21 +1984,21 @@ export const RbfParamGridMatrix: React.FC<RbfParamGridMatrixProps> = ({
       <div className="overflow-x-auto rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3">
         <div className="grid grid-cols-5 gap-1.5 text-center text-xs">
           <div className="flex items-center justify-center font-mono font-semibold text-[var(--ws-color-text-tertiary)]">
-            C \ γ
+            <MathFormula tex={String.raw`C \setminus \gamma`} />
           </div>
           {gammaValues.map((g) => (
             <div
               key={`gh-${g}`}
               className="rounded bg-[var(--ws-color-surface-2)] py-1 font-mono font-semibold text-[var(--ws-color-text-secondary)]"
             >
-              γ={g}
+              <MathFormula tex={String.raw`\gamma`} />={g}
             </div>
           ))}
 
           {cValues.map((cVal) => (
             <React.Fragment key={`row-${cVal}`}>
               <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] font-mono font-semibold text-[var(--ws-color-text-secondary)]">
-                C={cVal}
+                <MathFormula tex="C" />={cVal}
               </div>
               {gammaValues.map((gVal) => {
                 const cell = cells.find(

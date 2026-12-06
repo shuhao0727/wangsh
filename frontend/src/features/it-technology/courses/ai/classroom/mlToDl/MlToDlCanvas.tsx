@@ -43,7 +43,7 @@ export const ShapeSampleGridSvg: React.FC<{
                 <div
                   key={`${r}-${c}`}
                   className={`aspect-square rounded-sm ${
-                    v > 0.5 ? "bg-slate-800" : "bg-white"
+                    v > 0.5 ? "bg-slate-800" : "bg-[var(--ws-color-surface)]"
                   }`}
                 />
               )),

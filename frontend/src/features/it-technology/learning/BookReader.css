@@ -276,28 +276,3 @@
 .br-article a:hover {
   border-bottom-color: var(--ws-color-primary);
 }
-
-/* ── 移动端适配 ── */
-@media (max-width: 48rem) {
-  .br-article {
-    font-size: 0.98rem;
-    line-height: 1.8;
-    letter-spacing: 0.01em;
-  }
-
-  .br-article h1 {
-    font-size: 1.38em;
-  }
-
-  .br-article h2 {
-    font-size: 1.18em;
-  }
-
-  .br-article h3 {
-    font-size: 1.06em;
-  }
-
-  .br-article p {
-    text-indent: 1.5em;
-  }
-}

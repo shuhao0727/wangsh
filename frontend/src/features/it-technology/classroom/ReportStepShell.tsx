@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Award, CheckCircle2, Copy, Maximize2, Wand2 } from "lucide-react";
+import { Award, CheckCircle2, ChevronDown, Copy, Maximize2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { showMessage } from "@/lib/toast";
@@ -48,9 +48,8 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
 }) => {
   const [presentOpen, setPresentOpen] = useState(false);
 
+  const hasQuiz = quizQuestions.length > 0;
   const quizCorrect = quizQuestions.filter((q) => quizAnswers[q.id] === q.answer).length;
-  const quizAllAnswered = quizQuestions.every((q) => Boolean(quizAnswers[q.id]));
-  const quizCompletionBlocked = !lessonCompleted && !quizAllAnswered;
 
   const handleAutoDraft = () => {
     const next = onGenerateAutoDraft();
@@ -83,7 +82,7 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 pb-10">
+    <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-10">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-5">
         <div className="space-y-1">
           <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
@@ -155,9 +154,9 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
       <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-0.5">
-            <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">小组实证汇报提纲</h3>
+            <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">小组汇报提纲</h3>
             <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
-              只回填你们真实跑出的数据框架，核心规律与结论请用自己的话写清。
+              引用本组实测数据，简明陈述发现与决策理由。
             </p>
           </div>
           <Button
@@ -219,107 +218,110 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
         </div>
       </section>
 
-      {/* 当堂微检验 */}
-      <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* 直接完成实验打卡条（不再被 5 题微检验卡住） */}
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-4">
+        <div className="space-y-0.5">
           <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
-            当堂微检验（{quizQuestions.length} 题 · 已答对 {quizCorrect}/{quizQuestions.length}）
+            实验数据与结论整理完成后，可直接点亮本课进度
           </h3>
-          <Button
-            type="button"
-            size="sm"
-            variant={lessonCompleted ? "outline" : "default"}
-            disabled={quizCompletionBlocked}
-            title={
-              quizCompletionBlocked
-                ? "请先完成全部微检验题，再点亮本课"
-                : undefined
-            }
-            onClick={() =>
-              onMarkLessonComplete({
-                quizCorrect,
-                quizTotal: quizQuestions.length,
-                quizAnswers,
-              })
-            }
-            className="h-8 gap-1.5 px-3.5 text-xs font-semibold"
-          >
-            {lessonCompleted ? (
-              <>
-                <CheckCircle2 className="h-4 w-4 text-[var(--ws-color-success)]" />
-                <span>本课已点亮完成</span>
-              </>
-            ) : (
-              <>
-                <Award className="h-4 w-4" />
-                <span>完成本课并同步进度</span>
-              </>
-            )}
-          </Button>
-        </div>
-
-        {quizCompletionBlocked && (
-          <p className="m-0 rounded-md bg-[var(--ws-color-warning-soft)] px-2.5 py-2 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-            完成全部 {quizQuestions.length} 道微检验后即可点亮本课；答错仍可修改，不要求一次全对。
+          <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
+            可点击上方「一键大屏汇报」展示结果，或点击顶部「学生任务单」导出 Word 实验单留档。
           </p>
-        )}
-
-        <div className="grid gap-4 lg:grid-cols-2">
-          {quizQuestions.map((q, idx) => {
-            const chosen = quizAnswers[q.id];
-            const isRight = chosen === q.answer;
-            return (
-              <div
-                key={q.id}
-                className="space-y-2.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 text-xs"
-              >
-                <div className="font-semibold leading-relaxed text-[var(--ws-color-text)]">
-                  {idx + 1}. {q.prompt}
-                </div>
-                <div className="space-y-1.5">
-                  {q.options.map((opt) => {
-                    const selected = chosen === opt.key;
-                    const showRight = Boolean(chosen) && opt.key === q.answer;
-                    const showWrong = selected && opt.key !== q.answer;
-                    return (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        data-quiz-option
-                        data-question-id={q.id}
-                        aria-pressed={selected}
-                        onClick={() => onSelectQuizAnswer(q.id, opt.key)}
-                        className={cn(
-                          "flex w-full items-start gap-2 rounded-md border px-3 py-2 text-left transition-colors",
-                          showRight
-                            ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-semibold text-[var(--ws-color-text)]"
-                            : showWrong
-                              ? "border-red-400 bg-red-50 text-red-700"
-                              : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)] hover:border-[var(--ws-color-primary)]",
-                        )}
-                      >
-                        <span className="font-mono font-bold">{opt.key}.</span>
-                        <span>{opt.text}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {chosen && (
-                  <p
-                    className={cn(
-                      "m-0 rounded px-2.5 py-1.5 leading-relaxed",
-                      isRight ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900",
-                    )}
-                  >
-                    {isRight ? "答对了！" : `正确答案是 ${q.answer}。`}
-                    {q.explanation}
-                  </p>
-                )}
-              </div>
-            );
-          })}
         </div>
+        <Button
+          type="button"
+          size="sm"
+          variant={lessonCompleted ? "outline" : "default"}
+          onClick={() =>
+            onMarkLessonComplete({
+              quizCorrect,
+              quizTotal: quizQuestions.length,
+              quizAnswers,
+            })
+          }
+          className="h-9 gap-1.5 px-4 text-xs font-semibold"
+        >
+          {lessonCompleted ? (
+            <>
+              <CheckCircle2 className="h-4 w-4 text-[var(--ws-color-success)]" />
+              <span>本课已点亮完成</span>
+            </>
+          ) : (
+            <>
+              <Award className="h-4 w-4" />
+              <span>完成本课并同步进度</span>
+            </>
+          )}
+        </Button>
       </section>
+
+      {/* 可选拓展自测：默认收起，不干扰实验汇报，也不阻塞本课通关 */}
+      {hasQuiz && (
+        <details className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-3.5">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]">
+            <span>
+              选做自测 · 当堂微检验（{quizQuestions.length} 题 · 已答对 {quizCorrect}/{quizQuestions.length}，默认折叠不计入通关门槛）
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0" />
+          </summary>
+
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            {quizQuestions.map((q, idx) => {
+              const chosen = quizAnswers[q.id];
+              const isRight = chosen === q.answer;
+              return (
+                <div
+                  key={q.id}
+                  className="space-y-2.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 text-xs"
+                >
+                  <div className="font-semibold leading-relaxed text-[var(--ws-color-text)]">
+                    {idx + 1}. {q.prompt}
+                  </div>
+                  <div className="space-y-1.5">
+                    {q.options.map((opt) => {
+                      const selected = chosen === opt.key;
+                      const showRight = Boolean(chosen) && opt.key === q.answer;
+                      const showWrong = selected && opt.key !== q.answer;
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          data-quiz-option
+                          data-question-id={q.id}
+                          aria-pressed={selected}
+                          onClick={() => onSelectQuizAnswer(q.id, opt.key)}
+                          className={cn(
+                            "flex w-full items-start gap-2 rounded-md border px-3 py-2 text-left transition-colors",
+                            showRight
+                              ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-semibold text-[var(--ws-color-text)]"
+                              : showWrong
+                                ? "border-red-400 bg-red-50 text-red-700"
+                                : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)] hover:border-[var(--ws-color-primary)]",
+                          )}
+                        >
+                          <span className="font-mono font-bold">{opt.key}.</span>
+                          <span>{opt.text}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {chosen && (
+                    <p
+                      className={cn(
+                        "m-0 rounded px-2.5 py-1.5 leading-relaxed",
+                        isRight ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900",
+                      )}
+                    >
+                      {isRight ? "答对了！" : `正确答案是 ${q.answer}。`}
+                      {q.explanation}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </details>
+      )}
 
       {/* 大屏汇报弹窗 */}
       <Dialog open={presentOpen} onOpenChange={setPresentOpen}>

@@ -38,7 +38,7 @@ npm run test:scripts
 
 ```bash
 npm test -- src/hooks/useAppMeta.metadata.test.tsx
-npm test -- src/layouts/AdminLayout.mobile.test.tsx src/pages/Admin/Dashboard/index.permissions.test.tsx
+npm test -- src/layouts/AdminLayout.test.tsx src/pages/Admin/Dashboard/index.permissions.test.tsx
 ```
 
 前者验证构建版本、环境标签及无网络请求；后者验证交互状态与按身份取数。

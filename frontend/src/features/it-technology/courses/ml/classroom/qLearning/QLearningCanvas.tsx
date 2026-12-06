@@ -7,6 +7,7 @@
 
 import React, { useId, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
+import { MathFormula } from "../../../../classroom/MathFormula";
 import {
   Q_ACTIONS,
   type BanditSimulation,
@@ -569,7 +570,9 @@ export const MazePolicySvg: React.FC<MazePolicySvgProps> = ({
           </span>
         )}
         {overlay === "value" && values && (
-          <span>绿色越深 = V(s) 越高；红色 = 负价值</span>
+          <span>
+            绿色越深 = <MathFormula tex="V(s)" /> 越高；红色 = 负价值
+          </span>
         )}
         {overlay === "visits" && visits && <span>底色越深 = 访问次数越多</span>}
         {fog && <span>迷雾中只显示已探明区域</span>}
@@ -1075,10 +1078,18 @@ export const DiscountHorizonSvg: React.FC<DiscountHorizonSvgProps> = ({
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="text-xs font-semibold text-[var(--ws-color-text)]">
-          γ = {gamma.toFixed(2)} 时，{maxDistance} 步外的宝藏今天还值多少？
+          <MathFormula tex={`\\gamma = ${gamma.toFixed(2)}`} /> 时，{maxDistance} 步外的宝藏今天还值多少？
         </div>
         <div className="font-mono text-xs tabular-nums text-[var(--ws-color-text-tertiary)]">
-          有效视野 ≈ {gamma >= 0.995 ? "∞" : (1 / (1 - gamma)).toFixed(1)} 步
+          有效视野{" "}
+          <MathFormula
+            tex={
+              gamma >= 0.995
+                ? String.raw`\approx \infty`
+                : `\\approx ${(1 / (1 - gamma)).toFixed(1)}`
+            }
+          />{" "}
+          步
         </div>
       </div>
       <svg

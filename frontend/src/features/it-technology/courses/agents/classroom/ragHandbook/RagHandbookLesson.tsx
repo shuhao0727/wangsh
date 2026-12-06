@@ -15,11 +15,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -46,6 +48,11 @@ import {
   type HandbookClause,
   type RagLabLog,
 } from "./ragHandbookEngine";
+import {
+  normalizeClassroomState,
+  useLessonStep,
+  usePersistedLessonState,
+} from "../../../../classroom/useLessonSession";
 
 interface RagHandbookLessonProps {
   initialStep?: LessonStepKey;
@@ -90,26 +97,16 @@ const DEFAULT_STATE: PersistedRagState = {
   quizAnswers: {},
 };
 
-function loadState(): PersistedRagState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const p = JSON.parse(raw) as Partial<PersistedRagState>;
-      return {
-        ...DEFAULT_STATE,
-        ...p,
-        customClauses: Array.isArray(p.customClauses) ? p.customClauses : [],
-        labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
-        passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
-        reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
-        quizAnswers: p.quizAnswers ?? {},
-      };
-    }
-  } catch {
-    /* ignore */
-  }
-  return DEFAULT_STATE;
-}
+const normalizeRagState = (
+  parsed: Partial<PersistedRagState> | null,
+  fallback: PersistedRagState,
+): PersistedRagState => {
+  const base = normalizeClassroomState(parsed, fallback);
+  return {
+    ...base,
+    customClauses: Array.isArray(parsed?.customClauses) ? parsed.customClauses : [],
+  };
+};
 
 export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
   initialStep = "intro",
@@ -117,11 +114,14 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
   completed,
   onMarkComplete,
 }) => {
-  const [step, setStep] = useState<LessonStepKey>(initialStep);
   const [projectorMode, setProjectorMode] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const logSeqRef = useRef(0);
-  const [state, setState] = useState<PersistedRagState>(() => loadState());
+  const [state, setState, resetPersistedState] = usePersistedLessonState(
+    STORAGE_KEY,
+    DEFAULT_STATE,
+    normalizeRagState,
+  );
 
   // Step 1 闭卷 vs 开卷状态
   const [introCaseId, setIntroCaseId] = useState<string>(RAG_INTRO_COMPARE_CASES[0].id);
@@ -155,37 +155,22 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
   const [labMinScore, setLabMinScore] = useState(0.3);
   const [pythonResetNonce, setPythonResetNonce] = useState(0);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
-  }, [state]);
-
   const allDocs = useMemo(
     () => [...DEFAULT_HANDBOOK_CLAUSES, ...state.customClauses],
     [state.customClauses],
   );
 
-  const goStep = (next: LessonStepKey, subTab?: string) => {
-    setStep(next);
+  const [step, goStep] = useLessonStep(initialStep, onChangeStepUrl, (_next, subTab) => {
     if (subTab === "game" || subTab === "lab" || subTab === "python") {
       setExpMode(subTab);
     }
-    onChangeStepUrl?.(next);
     if (scrollRef.current) {
       scrollRef.current.scrollTop = 0;
     }
-  };
+  });
 
   const handleResetLesson = () => {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      /* ignore */
-    }
-    setState(DEFAULT_STATE);
+    resetPersistedState();
     setIntroCaseId(RAG_INTRO_COMPARE_CASES[0].id);
     setIntroOpenBook(false);
     setExploreQuery(RAG_CHALLENGE1_QUERIES[0].query);
@@ -616,14 +601,24 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-6 py-7 sm:px-10">
         {/* 01 情景引入 */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
-            <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                01 · 情景引入（约 4 分钟 · 闭卷背书 vs 发一本《校园手册》开卷查）
-              </span>
-              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                不重训模型，对比闭卷盲猜与开卷查手册的回答差异
-              </h2>
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
+            <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
+              <div className="space-y-1.5">
+                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  01 · 情景引入（闭卷背书 vs 发《校园手册》开卷查）
+                </span>
+                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                  选左侧校规或谣言题并切开闭卷 → 对比无据瞎猜与附出处作答
+                </h2>
+              </div>
+              <ConceptTipPopover label="什么是 RAG？" title="RAG（检索增强生成）速查" align="right">
+                <p className="m-0">
+                  <strong>RAG（Retrieval-Augmented Generation）</strong> 先从外部文档库检索最相关的原文切片，再把原文塞给大模型组织答案。
+                </p>
+                <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                  好处：校规更新只需改文档，无需重训模型，且每条回复都能附出处核验。
+                </p>
+              </ConceptTipPopover>
             </header>
 
             <div className="grid gap-6 lg:grid-cols-12 text-xs">
@@ -730,14 +725,36 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
 
         {/* 02 小组探究 */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
-            <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                02 · 小组探究（约 7 分钟 · Chunk Size × TOP_K × 门槛工作台）
-              </span>
-              <h2 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
-                调节切块大小、TOP_K 与相似度门槛，观察检索命中度与引用完整性
-              </h2>
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
+            <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
+              <div className="space-y-1.5">
+                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  02 · 小组探究（Chunk Size × TOP_K × minScore 工作台）
+                </span>
+                <h2 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
+                  调左侧切块、TOP_K 与相似度门槛 → 观察右侧柱图达标线与回答变化
+                </h2>
+              </div>
+              <ConceptTipPopover
+                label="术语速查"
+                title="RAG 四大核心参数速查"
+                align="right"
+              >
+                <ul className="m-0 list-none space-y-1.5 p-0">
+                  <li>
+                    <strong>Chunk Size</strong>：每段切片的字数；过碎会截断语义，过大则混入无关噪音。
+                  </li>
+                  <li>
+                    <strong>Overlap</strong>：相邻切片间的重叠字数，防止关键条件刚好落在切缝上。
+                  </li>
+                  <li>
+                    <strong>Top-K</strong>：按相关度排序后送进模型参考的最高分片段条数。
+                  </li>
+                  <li>
+                    <strong>minScore</strong>：最低相似度门槛，最高分不达标时直接拒答防幻觉。
+                  </li>
+                </ul>
+              </ConceptTipPopover>
             </header>
 
             <div className="grid gap-6 lg:grid-cols-12 text-xs">
@@ -858,11 +875,32 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
 
         {/* 03 理论讲解 */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                03 · 理论讲解（约 8 分钟 · RAG 检索增强全链路精讲）
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  03 · 理论讲解（RAG 检索增强全链路精讲）
+                </span>
+                <ConceptTipPopover
+                  label="四步链路速览"
+                  title="RAG 核心四步怎么配合？"
+                  variant="tip"
+                  align="right"
+                >
+                  <p className="m-0">
+                    1. <strong>切块</strong>：按固定窗长 + 重叠拆分长手册。
+                  </p>
+                  <p className="m-0">
+                    2. <strong>召回</strong>：算相似度取 Top-K 候选片段。
+                  </p>
+                  <p className="m-0">
+                    3. <strong>门禁</strong>：校验 <MathFormula tex={String.raw`\mathrm{score}(q,c) \ge \mathrm{minScore}`} />，不达标则拒答。
+                  </p>
+                  <p className="m-0">
+                    4. <strong>生成</strong>：仅依据放行原文作答并标注出处。
+                  </p>
+                </ConceptTipPopover>
+              </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
                   { id: 0, num: "01", title: "为何需要开卷考" },
@@ -899,9 +937,19 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
 
             {slideIdx === 1 && (
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
+                <MathFormulaCard
+                  label="滑动窗口重叠切块（Chunking）公式"
+                  tex={String.raw`\mathrm{step} = \max(1,\; L - O), \quad c_i = D\big[\,i \cdot \mathrm{step} \;:\; i \cdot \mathrm{step} + L\,\big]`}
+                  plainExplain="按窗口长度 L 滑动切分文档 D，相邻两块保留 O 字重叠缓冲（约 15%～20%），既保证每块语义完整又防步长为 0 死循环。"
+                  legend={[
+                    { tex: String.raw`L`, meaning: "单片字数 Chunk Size（本课适中档为 120 字）" },
+                    { tex: String.raw`O`, meaning: "相邻两片重叠字数 Overlap（本课适中档为 20 字）" },
+                    { tex: String.raw`\mathrm{step}`, meaning: "每次窗口向前推进的字符步长" },
+                  ]}
+                />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-[var(--ws-color-text)]">
-                    切块粒度对照：切换「盲目切片」与「按段适中切片」，看同一句借书规则被捞出什么结果
+                    切块粒度对照：切换下方按钮，看同一条借书规则的检索片段差异
                   </span>
                   <div className="flex gap-1.5">
                     <Button
@@ -952,27 +1000,47 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
             )}
 
             {slideIdx === 2 && (
-              <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs space-y-2 leading-relaxed text-[var(--ws-color-text-secondary)]">
-                <div className="text-sm font-semibold text-[var(--ws-color-text)]">Top-K 怎么取值才恰当？</div>
+              <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs space-y-4 leading-relaxed text-[var(--ws-color-text-secondary)]">
+                <MathFormulaCard
+                  label="Top-K 相似度排序召回"
+                  tex={String.raw`\mathcal{C}_K(q) = \operatorname{Top\text{-}K}_{c \in \mathcal{C}}\; \mathrm{score}(q, c), \quad \text{工程推荐 } K \in \{2, 3, 4\}`}
+                  plainExplain="计算用户提问 q 与知识库每个切片 c 的相关度得分，按降序截取前 K 块作为参考上下文送给大模型。"
+                  legend={[
+                    { tex: String.raw`\mathrm{score}(q, c)`, meaning: "提问 q 与切片 c 的相似度（越高越贴题）" },
+                    { tex: String.raw`K`, meaning: "召回条数 TOP_K；太小易漏检，太大混入噪音" },
+                    { tex: String.raw`\mathcal{C}_K(q)`, meaning: "进入下一阶段门禁校验的 Top-K 候选片段集" },
+                  ]}
+                />
                 <p className="m-0">
-                  <strong>TOP_K=1</strong> 太冒险，一旦主条目排到第 2 名就会漏检；<strong>TOP_K=10</strong> 则把大批无关条款一股脑塞进模型上下文。实践上结合合适切块取 <strong>TOP_K=2～4</strong> 最稳健。
+                  <strong>TOP_K=1</strong> 风险高（主条目排第 2 即漏检）；<strong>TOP_K 过大</strong> 会把无关条款塞进上下文干扰判断；结合适中切块取 <strong>K = 2～4</strong> 最稳健。
                 </p>
               </div>
             )}
 
             {slideIdx === 3 && (
-              <div className="grid gap-4 md:grid-cols-2 text-xs">
-                <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 space-y-1.5">
-                  <div className="font-semibold text-[var(--ws-color-error-dark)]">没有 minScore 门槛的盲点</div>
-                  <p className="m-0 text-[var(--ws-color-text-secondary)]">
-                    即使用户问了一句校规里压根不存在的事，按 Top-K 依然能硬排出“最不无关”的几块喂给模型，诱导大模型张冠李戴。
-                  </p>
-                </div>
-                <div className="rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-5 space-y-1.5">
-                  <div className="font-semibold text-[var(--ws-color-primary)]">加装「最低相似度护栏」后</div>
-                  <p className="m-0 text-[var(--ws-color-text)]">
-                    当最高分仍低于 <code className="font-mono">minScore</code> 时，程序直接拦截生成并诚实告知「手册暂无记载，建议向教务处确认」。
-                  </p>
+              <div className="space-y-4 text-xs">
+                <MathFormulaCard
+                  label="相似度拒答门禁（minScore 护栏）"
+                  tex={String.raw`\mathrm{Gate}(q) = \begin{cases} \text{放行并附出处回答}, & \max\limits_{c \in \mathcal{C}_K} \mathrm{score}(q, c) \ge \mathrm{minScore} \\ \text{诚实拒答（不编造）}, & \max\limits_{c \in \mathcal{C}_K} \mathrm{score}(q, c) < \mathrm{minScore} \end{cases}`}
+                  plainExplain="就算手册根本没提过「顶楼泳池」，Top-K 也会硬排几个低分片段；只有加上 minScore 门槛，才能在最高分不达标时果断拒答。"
+                  legend={[
+                    { tex: String.raw`\max \mathrm{score}(q, c)`, meaning: "Top-K 候选里最贴题那一块的相似度得分" },
+                    { tex: String.raw`\mathrm{minScore}`, meaning: "放行所需的最低相似度门槛（如 30%）" },
+                  ]}
+                />
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-1.5">
+                    <div className="font-semibold text-[var(--ws-color-error-dark)]">无 minScore 门槛：强行张冠李戴</div>
+                    <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                      手册外提问仍被硬塞低分片段进上下文，诱导大模型把不相关条款拼成谣言。
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-4 space-y-1.5">
+                    <div className="font-semibold text-[var(--ws-color-primary)]">加装门禁后：不知则拒编</div>
+                    <p className="m-0 text-[var(--ws-color-text)]">
+                      最高分低于 <MathFormula tex={String.raw`\mathrm{minScore}`} /> 即刻拦截生成，如实反馈「手册暂无记载」。
+                    </p>
+                  </div>
                 </div>
               </div>
             )}
@@ -1003,22 +1071,40 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
 
         {/* 04 试验探究 */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-[var(--ws-page-max-width)] flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                  04 · 试验探究（RAG 双挑战 + 自录班规知识库 + 真 Python 接管）
+                  04 · 试验探究（RAG 双挑战 + 自录班规知识库 + 浏览器 Python 接管）
                 </span>
-                <Button type="button" size="sm" onClick={() => goStep("report")} className="h-8 gap-1.5 text-xs font-semibold">
-                  汇总成果进 ⑤ 小组汇报
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
+                <div className="flex items-center gap-2">
+                  <ConceptTipPopover
+                    label="实验怎么玩？"
+                    title="三舞台调参与自录新规攻略"
+                    variant="tip"
+                    align="right"
+                  >
+                    <p className="m-0">
+                      <strong>A 双关</strong>：关卡 1 调切块与 Top-K 全对 4 问；关卡 2 找到「放行真题、拦下谣言」的 <code className="font-mono">minScore</code> 安全区间。
+                    </p>
+                    <p className="m-0">
+                      <strong>B 实验室</strong>：录入一条自定义班规即刻可搜，改变 1 项参数点「记台账」对比 Δ 变化。
+                    </p>
+                    <p className="m-0">
+                      <strong>C 编程</strong>：用浏览器 Python 实现滑动重叠切块、Top-K 排序与拒答门禁。
+                    </p>
+                  </ConceptTipPopover>
+                  <Button type="button" size="sm" onClick={() => goStep("report")} className="h-8 gap-1.5 text-xs font-semibold">
+                    汇总成果进 ⑤ 小组汇报
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {[
                   { id: "game" as const, icon: Gamepad2, label: "A. 检索精度 & 门槛拒答双关", sub: "100% 召回 + 拦截手册外谣言" },
                   { id: "lab" as const, icon: FlaskConical, label: "B. 自建校园知识库实验室", sub: "亲手加新班规即时检索 + 双引擎" },
-                  { id: "python" as const, icon: Code2, label: "C. 真 Python 代码接管", sub: "3 关切块/Top-K/拒答 + 沙箱" },
+                  { id: "python" as const, icon: Code2, label: "C. 真 Python 代码接管", sub: "3 关切块/Top-K/拒答 + 浏览器实测" },
                 ].map((m) => {
                   const Icon = m.icon;
                   const active = expMode === m.id;
@@ -1363,6 +1449,16 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                   <div className="space-y-4 lg:col-span-8">
                     <RagPipelineSvg topK={labTopK} abstained={labSim.abstained} />
                     <ChunkSimilaritySvg hits={labSim.hits} minScore={labMinScore} topK={labTopK} />
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-2 text-xs">
+                      <span className="font-semibold text-[var(--ws-color-text-secondary)]">实时检索门禁判定</span>
+                      <MathFormula
+                        tex={
+                          labTopK <= 0
+                            ? String.raw`K = 0 \implies \text{闭卷未检索（无门禁保护）}`
+                            : String.raw`\max \mathrm{score}(q,c) = ${Math.round(labSim.topScore * 100)}\% \;${labSim.abstained ? "<" : "\\ge"}\; \mathrm{minScore} = ${Math.round(labMinScore * 100)}\%\;(K=${labTopK})`
+                        }
+                      />
+                    </div>
                     <div
                       className={cn(
                         "rounded-xl border p-4 space-y-1.5",
@@ -1422,7 +1518,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                       : { ...prev, passedPythonLevels: [...prev.passedPythonLevels, lv].sort() },
                   )
                 }
-                consoleRightMeta="离线 Pyodide 真跑"
+                consoleRightMeta="浏览器 Python 实测"
               />
             )}
           </div>
@@ -1493,7 +1589,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
       </div>
 
       <footer className="flex shrink-0 items-center justify-between border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-2 text-xs text-[var(--ws-color-text-tertiary)]">
-        <span>第 3 课 · 文档切块、Top-K 检索与相似度拒答门槛全在本地实时计算</span>
+        <span>第 3 课 · 文档切块、Top-K 检索与相似度拒答门槛实时交互实验</span>
         <div className="flex items-center gap-3">
           {state.exploreNote && (
             <span className="hidden items-center gap-1 text-[var(--ws-color-primary)] sm:inline-flex">

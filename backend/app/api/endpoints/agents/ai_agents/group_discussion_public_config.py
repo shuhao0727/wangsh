@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.deps import get_db, require_admin, require_registered_user, require_registered_user_sse
 from app.core.stream_session import session_checked_stream
+from app.db.database import AsyncSessionLocal
 from app.schemas.agents import GroupDiscussionPublicConfig
 from app.services.agents.group_discussion_public_config import GroupDiscussionPublicConfigService
 from app.utils.cache import cache
@@ -43,9 +44,11 @@ async def stream_public_config(
     current_user: Dict[str, Any] = Depends(require_registered_user_sse),
     db: AsyncSession = Depends(get_db),
 ):
+    initial_enabled = bool(await GroupDiscussionPublicConfigService.get_enabled(db))
+    await db.close()
+
     async def gen():
-        enabled = await GroupDiscussionPublicConfigService.get_enabled(db)
-        yield f"data: {json.dumps({'enabled': bool(enabled)}, ensure_ascii=False)}\n\n"
+        yield f"data: {json.dumps({'enabled': initial_enabled}, ensure_ascii=False)}\n\n"
 
         pubsub = None
         if settings.GROUP_DISCUSSION_REDIS_ENABLED:
@@ -56,7 +59,7 @@ async def stream_public_config(
             except Exception:
                 pubsub = None
 
-        last_enabled = bool(enabled)
+        last_enabled = initial_enabled
         try:
             while True:
                 try:
@@ -75,7 +78,8 @@ async def stream_public_config(
                         enabled_val = bool(payload.get("enabled", last_enabled))
                     else:
                         await asyncio.sleep(2)
-                        enabled_val = bool(await GroupDiscussionPublicConfigService.get_enabled(db))
+                        async with AsyncSessionLocal() as poll_db:
+                            enabled_val = bool(await GroupDiscussionPublicConfigService.get_enabled(poll_db))
 
                     if enabled_val != last_enabled:
                         last_enabled = enabled_val
@@ -112,10 +116,7 @@ async def set_public_config(
 ) -> GroupDiscussionPublicConfig:
     enabled = await GroupDiscussionPublicConfigService.set_enabled(db, bool(payload.enabled))
     if settings.GROUP_DISCUSSION_REDIS_ENABLED:
-        try:
-            await cache.publish(PUBLIC_CONFIG_CHANNEL, {"enabled": bool(enabled)})
-        except Exception:
-            pass
+        await cache.publish(PUBLIC_CONFIG_CHANNEL, {"enabled": bool(enabled)})
     return GroupDiscussionPublicConfig(
         enabled=enabled,
         join_lock_seconds=settings.GROUP_DISCUSSION_JOIN_LOCK_SECONDS,

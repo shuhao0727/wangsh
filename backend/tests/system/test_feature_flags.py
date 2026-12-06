@@ -38,6 +38,7 @@ EXPECTED_PUBLIC_FEATURE_FLAG_KEYS = {
     "personal_programs_nav_enabled",
     "articles_nav_enabled",
     "it_dianming_enabled",
+    "it_quiet_tree_enabled",
     "it_survey_enabled",
     "it_mindmap_enabled",
     "it_python_lab_enabled",
@@ -173,7 +174,7 @@ def test_admin_feature_flags_require_auth():
 
 def test_public_feature_flag_allowlist_matches_existing_consumers():
     assert PUBLIC_FEATURE_FLAG_KEYS == EXPECTED_PUBLIC_FEATURE_FLAG_KEYS
-    assert len(PUBLIC_FEATURE_FLAG_KEYS) == 15
+    assert len(PUBLIC_FEATURE_FLAG_KEYS) == 16
 
 
 @pytest.mark.parametrize("enabled", [True, False])

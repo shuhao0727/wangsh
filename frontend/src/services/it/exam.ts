@@ -358,6 +358,11 @@ function triggerBlobDownload(blobData: BlobPart, fallbackFilename: string): void
   window.URL.revokeObjectURL(url);
 }
 
+// 会考试卷/答卷详情含多题内联 Base64 图片，外网/弱网传输易超全局 15s 默认阈值；
+// 单题/整卷判分与 Office 附件上传可能触发 AI 阅卷，需要更长超时窗口。
+const EXAM_PAYLOAD_TIMEOUT_MS = 60_000;
+const EXAM_GRADING_TIMEOUT_MS = 120_000;
+
 export const itExamApi = {
   async getOverview(): Promise<ExamOverviewResponse> {
     const res = await api.client.get<ExamOverviewResponse>("/it/exam/overview");
@@ -372,7 +377,9 @@ export const itExamApi = {
     paper_code?: string;
     count?: number;
   }): Promise<DrawExamResponse> {
-    const res = await api.client.post<DrawExamResponse>("/it/exam/draw", payload);
+    const res = await api.client.post<DrawExamResponse>("/it/exam/draw", payload, {
+      timeout: EXAM_PAYLOAD_TIMEOUT_MS,
+    });
     return res.data;
   },
 
@@ -388,6 +395,7 @@ export const itExamApi = {
       "/it/exam/attempts/active",
       {
         params: Object.keys(params).length > 0 ? params : undefined,
+        timeout: EXAM_PAYLOAD_TIMEOUT_MS,
         silent: options?.silent ?? true,
       } as import("axios").AxiosRequestConfig & { silent?: boolean },
     );
@@ -419,6 +427,7 @@ export const itExamApi = {
     const res = await api.client.get<AttemptDetailResponse>(
       "/it/exam/attempts/" + attemptId,
       {
+        timeout: EXAM_PAYLOAD_TIMEOUT_MS,
         silent: options?.silent ?? true,
       } as import("axios").AxiosRequestConfig & { silent?: boolean },
     );
@@ -429,6 +438,7 @@ export const itExamApi = {
     const res = await api.client.get<Blob>("/it/exam/questions/" + questionId + "/asset", {
       params: attemptId ? { attempt_id: attemptId } : undefined,
       responseType: "blob",
+      timeout: EXAM_PAYLOAD_TIMEOUT_MS,
     });
     triggerBlobDownload(res.data, fallbackFilename || "question_" + questionId + "_asset");
   },
@@ -446,7 +456,10 @@ export const itExamApi = {
     const res = await api.client.post<QuestionGradeResult>(
       "/it/exam/questions/" + questionId + "/check",
       body,
-      { params: attemptId ? { attempt_id: attemptId } : undefined },
+      {
+        params: attemptId ? { attempt_id: attemptId } : undefined,
+        timeout: EXAM_GRADING_TIMEOUT_MS,
+      },
     );
     return res.data;
   },
@@ -472,7 +485,10 @@ export const itExamApi = {
     const res = await api.client.post<QuestionGradeResult>(
       "/it/exam/questions/" + questionId + "/upload-grade",
       formData,
-      { headers: { "Content-Type": "multipart/form-data" } },
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: EXAM_GRADING_TIMEOUT_MS,
+      },
     );
     return res.data;
   },
@@ -490,6 +506,7 @@ export const itExamApi = {
     const res = await api.client.post<SubmitAttemptResponse>(
       "/it/exam/attempts/" + attemptId + "/submit",
       payload,
+      { timeout: EXAM_GRADING_TIMEOUT_MS },
     );
     return res.data;
   },
@@ -606,6 +623,7 @@ export const itExamApi = {
     const res = await api.client.get<Blob>("/admin/it/exam/analytics/export", {
       params,
       responseType: "blob",
+      timeout: EXAM_PAYLOAD_TIMEOUT_MS,
     });
     const yearLabel = params?.study_year === "__UNSET__" ? "未设学年" : params?.study_year;
     const scope = [yearLabel, params?.class_name].filter(Boolean).join("_") || "全校";
@@ -613,7 +631,9 @@ export const itExamApi = {
   },
 
   async getAdminAttemptDetail(attemptId: number): Promise<AttemptDetailResponse> {
-    const res = await api.client.get<AttemptDetailResponse>("/admin/it/exam/attempts/" + attemptId);
+    const res = await api.client.get<AttemptDetailResponse>("/admin/it/exam/attempts/" + attemptId, {
+      timeout: EXAM_PAYLOAD_TIMEOUT_MS,
+    });
     return res.data;
   },
 };

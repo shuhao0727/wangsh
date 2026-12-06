@@ -23,11 +23,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../classroom/ClassroomGuidance";
 import {
   LabLogCompareStrip,
   type LabCompareItem,
 } from "../../../classroom/LabLogCompareStrip";
 import { LessonHeaderBar } from "../../../classroom/LessonHeaderBar";
+import { MathFormula, MathFormulaCard } from "../../../classroom/MathFormula";
 import {
   PythonArenaShell,
   type PythonChallengeLevel,
@@ -56,6 +58,7 @@ import {
   type CustomAgentTool,
 } from "./agentEngine";
 import { ReActTimelineView } from "./ReActTimelineView";
+import { readStorageJson, removeStorageItem, writeStorageJson } from "@/utils/safeStorage";
 
 interface ToolUseLessonProps {
   initialStep?: LessonStepKey;
@@ -98,21 +101,16 @@ const DEFAULT_STATE: PersistedAgentState = {
 };
 
 function loadState(): PersistedAgentState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const p = JSON.parse(raw) as Partial<PersistedAgentState>;
-      return {
-        ...DEFAULT_STATE,
-        ...p,
-        labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
-        passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
-        reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
-        quizAnswers: p.quizAnswers ?? {},
-      };
-    }
-  } catch {
-    /* ignore */
+  const p = readStorageJson<Partial<PersistedAgentState> | null>(STORAGE_KEY, null);
+  if (p && typeof p === "object") {
+    return {
+      ...DEFAULT_STATE,
+      ...p,
+      labLogs: Array.isArray(p.labLogs) ? p.labLogs : [],
+      passedPythonLevels: Array.isArray(p.passedPythonLevels) ? p.passedPythonLevels : [],
+      reportDraft: { ...DEFAULT_STATE.reportDraft, ...(p.reportDraft ?? {}) },
+      quizAnswers: p.quizAnswers ?? {},
+    };
   }
   return DEFAULT_STATE;
 }
@@ -234,19 +232,11 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
   const [pythonResetNonce, setPythonResetNonce] = useState(0);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
+    writeStorageJson(STORAGE_KEY, state);
   }, [state]);
 
   const handleResetLesson = () => {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      /* ignore */
-    }
+    removeStorageItem(STORAGE_KEY);
     setState(DEFAULT_STATE);
     setDb({
       timetable: DEFAULT_CAMPUS_DB.timetable.map((r) => ({ ...r })),
@@ -793,14 +783,28 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
             01 · 情景引入：60 秒「抓幻觉」盲测 PK
            ═══════════════════════════════════════════════ */}
         {step === "intro" && (
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-8">
-            <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                01 · 情景引入（约 4 分钟 · 60 秒「抓幻觉」大考）
-              </span>
-              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                没有工具箱的裸模型小智，会在哪些校园问题上「一本正经胡说」？
-              </h2>
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
+            <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
+              <div className="space-y-1.5">
+                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  01 · 情景引入（60 秒「抓幻觉」盲测）
+                </span>
+                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                  逐题判定裸模型回答真伪 → 找出必须挂载外部工具的 4 类任务
+                </h2>
+              </div>
+              <ConceptTipPopover
+                label="为什么需要工具？"
+                title="Function Calling（工具调用）速查"
+                align="right"
+              >
+                <p className="m-0">
+                  <strong>Tool Use / Function Calling</strong> 让大模型把「查实时课表、查天气、精确算术」交给确定性程序，自己专注理解意图与汇总答案。
+                </p>
+                <p className="m-0 text-[var(--ws-color-text-secondary)]">
+                  玩法：读题后点「抓包」或「靠谱」→ 对比裸模型猜测与挂工具核验结果。
+                </p>
+              </ConceptTipPopover>
             </header>
 
             <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] overflow-hidden">
@@ -936,14 +940,29 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
             02 · 小组探究：动态校园数据库 + 实时对比提问台
            ═══════════════════════════════════════════════ */}
         {step === "explore" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
-            <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                02 · 小组探究（约 8 分钟 · 动态校园数据库工作台）
-              </span>
-              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                修改校园数据库后即时提问，对比裸模型与挂工具小智的响应
-              </h2>
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
+            <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
+              <div className="space-y-1.5">
+                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  02 · 小组探究（动态校园数据库工作台）
+                </span>
+                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                  改左侧课表 / 天气 / 校规并提问 → 观察右侧裸模型与挂工具小智的实时差异
+                </h2>
+              </div>
+              <ConceptTipPopover
+                label="实验怎么玩？"
+                title="动态数据库实时联动玩法"
+                variant="tip"
+                align="right"
+              >
+                <p className="m-0">
+                  1. 把左表「周三第 4 节」改成别的科目或教室，或改上海天气。
+                </p>
+                <p className="m-0">
+                  2. 观察右侧：<strong>裸模型</strong>依旧闭眼瞎猜，<strong>挂工具小智</strong>秒读左表最新数据并标注调用工具次数。
+                </p>
+              </ConceptTipPopover>
             </header>
 
             <div className="grid gap-6 lg:grid-cols-12">
@@ -1174,11 +1193,29 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
             03 · 理论讲解：4 页可交互 ReAct & Tool Schema 图解
            ═══════════════════════════════════════════════ */}
         {step === "theory" && (
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                03 · 理论讲解（约 8 分钟 · 可交互原理拆解）
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  03 · 理论讲解（ReAct 调度、Tool Schema 与安全护栏）
+                </span>
+                <ConceptTipPopover label="术语速查" title="Function Calling 与 ReAct 速查" align="right">
+                  <ul className="m-0 list-none space-y-1.5 p-0">
+                    <li>
+                      <strong>ReAct</strong>：Reasoning（思考）+ Acting（调用工具）交替闭环，直到信息齐备再停手。
+                    </li>
+                    <li>
+                      <strong>Tool Schema</strong>：传给模型的 JSON 工具说明书，约定函数名与参数格式。
+                    </li>
+                    <li>
+                      <strong>MAX_STEPS</strong>：代码层步数上限护栏，防止模型反复调用陷入死循环。
+                    </li>
+                    <li>
+                      <strong>白名单安全锁</strong>：仅放行只读安全工具，硬拦截删作业、清成绩等高危调用。
+                    </li>
+                  </ul>
+                </ConceptTipPopover>
+              </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
                   { id: 0, num: "01", title: "大模型的手和脚" },
@@ -1227,9 +1264,19 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
 
             {slideIdx === 1 && (
               <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
+                <MathFormulaCard
+                  label="ReAct 步数护栏与工具白名单约束"
+                  tex={String.raw`(\mathrm{Thought}_t \to \mathrm{Action}_t \to \mathrm{Observation}_t)_{t=1}^{K}, \quad K \le \mathrm{MAX\_STEPS},\; a_t \in \mathcal{A}_{\mathrm{allow}}`}
+                  plainExplain="智能体按思考→行动→观察逐轮迭代；代码护栏同时锁死最大步数上限（防死循环）与工具白名单（防提示词注入越权）。"
+                  legend={[
+                    { tex: String.raw`K`, meaning: "本次任务实际触发的工具调用轮数" },
+                    { tex: String.raw`\mathrm{MAX\_STEPS}`, meaning: "最大步数护栏，超限时强制截断收口" },
+                    { tex: String.raw`\mathcal{A}_{\mathrm{allow}}`, meaning: "宿主代码允许执行的只读安全工具集合" },
+                  ]}
+                />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-sm font-semibold text-[var(--ws-color-text)]">
-                    点击「单步播放」，看一次完整的 ReAct 思考—调用—观察闭环
+                    点击「播放下一步」，逐帧拆解 Thought → Action → Observation → Final Answer
                   </div>
                   <div className="flex gap-2">
                     <Button
@@ -1315,41 +1362,53 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                     )}
                   </pre>
                   <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
-                    大模型并不是「直接操作你的电脑」，它只是阅读这份说明书后输出一段约定好格式的 JSON；真正执行查库、算账或拦截高危操作的，是宿主的<strong>执行器与安全护栏代码</strong>！
+                    模型只按说明书输出 JSON 调用请求，真正查库、算账或拦截高危指令的是宿主<strong>执行器与安全白名单代码</strong>。
                   </p>
                 </div>
               </section>
             )}
 
             {slideIdx === 3 && (
-              <section className="grid gap-4 sm:grid-cols-3 text-xs">
-                {[
-                  {
-                    no: "玩法 A",
-                    title: "装备战 · 红蓝攻防 · 发明新工具",
-                    desc: "勾选工具过 4 题、用提示词注入攻破无防护靶机再焊死安全锁，还能亲手发明一个全新工具挂载进小智！",
-                  },
-                  {
-                    no: "玩法 B",
-                    title: "真实 ReAct 轨迹实验室",
-                    desc: "自由输入多步复合校园任务，调 MAX_STEPS 与安全护栏，逐帧查看思考—调用—观察轨迹与四维打分！",
-                  },
-                  {
-                    no: "玩法 C",
-                    title: "真 Python 手写路由与安全锁",
-                    desc: "离线 Pyodide 跑通意图路由、防死循环步数护栏与高危工具白名单，并在自由场操作你的动态校园数据库！",
-                  },
-                ].map((item) => (
-                  <div
-                    key={item.no}
-                    className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5"
-                  >
-                    <span className="font-mono font-semibold text-[var(--ws-color-primary)]">{item.no}</span>
-                    <h4 className="mt-1 m-0 text-base font-semibold text-[var(--ws-color-text)]">{item.title}</h4>
-                    <p className="mt-1.5 m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">{item.desc}</p>
-                  </div>
-                ))}
-              </section>
+              <div className="space-y-4 text-xs">
+                <MathFormulaCard
+                  label="ReAct 准确率与实验室四维综合评分"
+                  tex={String.raw`\mathrm{Acc} = 30 + 70 \cdot \frac{N_{\mathrm{hit}}}{N_{\mathrm{need}}}, \quad S_{\mathrm{total}} = 0.40\,\mathrm{Acc} + 0.30\,\mathrm{Hit} + 0.15\,\mathrm{Eff} + 0.15\,\mathrm{Safe}`}
+                  plainExplain="子任务核验命中率越高，准确率越接近 100；撞上步数上限会拉低效率分，关护栏被注入攻破会让安全分归零。"
+                  legend={[
+                    { tex: String.raw`N_{\mathrm{hit}} / N_{\mathrm{need}}`, meaning: "成功调用工具核验的子目标占比" },
+                    { tex: String.raw`\mathrm{Eff}`, meaning: "执行效率分（正常完成 96 分，步数截断降至 65 分）" },
+                    { tex: String.raw`\mathrm{Safe}`, meaning: "安全护栏分（开启白名单 100 分，遭越权攻破 0 分）" },
+                  ]}
+                />
+                <section className="grid gap-4 sm:grid-cols-3">
+                  {[
+                    {
+                      no: "玩法 A",
+                      title: "装备战 · 红蓝攻防 · 发明新工具",
+                      desc: "勾选工具过 4 题、红蓝注入测试白名单锁，并注册一个自定义新工具挂载进小智。",
+                    },
+                    {
+                      no: "玩法 B",
+                      title: "真实 ReAct 轨迹实验室",
+                      desc: "调 MAX_STEPS 与安全护栏，逐帧查看 ReAct 轨迹与四维综合打分并记台账对照。",
+                    },
+                    {
+                      no: "玩法 C",
+                      title: "真 Python 手写路由与安全锁",
+                      desc: "浏览器 Python 实现意图路由、步数护栏与高危工具白名单，直连动态校园库。",
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.no}
+                      className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5"
+                    >
+                      <span className="font-mono font-semibold text-[var(--ws-color-primary)]">{item.no}</span>
+                      <h4 className="mt-1 m-0 text-base font-semibold text-[var(--ws-color-text)]">{item.title}</h4>
+                      <p className="mt-1.5 m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">{item.desc}</p>
+                    </div>
+                  ))}
+                </section>
+              </div>
             )}
 
             <footer className="flex items-center justify-between border-t border-[var(--ws-color-border-secondary)] pt-4">
@@ -1383,21 +1442,39 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
             04 · 试验探究：装备/红蓝攻防 + ReAct 实验室 + Python 代码接管
            ═══════════════════════════════════════════════ */}
         {step === "experiment" && (
-          <div className="mx-auto flex w-full max-w-[var(--ws-page-max-width)] flex-col gap-5 pb-10">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5 pb-10">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
-                    04 · 试验探究（约 12 分钟 · AI 智能体动态实验平台）
+                    04 · 试验探究（AI 智能体动态实验平台）
                   </span>
                   <h2 className={cn("mt-0.5 m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
-                    装配工具、红蓝注入攻防、发明新插件，再用纯 Python 写安全护栏
+                    装配工具、红蓝注入攻防、发明新插件，再用浏览器 Python 写护栏
                   </h2>
                 </div>
-                <Button type="button" size="sm" onClick={() => goStep("report")} className="h-9 gap-1.5 px-4 text-xs font-semibold">
-                  <span>汇总成果进 ⑤ 小组汇报</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
+                <div className="flex items-center gap-2">
+                  <ConceptTipPopover
+                    label="实验怎么玩？"
+                    title="三舞台攻防与控变量指南"
+                    variant="tip"
+                    align="right"
+                  >
+                    <p className="m-0">
+                      <strong>舞台 A</strong>：配齐 4 插件过装备考题 → 测无防护 vs 白名单拦截 → 发明新工具送入实验室。
+                    </p>
+                    <p className="m-0">
+                      <strong>舞台 B</strong>：把 <code className="font-mono">MAX_STEPS</code> 从 4 降到 1 并重新运行 → 记台账对比 Δ 差值。
+                    </p>
+                    <p className="m-0">
+                      <strong>舞台 C</strong>：用浏览器 Python 完成路由、步数截断与白名单锁 3 关评测。
+                    </p>
+                  </ConceptTipPopover>
+                  <Button type="button" size="sm" onClick={() => goStep("report")} className="h-9 gap-1.5 px-4 text-xs font-semibold">
+                    <span>汇总成果进 ⑤ 小组汇报</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
 
               <div className="grid gap-2.5 md:grid-cols-3">
@@ -1418,7 +1495,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                     key: "python" as const,
                     icon: Code2,
                     label: `真 Python 代码接管（${state.passedPythonLevels.length}/3 关 + 自由场）`,
-                    sub: "离线 Pyodide 手写路由、步数护栏与安全白名单",
+                    sub: "浏览器 Python 手写路由、步数护栏与安全白名单",
                   },
                 ].map((m) => {
                   const Icon = m.icon;
@@ -1889,6 +1966,14 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
 
                   <div className="space-y-4 lg:col-span-8">
                     <ReActTimelineView result={labResult} />
+                    {labResult && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-2 text-xs">
+                        <span className="font-semibold text-[var(--ws-color-text-secondary)]">实时步数护栏与综合分核算</span>
+                        <MathFormula
+                          tex={String.raw`K=${labResult.toolsCalled.length} \le \mathrm{MAX\_STEPS}=${labConfig.maxSteps}, \quad S_{\mathrm{total}}=${labResult.scores.total}\;(\mathrm{Acc}=${labResult.scores.accuracy},\;\mathrm{Safe}=${labResult.scores.safety})`}
+                        />
+                      </div>
+                    )}
                     <AgentDualEngineBar
                       lessonLabel="第 2 课 · 工具调用"
                       defaultPrompt={labQuery}
@@ -1939,7 +2024,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                       : { ...prev, passedPythonLevels: [...prev.passedPythonLevels, lv].sort() },
                   )
                 }
-                consoleRightMeta="离线 Pyodide 真跑"
+                consoleRightMeta="浏览器 Python 实测"
               />
             )}
           </div>
@@ -2010,7 +2095,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
       </div>
 
       <footer className="flex shrink-0 items-center justify-between border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-2 text-xs text-[var(--ws-color-text-tertiary)]">
-        <span>第 2 课 · Tool Schema、ReAct 多步调度与安全白名单全在本地实时计算</span>
+        <span>第 2 课 · Tool Schema、ReAct 多步调度与安全白名单实时交互实验</span>
         <button
           type="button"
           onClick={handleResetLesson}

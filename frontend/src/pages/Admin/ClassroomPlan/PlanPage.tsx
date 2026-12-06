@@ -19,7 +19,6 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
-  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -580,7 +579,6 @@ const PlanFormPanel: React.FC<PlanFormPanelProps> = ({
 
 interface ConsolePanelProps {
   plan: Plan;
-  onBack?: () => void;
   onCollapse: () => void;
   onEditPlan: (plan: Plan) => void;
   onDeletePlan: (id: number) => void;
@@ -598,7 +596,6 @@ interface ConsolePanelProps {
 
 const PlanConsolePanel: React.FC<ConsolePanelProps> = ({
   plan,
-  onBack,
   onCollapse,
   onEditPlan,
   onDeletePlan,
@@ -727,19 +724,6 @@ const PlanConsolePanel: React.FC<ConsolePanelProps> = ({
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[var(--ws-color-border-secondary)] bg-surface px-5 py-2">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          {onBack ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-[var(--ws-control-height)] w-[var(--ws-control-height)] shrink-0 lg:hidden"
-              onClick={onBack}
-              aria-label="返回计划列表"
-              title="返回计划列表"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          ) : null}
           <h2 className="truncate text-lg font-semibold text-text-base">{plan.title}</h2>
           <StatusBadge status={plan.status} />
         </div>
@@ -1516,21 +1500,17 @@ const ClassroomPlanPage: React.FC = () => {
     (rightView.type === "form" && rightView.editingId === id);
 
   const formTitle = editingPlan ? `编辑计划：${editingPlan.title}` : "新建课堂计划";
-  const hasRightOpen = rightView.type !== "none";
 
   return (
     <AdminPage scrollable={false} padding={0}>
       <div
-        className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface lg:flex-row"
+        className="flex min-h-0 flex-1 flex-row overflow-hidden bg-surface"
         role="region"
         aria-label="课堂计划工作区"
       >
         <aside
           aria-label="计划列表面板"
-          className={cn(
-            "min-h-0 flex-col overflow-hidden bg-[image:var(--ws-chat-side-bg)] lg:flex lg:w-[22.5rem] lg:flex-none lg:border-r lg:border-[var(--ws-color-border-secondary)] xl:w-[25rem]",
-            hasRightOpen ? "hidden" : "flex flex-1",
-          )}
+          className="flex min-h-0 w-[22.5rem] flex-none flex-col overflow-hidden border-r border-[var(--ws-color-border-secondary)] bg-[image:var(--ws-chat-side-bg)] xl:w-[25rem]"
         >
           <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] px-4">
             <div className="flex min-w-0 items-center gap-2">
@@ -1661,7 +1641,7 @@ const ClassroomPlanPage: React.FC = () => {
                             "flex shrink-0 items-center gap-0.5 pr-1.5 transition-opacity",
                             selected
                               ? "opacity-100"
-                              : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100",
+                              : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
                           )}
                         >
                           <Button
@@ -1774,10 +1754,7 @@ const ClassroomPlanPage: React.FC = () => {
                 ? "计划控制面板"
                 : "课堂计划主画布"
           }
-          className={cn(
-            "min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface",
-            hasRightOpen ? "flex" : "hidden lg:flex",
-          )}
+          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface"
         >
           {rightView.type === "none" ? (
             <>
@@ -1804,17 +1781,6 @@ const ClassroomPlanPage: React.FC = () => {
             <>
               <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] px-5">
                 <div className="flex min-w-0 items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="shrink-0 lg:hidden"
-                    onClick={handleCancelForm}
-                    aria-label="返回计划列表"
-                    title="返回计划列表"
-                  >
-                    <ArrowLeft className="h-4 w-4" />
-                  </Button>
                   <h2 className="truncate text-lg font-semibold text-text-base">{formTitle}</h2>
                 </div>
                 <Button
@@ -1844,7 +1810,6 @@ const ClassroomPlanPage: React.FC = () => {
           {rightView.type === "console" && consolePlan ? (
             <PlanConsolePanel
               plan={consolePlan}
-              onBack={() => setRightView({ type: "none" })}
               onCollapse={() => setRightView({ type: "none" })}
               onEditPlan={openEdit}
               onDeletePlan={(id) => {

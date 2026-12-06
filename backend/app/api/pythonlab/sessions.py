@@ -196,21 +196,32 @@ async def create_session(request: Request, payload: DebugSessionCreateRequest, c
     if not ok:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Redis 写入失败")
 
+    user_sessions_key = f"{CACHE_KEY_USER_SESSIONS_PREFIX}:{user_id}:sessions"
     try:
         client = await cache.get_client()
-        user_sessions_key = f"{CACHE_KEY_USER_SESSIONS_PREFIX}:{user_id}:sessions"
         await client.sadd(user_sessions_key, session_id)
         await client.expire(user_sessions_key, max(3600, ttl_seconds))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("pythonlab 记录用户会话集合失败: user_id={} session_id={} error={}", user_id, session_id, exc)
 
     code_key = f"{CACHE_KEY_SESSION_PREFIX}:{session_id}:code"
     await cache.set(code_key, payload.code, expire_seconds=ttl_seconds)
 
     try:
         celery_app.send_task("app.tasks.pythonlab.start_session", args=[session_id])
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.error("pythonlab 派发 start_session 任务失败，回滚会话占位: session_id={} error={}", session_id, exc)
+        try:
+            await cache.delete(session_key)
+            await cache.delete(code_key)
+            client = await cache.get_client()
+            await client.srem(user_sessions_key, session_id)
+        except Exception as cleanup_exc:
+            logger.warning("pythonlab 回滚失败会话占位异常: session_id={} error={}", session_id, cleanup_exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"error_code": "START_DISPATCH_FAILED", "message": "调试任务派发失败，请稍后重试"},
+        )
 
     return DebugSessionCreateResponse(
         session_id=session_id,

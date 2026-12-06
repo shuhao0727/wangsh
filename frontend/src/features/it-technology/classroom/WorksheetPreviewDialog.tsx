@@ -49,8 +49,10 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
   const quizCorrect = liveData?.quizCorrect ?? 0;
 
   const progressSummaryText = hasProgress
-    ? `已同步：Python ${liveData?.passedPythonLevels.length ?? 0}/3 关 · 微检验 ${quizAnswered}/${quizTotal} 题`
-    : "尚未填写草稿，仍可带入当前战绩与数据源记录";
+    ? quizTotal > 0
+      ? `已同步：Python ${liveData?.passedPythonLevels.length ?? 0}/3 关 · 微检验 ${quizAnswered}/${quizTotal} 题`
+      : `已同步：本组实验数据与课堂汇报记录`
+    : "尚未填写草稿，仍可带入当前实测记录";
 
   const handleDownloadDocx = async () => {
     if (downloading) return;
@@ -487,16 +489,18 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
               </div>
 
               <div className="overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] text-xs">
-                <div className="grid border-b border-[var(--ws-color-border-secondary)] sm:grid-cols-3">
-                  <div className="bg-[var(--ws-color-surface-2)] px-3 py-2 font-semibold text-[var(--ws-color-text)] sm:border-r sm:border-[var(--ws-color-border-secondary)]">
-                    当堂微检验战绩
+                {quizTotal > 0 && (
+                  <div className="grid border-b border-[var(--ws-color-border-secondary)] sm:grid-cols-3">
+                    <div className="bg-[var(--ws-color-surface-2)] px-3 py-2 font-semibold text-[var(--ws-color-text)] sm:border-r sm:border-[var(--ws-color-border-secondary)]">
+                      当堂微检验战绩
+                    </div>
+                    <div className="px-3 py-2 font-medium text-[var(--ws-color-text)] sm:col-span-2">
+                      {mode === "filled" && quizAnswered > 0
+                        ? `答对 ${quizCorrect} / ${quizTotal} 题（已作答 ${quizAnswered} 题）`
+                        : `____ / ${quizTotal} 题（请简记一道最易错题的关键原因）`}
+                    </div>
                   </div>
-                  <div className="px-3 py-2 font-medium text-[var(--ws-color-text)] sm:col-span-2">
-                    {mode === "filled" && quizAnswered > 0
-                      ? `答对 ${quizCorrect} / ${quizTotal} 题（已作答 ${quizAnswered} 题）`
-                      : `____ / ${quizTotal} 题（请简记一道最易错题的关键原因）`}
-                  </div>
-                </div>
+                )}
                 <div className="grid border-b border-[var(--ws-color-border-secondary)] sm:grid-cols-3">
                   <div className="bg-[var(--ws-color-surface-2)] px-3 py-2 font-semibold text-[var(--ws-color-text)] sm:border-r sm:border-[var(--ws-color-border-secondary)]">
                     课堂收获与疑问

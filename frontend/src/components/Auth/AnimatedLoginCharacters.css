@@ -1,0 +1,76 @@
+.login-woodland-panel {
+  position: relative;
+  background: var(--ws-dawn-stage-bg);
+  color: var(--ws-color-text);
+  border-inline-end: var(--ws-border-width) solid var(--ws-color-border-secondary);
+}
+
+.login-woodland-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.24;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--ws-color-primary) 16%, transparent) 0.055rem,
+    transparent 0.055rem
+  );
+  background-size: 1.125rem 1.125rem;
+}
+
+.login-woodland-canvas-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.login-woodland-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.login-woodland-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem 0.5rem 0.625rem;
+  border-radius: var(--ws-radius-lg);
+  background: var(--ws-dawn-glass-bg);
+  backdrop-filter: blur(1rem) saturate(1.25);
+  -webkit-backdrop-filter: blur(1rem) saturate(1.25);
+  border: var(--ws-border-width) solid var(--ws-dawn-glass-border);
+  box-shadow: var(--ws-shadow-sm);
+}
+
+.login-woodland-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.95rem;
+  border-radius: var(--ws-radius-pill);
+  background: var(--ws-dawn-glass-strong);
+  backdrop-filter: blur(1rem);
+  -webkit-backdrop-filter: blur(1rem);
+  border: var(--ws-border-width) solid var(--ws-dawn-glass-border);
+  box-shadow: var(--ws-shadow-sm);
+  font-size: var(--ws-text-xs);
+  font-weight: 550;
+  color: var(--ws-color-text-secondary);
+  pointer-events: none;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.login-woodland-chip[data-mood="privacy"] {
+  color: var(--ws-color-primary);
+  border-color: color-mix(in srgb, var(--ws-color-primary) 28%, transparent);
+}
+
+.login-woodland-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: var(--ws-radius-pill);
+  background: var(--ws-color-leaf);
+  flex: none;
+}

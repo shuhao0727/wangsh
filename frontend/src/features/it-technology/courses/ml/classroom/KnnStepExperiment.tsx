@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ArrowRight, Code2, FlaskConical, Gamepad2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ConceptTipPopover } from "../../../classroom/ClassroomGuidance";
 import { KnnAdversarialGame } from "./KnnAdversarialGame";
 import { KnnPythonArena } from "./KnnPythonArena";
 import { KnnRealLab } from "./KnnRealLab";
@@ -77,7 +78,7 @@ export const KnnStepExperiment: React.FC<KnnStepExperimentProps> = ({
       key: "python",
       icon: Code2,
       label: `真 Python 代码接管（${progress.passedPythonLevels.length}/3 关 + 自由场）`,
-      sub: "离线 Pyodide 跑全班留一法 & 开放编程",
+      sub: "浏览器 Python 跑全班留一法 & 开放编程",
     },
   ];
 
@@ -87,7 +88,7 @@ export const KnnStepExperiment: React.FC<KnnStepExperimentProps> = ({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-5 pb-10">
+    <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5 pb-10">
       {/* 环节 4 顶导学 + 三大模块切换 */}
       <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -104,15 +105,28 @@ export const KnnStepExperiment: React.FC<KnnStepExperimentProps> = ({
             </h2>
           </div>
 
-          <Button
-            type="button"
-            size="sm"
-            onClick={onNext}
-            className="h-9 gap-1.5 px-4 text-xs font-semibold"
-          >
-            <span>汇总成果进 ⑤ 小组汇报</span>
-            <ArrowRight className="h-4 w-4" />
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <ConceptTipPopover label="实验三步走" title="试验探究操作引导" variant="tip" align="right">
+              <p className="m-0">
+                1. <strong>骗过 AI 大作战</strong>：点画布投卧底骗翻 K=1 → 放大某维单位引爆量纲陷阱 → 选归一化一键拆弹。
+              </p>
+              <p className="m-0">
+                2. <strong>真实实验室</strong>：每次只改 1 个超参数并「记入台账」，对照 Δ 变化与 4×4 混淆矩阵。
+              </p>
+              <p className="m-0">
+                3. <strong>浏览器 Python</strong>：手写欧氏距离、距离加权与 Min-Max 归一化跑全班评测。
+              </p>
+            </ConceptTipPopover>
+            <Button
+              type="button"
+              size="sm"
+              onClick={onNext}
+              className="h-9 gap-1.5 px-4 text-xs font-semibold"
+            >
+              <span>汇总成果进 ⑤ 小组汇报</span>
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
 
         <div className="grid gap-2.5 md:grid-cols-3">
@@ -135,7 +149,7 @@ export const KnnStepExperiment: React.FC<KnnStepExperimentProps> = ({
                   className={cn(
                     "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
                     active
-                      ? "bg-white/15 text-white"
+                      ? "bg-black/15 text-white"
                       : "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]",
                   )}
                 >
