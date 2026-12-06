@@ -3,8 +3,7 @@
  * 替代 index.tsx 中 130 行手写 SSE 解析逻辑
  */
 import { useCallback, useRef } from "react";
-import { createParser } from "eventsource-parser";
-import type { ParsedEvent, ReconnectInterval } from "eventsource-parser";
+import { createParser, type EventSourceMessage } from "eventsource-parser";
 
 import {
   createReasoningContentFilter,
@@ -189,8 +188,7 @@ export function useStreamEngine() {
       );
     };
 
-    const handleEvent = (event: ParsedEvent | ReconnectInterval) => {
-      if (event.type !== "event") return;
+    const handleEvent = (event: EventSourceMessage) => {
       const eventType = event.event || "";
       let payload: any = null;
       let parsedJson = true;
@@ -284,7 +282,7 @@ export function useStreamEngine() {
         }
         xhr.withCredentials = true;
 
-        const parser = createParser(handleEvent);
+        const parser = createParser({ onEvent: handleEvent });
         let processedLength = 0;
 
         // 监听 abort 信号
