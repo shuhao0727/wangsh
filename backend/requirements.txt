@@ -28,7 +28,8 @@ PyJWT[crypto]==2.15.1
 bcrypt==5.1.0
 
 # 异步任务（基础）
-celery==5.7.0
+# kombu 5.7 的 Redis 传输依赖 packaging，须通过 [redis] extra 安装
+celery[redis]==5.7.0
 redis==8.2.0
 
 # AI智能体相关（SSE 流式响应由 app/core/sse.py + Starlette StreamingResponse 实现）
