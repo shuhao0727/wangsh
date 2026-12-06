@@ -5,7 +5,6 @@
   "description": "WangSh 项目前端应用 - React + TypeScript + Vite",
   "author": "WangSh Team",
   "license": "MIT",
-  "homepage": "/",
   "scripts": {
     "predev": "node scripts/copy-pyodide.js",
     "prebuild": "node scripts/copy-pyodide.js",
@@ -109,18 +108,6 @@
     "typescript": "^6.0.3",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
-  },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
   },
   "engines": {
     "node": ">=22.0.0",

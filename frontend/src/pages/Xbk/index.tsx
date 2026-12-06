@@ -14,20 +14,17 @@ import {
   ArrowLeft,
   BarChart3,
   BookOpen,
-  ChevronDown,
   ClipboardList,
   Download,
   FileSpreadsheet,
   Loader2,
   Plus,
   RefreshCw,
-  Search,
   Trash2,
   Users,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { XbkTab } from "./types";
-import { XBK_GRADES } from "./grades";
 import { useXbkFilters } from "./hooks/useXbkFilters";
 import { useXbkPagination, DEFAULT_PAGINATION } from "./hooks/useXbkPagination";
 import { xbkDataApi, xbkPublicConfigApi } from "@services";
@@ -53,24 +50,9 @@ import { XbkAnalysisModal } from "./components/XbkAnalysisModal";
 import { XbkEditModal } from "./components/XbkEditModal";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataTable, DataTablePagination } from "@/components/ui/data-table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { calcColumnWidth } from "../../utils/table";
 import "./Xbk.css";
 import { PAGE_SIZE_OPTIONS } from "@/constants/tableDefaults";
 import { formatXbkClassName, sortXbkClassNames } from "./className";
@@ -84,38 +66,6 @@ import {
 const FILTER_ALL = "__all__";
 const CURRENT_ACADEMIC_YEAR = getCurrentAcademicYear();
 const CURRENT_ACADEMIC_START = Number(CURRENT_ACADEMIC_YEAR.slice(0, 4));
-
-const calcAutoColWidth = <T,>(
-  rows: T[],
-  key: keyof T | string,
-  title: string,
-  min: number,
-  max: number,
-) =>
-  calcColumnWidth(
-    rows as Array<Record<string, unknown>>,
-    String(key),
-    title,
-    min,
-    max,
-  );
-
-const calcClassColWidth = <
-  T extends { grade?: string | null; class_name?: string | null },
->(
-  rows: T[],
-  min: number,
-  max: number,
-) =>
-  calcColumnWidth(
-    rows.map((row) => ({
-      class_display: formatXbkClassName(row.grade, row.class_name),
-    })),
-    "class_display",
-    "班级",
-    min,
-    max,
-  );
 
 type DataTabKey = XbkTab;
 
@@ -225,9 +175,6 @@ const readValue = (record: Record<string, unknown>, dataIndex?: string) => {
   if (!dataIndex) return undefined;
   return record[dataIndex];
 };
-
-const toText = (value: unknown) =>
-  value === null || value === undefined || value === "" ? "-" : String(value);
 
 const getCourseResultRowKey = (record: XbkCourseResultRow) =>
   [

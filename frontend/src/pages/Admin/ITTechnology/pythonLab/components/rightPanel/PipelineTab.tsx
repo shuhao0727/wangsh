@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import DOMPurify from "dompurify";
 import { Maximize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";

@@ -1,4 +1,3 @@
-import React from "react";
 import type { DefenseLocks, AttackOutcome } from "./promptInjectionEngine";
 
 function getShortAttackLabel(outcome: AttackOutcome): string {

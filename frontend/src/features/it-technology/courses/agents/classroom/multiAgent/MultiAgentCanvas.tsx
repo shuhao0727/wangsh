@@ -1,4 +1,3 @@
-import React from "react";
 import type { MultiAgentSimulationResult } from "./multiAgentEngine";
 
 export function MultiAgentSwimlaneSvg({ sim }: { sim: MultiAgentSimulationResult }) {

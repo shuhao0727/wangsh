@@ -7,14 +7,6 @@ import { asApiError, toDetailMessage } from "./errors";
 const BASE = "/assessment";
 const ADMIN_BASE = "/assessment/admin";
 
-interface ValidationErrorItem {
-  loc?: unknown;
-  msg?: unknown;
-  message?: unknown;
-}
-
-
-
 export interface AvailableAssessment {
   id: number;
   title: string;

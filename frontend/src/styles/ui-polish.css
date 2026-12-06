@@ -23,8 +23,7 @@ html, body {
   --ws-control-action-border: var(--ws-color-border);
 }
 
-.ws-embedded-controls .ws-admin-filter-bar,
-.ws-embedded-controls .ws-responsive-toolbar {
+.ws-embedded-controls .ws-admin-filter-bar {
   margin-bottom: calc(var(--ws-space-unit) * 3);
   padding-block: calc(var(--ws-space-unit) * 1);
   border-bottom: 0;
@@ -166,11 +165,6 @@ html, body {
 
 .ws-embedded-controls .ws-tabs-list {
   border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
-}
-
-.ws-embedded-controls .ws-panel-card {
-  border-color: transparent;
-  box-shadow: none;
 }
 
 .ws-embedded-controls .ws-card {
@@ -409,12 +403,10 @@ html, body {
 }
 
 .ws-editor-toolbar button,
-.ws-admin-app-actions button,
-.ws-system-toolbar > button {
+.ws-admin-app-actions button {
   height: calc(var(--ws-control-height) - 0.25rem);
   font-size: var(--ws-text-sm);
 }
-.ws-editor-format-tools button { width: var(--ws-control-height-sm); height: var(--ws-control-height-sm); }
 .ws-editor-context { font-size: var(--ws-text-sm); }
 .ws-editor-detail { font-size: var(--ws-text-xs); }
 .ws-book-metadata input,
@@ -424,7 +416,6 @@ html, body {
 .ws-editor-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-editor-context { flex-shrink: 1; }
 .ws-editor-actions { flex-shrink: 0; }
-.ws-editor-format-tools { border-left: var(--ws-border-width) solid var(--ws-color-border-secondary); padding-left: var(--ws-space-2); }
 
 .ws-editor-sidebar {
   width: 14rem;
@@ -450,15 +441,6 @@ html, body {
 .ws-book-metadata input,
 .ws-book-metadata [role="combobox"] { min-width: 0; }
 
-.ws-system-shell { display: flex; min-width: 0; flex-direction: column; gap: var(--ws-space-4); }
-
-.ws-system-toolbar { min-height: 3rem; border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary); }
-.ws-system-group { min-width: 0; border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary); border-radius: 0; box-shadow: none; }
-.ws-system-group > div:first-child { padding: calc(var(--ws-space-unit) * 2) calc(var(--ws-space-unit) * 3); }
-.ws-system-group h3 { font-size: var(--ws-text-sm); }
-.ws-system-nav-item { min-width: 0; min-height: 2.5rem; border: 0; border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary); border-radius: 0; background: var(--ws-color-surface); }
-.ws-system-metric { border: 0; border-radius: 0; background: var(--ws-color-surface); }
-
 @media (max-width: 79.9375rem) {
   .ws-editor-detail { display: none; }
 }
@@ -471,32 +453,16 @@ html, body {
   .ws-book-active-chapter { display: none; }
 }
 
-.ws-page-card {
-  margin-bottom: var(--ws-space-3);
-}
-
-/* 当前批次：测评、任务分析、仪表盘和公共文章页的连续工作区。 */
-.ws-assessment-panel,
-.ws-task-analysis-section,
-.ws-dashboard-group {
+/* 当前批次：任务分析和公共文章页的连续工作区。 */
+.ws-task-analysis-section {
   border: var(--ws-border-width) solid var(--ws-color-border-secondary);
   border-radius: var(--ws-radius-sm);
   background: var(--ws-color-surface);
   box-shadow: none;
 }
 
-.ws-assessment-panel > :first-child,
-.ws-task-analysis-section > :first-child,
-.ws-dashboard-group > :first-child {
+.ws-task-analysis-section > :first-child {
   border-color: var(--ws-color-border-secondary);
-}
-
-.ws-assessment-toolbar,
-.ws-task-analysis-toolbar,
-.ws-dashboard-toolbar {
-  min-height: 2.625rem;
-  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  padding-block: calc(var(--ws-space-unit) * 1.5);
 }
 
 .ws-task-analysis-shell {
@@ -569,52 +535,11 @@ html, body {
   box-shadow: var(--ws-shadow-floating);
 }
 
-.ws-dashboard-shell {
-  gap: var(--ws-space-3);
-}
-
-.ws-dashboard-status {
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  border-radius: var(--ws-radius-sm);
-  box-shadow: none;
-}
-
-.articles-page .articles-left-menu {
-  border-radius: var(--ws-radius-sm);
-  background: var(--ws-color-surface-2);
-}
-
 .articles-page .articles-pagination-bar {
   background: var(--ws-color-surface);
 }
 
-/* 全局动画 */
-@keyframes ws-fade-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(0.5rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes ws-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-.ws-animate-in {
-  animation: ws-fade-in-up 0.35s cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-
 /* Modal 内部工具类 */
-.ws-modal-loading {
-  padding: var(--ws-space-5) 0;
-  text-align: center;
-}
-
 .ws-modal-hint {
   color: var(--ws-color-text-secondary);
   font-size: var(--ws-text-sm);
@@ -637,11 +562,6 @@ html, body {
 
 /* ── 色彩层次增强工具 ── */
 
-/* Section 背景交替 */
-.ws-section-alt {
-  background: var(--ws-color-surface-2);
-}
-
 /* 表格表头 */
 .ws-table-header {
   background: var(--ws-color-primary-muted);
@@ -649,25 +569,4 @@ html, body {
 .ws-table-header th {
   color: var(--ws-color-primary);
   font-weight: 600;
-}
-
-/* 空状态 */
-.ws-empty-state {
-  background: var(--ws-color-primary-muted);
-  border: 2px dashed var(--ws-color-accent);
-  border-radius: var(--ws-radius-lg);
-}
-
-/* 卡片左侧彩色点缀条 */
-.ws-accent-strip {
-  position: relative;
-  overflow: hidden;
-}
-.ws-accent-strip::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 0.1875rem;
-  background: var(--ws-gradient-primary);
-  opacity: 0.85;
 }

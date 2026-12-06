@@ -1,4 +1,3 @@
-import React from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { SlidersHorizontal } from "lucide-react";
 import { Badge } from "@/components/ui/badge";

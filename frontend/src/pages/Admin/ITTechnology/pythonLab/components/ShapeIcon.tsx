@@ -1,4 +1,3 @@
-import React from "react";
 import type { FlowNodeShape } from "../types";
 import { shapeColor } from "../flow/ports";
 

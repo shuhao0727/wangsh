@@ -1,4 +1,3 @@
-import React from "react";
 import DOMPurify from "dompurify";
 import { FileText } from "lucide-react";
 import ReactMarkdown from "react-markdown";

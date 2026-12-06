@@ -211,7 +211,7 @@ export default defineConfig(async ({ mode }) => {
     server: {
       port: 6608,
       host: true,
-      // 禁用错误覆盖层（与 craco 配置一致）
+      // 禁用开发错误覆盖层
       hmr: {
         overlay: false,
       },

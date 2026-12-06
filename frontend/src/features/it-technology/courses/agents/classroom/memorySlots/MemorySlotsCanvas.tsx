@@ -1,4 +1,3 @@
-import React from "react";
 import {
   CAMPUS_CONVERSATION_TURNS,
   type MemorySimulationResult,

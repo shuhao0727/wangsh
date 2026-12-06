@@ -1,4 +1,3 @@
-import React from "react";
 import { Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ArticlePreviewContent from "./ArticlePreviewContent";

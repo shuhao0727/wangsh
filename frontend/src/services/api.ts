@@ -361,7 +361,7 @@ export const getCookieToken = () => {
 };
 
 export const authTokenStorage = {
-  set(accessToken?: string | null, refreshToken?: string | null) {
+  set(accessToken?: string | null, _refreshToken?: string | null) {
     try {
       if (accessToken) {
         sessionStorage.setItem(ACCESS_TOKEN_KEY, accessToken);

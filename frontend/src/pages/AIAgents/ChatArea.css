@@ -518,34 +518,6 @@
   color: var(--ws-color-text-secondary);
 }
 
-/* Thinking 动画 */
-@keyframes jump {
-  0%, 100% { transform: translateY(0); opacity: 0.4; }
-  50% { transform: translateY(-0.25rem); opacity: 1; }
-}
-
-.thinking-bubble {
-  display: flex;
-  align-items: center;
-  gap: var(--ws-space-1);
-  color: var(--ws-color-text-tertiary);
-  font-size: var(--ws-text-sm);
-}
-
-.thinking-dots {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--ws-space-1) / 2);
-}
-
-.thinking-dot {
-  width: 0.25rem;
-  height: 0.25rem;
-  background: var(--ws-color-primary);
-  border-radius: 50%;
-  animation: jump 1s infinite;
-}
-
 /* 讨论组我的消息气泡（与聊天用户气泡同源） */
 .ai-discussion-mine {
   background: var(--ws-bubble-user-bg);

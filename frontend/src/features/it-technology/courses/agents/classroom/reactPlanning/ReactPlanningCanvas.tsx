@@ -1,4 +1,3 @@
-import React from "react";
 import type { PlanningSimulationResult } from "./reactPlanningEngine";
 
 export function PlanningBranchFlowSvg({ sim }: { sim: PlanningSimulationResult }) {
