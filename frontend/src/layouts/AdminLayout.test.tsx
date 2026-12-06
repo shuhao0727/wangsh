@@ -43,17 +43,19 @@ describe("AdminLayout desktop sidebar", () => {
     const { container } = render(<Harness />);
     expect(sidebar()).toHaveClass(layer("header"));
     expect(sidebar()).not.toHaveClass(layer("floating-panel"));
-    expect(sidebar()).toHaveStyle({ width: "var(--ws-sidebar-width)", transform: "translateX(0)", boxShadow: "none" });
-    expect(sidebar().nextElementSibling).toHaveStyle({ marginLeft: "var(--ws-sidebar-width)" });
+    expect(sidebar()).toHaveStyle({ transform: "translateX(0)", boxShadow: "none" });
+    expect(sidebar().style.width).toBe("var(--ws-sidebar-width)");
+    expect((sidebar().nextElementSibling as HTMLElement).style.marginLeft).toBe("var(--ws-sidebar-width)");
     expect(screen.getByRole("heading", { level: 1, name: "用户管理" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "返回前台" })).toHaveAttribute("href", "/home");
     expect(overlay(container)).toBeUndefined();
     fireEvent.click(within(sidebar()).getByRole("button", { name: "信息学竞赛" }));
-    expect(sidebar()).toHaveStyle({ width: "var(--ws-sidebar-width)" });
+    expect(sidebar().style.width).toBe("var(--ws-sidebar-width)");
     fireEvent.click(within(sidebar()).getByRole("button", { name: "折叠侧栏" }));
     expect(sidebar()).toHaveClass(layer("header"));
-    expect(sidebar()).toHaveStyle({ width: "var(--ws-sidebar-collapsed-width)", transform: "translateX(0)" });
-    expect(sidebar().nextElementSibling).toHaveStyle({ marginLeft: "var(--ws-sidebar-collapsed-width)" });
+    expect(sidebar()).toHaveStyle({ transform: "translateX(0)" });
+    expect(sidebar().style.width).toBe("var(--ws-sidebar-collapsed-width)");
+    expect((sidebar().nextElementSibling as HTMLElement).style.marginLeft).toBe("var(--ws-sidebar-collapsed-width)");
     expect(overlay(container)).toBeUndefined();
   });
 

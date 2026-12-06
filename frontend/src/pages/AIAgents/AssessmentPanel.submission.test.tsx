@@ -95,7 +95,7 @@ it("continues the saved session with its original start and the current limit", 
   expect(assessmentSessionApi.resume).toHaveBeenCalledWith(10);
   expect(assessmentSessionApi.start).not.toHaveBeenCalled();
   expect(screen.getByDisplayValue("保留的答案")).toBeDisabled();
-  expect(screen.getByText("06:00")).toBeInTheDocument();
+  expect(await screen.findByText("06:00")).toBeInTheDocument();
   expect(assessmentSessionApi.available).toHaveBeenCalledWith({ includeInProgress: true });
   vi.mocked(Date.now).mockReturnValue(startedAt.getTime() + 10 * 60_000);
   await screen.findByText("00:00", {}, { timeout: 2000 });
