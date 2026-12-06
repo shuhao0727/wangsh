@@ -3,9 +3,9 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ConfirmDialog } from "@components/Common/ConfirmDialog";
 import {
   type ColumnDef,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  type RowSelectionState,
+  useAppTable,
+} from "@/lib/table";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -380,7 +380,7 @@ const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
   const [rawCategories, setRawCategories] = useState<CategoryWithUsage[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
-  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [searchText, setSearchText] = useState("");
   const [sortBy, setSortBy] = useState<string | undefined>(undefined);
 
@@ -757,14 +757,13 @@ const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
     [categoryToneVersion, handleDelete, handleEdit],
   );
 
-  const table = useReactTable({
+  const table = useAppTable({
     data: pagedCategories,
     columns,
     state: { rowSelection },
     getRowId: (row) => String(row.id),
     enableRowSelection: true,
     onRowSelectionChange: setRowSelection,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   return (

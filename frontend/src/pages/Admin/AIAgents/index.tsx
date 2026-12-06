@@ -8,9 +8,8 @@ import {
   type ColumnDef,
   type RowSelectionState,
   type Updater,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  useAppTable,
+} from "@/lib/table";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAdminSSE } from "@hooks/useAdminSSE";
 import { Plus, Trash2 } from "lucide-react";
@@ -486,14 +485,13 @@ const AdminAIAgents: React.FC = () => {
     [baseColumns],
   );
 
-  const table = useReactTable({
+  const table = useAppTable({
     data: filteredAgents,
     columns,
     state: { rowSelection },
     getRowId: (row) => String(row.id),
     enableRowSelection: true,
     onRowSelectionChange: handleRowSelectionChange,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));

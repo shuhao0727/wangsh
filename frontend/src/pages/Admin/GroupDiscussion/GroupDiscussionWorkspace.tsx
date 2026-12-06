@@ -3,9 +3,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   type ColumnDef,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  useAppTable,
+} from "@/lib/table";
 import { useAdminSSE } from "@hooks/useAdminSSE";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -830,10 +829,9 @@ const GroupDiscussionAdminTab: React.FC = () => {
     ],
   );
 
-  const membersTable = useReactTable({
+  const membersTable = useAppTable({
     data: membersLoading ? [] : members,
     columns: memberColumns,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   const handleExportExcel = useCallback(async () => {

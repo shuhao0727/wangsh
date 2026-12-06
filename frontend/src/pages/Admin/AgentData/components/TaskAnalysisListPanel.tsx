@@ -6,9 +6,8 @@ import {
   type ColumnDef,
   type RowSelectionState,
   type Updater,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  useAppTable,
+} from "@/lib/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -344,14 +343,13 @@ const TaskAnalysisListPanel: React.FC<{ analysisType?: "hot" | "chains"; detailV
     handleDownload,
   ]);
 
-  const table = useReactTable({
+  const table = useAppTable({
     data: filtered,
     columns,
     state: { rowSelection },
     getRowId: (row) => String(row.id),
     enableRowSelection: true,
     onRowSelectionChange: handleRowSelectionChange,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   return (

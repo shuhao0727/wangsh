@@ -9,9 +9,8 @@ import {
   type ColumnDef,
   type RowSelectionState,
   type Updater,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  useAppTable,
+} from "@/lib/table";
 import dayjs from "dayjs";
 import { Download, Loader2 } from "lucide-react";
 
@@ -255,14 +254,13 @@ const UsageRecordPanel: React.FC<{
     [columns, isPreviewData],
   );
 
-  const table = useReactTable({
+  const table = useAppTable({
     data,
     columns: tableColumns,
     state: { rowSelection },
     getRowId: (row) => String(row.id),
     enableRowSelection: !isPreviewData,
     onRowSelectionChange: handleRowSelectionChange,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   const filterToolbar = (

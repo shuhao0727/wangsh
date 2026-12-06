@@ -6,9 +6,8 @@ import { useAdminSSE } from "@hooks/useAdminSSE";
 import {
   type RowSelectionState,
   type Updater,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  useAppTable,
+} from "@/lib/table";
 import {
   Plus,
   RefreshCw,
@@ -336,14 +335,13 @@ const AdminClassroomInteractionPage: React.FC = () => {
     [columnHandlers],
   );
 
-  const table = useReactTable({
+  const table = useAppTable({
     data: activities,
     columns,
     state: { rowSelection },
     getRowId: (row) => String(row.id),
     enableRowSelection: true,
     onRowSelectionChange: handleRowSelectionChange,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   const detailExtra =

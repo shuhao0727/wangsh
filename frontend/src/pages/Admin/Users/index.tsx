@@ -8,9 +8,8 @@ import {
   type ColumnDef,
   type RowSelectionState,
   type Updater,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  useAppTable,
+} from "@/lib/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -147,14 +146,13 @@ const AdminUsers: React.FC = () => {
     [baseColumns, state.loading],
   );
 
-  const table = useReactTable({
+  const table = useAppTable({
     data: state.users,
     columns,
     state: { rowSelection },
     getRowId: (row) => String(row.id),
     enableRowSelection: true,
     onRowSelectionChange: handleRowSelectionChange,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   const totalPages = Math.max(1, Math.ceil(state.total / state.pageSize));

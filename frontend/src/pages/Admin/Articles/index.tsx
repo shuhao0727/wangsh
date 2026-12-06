@@ -3,9 +3,9 @@ import { useSearchParams } from "react-router-dom";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   type ColumnDef,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  type RowSelectionState,
+  useAppTable,
+} from "@/lib/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -279,7 +279,7 @@ const AdminArticles: React.FC = () => {
   const batchPublishMutation = useBatchPublishArticles();
 
   const [categories, setCategories] = useState<Category[]>([]);
-  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [categoryFilter, setCategoryFilter] = useState<number | undefined>(undefined);
   const [titleKeyword, setTitleKeyword] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ArticleWithRelations | null>(null);
@@ -514,14 +514,13 @@ const AdminArticles: React.FC = () => {
     [categoryToneVersion, handleEdit, handleRequestDelete, handleTogglePublish, handleView, mutating],
   );
 
-  const table = useReactTable({
+  const table = useAppTable({
     data: displayedArticles,
     columns,
     state: { rowSelection },
     getRowId: (row) => String(row.id),
     enableRowSelection: true,
     onRowSelectionChange: setRowSelection,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));

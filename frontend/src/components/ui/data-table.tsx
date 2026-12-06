@@ -1,5 +1,11 @@
 import * as React from "react"
-import { flexRender, type Row, type Table as TanStackTable } from "@tanstack/react-table"
+import {
+  flexRender,
+  type AppRow as Row,
+  type AppTable as TanStackTable,
+  type DataTableColumnMeta,
+  type RowData,
+} from "@/lib/table"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -23,7 +29,7 @@ import { cn } from "@/lib/utils"
 import { SproutSeedlingIllustration } from "@/features/woodland/WoodlandIllustrations"
 import { densityStyles, TABLE_MIN_WIDTH_PRESETS, type TableDensity } from "./tableDefaults"
 
-type DataTableProps<TData> = {
+type DataTableProps<TData extends RowData> = {
   table: TanStackTable<TData>
   className?: string
   style?: React.CSSProperties
@@ -43,12 +49,6 @@ type DataTableProps<TData> = {
   minWidthPreset?: keyof typeof TABLE_MIN_WIDTH_PRESETS
   /** 表头吸顶 */
   stickyHeader?: boolean
-}
-
-type DataTableColumnMeta = {
-  className?: string
-  headerClassName?: string
-  cellClassName?: string
 }
 
 const getColumnMeta = (meta: unknown): DataTableColumnMeta | undefined => {
@@ -72,7 +72,7 @@ const defaultEmptyState = (
   </div>
 )
 
-function DataTable<TData>({
+function DataTable<TData extends RowData>({
   table,
   className,
   style,

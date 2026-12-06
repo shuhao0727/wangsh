@@ -8,9 +8,8 @@ import React, {
 } from "react";
 import {
   type ColumnDef as TanStackColumnDef,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  useAppTable,
+} from "@/lib/table";
 import {
   ArrowLeft,
   BarChart3,
@@ -173,10 +172,9 @@ const LegacyConfigDataTable = <T extends Record<string, unknown>>({
     [columns],
   );
 
-  const table = useReactTable({
+  const table = useAppTable({
     data,
     columns: tableColumns,
-    getCoreRowModel: getCoreRowModel(),
     getRowId: (record, index) =>
       typeof rowKey === "function"
         ? rowKey(record)

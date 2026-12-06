@@ -10,9 +10,8 @@ import React, { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   type ColumnDef,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  useAppTable,
+} from "@/lib/table";
 import dayjs from "dayjs";
 import {
   ArrowLeft,
@@ -331,10 +330,9 @@ const GamesManagerPage: React.FC = () => {
     [openLogs],
   );
 
-  const table = useReactTable({
+  const table = useAppTable({
     data: games,
     columns,
-    getCoreRowModel: getCoreRowModel(),
     getRowId: (row) => String(row.id),
   });
 

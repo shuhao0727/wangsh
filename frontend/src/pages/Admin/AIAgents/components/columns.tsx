@@ -2,7 +2,7 @@
  * AI智能体表格列配置 - 适配后端API
  */
 import React from "react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@/lib/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";

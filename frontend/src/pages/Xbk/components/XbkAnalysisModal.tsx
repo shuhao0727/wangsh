@@ -2,9 +2,8 @@ import { showMessage } from "@/lib/toast";
 import React, { useState, useEffect, useMemo } from "react";
 import {
   type ColumnDef,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  useAppTable,
+} from "@/lib/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -65,10 +64,9 @@ const ModalDataTable = <TData extends object>({
   className,
   getRowId,
 }: ModalTableProps<TData>) => {
-  const table = useReactTable({
+  const table = useAppTable({
     data,
     columns,
-    getCoreRowModel: getCoreRowModel(),
     ...(getRowId ? { getRowId } : {}),
   });
 

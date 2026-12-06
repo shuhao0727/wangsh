@@ -7,9 +7,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { ConfirmDialog } from "@components/Common/ConfirmDialog";
 import {
   type ColumnDef,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  useAppTable,
+} from "@/lib/table";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import dayjs from "dayjs";
@@ -861,10 +860,9 @@ const QuestionsPage: React.FC = () => {
       },
   ];
 
-  const fixedQuestionTable = useReactTable({
+  const fixedQuestionTable = useAppTable({
     data: questionsLoading ? [] : items,
     columns: fixedQuestionColumns,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   if (!configIdValid) {

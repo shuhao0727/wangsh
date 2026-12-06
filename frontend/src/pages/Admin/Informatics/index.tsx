@@ -3,9 +3,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAdminSSE } from "@hooks/useAdminSSE";
 import {
   type ColumnDef,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  useAppTable,
+} from "@/lib/table";
 import {
   FileCode2,
   GitBranch,
@@ -558,10 +557,9 @@ const AdminInformatics: React.FC = () => {
     [load, openEditor, publishingIds],
   );
 
-  const table = useReactTable({
+  const table = useAppTable({
     data: pagedItems,
     columns,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   const validateSyncForm = (fields?: Array<keyof SyncFormState>) => {

@@ -9,9 +9,8 @@ import { echarts } from "@/lib/echarts";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   type ColumnDef,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  useAppTable,
+} from "@/lib/table";
 import {
   ArrowLeft,
   BarChart3,
@@ -976,10 +975,9 @@ const StatisticsPage: React.FC = () => {
     ],
   );
 
-  const sessionTable = useReactTable({
+  const sessionTable = useAppTable({
     data: sessions,
     columns: sessionColumns,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   // ─── Chart options (100% CSS token palette, >= 12px fonts) ───

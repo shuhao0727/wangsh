@@ -1,5 +1,5 @@
 import React from "react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@/lib/table";
 import dayjs from "dayjs";
 import {
   BarChart3,
@@ -245,7 +245,6 @@ export const getActivityColumns = (
           aria-label={`选择活动 ${row.original.title}`}
         />
       ),
-      enableSorting: false,
       enableHiding: false,
       size: 40,
       meta: {

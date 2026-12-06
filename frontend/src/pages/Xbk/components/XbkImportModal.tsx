@@ -2,9 +2,8 @@ import { showMessage } from "@/lib/toast";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   type ColumnDef,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  useAppTable,
+} from "@/lib/table";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -173,10 +172,9 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
       })),
     [previewHeaders],
   );
-  const previewTable = useReactTable({
+  const previewTable = useAppTable({
     data: previewRows,
     columns: previewColumns,
-    getCoreRowModel: getCoreRowModel(),
     getRowId: (_row, index) => String(index),
   });
   // 学期候选：优先使用调用方传入的 meta.terms；为空时退回两项并补上当前值

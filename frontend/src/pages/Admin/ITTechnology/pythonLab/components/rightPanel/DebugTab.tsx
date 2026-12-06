@@ -1,9 +1,8 @@
 import React, { useMemo, useState } from "react";
 import {
   type ColumnDef,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  useAppTable,
+} from "@/lib/table";
 import { Maximize2, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -66,10 +65,9 @@ const CompactDataTable: React.FC<{
     [columns],
   );
 
-  const table = useReactTable({
+  const table = useAppTable({
     data: normalizedRows,
     columns: tableColumns,
-    getCoreRowModel: getCoreRowModel(),
     getRowId: (row) => row.__rowKey,
   });
 

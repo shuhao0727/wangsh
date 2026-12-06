@@ -5,9 +5,8 @@ import { showMessage } from "@/lib/toast";
 import React, { useCallback, useMemo, useState } from "react";
 import {
   type ColumnDef,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+  useAppTable,
+} from "@/lib/table";
 import { useAdminSSE } from "@hooks/useAdminSSE";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -616,10 +615,9 @@ const AdminAssessment: React.FC = () => {
     [handleDelete, handleToggle, navigate, togglingId],
   );
 
-  const table = useReactTable({
+  const table = useAppTable({
     data: items,
     columns,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
