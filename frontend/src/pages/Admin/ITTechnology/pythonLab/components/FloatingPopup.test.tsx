@@ -2,26 +2,7 @@ import React from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
-import { vi } from "vitest";
 import { FloatingPopup } from "./FloatingPopup";
-
-vi.mock("antd", () => {
-  return {
-    Button: ({ children, onClick, onPointerDown }: any) => (
-      <button type="button" onClick={onClick} onPointerDown={onPointerDown}>
-        {children}
-      </button>
-    ),
-    Space: ({ children }: any) => <div>{children}</div>,
-    Typography: {
-      Text: ({ children, style }: any) => <span style={style}>{children}</span>,
-    },
-  };
-});
-
-vi.mock("@ant-design/icons", () => ({
-  CloseOutlined: () => null,
-}));
 
 describe("FloatingPopup", () => {
   const mountPopup = (props?: { draggable?: boolean; resizable?: boolean }) => {

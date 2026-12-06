@@ -78,8 +78,7 @@ venv/bin/python scripts/check_changed_lines_coverage.py --base-ref origin/main
 
 ## 归档目录
 
-- `archive/add_missing_indexes.sql` - 尚待逐项对照 Alembic 和真实查询的历史索引草案，
-  文件内置 psql 拒绝执行保护，不能直接作为生产结构变更入口
+2026-12-06 删除 `archive/add_missing_indexes.sql`（早期带拒绝执行保护的历史索引草案，结构变更统一由 Alembic 迁移管理）。
 
 2026-11-02 删除 `seed_ai_content.py`、`seed_agents_content.py`（课程内容已迁移到
 `frontend/src/features/it-technology/courses/*/content/` 的版本化资源）与

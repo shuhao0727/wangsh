@@ -14,7 +14,7 @@ interface AdminCardProps {
   children?: React.ReactNode;
   /** 卡片密度：small 减少内边距 */
   size?: "small" | "default";
-  /** 子元素样式覆盖（兼容 antd Card API） */
+  /** 子元素样式覆盖 */
   styles?: {
     body?: React.CSSProperties;
   };

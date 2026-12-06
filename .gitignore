@@ -115,7 +115,7 @@ uv.lock
 __pypackages__/
 
 # Celery
-celerybeat-schedule
+celerybeat-schedule*
 celerybeat.pid
 
 # SageMath
