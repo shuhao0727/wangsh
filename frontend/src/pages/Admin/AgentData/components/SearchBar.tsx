@@ -122,7 +122,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
   return (
     <div
       className={cn(
-        "ws-admin-filter-bar flex flex-none flex-wrap items-center gap-1.5 xl:flex-nowrap",
+        "ws-admin-filter-bar flex flex-none flex-wrap items-center gap-2 2xl:flex-nowrap",
         className,
       )}
       role="search"
@@ -241,7 +241,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
         onKeyDown={(e) => {
           if (e.key === "Enter") handleSearch();
         }}
-        className="h-[var(--ws-control-height)] w-[5.25rem] shrink-0 px-2.5 font-mono text-sm tabular-nums placeholder:font-sans 2xl:w-[6.5rem]"
+        className="h-[var(--ws-control-height)] w-[6.75rem] shrink-0 px-2.5 font-mono text-sm tabular-nums placeholder:font-sans 2xl:w-[7.25rem]"
       />
 
       <Input
@@ -253,7 +253,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
         onKeyDown={(e) => {
           if (e.key === "Enter") handleSearch();
         }}
-        className="h-[var(--ws-control-height)] w-[4.5rem] shrink-0 px-2.5 text-sm 2xl:w-[5.5rem]"
+        className="h-[var(--ws-control-height)] w-[5.75rem] shrink-0 px-2.5 text-sm 2xl:w-[6.25rem]"
       />
 
       {/* 使用日期范围（使用原生日期选择图标，不再叠放重复图标） */}
@@ -311,14 +311,14 @@ const SearchBar: React.FC<SearchBarProps> = ({
         <HoverTip title="重置筛选">
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             onClick={handleReset}
             aria-label="重置筛选"
             title="重置筛选"
-            className="h-[var(--ws-control-height)] w-[var(--ws-control-height)] shrink-0 px-0 text-sm text-text-secondary hover:bg-surface-2 hover:text-primary 2xl:w-auto 2xl:px-2.5"
+            className="h-[var(--ws-control-height)] shrink-0 px-2.5 text-sm text-text-secondary hover:bg-surface-2 hover:text-primary"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span className="hidden 2xl:inline">重置</span>
+            <span>重置</span>
           </Button>
         </HoverTip>
         {actionSlot}

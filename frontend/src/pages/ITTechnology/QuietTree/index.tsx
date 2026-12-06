@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Download,
   GraduationCap,
+  Leaf,
   Maximize2,
   Mic,
   Minimize2,
@@ -16,7 +17,10 @@ import {
   Settings2,
   SlidersHorizontal,
   Sprout,
+  Sun,
   TreePine,
+  Trees,
+  TriangleAlert,
   Upload,
   Volume2,
   VolumeX,
@@ -1176,7 +1180,7 @@ const QuietTreePage: React.FC = () => {
         </div>
 
         <div className="qt-wildlife-pill" title="安静时草地与林间 18 只小动物欢快嬉戏，轻点画布可互动">
-          <span>🦌🦊🐇</span>
+          <Trees className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
           <span>{wildlifeText}</span>
         </div>
       </aside>
@@ -1209,9 +1213,18 @@ const QuietTreePage: React.FC = () => {
             <span className="qt-sim-db">{simDb.toFixed(1)} dB</span>
           </div>
           <div className="qt-sim-presets">
-            <button type="button" className="qt-chip" onClick={() => applySimDb(38)}>🌿 安静 38</button>
-            <button type="button" className="qt-chip" onClick={() => applySimDb(62)}>🌼 偏吵 62</button>
-            <button type="button" className="qt-chip" onClick={() => applySimDb(84)}>⚠️ 噪音 84</button>
+            <button type="button" className="qt-chip" onClick={() => applySimDb(38)}>
+              <Leaf className="h-3.5 w-3.5 text-[var(--ws-color-success)]" aria-hidden="true" />
+              安静 38
+            </button>
+            <button type="button" className="qt-chip" onClick={() => applySimDb(62)}>
+              <Sun className="h-3.5 w-3.5 text-[var(--ws-color-warning)]" aria-hidden="true" />
+              偏吵 62
+            </button>
+            <button type="button" className="qt-chip" onClick={() => applySimDb(84)}>
+              <TriangleAlert className="h-3.5 w-3.5 text-[var(--ws-color-error)]" aria-hidden="true" />
+              噪音 84
+            </button>
           </div>
         </div>
       )}

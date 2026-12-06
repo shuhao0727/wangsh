@@ -129,14 +129,22 @@ const RadarChart: React.FC<RadarChartProps> = ({
     const numericWidth = typeof width === "number" ? width : size;
     const isWideContainer = typeof width === "string" || numericWidth >= 340;
     const isMediumContainer = !isWideContainer && numericWidth >= 280;
+    const isThreeAxis = allKeys.length <= 3;
     const maxUnitsPerLine = isWideContainer ? 7.2 : isMediumContainer ? 6.0 : 4.8;
 
     return {
       color: seriesData.map((item) => item.itemStyle.color),
       radar: {
         indicator,
-        center: ["50%", series && series.length > 1 ? "46%" : "50%"],
-        radius: isWideContainer ? "54%" : isMediumContainer ? "48%" : "44%",
+        center: [
+          "50%",
+          series && series.length > 1
+            ? isThreeAxis ? "50%" : "46%"
+            : isThreeAxis ? "54%" : "50%",
+        ],
+        radius: isThreeAxis
+          ? isWideContainer ? "48%" : isMediumContainer ? "44%" : "40%"
+          : isWideContainer ? "54%" : isMediumContainer ? "48%" : "44%",
         axisNameGap: isWideContainer ? 10 : 8,
         axisName: {
           fontSize: 12,

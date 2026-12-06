@@ -131,7 +131,7 @@ const buildWelcomePrompts = (agent: Agent | null): WelcomePromptItem[] => {
     return [
       {
         tag: "概念拆解",
-        title: "用生活例子讲清循环与函数",
+        title: "用生活例子讲循环与函数",
         text: "请用一个简单的生活类比，帮我理解 Python 中的循环和函数参数传递，并附一段 10 行以内的示例。",
       },
       {
@@ -734,7 +734,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({
           <>
             <div
               ref={messageListRef}
-              className="min-h-0 flex-1 overflow-y-auto bg-[var(--ws-color-surface)] px-5 pt-8 pb-8 sm:px-8"
+              className="min-h-0 flex-1 overflow-y-auto bg-[var(--ws-color-surface)] px-5 pt-8 pb-10 sm:px-8"
             >
               <div
                 className={`ai-chat-column flex min-h-full flex-col ${
@@ -835,7 +835,11 @@ const ChatArea: React.FC<ChatAreaProps> = ({
             </div>
 
             {/* 精雕宽幅悬浮输入条 */}
-            <div className="shrink-0 bg-[var(--ws-color-surface)] px-5 pt-2 pb-4 sm:px-8">
+            <div className="relative shrink-0 border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 pt-3 pb-4 sm:px-8">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-[var(--ws-color-surface)] to-transparent"
+              />
               <div className="ai-chat-column">
                 <div className="ai-composer-well px-3.5 pt-2.5 pb-2.5">
                   <Textarea

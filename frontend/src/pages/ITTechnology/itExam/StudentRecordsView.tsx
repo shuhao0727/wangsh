@@ -101,7 +101,13 @@ const StudentRecordsView: React.FC<StudentRecordsViewProps> = ({
     });
   }, [records?.attempts]);
 
-  const masteryData = useMemo(() => records?.module_mastery || [], [records?.module_mastery]);
+  const masteryData = useMemo(
+    () =>
+      [...(records?.module_mastery || [])].sort((a, b) =>
+        a.module.localeCompare(b.module, "zh-CN", { numeric: true }),
+      ),
+    [records?.module_mastery],
+  );
 
   useEffect(() => {
     if (!trendRef.current || trendData.length === 0) return;

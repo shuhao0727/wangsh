@@ -1081,25 +1081,25 @@ const OpenLessonsManager: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLessonForm((f) => ({ ...f, lesson_type: "package", open_in_new_tab: true }))}
-                  className={`flex items-center justify-center gap-1.5 rounded-[var(--ws-radius-sm)] border px-3 py-2 text-xs font-medium transition-colors ${
+                  className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--ws-radius-sm)] border px-3 py-2 text-xs font-medium transition-colors ${
                     lessonForm.lesson_type === "package"
                       ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-primary"
                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary"
                   }`}
                 >
-                  <Upload className="h-3.5 w-3.5" />
-                  上传双端 HTML 课件包（.zip）
+                  <Upload className="h-3.5 w-3.5 shrink-0" />
+                  双端课件包 (.zip)
                 </button>
                 <button
                   type="button"
                   onClick={() => setLessonForm((f) => ({ ...f, lesson_type: "link" }))}
-                  className={`flex items-center justify-center gap-1.5 rounded-[var(--ws-radius-sm)] border px-3 py-2 text-xs font-medium transition-colors ${
+                  className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--ws-radius-sm)] border px-3 py-2 text-xs font-medium transition-colors ${
                     lessonForm.lesson_type === "link"
                       ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-primary"
                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary"
                   }`}
                 >
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                   站内 / 外部链接
                 </button>
               </div>
@@ -1150,12 +1150,39 @@ const OpenLessonsManager: React.FC = () => {
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="lesson-zip">课件资源包（.zip，含 student.html / teacher.html）</Label>
-                  <Input
+                  <input
                     id="lesson-zip"
                     type="file"
                     accept=".zip"
+                    className="sr-only"
                     onChange={(e) => setPendingZipFile(e.target.files?.[0] || null)}
                   />
+                  <div className="flex items-center justify-between gap-2 rounded-[var(--ws-radius-sm)] border border-dashed border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] px-3 py-2 transition-colors hover:border-[var(--ws-color-primary)]">
+                    <label
+                      htmlFor="lesson-zip"
+                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-xs text-text-secondary"
+                    >
+                      <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] px-2.5 font-medium text-text-base">
+                        <Upload className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                        选择文件
+                      </span>
+                      <span className="truncate font-mono text-xs text-text-secondary">
+                        {pendingZipFile
+                          ? `${pendingZipFile.name} (${Math.max(1, Math.round(pendingZipFile.size / 1024))} KB)`
+                          : "未选择文件 · 请选择 .zip 压缩包"}
+                      </span>
+                    </label>
+                    {pendingZipFile && (
+                      <button
+                        type="button"
+                        aria-label="清除已选压缩包"
+                        onClick={() => setPendingZipFile(null)}
+                        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm text-text-tertiary hover:bg-[var(--ws-color-surface-2)] hover:text-text-base"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
                   <p className="m-0 text-xs text-text-tertiary">
                     {editingLesson?.package_version
                       ? `当前已上传 v${editingLesson.package_version}（学生端：${editingLesson.student_entry || "未设"}）；重新选择 .zip 可热覆盖更新，也可前往「联调工作台」双窗调试。`
@@ -1227,18 +1254,18 @@ const OpenLessonsManager: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 items-center rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3 py-2.5">
-              <div className="space-y-1">
-                <Label htmlFor="lesson-sort" className="text-xs">排序值</Label>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3.5 py-2.5">
+              <div className="flex items-center gap-2">
+                <Label htmlFor="lesson-sort" className="text-xs whitespace-nowrap">排序值</Label>
                 <Input
                   id="lesson-sort"
                   type="number"
-                  className="h-8 bg-[var(--ws-color-surface)] text-sm font-mono tabular-nums"
+                  className="h-8 w-20 bg-[var(--ws-color-surface)] text-sm font-mono tabular-nums"
                   value={lessonForm.sort_order}
                   onChange={(e) => setLessonForm((f) => ({ ...f, sort_order: Number(e.target.value) }))}
                 />
               </div>
-              <div className="flex items-center gap-2 pt-4">
+              <div className="flex items-center gap-2">
                 <Switch
                   id="lesson-newtab"
                   checked={lessonForm.open_in_new_tab}
@@ -1246,9 +1273,9 @@ const OpenLessonsManager: React.FC = () => {
                     setLessonForm((f) => ({ ...f, open_in_new_tab: checked }))
                   }
                 />
-                <Label htmlFor="lesson-newtab" className="text-xs">新窗口打开</Label>
+                <Label htmlFor="lesson-newtab" className="text-xs whitespace-nowrap">新窗口打开</Label>
               </div>
-              <div className="flex items-center gap-2 pt-4">
+              <div className="flex items-center gap-2">
                 <Switch
                   id="lesson-enabled"
                   checked={lessonForm.is_enabled}
@@ -1256,7 +1283,7 @@ const OpenLessonsManager: React.FC = () => {
                     setLessonForm((f) => ({ ...f, is_enabled: checked }))
                   }
                 />
-                <Label htmlFor="lesson-enabled" className="text-xs">前台启用</Label>
+                <Label htmlFor="lesson-enabled" className="text-xs whitespace-nowrap">前台启用</Label>
               </div>
             </div>
 

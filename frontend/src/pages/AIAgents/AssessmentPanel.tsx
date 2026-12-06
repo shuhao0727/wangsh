@@ -11,12 +11,15 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  Award,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
   CircleX,
+  Clock,
   FilePenLine,
   Loader2,
+  Lock,
   RotateCcw,
 } from "lucide-react";
 import { BasicProfileView, AdvancedProfileView, AdvancedProfileEmpty } from "@components/ProfileView";
@@ -72,6 +75,15 @@ function parseQuestionOptions(options: string | null): string[] {
     // Historical questions may have no valid option list.
   }
   return [];
+}
+
+function splitChoiceOption(opt: string): { letter: string; body: string } {
+  const trimmed = opt.trim();
+  const match = /^([A-Za-z])[.、．\s]+(.*)$/s.exec(trimmed);
+  if (match) {
+    return { letter: match[1].toUpperCase(), body: match[2].trim() || trimmed };
+  }
+  return { letter: trimmed.charAt(0), body: trimmed };
 }
 
 const clampPercent = (value?: number | null) => {
@@ -169,6 +181,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
   const [timeLimitMin, setTimeLimitMin] = useState(0);
   const [startedAt, setStartedAt] = useState<string | null>(null);
   const [countdown, setCountdown] = useState<string>("");
+  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
   // 结果
   const [sessionResult, setSessionResult] = useState<SessionResultResponse | null>(null);
   // 画像
@@ -186,10 +199,16 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
 
   // ─── 倒计时 ───
   useEffect(() => {
-    if (view !== "quiz" || !timeLimitMin || !startedAt) { setCountdown(""); return; }
+    if (view !== "quiz" || !timeLimitMin || !startedAt) {
+      setCountdown("");
+      setRemainingSeconds(null);
+      return;
+    }
     const deadline = new Date(startedAt).getTime() + timeLimitMin * 60000;
     const tick = () => {
       const left = Math.max(0, deadline - Date.now());
+      const secLeft = left <= 0 ? 0 : Math.ceil(left / 1000);
+      setRemainingSeconds(secLeft);
       if (left <= 0) { setCountdown("00:00"); return; }
       const m = Math.floor(left / 60000);
       const s = Math.floor((left % 60000) / 1000);
@@ -467,6 +486,8 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
     setAnswerProgress(null);
     setSubmitting(false);
     setAnswerInput("");
+    setCountdown("");
+    setRemainingSeconds(null);
     setSessionResult(null);
     setBasicProfile(null);
     setAdvancedProfiles([]);
@@ -518,48 +539,74 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
           <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--ws-color-text-tertiary)]" />
         </div>
       ) : availableList.length === 0 ? (
-        <div className="py-10 text-center text-sm text-[var(--ws-color-text-tertiary)]">暂无可用检测</div>
+        <EmptyState description="暂无可用检测" className="py-12" />
       ) : (
         <div className="flex flex-col gap-2.5">
-          {availableList.map((item) => (
-            <div
-              key={item.id}
-              className="rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3.5 transition-all hover:border-[var(--ws-color-primary)] hover:shadow-sm"
-            >
-              <div className="mb-1 text-sm font-semibold text-text-base">{item.title}</div>
-              <div className="mb-2.5 text-xs text-text-tertiary tabular-nums">
-                总分 {item.total_score}
-                {item.time_limit_minutes > 0 && <span> · {item.time_limit_minutes}分钟</span>}
-              </div>
-              {!item.session_status && (
-                startingConfigId === item.id ? (
-                  <div className="flex items-center gap-2">
-                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                    <span className="text-xs text-primary">AI 正在出题，请稍候...</span>
-                  </div>
-                ) : (
-                  <Button
-                    size="sm"
-                    onClick={() => handleStart(item.id)}
-                    disabled={startingConfigId !== null}
-                  >
-                    开始检测
-                  </Button>
-                )
-              )}
-              {item.session_status === "in_progress" && (
-                <Button size="sm" onClick={() => handleContinue(item.session_id)}>继续答题</Button>
-              )}
-              {(item.session_status === "submitted" || item.session_status === "graded") && item.session_id !== null && (
-                <div className="flex items-center gap-2">
-                  {item.earned_score !== null && (
-                    <Badge variant="success" className="tabular-nums">{item.earned_score}/{item.total_score} 分</Badge>
+          {availableList.map((item) => {
+            const isCompleted = item.session_status === "submitted" || item.session_status === "graded";
+            const isInProgress = item.session_status === "in_progress";
+            return (
+              <div
+                key={item.id}
+                className="rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3.5 transition-all hover:border-[var(--ws-color-primary)] hover:shadow-sm"
+              >
+                <div className="mb-1.5 flex items-start justify-between gap-2">
+                  <div className="min-w-0 text-sm font-semibold leading-snug text-text-base">{item.title}</div>
+                  {isCompleted ? (
+                    item.earned_score !== null ? (
+                      <Badge variant="success" className="shrink-0 tabular-nums">
+                        {item.earned_score}/{item.total_score} 分
+                      </Badge>
+                    ) : (
+                      <Badge variant="success" className="shrink-0">已完成</Badge>
+                    )
+                  ) : isInProgress ? (
+                    <Badge variant="warning" className="shrink-0">进行中</Badge>
+                  ) : (
+                    <Badge variant="neutral" className="shrink-0">未开始</Badge>
                   )}
-                  <Button variant="outline" size="sm" onClick={() => handleViewResult(item.session_id!)}>查看结果</Button>
                 </div>
-              )}
-            </div>
-          ))}
+
+                <div className="mb-3 flex flex-wrap items-center gap-3 text-xs text-text-tertiary tabular-nums">
+                  <span className="inline-flex items-center gap-1">
+                    <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                    总分 {item.total_score} 分
+                  </span>
+                  {item.time_limit_minutes > 0 && (
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                      限时 {item.time_limit_minutes} 分钟
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-end border-t border-[var(--ws-color-border-secondary)] pt-2.5">
+                  {!item.session_status && (
+                    startingConfigId === item.id ? (
+                      <div className="flex items-center gap-2 py-1">
+                        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                        <span className="text-xs text-primary">AI 正在出题，请稍候...</span>
+                      </div>
+                    ) : (
+                      <Button
+                        size="sm"
+                        onClick={() => handleStart(item.id)}
+                        disabled={startingConfigId !== null}
+                      >
+                        开始检测
+                      </Button>
+                    )
+                  )}
+                  {isInProgress && (
+                    <Button size="sm" onClick={() => handleContinue(item.session_id)}>继续答题</Button>
+                  )}
+                  {isCompleted && item.session_id !== null && (
+                    <Button variant="outline" size="sm" onClick={() => handleViewResult(item.session_id!)}>查看结果</Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
@@ -577,103 +624,178 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
     setAnswerInput(answerDraftsRef.current.get(questions[index].answer_id) ?? "");
   };
 
+  const answeredCount = questions.filter((qq) => answerResults.has(qq.answer_id) || qq.is_answered).length;
+  const progressPct = questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
+  const countdownTone =
+    remainingSeconds === null
+      ? "neutral"
+      : remainingSeconds <= 120 || (timeLimitMin > 0 && remainingSeconds <= timeLimitMin * 60 * 0.1)
+        ? "danger"
+        : remainingSeconds <= 300 || (timeLimitMin > 0 && remainingSeconds <= timeLimitMin * 60 * 0.25)
+          ? "warning"
+          : "neutral";
+  const countdownBadgeClass =
+    countdownTone === "danger"
+      ? "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]"
+      : countdownTone === "warning"
+        ? "border-[color-mix(in_srgb,var(--ws-color-warning)_36%,transparent)] bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)]"
+        : "border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] text-text-base";
+
   // ─── 渲染答题视图 ───
   const renderQuiz = () => {
     const q = questions[currentIdx];
-    if (!q) return <div className="p-5">加载中...</div>;
+    if (!q) return <div className="p-6 text-center text-sm text-text-tertiary">加载中...</div>;
     const result = answerResults.get(q.answer_id);
     const answered = !!result || q.is_answered;
     const answerDisabled = answered || submittingAnswerId !== null || submitting || submittedSessionRef.current === sessionId;
     const options = parseQuestionOptions(q.options);
 
     return (
-      <div className="flex flex-1 flex-col overflow-hidden bg-bg">
-        {/* 顶部进度 */}
-        <div className="flex items-center justify-between border-b border-[var(--ws-color-border-secondary)] bg-surface px-3 py-2">
-          <span className="text-sm font-semibold text-text-base tabular-nums">第 {currentIdx + 1}/{questions.length} 题</span>
-          {countdown && (
-            <Badge variant="danger" className="tabular-nums">
-              {countdown}
-            </Badge>
-          )}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--ws-color-surface)]">
+        {/* 统一题号导航与进度条 */}
+        <div className="relative border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-text-secondary tabular-nums">
+                第 {currentIdx + 1} / {questions.length} 题
+              </span>
+              <span className="h-3.5 w-px bg-[var(--ws-color-border)]" aria-hidden="true" />
+              <div className="flex flex-wrap items-center gap-1.5" role="navigation" aria-label="题目跳转">
+                {questions.map((qq, i) => {
+                  const done = answerResults.has(qq.answer_id) || qq.is_answered;
+                  const isCurrent = i === currentIdx;
+                  return (
+                    <button
+                      type="button"
+                      key={qq.answer_id}
+                      onClick={() => goToQuestion(i)}
+                      aria-current={isCurrent ? "step" : undefined}
+                      className={cn(
+                        "flex h-7 min-w-7 items-center justify-center rounded-[var(--ws-radius-sm)] border px-2 text-xs font-semibold tabular-nums transition-all",
+                        isCurrent
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary)] text-primary-foreground shadow-xs"
+                          : done
+                            ? "border-[color-mix(in_srgb,var(--ws-color-success)_35%,transparent)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)] hover:border-[var(--ws-color-success)]"
+                            : "border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] text-text-secondary hover:border-[var(--ws-color-primary)] hover:text-text-base",
+                        qq.is_adaptive && !isCurrent && "ring-1 ring-[var(--ws-color-purple)]",
+                      )}
+                    >
+                      {i + 1}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <span className="text-xs text-text-tertiary tabular-nums">
+              完成度 {progressPct}%
+            </span>
+          </div>
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--ws-color-border-secondary)]"
+          >
+            <div
+              className="h-full bg-[var(--ws-color-primary)] transition-all duration-300"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
         </div>
-        {/* 题号导航 */}
-        <div className="flex flex-wrap gap-1.5 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3.5 py-2">
-          {questions.map((qq, i) => {
-            const done = answerResults.has(qq.answer_id) || qq.is_answered;
-            return (
-              <button
-                type="button"
-                key={qq.answer_id}
-                onClick={() => goToQuestion(i)}
-                className="flex h-6 w-6 items-center justify-center rounded-sm text-xs font-medium tabular-nums transition-colors"
-                style={{
-                  background:
-                    i === currentIdx
-                      ? "var(--ws-color-primary)"
-                      : done
-                        ? "var(--ws-color-success)"
-                        : "var(--ws-color-surface)",
-                  color:
-                    i === currentIdx || done
-                      ? "var(--ws-color-surface)"
-                      : "var(--ws-color-text-secondary)",
-                  border: qq.is_adaptive
-                    ? "var(--ws-border-accent-width) solid var(--ws-color-purple)"
-                    : "var(--ws-border-width) solid var(--ws-color-border-secondary)",
-                }}
-              >
-                {i + 1}
-              </button>
-            );
-          })}
-        </div>
+
         {/* 题目内容 */}
-        <div className="flex-1 overflow-y-auto p-3.5">
-          <div className="mb-2 flex flex-wrap items-center gap-1.5">
+        <div className="flex-1 overflow-y-auto bg-[var(--ws-color-surface)] px-6 py-5">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
             <Badge
               variant={q.question_type === "choice" ? "info" : q.question_type === "fill" ? "success" : "warning"}
               className="border-none"
             >
-              {q.question_type === "choice" ? "选择题" : q.question_type === "fill" ? "填空题" : "简答题"} ({q.score}分)
+              {q.question_type === "choice" ? "选择题" : q.question_type === "fill" ? "填空题" : "简答题"}
             </Badge>
+            <span className="rounded-full border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 py-0.5 text-xs font-medium text-text-secondary tabular-nums">
+              {q.score} 分
+            </span>
             {q.is_adaptive && (
               <Badge variant="purple">
                 自适应练习{q.attempt_seq && q.attempt_seq > 1 ? ` · 第${q.attempt_seq}次` : ""}
               </Badge>
             )}
           </div>
-          <div className="mb-3 whitespace-pre-wrap text-sm leading-relaxed text-text-base">{q.content}</div>
+
+          <div className="mb-5 whitespace-pre-wrap text-base font-medium leading-7 text-text-base">
+            {q.content}
+          </div>
 
           {/* 选择题 */}
           {q.question_type === "choice" && (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2.5">
               {options.map((opt, i) => {
-                const letter = opt.charAt(0);
-                let style: React.CSSProperties = {};
-                if (result) {
-                  if (letter === result.correct_answer?.charAt(0)) style = { color: "var(--ws-color-success)", fontWeight: 600 };
-                  if (letter === q.student_answer?.charAt(0) && !result.is_correct) style = { color: "var(--ws-color-error)", textDecoration: "line-through" };
-                }
+                const { letter, body } = splitChoiceOption(opt);
+                const selectedLetter = (q.student_answer || "").trim().charAt(0).toUpperCase();
+                const isSelected = Boolean(selectedLetter) && selectedLetter === letter.toUpperCase();
+                const correctLetter = (result?.correct_answer || "").trim().charAt(0).toUpperCase();
+                const isCorrectOption = Boolean(result) && correctLetter === letter.toUpperCase();
+                const isWrongSelection = Boolean(result) && isSelected && !result?.is_correct;
+
                 return (
                   <label
                     key={i}
-                    className="assessment-radio-option flex cursor-pointer items-center gap-2.5 rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3.5 py-2.5 text-sm text-[var(--ws-color-text)] transition-all hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-surface-2)]"
+                    className={cn(
+                      "assessment-radio-option group flex items-center gap-3 rounded-[var(--ws-radius-md)] border px-4 py-3 text-sm transition-all",
+                      answerDisabled ? "cursor-default" : "cursor-pointer",
+                      isCorrectOption
+                        ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] text-text-base"
+                        : isWrongSelection
+                          ? "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)] text-text-base"
+                          : isSelected
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-text-base shadow-xs"
+                            : "border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text)] hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-surface-2)]",
+                    )}
                   >
                     <input
                       type="radio"
                       name={`assessment-choice-${q.answer_id}`}
-                      value={letter}
-                      checked={(q.student_answer || undefined) === letter}
+                      value={opt.charAt(0)}
+                      checked={(q.student_answer || undefined) === opt.charAt(0)}
                       disabled={answerDisabled}
                       onChange={() => {
                         if (!answered && !submittingRef.current) {
-                          void handleSubmitAnswer(q.answer_id, letter);
+                          void handleSubmitAnswer(q.answer_id, opt.charAt(0));
                         }
                       }}
-                      className="h-4 w-4 accent-[var(--ws-color-primary)]"
+                      className="sr-only"
                     />
-                    <span style={style}>{opt}</span>
+                    <span className="sr-only">{opt}</span>
+                    <span aria-hidden="true" className="flex flex-1 items-center gap-3 min-w-0">
+                      <span
+                        className={cn(
+                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors",
+                          isCorrectOption
+                            ? "bg-[var(--ws-color-success)] text-primary-foreground"
+                            : isWrongSelection
+                              ? "bg-[var(--ws-color-error)] text-primary-foreground"
+                              : isSelected
+                                ? "bg-[var(--ws-color-primary)] text-primary-foreground"
+                                : "bg-[var(--ws-color-surface-2)] text-text-secondary group-hover:bg-[var(--ws-color-primary-soft)] group-hover:text-primary",
+                        )}
+                      >
+                        {letter}
+                      </span>
+                      <span
+                        className={cn(
+                          "flex-1 leading-relaxed",
+                          isCorrectOption && "font-semibold text-[var(--ws-color-success)]",
+                          isWrongSelection && "text-[var(--ws-color-error)] line-through",
+                          isSelected && !result && "font-medium text-text-base",
+                        )}
+                      >
+                        {body}
+                      </span>
+                      {isCorrectOption && (
+                        <CircleCheck className="h-4 w-4 shrink-0 text-[var(--ws-color-success)]" />
+                      )}
+                      {isWrongSelection && (
+                        <CircleX className="h-4 w-4 shrink-0 text-[var(--ws-color-error)]" />
+                      )}
+                    </span>
                   </label>
                 );
               })}
@@ -683,7 +805,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
           {q.question_type === "choice" && !result && failedAnswersRef.current.has(q.answer_id) && (
             <Button
               size="sm"
-              className="mt-2"
+              className="mt-3"
               disabled={submittingAnswerId !== null || submitting}
               onClick={() => void handleSubmitAnswer(q.answer_id, answerDraftsRef.current.get(q.answer_id) ?? "")}
             >
@@ -693,7 +815,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
 
           {/* 填空题 */}
           {q.question_type === "fill" && (
-            <div>
+            <div className="space-y-2.5">
               <Input
                 value={answered ? (q.student_answer || "") : answerInput}
                 onChange={(e) => updateAnswerInput(q.answer_id, e.target.value)}
@@ -707,20 +829,22 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
                 }}
               />
               {!answered && submittingAnswerId !== q.answer_id && (
-                <Button
-                  size="sm"
-                  className="mt-2"
-                  onClick={() => answerInput.trim() && void handleSubmitAnswer(q.answer_id, answerInput)}
-                >
-                  提交
-                </Button>
+                <div className="flex items-center gap-3">
+                  <Button
+                    size="sm"
+                    onClick={() => answerInput.trim() && void handleSubmitAnswer(q.answer_id, answerInput)}
+                  >
+                    提交
+                  </Button>
+                  <span className="text-xs text-text-tertiary">按 Enter 快速提交本题</span>
+                </div>
               )}
             </div>
           )}
 
           {/* 简答题 */}
           {q.question_type === "short_answer" && (
-            <div>
+            <div className="space-y-2.5">
               <Textarea
                 rows={4}
                 value={answered ? (q.student_answer || "") : answerInput}
@@ -737,7 +861,6 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
               {!answered && answerInput.trim() && (
                 <Button
                   size="sm"
-                  className="mt-2"
                   onClick={() => void handleSubmitAnswer(q.answer_id, answerInput)}
                 >
                   保存
@@ -748,7 +871,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
 
           {/* 判题进度 */}
           {submittingAnswerId === q.answer_id && answerProgress && (
-            <div className="mt-3 flex items-center gap-2 rounded-md border border-[var(--ws-color-border-secondary)] bg-primary-soft p-2.5">
+            <div className="mt-4 flex items-center gap-2 rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-primary-soft px-3.5 py-2.5">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
               <span className="text-sm text-primary">{answerProgress}</span>
             </div>
@@ -756,7 +879,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
 
           {/* 反馈 */}
           {result && (
-            <div className={`mt-3 rounded-md border p-2.5 ${result.is_correct ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)]" : "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)]"}`}>
+            <div className={`mt-4 rounded-[var(--ws-radius-md)] border p-3.5 ${result.is_correct ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)]" : "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)]"}`}>
               {result.is_correct !== null && (
                 <div className="mb-1 text-sm font-medium">
                   {result.is_correct
@@ -764,39 +887,43 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
                     : <span className="inline-flex items-center gap-1 text-[var(--ws-color-error)]"><CircleX className="h-4 w-4" /> 错误 +{result.earned_score || 0}分</span>}
                 </div>
               )}
-              {result.explanation && <div className="text-xs text-text-secondary">解析：{result.explanation}</div>}
-              {result.ai_feedback && <div className="mt-1 text-xs text-text-secondary">AI 反馈：{result.ai_feedback}</div>}
+              {result.explanation && <div className="text-xs leading-relaxed text-text-secondary">解析：{result.explanation}</div>}
+              {result.ai_feedback && <div className="mt-1 text-xs leading-relaxed text-text-secondary">AI 反馈：{result.ai_feedback}</div>}
               {result.next_question && (
-                <div className="mt-[var(--ws-space-1)] text-xs text-[var(--ws-color-purple)]">
+                <div className="mt-1.5 text-xs font-medium text-[var(--ws-color-purple)]">
                   知识点「{result.next_question.knowledge_point}」已追加练习题，请继续作答
                 </div>
               )}
               {result.mastery_status === "mastered" && (
-                <div className="mt-1.5 text-xs text-[var(--ws-color-success)]">
+                <div className="mt-1.5 text-xs font-medium text-[var(--ws-color-success)]">
                   该知识点已掌握
                 </div>
               )}
             </div>
           )}
         </div>
+
         {/* 底部导航 */}
-        <div className="flex justify-between border-t border-[var(--ws-color-border-secondary)] bg-surface px-3 py-2">
+        <div className="flex items-center justify-between gap-3 border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] px-6 py-3">
           <Button
             variant="outline"
             size="sm"
             disabled={currentIdx === 0}
             onClick={() => goToQuestion(currentIdx - 1)}
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             上一题
           </Button>
+          <span className="text-xs text-text-tertiary">
+            {answered ? "本题已作答并保存" : "作答后自动保存进度"}
+          </span>
           {currentIdx < questions.length - 1 ? (
             <Button
               size="sm"
               onClick={() => goToQuestion(currentIdx + 1)}
             >
               下一题
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           ) : (
             <Button
@@ -823,7 +950,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
   const renderResult = () => {
     if (!sessionResult) {
       return (
-        <div className="p-5 text-center">
+        <div className="p-8 text-center">
           <Loader2 className="mx-auto h-5 w-5 animate-spin text-text-tertiary" />
         </div>
       );
@@ -834,14 +961,14 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
     return (
       <div className="flex flex-1 flex-col overflow-y-auto bg-bg">
         {/* 顶部得分条 */}
-        <div className="flex items-center gap-3.5 border-b border-[var(--ws-color-border-secondary)] bg-surface px-4 py-3">
+        <div className="flex items-center gap-3.5 border-b border-[var(--ws-color-border-secondary)] bg-surface px-4 py-3.5">
           <CircleProgress
             percent={pct}
             size={56}
             strokeColor={pct >= 60 ? "var(--ws-color-success)" : "var(--ws-color-error)"}
             text={`${pct}%`}
           />
-          <div>
+          <div className="min-w-0">
             <div className="text-2xl font-bold text-text-base tabular-nums">
               {r.earned_score ?? 0}
               <span className="text-sm font-normal text-text-tertiary"> / {r.total_score}</span>
@@ -871,31 +998,39 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
           </TabsList>
 
           <TabsContent value="detail" className="mt-0 flex-1 overflow-y-auto px-4 py-3">
-            {r.answers.map((a, i) => (
-              <details key={a.id} className="mb-2 overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-surface">
-                <summary className="flex cursor-pointer items-center gap-1.5 px-3 py-2 text-sm text-text-base">
-                  <span className="font-medium tabular-nums">第{i + 1}题</span>
-                  {a.is_correct === true && <CircleCheck className="h-4 w-4 text-[var(--ws-color-success)]" />}
-                  {a.is_correct === false && <CircleX className="h-4 w-4 text-[var(--ws-color-error)]" />}
-                  <span className="text-xs text-text-tertiary tabular-nums">+{a.earned_score || 0}/{a.max_score}</span>
-                </summary>
-                <div className="border-t border-[var(--ws-color-border-secondary)] px-3 py-2 text-sm text-text-base">
-                  <div className="mb-1">{a.content}</div>
-                  {a.question_type === "choice" && parseQuestionOptions(a.options).map((option, index) => (
-                    <div key={index} className="text-text-secondary">{option}</div>
-                  ))}
-                  <div className="mt-1">
-                    我的答案：
-                    <span className={a.is_correct ? "font-medium text-[var(--ws-color-success)]" : "font-medium text-[var(--ws-color-error)]"}>
-                      {a.student_answer || "未作答"}
+            {r.answers.length === 0 ? (
+              <EmptyState description="暂无逐题作答明细" className="py-10" />
+            ) : (
+              r.answers.map((a, i) => (
+                <details key={a.id} className="mb-2 overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-surface">
+                  <summary className="flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-sm text-text-base hover:bg-[var(--ws-color-workspace-muted)]">
+                    <span className="flex items-center gap-1.5">
+                      <span className="font-medium tabular-nums">第{i + 1}题</span>
+                      {a.is_correct === true && <CircleCheck className="h-4 w-4 text-[var(--ws-color-success)]" />}
+                      {a.is_correct === false && <CircleX className="h-4 w-4 text-[var(--ws-color-error)]" />}
                     </span>
+                    <Badge variant={a.is_correct === true ? "success" : a.is_correct === false ? "danger" : "neutral"} className="tabular-nums">
+                      +{a.earned_score || 0}/{a.max_score}
+                    </Badge>
+                  </summary>
+                  <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] px-3.5 py-3 text-sm text-text-base">
+                    <div className="font-medium leading-relaxed">{a.content}</div>
+                    {a.question_type === "choice" && parseQuestionOptions(a.options).map((option, index) => (
+                      <div key={index} className="text-text-secondary">{option}</div>
+                    ))}
+                    <div className="pt-1 text-xs">
+                      我的答案：
+                      <span className={a.is_correct ? "font-semibold text-[var(--ws-color-success)]" : "font-semibold text-[var(--ws-color-error)]"}>
+                        {a.student_answer || "未作答"}
+                      </span>
+                    </div>
+                    <div className="text-xs text-text-secondary">正确答案：{a.correct_answer}</div>
+                    {a.explanation && <div className="text-xs leading-relaxed text-text-tertiary">解析：{a.explanation}</div>}
+                    {a.ai_feedback && <div className="text-xs leading-relaxed text-text-tertiary">AI 反馈：{a.ai_feedback}</div>}
                   </div>
-                  <div className="text-text-secondary">正确答案：{a.correct_answer}</div>
-                  {a.explanation && <div className="mt-1 text-xs text-text-tertiary">解析：{a.explanation}</div>}
-                  {a.ai_feedback && <div className="mt-1 text-xs text-text-tertiary">AI 反馈：{a.ai_feedback}</div>}
-                </div>
-              </details>
-            ))}
+                </details>
+              ))
+            )}
           </TabsContent>
 
           <TabsContent value="basic" className="mt-0 flex-1 overflow-y-auto p-4">
@@ -923,25 +1058,39 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
       {dockedChip}
       <ClassroomDockPane
         open={open}
-        title={view === "quiz" ? configTitle : "自我评价"}
+        title={
+          view === "quiz"
+            ? configTitle
+            : view === "result"
+              ? (sessionResult?.config_title || configTitle || "测评结果")
+              : "自我评价"
+        }
         icon={<FilePenLine className="h-3.5 w-3.5" />}
+        onBack={view === "result" ? () => setView("list") : undefined}
+        backLabel="返回列表"
+        hideClose={view === "quiz"}
         closeDisabled={view === "quiz"}
         closeTooltip={view === "quiz" ? "自我检查中不可关闭，请先提交" : "关闭"}
         elevated={isQuizzing}
         onClose={() => setOpen(false)}
         headerActions={
-          <>
-            {view !== "list" && view !== "quiz" && (
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="返回列表"
-                className="ai-c1-panel-action h-8 w-8"
-                onClick={() => setView("list")}
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-            )}
+          view === "quiz" ? (
+            <div className="flex items-center gap-2">
+              <span className="hidden items-center gap-1 rounded-full bg-[var(--ws-color-surface)] px-2.5 py-1 text-xs font-medium text-text-secondary sm:inline-flex">
+                <Lock className="h-3 w-3" aria-hidden="true" />
+                专注答题
+              </span>
+              <span className="rounded-full border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-2.5 py-1 text-xs font-medium text-text-secondary tabular-nums">
+                已答 {answeredCount}/{questions.length}
+              </span>
+              {countdown && (
+                <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums", countdownBadgeClass)}>
+                  <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{countdown}</span>
+                </span>
+              )}
+            </div>
+          ) : (
             <Button
               variant="ghost"
               size="icon"
@@ -952,7 +1101,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
             </Button>
-          </>
+          )
         }
       >
         {view === "list" && renderList()}

@@ -5,7 +5,7 @@ import React, {
   useState,
 } from "react";
 import ReactDOM from "react-dom";
-import { Maximize2, Minimize2, X } from "lucide-react";
+import { ChevronLeft, Maximize2, Minimize2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -118,6 +118,9 @@ interface ClassroomDockPaneProps {
   icon: React.ReactNode;
   iconToneClassName?: string;
   headerActions?: React.ReactNode;
+  hideClose?: boolean;
+  onBack?: () => void;
+  backLabel?: string;
   closeDisabled?: boolean;
   closeTooltip?: string;
   /** 专注模式（如限时测评答题中）：浮于模糊遮罩之上居中显示 */
@@ -132,6 +135,9 @@ export const ClassroomDockPane: React.FC<ClassroomDockPaneProps> = ({
   icon,
   iconToneClassName = "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]",
   headerActions,
+  hideClose = false,
+  onBack,
+  backLabel = "返回列表",
   closeDisabled = false,
   closeTooltip = "关闭",
   elevated = false,
@@ -152,12 +158,34 @@ export const ClassroomDockPane: React.FC<ClassroomDockPaneProps> = ({
           isDocked
             ? "h-full w-full"
             : elevated
-              ? "ai-c1-panel fixed inset-y-6 left-1/2 z-[var(--ws-z-modal)] w-[min(92vw,42rem)] -translate-x-1/2"
+              ? "ai-c1-panel fixed left-1/2 top-1/2 z-[var(--ws-z-modal)] max-h-[86vh] min-h-[26rem] w-[min(92vw,46rem)] -translate-x-1/2 -translate-y-1/2"
               : "ai-c1-panel fixed right-4 top-20 bottom-4 z-[var(--ws-z-floating-panel)] w-[min(92vw,28rem)]",
         )}
       >
-        <div className="ai-c1-panel-header shrink-0 select-none">
+        <div
+          className={cn(
+            "ai-c1-panel-header shrink-0 select-none",
+            elevated && "min-h-[3.25rem] px-5",
+          )}
+        >
           <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-[var(--ws-color-text)]">
+            {onBack ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={backLabel}
+                    className="ai-c1-panel-action -ml-1 h-7 w-7 shrink-0"
+                    onClick={onBack}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{backLabel}</TooltipContent>
+              </Tooltip>
+            ) : null}
             <span
               className={cn(
                 "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--ws-radius-sm)]",
@@ -168,7 +196,7 @@ export const ClassroomDockPane: React.FC<ClassroomDockPaneProps> = ({
             </span>
             <span className="truncate">{title}</span>
           </span>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
             {headerActions}
             {isDocked && dock ? (
               <Tooltip>
@@ -191,22 +219,24 @@ export const ClassroomDockPane: React.FC<ClassroomDockPaneProps> = ({
                 <TooltipContent>{dock.wide ? "标准宽度" : "宽屏视图"}</TooltipContent>
               </Tooltip>
             ) : null}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="关闭窗口"
-                  className="ai-c1-panel-action h-8 w-8"
-                  disabled={closeDisabled}
-                  onClick={onClose}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{closeTooltip}</TooltipContent>
-            </Tooltip>
+            {!hideClose ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label="关闭窗口"
+                    className="ai-c1-panel-action h-8 w-8"
+                    disabled={closeDisabled}
+                    onClick={onClose}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{closeTooltip}</TooltipContent>
+              </Tooltip>
+            ) : null}
           </div>
         </div>
         {children}

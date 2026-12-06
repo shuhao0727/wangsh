@@ -707,6 +707,10 @@
 }
 
 .qt-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
   padding: 0.35rem 0.5rem;
   border-radius: var(--ws-radius-sm);
   border: var(--ws-border-width) solid var(--ws-color-border-secondary);

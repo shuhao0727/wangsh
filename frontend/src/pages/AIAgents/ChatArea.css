@@ -505,6 +505,7 @@
   font-size: var(--ws-text-sm);
   font-weight: 600;
   line-height: 1.4;
+  text-wrap: balance;
   color: var(--ws-color-text);
 }
 

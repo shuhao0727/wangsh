@@ -432,15 +432,6 @@ const MindmapGallery: React.FC = () => {
           >
             <MiniMindmapSvg data={previewData} accentColor={accentColor} />
           </button>
-          <span
-            className={`pointer-events-none absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-[var(--ws-radius-sm)] border px-2 py-0.5 text-xs font-medium backdrop-blur-sm ${
-              isMine
-                ? "border-[color-mix(in_srgb,var(--ws-color-primary)_20%,transparent)] bg-[color-mix(in_srgb,var(--ws-color-surface)_95%,transparent)] text-[var(--ws-color-primary)]"
-                : "border-[var(--ws-color-border-secondary)] bg-[color-mix(in_srgb,var(--ws-color-surface)_95%,transparent)] text-[var(--ws-color-text-secondary)]"
-            }`}
-          >
-            {isMine ? "我的导图" : "公共导图"}
-          </span>
           <span className="pointer-events-none absolute bottom-2 left-2.5 inline-flex items-center rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[color-mix(in_srgb,var(--ws-color-surface)_92%,transparent)] px-2 py-0.5 font-mono text-xs text-text-secondary tabular-nums backdrop-blur-sm">
             {nodeCount} 个节点
           </span>
@@ -449,9 +440,20 @@ const MindmapGallery: React.FC = () => {
       <div className="flex min-h-14 items-center justify-between gap-2 px-3.5 py-3">
         <div className="min-w-0 flex-1">
           <p className="m-0 truncate text-sm font-semibold text-text-base">{item.title}</p>
-          <p className="mt-0.5 mb-0 font-mono text-xs text-text-tertiary tabular-nums">
-            {new Date(item.updated_at).toLocaleDateString("zh-CN")}
-          </p>
+          <div className="mt-1 flex items-center gap-2">
+            <span
+              className={`inline-flex items-center rounded-[var(--ws-radius-sm)] border px-1.5 py-0 text-xs font-medium ${
+                isMine
+                  ? "border-[color-mix(in_srgb,var(--ws-color-primary)_20%,transparent)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                  : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]"
+              }`}
+            >
+              {isMine ? "我的导图" : "公共导图"}
+            </span>
+            <p className="m-0 font-mono text-xs text-text-tertiary tabular-nums">
+              {new Date(item.updated_at).toLocaleDateString("zh-CN")}
+            </p>
+          </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <Button

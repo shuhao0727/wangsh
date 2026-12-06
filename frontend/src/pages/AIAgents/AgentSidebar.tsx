@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -74,6 +74,27 @@ const AgentSidebar: React.FC<AgentSidebarProps> = ({
   }, [sessions]);
 
   const formatTimestamp = (timestamp: string) => dayjs(timestamp).format("MM-DD HH:mm");
+
+  useEffect(() => {
+    if (sessions.length === 0) return;
+    const groupEntries = [
+      { key: "today", data: groupedSessions.today },
+      { key: "yesterday", data: groupedSessions.yesterday },
+      { key: "thisWeek", data: groupedSessions.thisWeek },
+      { key: "thisMonth", data: groupedSessions.thisMonth },
+      { key: "older", data: groupedSessions.older },
+    ];
+    const matched = currentSessionId
+      ? groupEntries.find((g) => g.data.some((s) => s.session_id === currentSessionId))
+      : undefined;
+    const targetKey =
+      matched?.key ??
+      (groupedSessions.today.length > 0
+        ? "today"
+        : groupEntries.find((g) => g.data.length > 0)?.key);
+    if (!targetKey) return;
+    setCollapsed((prev) => (prev[targetKey] ? { ...prev, [targetKey]: false } : prev));
+  }, [groupedSessions, sessions.length, currentSessionId]);
 
   const toggleGroup = (key: string) => {
     setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));

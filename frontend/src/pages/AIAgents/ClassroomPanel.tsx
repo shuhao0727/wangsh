@@ -12,7 +12,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Zap, RotateCcw, Loader2, Clock, CircleCheck } from "lucide-react";
+import { Zap, RotateCcw, Loader2, Clock, CircleCheck, X } from "lucide-react";
 import type { Activity, ActivityStats, OptionItem } from "@services/classroom";
 import { classroomApi } from "@services/classroom";
 import type { Plan } from "@services/classroomPlan";
@@ -622,8 +622,12 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
         <div className="flex-1 overflow-auto bg-bg p-[var(--ws-panel-padding)]">
           {/* 倒计时 */}
           {remaining != null && remaining > 0 && (view === "vote" || view === "fill_blank" || view === "submitted") && (
-            <div className="mb-3 text-center">
-              <Badge variant="warning" className="px-[var(--ws-space-2)] py-[calc(var(--ws-space-1)/2)] text-base font-semibold tabular-nums">
+            <div className="mb-3 flex justify-center">
+              <Badge
+                variant={remaining <= 10 ? "danger" : remaining <= 30 ? "warning" : "info"}
+                className="inline-flex items-center gap-1.5 px-3 py-1 text-sm font-semibold tabular-nums"
+              >
+                <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 {formatTime(remaining)}
               </Badge>
             </div>
@@ -655,54 +659,70 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
               <div className="mb-4 text-base font-semibold leading-relaxed text-text-base">{activity.title}</div>
               {activity.allow_multiple ? (
                 <div className="flex flex-col gap-2">
-                  {(activity.options || []).map(opt => (
-                    <label
-                      key={opt.key}
-                      className="ci-option-item flex cursor-pointer items-center gap-[var(--ws-space-2)] rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3.5 py-2.5 text-sm text-[var(--ws-color-text)] transition-all hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-surface-2)]"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={multiSelected.includes(opt.key)}
-                        onChange={(e) => {
-                          const checked = e.target.checked;
-                          setMultiSelected((prev) => {
-                            if (checked) return prev.includes(opt.key) ? prev : [...prev, opt.key];
-                            return prev.filter((key) => key !== opt.key);
-                          });
-                        }}
-                        className="h-4 w-4 accent-[var(--ws-color-primary)]"
-                      />
-                      <span>
-                        <Badge variant="info" className="mr-[var(--ws-space-1)] px-[var(--ws-space-1)] py-0 text-xs">
-                          {opt.key}
-                        </Badge>
-                        {opt.text}
-                      </span>
-                    </label>
-                  ))}
+                  {(activity.options || []).map((opt) => {
+                    const checked = multiSelected.includes(opt.key);
+                    return (
+                      <label
+                        key={opt.key}
+                        className={cn(
+                          "ci-option-item flex cursor-pointer items-center gap-[var(--ws-space-2)] rounded-[var(--ws-radius-md)] border px-3.5 py-2.5 text-sm text-[var(--ws-color-text)] transition-all",
+                          checked
+                            ? "border-[var(--ws-color-purple)] bg-[var(--ws-color-purple-soft)] shadow-xs"
+                            : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] hover:border-[var(--ws-color-purple)] hover:bg-[var(--ws-color-surface-2)]",
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            const nextChecked = e.target.checked;
+                            setMultiSelected((prev) => {
+                              if (nextChecked) return prev.includes(opt.key) ? prev : [...prev, opt.key];
+                              return prev.filter((key) => key !== opt.key);
+                            });
+                          }}
+                          className="h-4 w-4 accent-[var(--ws-color-purple)]"
+                        />
+                        <span>
+                          <Badge variant={checked ? "purple" : "info"} className="mr-[var(--ws-space-1)] px-[var(--ws-space-1)] py-0 text-xs">
+                            {opt.key}
+                          </Badge>
+                          {opt.text}
+                        </span>
+                      </label>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="flex flex-col gap-2">
-                  {(activity.options || []).map(opt => (
-                    <label
-                      key={opt.key}
-                      className="ci-option-item flex cursor-pointer items-center gap-[var(--ws-space-2)] rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3.5 py-2.5 text-sm text-[var(--ws-color-text)] transition-all hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-surface-2)]"
-                    >
-                      <input
-                        type="radio"
-                        name={`classroom-vote-${activity.id}`}
-                        checked={selectedAnswer === opt.key}
-                        onChange={() => setSelectedAnswer(opt.key)}
-                        className="h-4 w-4 accent-[var(--ws-color-primary)]"
-                      />
-                      <span>
-                        <Badge variant="info" className="mr-[var(--ws-space-1)] px-[var(--ws-space-1)] py-0 text-xs">
-                          {opt.key}
-                        </Badge>
-                        {opt.text}
-                      </span>
-                    </label>
-                  ))}
+                  {(activity.options || []).map((opt) => {
+                    const checked = selectedAnswer === opt.key;
+                    return (
+                      <label
+                        key={opt.key}
+                        className={cn(
+                          "ci-option-item flex cursor-pointer items-center gap-[var(--ws-space-2)] rounded-[var(--ws-radius-md)] border px-3.5 py-2.5 text-sm text-[var(--ws-color-text)] transition-all",
+                          checked
+                            ? "border-[var(--ws-color-purple)] bg-[var(--ws-color-purple-soft)] shadow-xs"
+                            : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] hover:border-[var(--ws-color-purple)] hover:bg-[var(--ws-color-surface-2)]",
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name={`classroom-vote-${activity.id}`}
+                          checked={checked}
+                          onChange={() => setSelectedAnswer(opt.key)}
+                          className="h-4 w-4 accent-[var(--ws-color-purple)]"
+                        />
+                        <span>
+                          <Badge variant={checked ? "purple" : "info"} className="mr-[var(--ws-space-1)] px-[var(--ws-space-1)] py-0 text-xs">
+                            {opt.key}
+                          </Badge>
+                          {opt.text}
+                        </span>
+                      </label>
+                    );
+                  })}
                 </div>
               )}
               <Button className="mt-5 w-full border-[var(--ws-color-purple)]! bg-[var(--ws-color-purple)]! hover:bg-[var(--ws-color-purple-hover)]!" onClick={handleSubmit} disabled={submitting}>
@@ -749,11 +769,20 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
 
           {/* SUBMITTED */}
           {view === "submitted" && activity && (
-            <div className="flex flex-col items-center py-8 text-center">
-              <CircleCheck className="mb-3 h-10 w-10 text-success" />
-              <div className="mb-2 text-base font-semibold text-text-base">已提交</div>
-              <div className="mb-1 text-sm text-text-secondary">你的答案：{formatBlankAnswers(myAnswer)}</div>
-              <div className="text-xs text-text-tertiary">等待老师结束活动后查看结果…</div>
+            <div className="flex h-full flex-col items-center justify-center p-2">
+              <div className="w-full rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-center shadow-xs">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]">
+                  <CircleCheck className="h-6 w-6" />
+                </div>
+                <div className="mb-2 text-base font-semibold text-text-base">已提交</div>
+                <div className="mb-3 rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 text-left text-xs leading-relaxed text-text-secondary">
+                  {activity.title}
+                </div>
+                <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ws-color-success)_28%,transparent)] bg-[var(--ws-color-success-soft)] px-3 py-1 text-sm font-medium text-[var(--ws-color-success)]">
+                  你的答案：{formatBlankAnswers(myAnswer)}
+                </div>
+                <div className="mt-1 text-xs text-text-tertiary">等待老师结束活动后查看结果…</div>
+              </div>
             </div>
           )}
 
@@ -841,7 +870,10 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                   <Badge variant="purple" className="px-2 py-0.5 text-xs tabular-nums">
                     第 {globalIdx + 1} 题回顾
                   </Badge>
-                  <Button variant="ghost" size="sm" className="text-xs! text-text-tertiary!" onClick={() => { setView("idle"); setSelectedDoneActivityId(null); }}>关闭 x</Button>
+                  <Button variant="ghost" size="sm" className="gap-1 text-xs text-text-tertiary hover:text-text-base" onClick={() => { setView("idle"); setSelectedDoneActivityId(null); }}>
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    关闭
+                  </Button>
                 </div>
                 <div className="mb-3.5 text-base font-semibold leading-relaxed text-text-base">{reviewActivity.title}</div>
                 <div

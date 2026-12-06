@@ -33,7 +33,7 @@ root.render(
       <TooltipProvider delayDuration={120}>
         <AuthProvider>
           <App />
-          <Toaster position="top-right" richColors closeButton toastOptions={{ style: { zIndex: 200000 } }} />
+          <Toaster position="top-center" offset="4.25rem" richColors toastOptions={{ style: { zIndex: 200000 } }} />
         </AuthProvider>
       </TooltipProvider>
     </BrowserRouter>

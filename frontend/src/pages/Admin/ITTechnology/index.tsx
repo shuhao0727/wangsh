@@ -139,7 +139,7 @@ const appConfigs: AppConfig[] = [
   {
     key: "it_machine_learning",
     title: "机器学习",
-    subtitle: "9 节五步交互课堂与 17 章原资料归档",
+    subtitle: "12 节五步交互课堂与 16 章原资料归档",
     icon: <Cpu className="h-4 w-4" />,
     color: "var(--ws-color-indigo)",
     bg: "var(--ws-color-indigo-soft)",

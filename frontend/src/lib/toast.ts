@@ -26,7 +26,7 @@ const call = (
     case "warning":
       return toast.warning(payload.content, options);
     case "info":
-      return toast.message(payload.content, options);
+      return toast.info(payload.content, options);
     case "loading":
       return toast.loading(payload.content, options);
   }

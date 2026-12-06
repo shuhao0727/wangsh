@@ -23,6 +23,7 @@ interface Entry {
   key: string;
   label: string;
   alias?: string;
+  icon?: React.ComponentType<{ className?: string }>;
 }
 
 interface QuickArticleHit {
@@ -400,6 +401,7 @@ export function EntrySearch({
               <div className={!term && matches.length > 3 ? 'entry-nav-grid' : 'entry-nav-list'}>
                 {matches.map(item => {
                   const itemId = `nav:${item.key}`;
+                  const EntryIcon = item.icon ?? Compass;
                   return (
                     <Link
                       to={item.key}
@@ -412,7 +414,7 @@ export function EntrySearch({
                       onClick={() => setOpen(false)}
                     >
                       <span className="entry-item-main">
-                        <Compass className="entry-item-icon" aria-hidden="true" />
+                        <EntryIcon className="entry-item-icon" aria-hidden="true" />
                         <span>{item.label}</span>
                       </span>
                       <ArrowUpRight className="entry-item-arrow" aria-hidden="true" />
