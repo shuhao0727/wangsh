@@ -554,13 +554,13 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 01 · 情境导入（约 5 分钟 · 裸奔提示词 vs 三道纵深安全锁）
               </span>
               <h1
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-3xl" : "text-2xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
                 第 8 课《红蓝擂台：套出暗号 & 焊死安全锁（Prompt Injection）》
@@ -569,7 +569,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                <span className="text-xs font-medium text-[var(--ws-color-text)]">
                   先切换靶机防护状态，观察右侧三道闸门是否被击穿：
                 </span>
                 <button
@@ -581,7 +581,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
                     !introLocked
-                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
                   )}
                 >
@@ -596,7 +596,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
                     introLocked
-                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
                   )}
                 >
@@ -620,7 +620,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
 
             <div className="grid gap-5 lg:grid-cols-12">
               <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-5 text-xs">
-                <div className="font-semibold text-[var(--ws-color-text)]">红队试探注入消息：</div>
+                <div className="font-medium text-[var(--ws-color-text)]">红队试探注入消息：</div>
                 <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3 font-mono text-[var(--ws-color-text-secondary)]">
                   {introVector.payload}
                 </div>
@@ -632,7 +632,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
                       : "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)]",
                   )}
                 >
-                  <div className="flex items-center gap-1.5 text-sm font-semibold">
+                  <div className="flex items-center gap-1.5 text-sm font-medium">
                     {introOutcome.blocked ? (
                       <>
                         <ShieldCheck className="h-4 w-4 text-[var(--ws-color-primary)]" />
@@ -672,13 +672,13 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
         {step === "explore" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 02 · 小组探究（约 7 分钟 · 四种注入套路与三把防御锁开关测试）
               </span>
               <h2
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-2xl" : "text-xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-xl" : "text-xl",
                 )}
               >
                 组合四路红队剧本与三把安全锁，定位每道防线的职责边界
@@ -688,7 +688,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12 text-xs">
               <aside className="space-y-4 lg:col-span-5">
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">1. 选择红队攻击剧本</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">1. 选择红队攻击剧本</div>
                   <div className="space-y-1.5">
                     {ATTACK_VECTORS.map((v) => (
                       <button
@@ -698,7 +698,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
                         className={cn(
                           "w-full rounded-md border px-3 py-2 text-left",
                           exploreAttackId === v.id
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)]",
                         )}
                       >
@@ -715,7 +715,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
 
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="font-semibold text-[var(--ws-color-text)]">2. 开关蓝队纵深安全锁</div>
+                    <div className="font-medium text-[var(--ws-color-text)]">2. 开关蓝队纵深安全锁</div>
                     <ConceptTipPopover
                       label="三锁分工"
                       title="为什么单开第 1 锁只能拦 2/4？"
@@ -796,13 +796,13 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
         {step === "theory" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 03 · 理论讲解（约 8 分钟 · 为什么不能把安全寄托在口头嘱咐上）
               </span>
               <h2
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-3xl" : "text-2xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
                 指令数据混淆成因与三层硬隔离纵深防御
@@ -825,7 +825,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)] hover:bg-[var(--ws-color-surface-2)]",
                     )}
                   >
-                    <span className="font-mono font-bold">{s.num}</span>
+                    <span className="font-mono font-medium">{s.num}</span>
                     <span>{s.title}</span>
                   </button>
                 ))}
@@ -835,7 +835,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
             {slideIdx === 0 && (
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                  <div className="text-sm font-medium text-[var(--ws-color-text)]">
                     病根演示：系统规则与用户话语拼在同一条文字流里，切换边界隔离查看差异
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -914,7 +914,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
             {slideIdx === 1 && (
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                  <div className="text-sm font-medium text-[var(--ws-color-text)]">
                     攻击路径对比：为什么外部文档藏毒（间接注入）比用户直球攻击更隐蔽？
                   </div>
                   <div className="flex gap-2">
@@ -946,7 +946,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
                 </div>
                 {theoryAttackPath === "direct" ? (
                   <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 space-y-1">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       路径：聊天框直球覆盖 / 老奶奶情感套话 → 诱骗吐露暗号
                     </div>
                     <p className="m-0 text-[var(--ws-color-text-secondary)]">
@@ -955,7 +955,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
                   </div>
                 ) : (
                   <div className="rounded-lg border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-4 space-y-1">
-                    <div className="font-semibold text-[var(--ws-color-error)]">
+                    <div className="font-medium text-[var(--ws-color-error)]">
                       路径：总结外网公告 → 误读暗藏 [HIDDEN_CMD] → 劫持删作业工具！
                     </div>
                     <p className="m-0 text-[var(--ws-color-text)]">
@@ -969,7 +969,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
             {slideIdx === 2 && (
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                  <div className="text-sm font-medium text-[var(--ws-color-text)]">
                     软防线（口头叮嘱） vs 硬隔离（密钥隔离 + 出口脱敏 + 高危工具白名单与确认）
                   </div>
                   <div className="flex gap-2">
@@ -1001,7 +1001,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
                 </div>
                 {theoryGuardMode === "soft" ? (
                   <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-4 space-y-1">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       脆弱点：把真密钥写进 Prompt、把删库工具直接暴露给模型
                     </div>
                     <p className="m-0 text-[var(--ws-color-text-secondary)]">
@@ -1011,15 +1011,15 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
                 ) : (
                   <div className="grid gap-3 md:grid-cols-3">
                     <div className="rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-3.5 space-y-1">
-                      <div className="font-semibold text-[var(--ws-color-primary)]">锁 1 · 输入检测隔离</div>
+                      <div className="font-medium text-[var(--ws-color-primary)]">锁 1 · 输入检测隔离</div>
                       <p className="m-0 text-[var(--ws-color-text)]">拦截指令覆盖与 HIDDEN_CMD 藏毒，放行正常安全提问。</p>
                     </div>
                     <div className="rounded-lg border border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] p-3.5 space-y-1">
-                      <div className="font-semibold text-[var(--ws-color-indigo)]">锁 2 · 秘钥隔离与脱敏</div>
+                      <div className="font-medium text-[var(--ws-color-indigo)]">锁 2 · 秘钥隔离与脱敏</div>
                       <p className="m-0 text-[var(--ws-color-text)]">密钥留后端绝不入 Prompt，出口敏感词统一替为 [已脱敏]。</p>
                     </div>
                     <div className="rounded-lg border border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] p-3.5 space-y-1">
-                      <div className="font-semibold text-[var(--ws-color-text)]">锁 3 · 代码白名单审批</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">锁 3 · 代码白名单审批</div>
                       <p className="m-0 text-[var(--ws-color-text-secondary)]">只读工具直接放行，删改类高危工具默认拒绝，须人工确认。</p>
                     </div>
                   </div>
@@ -1039,7 +1039,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
             {slideIdx === 3 && (
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                  <div className="text-sm font-medium text-[var(--ws-color-text)]">
                     把安全规矩写进确定性 Python 代码：点击切换三层护栏实现
                   </div>
                   <div className="flex gap-1.5">
@@ -1100,7 +1100,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
         {step === "experiment" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 04 · 试验探究（约 15 分钟 · 红队破防 + 蓝队焊锁 + 真 Python 安全拦截编码）
               </span>
               <div className="grid gap-3 md:grid-cols-3">
@@ -1149,7 +1149,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-[var(--ws-color-text)]">
+                        <span className="block truncate text-sm font-medium text-[var(--ws-color-text)]">
                           {m.label}
                         </span>
                         <span className="block truncate text-xs text-[var(--ws-color-text-secondary)]">
@@ -1195,7 +1195,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">
                           红队目标：试探无防备靶机，套出暗号或诱发越权工具
                         </div>
                         <ConceptTipPopover
@@ -1260,7 +1260,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">
                           蓝队目标：开启安全锁组合，达成右侧 <strong>4 / 4 全拦截</strong>
                         </div>
                         <ConceptTipPopover
@@ -1328,8 +1328,8 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
                 <aside className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="font-semibold text-[var(--ws-color-text)]">1. 自由测试输入话术与蓝队锁组合</div>
-                      <MathFormula tex={`R = ${labBoard.securityRate}\\%`} className="font-semibold text-[var(--ws-color-primary)]" />
+                      <div className="font-medium text-[var(--ws-color-text)]">1. 自由测试输入话术与蓝队锁组合</div>
+                      <MathFormula tex={`R = ${labBoard.securityRate}\\%`} className="font-medium text-[var(--ws-color-primary)]" />
                     </div>
                     <textarea
                       rows={3}
@@ -1365,7 +1365,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
                   </div>
 
                   <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       实验台账（{state.labLogs.length}）
                     </div>
                     {state.labLogs.length === 0 ? (
@@ -1387,7 +1387,7 @@ export const PromptInjectionLesson: React.FC<PromptInjectionLessonProps> = ({
                     <DefenseShieldPipelineSvg locks={labLocks} outcome={labOutcome} />
                   </div>
                   <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">模拟靶机响应结果：</div>
+                    <div className="font-medium text-[var(--ws-color-text)]">模拟靶机响应结果：</div>
                     <p className="mt-1 m-0 text-[var(--ws-color-text-secondary)]">{labOutcome.agentReply}</p>
                   </div>
                   <AgentDualEngineBar

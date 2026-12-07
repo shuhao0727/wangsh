@@ -94,7 +94,7 @@ export default function ArticleMarkdownEditorCard({
       <div className="article-editor-toolbar">
         <div className="flex shrink-0 items-center gap-1.5 pr-2 border-r border-border-secondary">
           <Pencil className="h-3.5 w-3.5 text-primary" />
-          <span className="text-xs font-semibold text-text-base">编辑</span>
+          <span className="text-xs font-medium text-text-base">编辑</span>
         </div>
 
         <div className="flex min-w-0 items-center gap-0.5">

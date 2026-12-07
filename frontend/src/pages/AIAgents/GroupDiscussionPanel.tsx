@@ -676,7 +676,7 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
             className={cn(
               "flex items-center justify-center gap-1.5 rounded-[var(--ws-radius-sm)] px-3 py-1.5 text-sm transition-all",
               introMode === item.key
-                ? "bg-[var(--ws-color-surface)] font-semibold text-[var(--ws-color-primary)] shadow-[shadow:var(--ws-nav-active-shadow)]"
+                ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] shadow-[shadow:var(--ws-nav-active-shadow)]"
                 : "text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]",
             )}
             onClick={() => setIntroMode(item.key as "join" | "create")}
@@ -766,7 +766,7 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-text-base">{item.group_no}组</span>
+                          <span className="font-medium text-text-base">{item.group_no}组</span>
                           {item.group_name ? (
                             <Badge variant="outline">{item.group_name}</Badge>
                           ) : null}
@@ -914,7 +914,7 @@ const GroupDiscussionPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isA
       <div className="flex items-center justify-between border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3.5 py-2.5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-[var(--ws-color-text)]">{currentGroup.no}组</span>
+            <span className="text-sm font-medium text-[var(--ws-color-text)]">{currentGroup.no}组</span>
             {currentGroup.name ? (
               <Badge variant="info">{currentGroup.name}</Badge>
             ) : null}

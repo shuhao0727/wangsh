@@ -513,8 +513,8 @@ const ChainBeamChart: React.FC<ChainBeamChartProps> = ({
                 .filter((name, idx, arr) => arr.indexOf(name) === idx)
                 .join("、");
               return (
-                `<b>${escapeHtml(g.topic_label || `汇聚组 ${g.group_id}`)}</b> · 第 ${toMinute(g.merged_time)} 分钟`
-                + `<br/><span style="color:${theme.primary};font-weight:600">多人汇聚 · ${g.member_count} 人</span>`
+                `<span style="font-weight:550">${escapeHtml(g.topic_label || `汇聚组 ${g.group_id}`)}</span> · 第 ${toMinute(g.merged_time)} 分钟`
+                + `<br/><span style="color:${theme.primary};font-weight:500">多人汇聚 · ${g.member_count} 人</span>`
                 + (names ? `<br/><span style="color:${theme.textSecondary}">学生：${escapeHtml(names)}</span>` : "")
                 + `<br/>「${escapeHtml(shortText(g.representative_question || "", 44))}」`
                 + `<br/><span style="color:${theme.textMuted}">点击查看完整问题列表</span>`
@@ -525,7 +525,7 @@ const ChainBeamChart: React.FC<ChainBeamChartProps> = ({
             const val = d.value as number[] | undefined;
             const min = Array.isArray(val) ? val[0] : 0;
             return (
-              `<b style="color:${params.color || theme.primary}">${escapeHtml(name)}</b> · 第 ${min} 分钟`
+              `<span style="font-weight:550;color:${params.color || theme.primary}">${escapeHtml(name)}</span> · 第 ${min} 分钟`
               + (q ? `<br/>「${escapeHtml(shortText(q, 44))}」` : "")
               + `<br/><span style="color:${theme.textMuted}">点击展开该生完整问题链</span>`
             );
@@ -673,7 +673,7 @@ const ChainBeamChart: React.FC<ChainBeamChartProps> = ({
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] px-4 py-3.5 sm:px-5">
           <div>
-            <h2 className="text-base font-semibold text-text-base">学生问题链光束图</h2>
+            <h2 className="text-base font-medium text-text-base">学生问题链光束图</h2>
             <p className="mt-0.5 text-xs text-text-tertiary">
               展示课堂内学生连续追问轨迹与多人相似问题的汇聚节点。
             </p>
@@ -703,7 +703,7 @@ const ChainBeamChart: React.FC<ChainBeamChartProps> = ({
       {/* 标题与轻量统计胶囊 */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] px-4 py-3.5 sm:px-5">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold text-text-base">学生问题链光束图</h2>
+          <h2 className="text-base font-medium text-text-base">学生问题链光束图</h2>
           <p className="mt-0.5 text-xs text-text-tertiary">
             每条轨迹对应一名学生的追问路径，光束汇聚点表示多名学生提出相似问题；点击节点可展开原文详情。
           </p>
@@ -879,10 +879,10 @@ const ChainBeamChart: React.FC<ChainBeamChartProps> = ({
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-3">
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center rounded-full bg-[var(--ws-color-indigo-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--ws-color-indigo)]">
+                  <span className="inline-flex items-center rounded-full bg-[var(--ws-color-indigo-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--ws-color-indigo)]">
                     共享汇聚点
                   </span>
-                  <h3 className="text-base font-semibold text-text-base">
+                  <h3 className="text-base font-medium text-text-base">
                     {selectedGroup.topic_label || `汇聚组 ${selectedGroup.group_id}`}
                   </h3>
                   <span className="font-mono text-xs tabular-nums text-text-tertiary">
@@ -955,10 +955,10 @@ const ChainBeamChart: React.FC<ChainBeamChartProps> = ({
           <div aria-label="学生问题链详情" className="bg-surface px-4 py-4 sm:px-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary">
+                <span className="inline-flex items-center rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
                   学生问题链
                 </span>
-                <h3 className="text-base font-semibold text-text-base">{selectedStudent.name}</h3>
+                <h3 className="text-base font-medium text-text-base">{selectedStudent.name}</h3>
                 <span className="font-mono text-xs tabular-nums text-text-tertiary">
                   共 {selectedStudentTimeline.length} 条追问
                 </span>
@@ -989,7 +989,7 @@ const ChainBeamChart: React.FC<ChainBeamChartProps> = ({
                   >
                     <div className="flex shrink-0 items-center gap-2 font-mono text-xs tabular-nums">
                       <span
-                        className={`inline-flex h-5 min-w-6 items-center justify-center rounded-sm px-1.5 font-semibold ${
+                        className={`inline-flex h-5 min-w-6 items-center justify-center rounded-sm px-1.5 font-medium ${
                           isActive
                             ? "bg-primary text-primary-foreground"
                             : "bg-[var(--ws-color-surface-2)] text-text-secondary"

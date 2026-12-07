@@ -857,7 +857,7 @@ const StatisticsPage: React.FC = () => {
                 : "text-warning";
           return (
             <span className="font-mono text-sm tabular-nums">
-              <span className={`font-semibold ${scoreColor}`}>
+              <span className={`font-medium ${scoreColor}`}>
                 {earned_score}
               </span>
               <span className="text-xs text-text-tertiary">
@@ -1071,7 +1071,7 @@ const StatisticsPage: React.FC = () => {
               className="h-4 w-px bg-[var(--ws-color-border-secondary)]"
               aria-hidden="true"
             />
-            <h1 className="m-0 truncate text-lg font-semibold tracking-tight text-text-base">
+            <h1 className="m-0 truncate text-base font-medium tracking-tight text-text-base">
               {pageTitle}
             </h1>
             {config ? (
@@ -1204,7 +1204,7 @@ const StatisticsPage: React.FC = () => {
                     </dt>
                     <dd className="mt-2 flex items-baseline gap-1">
                       <span
-                        className={`font-mono text-2xl font-semibold leading-none tracking-tight tabular-nums ${item.valueClass}`}
+                        className={`font-mono text-xl font-medium leading-none tracking-tight tabular-nums ${item.valueClass}`}
                       >
                         {item.value}
                       </span>
@@ -1391,7 +1391,7 @@ const StatisticsPage: React.FC = () => {
                       <TrendingUp className="h-3.5 w-3.5" />
                     </span>
                     <div className="min-w-0">
-                      <h2 className="m-0 text-sm font-semibold text-text-base">
+                      <h2 className="m-0 text-sm font-medium text-text-base">
                         提交趋势
                       </h2>
                       <p className="m-0 text-xs text-text-tertiary">
@@ -1432,7 +1432,7 @@ const StatisticsPage: React.FC = () => {
                       <BarChart3 className="h-3.5 w-3.5" />
                     </span>
                     <div className="min-w-0">
-                      <h2 className="m-0 text-sm font-semibold text-text-base">
+                      <h2 className="m-0 text-sm font-medium text-text-base">
                         分数分布
                       </h2>
                       <p className="m-0 text-xs text-text-tertiary">
@@ -1475,7 +1475,7 @@ const StatisticsPage: React.FC = () => {
                     <Compass className="h-3.5 w-3.5" />
                   </span>
                   <div className="min-w-0">
-                    <h2 className="m-0 text-sm font-semibold text-text-base">
+                    <h2 className="m-0 text-sm font-medium text-text-base">
                       知识点掌握率与雷达对比
                     </h2>
                     <p className="m-0 text-xs text-text-tertiary">
@@ -1566,7 +1566,7 @@ const StatisticsPage: React.FC = () => {
 
                   <div className="min-w-0 px-5 py-4 lg:col-span-7">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-text-secondary">
+                      <span className="text-xs font-medium text-text-secondary">
                         各知识点掌握明细（共{" "}
                         <span className="font-mono tabular-nums">
                           {knowledgeBreakdown.length}
@@ -1610,7 +1610,7 @@ const StatisticsPage: React.FC = () => {
                                 {item.name}
                               </span>
                               <div className="flex shrink-0 items-center gap-2 font-mono tabular-nums">
-                                <span className={`font-semibold ${visual.textClass}`}>
+                                <span className={`font-medium ${visual.textClass}`}>
                                   {hasPrimary ? `${item.primary}%` : "—"}
                                 </span>
                                 {item.compare != null ? (
@@ -1673,7 +1673,7 @@ const StatisticsPage: React.FC = () => {
             <section className="flex min-w-0 flex-col overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] px-4 py-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="m-0 text-sm font-semibold text-text-base">
+                  <h2 className="m-0 text-sm font-medium text-text-base">
                     学生答题列表
                   </h2>
                   <span className="rounded-full bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono text-xs tabular-nums text-text-secondary">

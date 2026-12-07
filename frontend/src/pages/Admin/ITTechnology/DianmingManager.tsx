@@ -320,7 +320,7 @@ const DianmingManager: React.FC = () => {
         }
       >
         <table className="w-full min-w-[42rem] table-fixed border-collapse text-left text-sm">
-          <thead className="sticky top-0 z-10 border-y border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-xs font-semibold text-text-secondary">
+          <thead className="sticky top-0 z-10 border-y border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-xs font-medium text-text-secondary">
             <tr>
               <th scope="col" className="w-36 px-3.5 py-2.5">年份/届别</th>
               <th scope="col" className="w-56 px-3.5 py-2.5">班级名称</th>
@@ -343,7 +343,7 @@ const DianmingManager: React.FC = () => {
                   {row.class_name}
                 </td>
                 <td className="px-3.5 py-2.5 align-middle font-mono text-sm tabular-nums text-text-base">
-                  <span className="font-semibold text-primary">{row.count}</span>
+                  <span className="font-medium text-primary">{row.count}</span>
                   <span className="ml-1 text-xs text-text-tertiary">人</span>
                 </td>
                 <td className="px-3.5 py-2.5 align-middle text-right">

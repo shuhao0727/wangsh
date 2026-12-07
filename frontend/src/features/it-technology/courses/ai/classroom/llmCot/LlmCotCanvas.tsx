@@ -48,7 +48,7 @@ export const TrainingPipelineSvg: React.FC<{
         x={padX}
         y={24}
         fontSize={13}
-        fontWeight={700}
+        fontWeight={550}
         fill="var(--ws-color-text)"
       >
         大模型炼成四阶段跃迁（点击卡片切换解剖阶段能力）
@@ -119,7 +119,7 @@ export const TrainingPipelineSvg: React.FC<{
                 y={cardY + 27}
                 textAnchor="middle"
                 fontSize={12}
-                fontWeight={700}
+                fontWeight={550}
                 fill={
                   isActive
                     ? "var(--ws-color-surface)"
@@ -133,7 +133,7 @@ export const TrainingPipelineSvg: React.FC<{
                 x={cardX + 10}
                 y={cardY + 54}
                 fontSize={14}
-                fontWeight={700}
+                fontWeight={550}
                 fill="var(--ws-color-text)"
               >
                 {stage.shortName}
@@ -221,7 +221,7 @@ export const TrainingPipelineSvg: React.FC<{
         x={padX + 12}
         y={223}
         fontSize={12}
-        fontWeight={600}
+        fontWeight={500}
         fill="var(--ws-color-primary)"
       >
         当前定位：{activeInfo.name} — {activeInfo.metaphor}
@@ -281,7 +281,7 @@ export const CotAccuracyCostSvg: React.FC<{
         x={20}
         y={22}
         fontSize={13}
-        fontWeight={700}
+        fontWeight={550}
         fill="var(--ws-color-text)"
       >
         准确率 vs 平均消耗 Token 对照图（点击任意列切换策略）
@@ -416,7 +416,7 @@ export const CotAccuracyCostSvg: React.FC<{
               y={barAccY - 9}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill={
                 isActive
                   ? "var(--ws-color-primary)"
@@ -449,7 +449,7 @@ export const CotAccuracyCostSvg: React.FC<{
               y={barTokY - 6}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill="var(--ws-color-warning)"
               stroke="var(--ws-color-surface)"
               strokeWidth={3}
@@ -464,7 +464,7 @@ export const CotAccuracyCostSvg: React.FC<{
               y={266}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={isActive ? 700 : 600}
+              fontWeight={isActive ? 550 : 500}
               fill={
                 isActive
                   ? "var(--ws-color-primary)"
@@ -551,7 +551,7 @@ export const ReasoningTraceGraphSvg: React.FC<{
         x={20}
         y={24}
         fontSize={13}
-        fontWeight={700}
+        fontWeight={550}
         fill="var(--ws-color-text)"
       >
         推理路径图：{detail.title}
@@ -561,7 +561,7 @@ export const ReasoningTraceGraphSvg: React.FC<{
         y={24}
         textAnchor="end"
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill="var(--ws-color-primary)"
       >
         标准答案：{detail.expectedAnswer}
@@ -583,7 +583,7 @@ export const ReasoningTraceGraphSvg: React.FC<{
         y={inputY + 32}
         textAnchor="middle"
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill="var(--ws-color-text)"
       >
         题目输入
@@ -641,7 +641,7 @@ export const ReasoningTraceGraphSvg: React.FC<{
             y={145}
             textAnchor="middle"
             fontSize={12}
-            fontWeight={700}
+            fontWeight={550}
             fill={
               detail.correct
                 ? "var(--ws-color-primary)"
@@ -704,7 +704,7 @@ export const ReasoningTraceGraphSvg: React.FC<{
                   y={y + 24}
                   textAnchor="middle"
                   fontSize={12}
-                  fontWeight={700}
+                  fontWeight={550}
                   fill="var(--ws-color-primary)"
                 >
                   {strategy === "few_shot" ? `示范步骤 ${idx + 1}` : `草稿 ${idx + 1}`}
@@ -767,7 +767,7 @@ export const ReasoningTraceGraphSvg: React.FC<{
                 x={148}
                 y={laneCy + 4}
                 fontSize={12}
-                fontWeight={600}
+                fontWeight={500}
                 fill="var(--ws-color-text)"
               >
                 路径 {path.pathIndex}：{clipStepText(path.steps[0] ?? "分步推演", 12)}
@@ -795,7 +795,7 @@ export const ReasoningTraceGraphSvg: React.FC<{
                 y={laneCy + 4}
                 textAnchor="middle"
                 fontSize={12}
-                fontWeight={700}
+                fontWeight={550}
                 fill={laneStroke}
               >
                 {path.answer} {path.correct ? "✓" : "✗"}
@@ -836,7 +836,7 @@ export const ReasoningTraceGraphSvg: React.FC<{
         y={outY + 24}
         textAnchor="middle"
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill="var(--ws-color-text-secondary)"
       >
         {strategy === "cot_vote" ? "多数投票汇聚" : "模型输出"}
@@ -846,7 +846,7 @@ export const ReasoningTraceGraphSvg: React.FC<{
         y={outY + 54}
         textAnchor="middle"
         fontSize={16}
-        fontWeight={700}
+        fontWeight={550}
         fill={
           detail.correct
             ? "var(--ws-color-success)"
@@ -860,7 +860,7 @@ export const ReasoningTraceGraphSvg: React.FC<{
         y={outY + 78}
         textAnchor="middle"
         fontSize={12}
-        fontWeight={600}
+        fontWeight={500}
         fill={
           detail.correct
             ? "var(--ws-color-success)"

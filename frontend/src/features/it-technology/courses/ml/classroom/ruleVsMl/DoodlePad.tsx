@@ -85,7 +85,7 @@ export const DoodlePad: React.FC<DoodlePadProps> = ({
   return (
     <div className="inline-flex flex-col gap-2">
       {label && (
-        <div className="text-xs font-semibold text-[var(--ws-color-text-secondary)]">{label}</div>
+        <div className="text-xs font-medium text-[var(--ws-color-text-secondary)]">{label}</div>
       )}
 
       <div
@@ -143,7 +143,7 @@ export const DoodlePad: React.FC<DoodlePadProps> = ({
                   <span
                     className={cn(
                       "font-mono text-xs leading-none tabular-nums",
-                      inked ? "font-bold text-white" : "text-[var(--ws-color-text-tertiary)]",
+                      inked ? "font-medium text-white" : "text-[var(--ws-color-text-tertiary)]",
                     )}
                     style={{ fontSize: sizePx >= 320 ? 12 : 12 }}
                   >
@@ -161,9 +161,13 @@ export const DoodlePad: React.FC<DoodlePadProps> = ({
           <Button
             type="button"
             size="sm"
-            variant={tool === "pen" ? "default" : "outline"}
+            variant="outline"
             onClick={() => setTool("pen")}
-            className="h-7 gap-1 px-2.5 text-xs"
+            className={cn(
+              "h-7 gap-1 px-2.5 text-xs",
+              tool === "pen" &&
+                "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]",
+            )}
           >
             <Paintbrush className="h-3.5 w-3.5" />
             画笔
@@ -171,9 +175,13 @@ export const DoodlePad: React.FC<DoodlePadProps> = ({
           <Button
             type="button"
             size="sm"
-            variant={tool === "eraser" ? "default" : "outline"}
+            variant="outline"
             onClick={() => setTool("eraser")}
-            className="h-7 gap-1 px-2.5 text-xs"
+            className={cn(
+              "h-7 gap-1 px-2.5 text-xs",
+              tool === "eraser" &&
+                "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]",
+            )}
           >
             <Eraser className="h-3.5 w-3.5" />
             橡皮

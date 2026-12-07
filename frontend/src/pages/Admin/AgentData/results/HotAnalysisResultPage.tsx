@@ -150,7 +150,7 @@ const HotDeepInsightSection: React.FC<{ resultData: TaskAnalysisResult }> = ({ r
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-              <h2 className="text-base font-semibold text-text-base">AI 深度洞察摘要</h2>
+              <h2 className="text-base font-medium text-text-base">AI 深度洞察摘要</h2>
             </div>
             <p className="mt-0.5 truncate text-xs text-text-tertiary">
               结合课堂提问与任务单生成的盲区洞察、主题诊断与教学建议，仅供教学参考
@@ -171,7 +171,7 @@ const HotDeepInsightSection: React.FC<{ resultData: TaskAnalysisResult }> = ({ r
         <div className="space-y-4 border-t border-[var(--ws-color-border-secondary)] px-4 py-4 sm:px-5">
           {executiveSummary && (
             <div className="rounded-r-[var(--ws-radius-sm)] border-l-2 border-primary bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
-              <div className="mb-1 text-xs font-semibold text-primary">核心结论</div>
+              <div className="mb-1 text-xs font-medium text-primary">核心结论</div>
               <p className="whitespace-pre-line text-sm leading-relaxed text-text-base">{executiveSummary}</p>
             </div>
           )}
@@ -179,7 +179,7 @@ const HotDeepInsightSection: React.FC<{ resultData: TaskAnalysisResult }> = ({ r
           {hasTaskSheetInsights && (
             <div className={executiveSummary ? "border-t border-[var(--ws-color-border-secondary)] pt-4" : ""}>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-text-secondary">任务单盲区洞察</h3>
+                <h3 className="text-xs font-medium text-text-secondary">任务单盲区洞察</h3>
                 {blindSpots.length + underperformed.length > 0 && (
                   <span className="font-mono text-xs tabular-nums text-text-tertiary">
                     共 {blindSpots.length + underperformed.length} 项
@@ -227,7 +227,7 @@ const HotDeepInsightSection: React.FC<{ resultData: TaskAnalysisResult }> = ({ r
           {themes.length > 0 && (
             <div className={executiveSummary || hasTaskSheetInsights ? "border-t border-[var(--ws-color-border-secondary)] pt-4" : ""}>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-text-secondary">主题诊断</h3>
+                <h3 className="text-xs font-medium text-text-secondary">主题诊断</h3>
                 <span className="font-mono text-xs tabular-nums text-text-tertiary">共 {themes.length} 个主题</span>
               </div>
               <ul className="divide-y divide-[var(--ws-color-border-secondary)] rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)]">
@@ -267,7 +267,7 @@ const HotDeepInsightSection: React.FC<{ resultData: TaskAnalysisResult }> = ({ r
           {suggestions.length > 0 && (
             <div className={executiveSummary || hasTaskSheetInsights || themes.length > 0 ? "border-t border-[var(--ws-color-border-secondary)] pt-4" : ""}>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold text-text-secondary">教学建议</h3>
+                <h3 className="text-xs font-medium text-text-secondary">教学建议</h3>
                 <span className="font-mono text-xs tabular-nums text-text-tertiary">共 {suggestions.length} 条</span>
               </div>
               <ul className="divide-y divide-[var(--ws-color-border-secondary)] rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)]">
@@ -473,7 +473,7 @@ export const HotAnalysisResult: React.FC<{ detail: TaskAnalysisDetail }> = ({ de
                     <span className="sr-only select-none">{`${metric.count} ${metric.unit}`}</span>
                     <span
                       aria-hidden="true"
-                      className={`font-mono text-2xl font-semibold leading-none tracking-tight tabular-nums ${metric.valueClass}`}
+                      className={`font-mono text-xl font-medium leading-none tracking-tight tabular-nums ${metric.valueClass}`}
                     >
                       {metric.count}
                     </span>
@@ -525,7 +525,7 @@ export const HotAnalysisResult: React.FC<{ detail: TaskAnalysisDetail }> = ({ de
               className="h-4 w-4 shrink-0 text-text-tertiary transition-transform duration-150 group-open:rotate-90"
               aria-hidden="true"
             />
-            <span className="text-base font-semibold text-text-base">统计说明与任务单</span>
+            <span className="text-base font-medium text-text-base">统计说明与任务单</span>
             {auditNeedsReview && (
               <span className="inline-flex items-center rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning">
                 含待复核项

@@ -82,8 +82,10 @@ const AdminAIAgents: React.FC = () => {
       pageSize,
       search: searchKeyword.trim() || undefined,
       agentType: selectedType !== "all" ? selectedType : undefined,
+      isActive:
+        selectedStatus === "all" ? undefined : selectedStatus === "active",
     }),
-    [currentPage, pageSize, searchKeyword, selectedType],
+    [currentPage, pageSize, searchKeyword, selectedType, selectedStatus],
   );
 
   const {
@@ -98,13 +100,6 @@ const AdminAIAgents: React.FC = () => {
   const { data: statisticsData, isLoading: statsLoading } = useAgentStatistics();
 
   const agents = useMemo(() => agentsData?.items ?? [], [agentsData?.items]);
-  const filteredAgents = useMemo(() => {
-    if (selectedStatus === "all") return agents;
-    const wantActive = selectedStatus === "active";
-    return agents.filter(
-      (agent) => Boolean(agent.status ?? agent.is_active) === wantActive,
-    );
-  }, [agents, selectedStatus]);
   const total = agentsData?.total ?? 0;
 
   const isPermissionDenied = useMemo(() => {
@@ -427,14 +422,14 @@ const AdminAIAgents: React.FC = () => {
 
   const rowSelection = useMemo<RowSelectionState>(() => {
     const selectedIds = new Set(selectedRowKeys.map((id) => String(id)));
-    return filteredAgents.reduce<RowSelectionState>((acc, agent) => {
+    return agents.reduce<RowSelectionState>((acc, agent) => {
       const id = String(agent.id);
       if (selectedIds.has(id)) {
         acc[id] = true;
       }
       return acc;
     }, {});
-  }, [filteredAgents, selectedRowKeys]);
+  }, [agents, selectedRowKeys]);
 
   const handleRowSelectionChange = useCallback(
     (updater: Updater<RowSelectionState>) => {
@@ -486,7 +481,7 @@ const AdminAIAgents: React.FC = () => {
   );
 
   const table = useAppTable({
-    data: filteredAgents,
+    data: agents,
     columns,
     state: { rowSelection },
     getRowId: (row) => String(row.id),
@@ -546,7 +541,7 @@ const AdminAIAgents: React.FC = () => {
           !isLoading &&
           !isError &&
           hasActiveFilters &&
-          filteredAgents.length === 0
+          agents.length === 0
         }
         noResultsDescription={
           <div className="flex flex-col items-center gap-3">
@@ -566,7 +561,7 @@ const AdminAIAgents: React.FC = () => {
           !isLoading &&
           !isError &&
           !hasActiveFilters &&
-          filteredAgents.length === 0
+          agents.length === 0
         }
         emptyDescription="暂无智能体数据，创建后即可在对话与教学场景中启用"
         emptyAction={
@@ -576,7 +571,7 @@ const AdminAIAgents: React.FC = () => {
           </Button>
         }
         pagination={
-          filteredAgents.length > 0 ? (
+          agents.length > 0 ? (
             <DataTablePagination
               currentPage={currentPage}
               totalPages={totalPages}

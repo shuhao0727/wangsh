@@ -710,10 +710,10 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 从纯雪花噪点雕刻出画面）
               </span>
-              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+              <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                 电视没信号的满屏雪花，怎么一步一步「画」出清晰风景？
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
@@ -725,7 +725,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-[var(--ws-color-text)]">选择想生成的画作主题</span>
+                    <span className="font-medium text-[var(--ws-color-text)]">选择想生成的画作主题</span>
                     <ConceptTipPopover label="PSNR 是什么？" title="清晰度指标与去噪步数" align="right">
                       <p className="m-0">
                         <MathFormula tex={String.raw`\text{PSNR} = 10\log_{10}\!\left(\frac{1}{\text{MSE}}\right)`} />{" "}
@@ -761,7 +761,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                 <label className="block space-y-1.5">
                   <div className="flex justify-between font-medium">
                     <span>反向去噪雕刻步数</span>
-                    <span className="font-mono font-bold text-[var(--ws-color-primary)]">{introSteps} 步</span>
+                    <span className="font-mono font-medium text-[var(--ws-color-primary)]">{introSteps} 步</span>
                   </div>
                   <input
                     type="range"
@@ -814,7 +814,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                   <div className="mt-1">{introSim.diagnosisText}</div>
                 </div>
 
-                <Button type="button" onClick={() => goStep("explore")} className="h-10 w-full gap-1.5 text-xs font-semibold">
+                <Button type="button" onClick={() => goStep("explore")} className="h-10 w-full gap-1.5 text-xs font-medium">
                   <span>带着疑问进入 ② 小组探究（解剖加噪公式）</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -846,14 +846,14 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   02 · 小组探究（约 8 分钟 · 前向加噪公式透明台）
                 </span>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   拖动时间步 t：看看模型是如何通过「加噪」免费造出训练题的
                 </h2>
               </div>
-              <Button type="button" onClick={() => goStep("theory")} className="h-9 gap-1.5 text-xs font-semibold">
+              <Button type="button" onClick={() => goStep("theory")} className="h-9 gap-1.5 text-xs font-medium">
                 <span>总结规律进 ③ 理论讲解</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
@@ -882,7 +882,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                 <label className="block space-y-1">
                   <div className="flex justify-between">
                     <span>前向破坏时间步 t</span>
-                    <span className="font-mono font-bold text-[var(--ws-color-primary)]">t = {expT} / 20</span>
+                    <span className="font-mono font-medium text-[var(--ws-color-primary)]">t = {expT} / 20</span>
                   </div>
                   <input
                     type="range"
@@ -1000,10 +1000,10 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   03 · 理论讲解（约 8 分钟 · 扩散生成核心四步）
                 </span>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   从「加噪造题」到「多步雕刻」与「CFG 引导」
                 </h2>
               </div>
@@ -1014,7 +1014,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                     type="button"
                     onClick={() => setSlideIdx(idx)}
                     className={cn(
-                      "rounded-md border px-2.5 py-1 font-mono text-xs font-semibold",
+                      "rounded-md border px-2.5 py-1 font-mono text-xs font-medium",
                       slideIdx === idx
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1029,7 +1029,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
             <div className="grid gap-6 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6 lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     {THEORY_SLIDES[slideIdx].badge}
                   </span>
                   <ConceptTipPopover
@@ -1040,7 +1040,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                     <p className="m-0">{THEORY_SLIDES[slideIdx].tipBody}</p>
                   </ConceptTipPopover>
                 </div>
-                <h3 className="m-0 text-lg font-semibold leading-snug text-[var(--ws-color-text)]">
+                <h3 className="m-0 text-lg font-medium leading-snug text-[var(--ws-color-text)]">
                   {THEORY_SLIDES[slideIdx].title}
                 </h3>
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1092,7 +1092,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                         <RgbPixelGridSvg grid={theoryShownFrame.image} compact />
                       </div>
                       <div className="space-y-1 text-xs">
-                        <div className="font-mono font-semibold text-[var(--ws-color-primary)]">
+                        <div className="font-mono font-medium text-[var(--ws-color-primary)]">
                           当前胶片帧：{theoryShownFrame.tLabel} · PSNR {theoryShownFrame.psnr.toFixed(1)} dB
                         </div>
                         <div className="text-[var(--ws-color-text-secondary)]">
@@ -1128,7 +1128,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               ) : (
-                <Button type="button" size="sm" onClick={() => goStep("experiment")} className="h-9 gap-1 px-4 text-xs font-semibold">
+                <Button type="button" size="sm" onClick={() => goStep("experiment")} className="h-9 gap-1 px-4 text-xs font-medium">
                   <span>进入 ④ 试验探究与文生图工坊</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
@@ -1142,14 +1142,14 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   04 · 试验探究（约 12 分钟 · 画质救护 + 文生图控制台 + Python 真代码）
                 </span>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   调准步数与 CFG 告别过曝麻点，再用 Python 实现 DDPM 核心公式
                 </h2>
               </div>
-              <Button type="button" onClick={() => goStep("report")} className="h-9 gap-1.5 text-xs font-semibold">
+              <Button type="button" onClick={() => goStep("report")} className="h-9 gap-1.5 text-xs font-medium">
                 <span>汇总成果进 ⑤ 小组汇报</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
@@ -1177,7 +1177,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                   >
                     <Icon className={cn("h-5 w-5 shrink-0", active ? "text-[var(--ws-color-primary)]" : "text-[var(--ws-color-text-tertiary)]")} />
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">{tab.title}</div>
+                      <div className="text-xs font-medium text-[var(--ws-color-text)]">{tab.title}</div>
                       <div className="truncate text-xs text-[var(--ws-color-text-tertiary)]">{tab.sub}</div>
                     </div>
                   </button>
@@ -1193,7 +1193,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                       type="button"
                       onClick={() => setChallengeTab("sharp")}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         challengeTab === "sharp"
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1205,7 +1205,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                       type="button"
                       onClick={() => setChallengeTab("cfg")}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         challengeTab === "cfg"
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1227,14 +1227,14 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                 {challengeTab === "sharp" ? (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
-                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                         目标：调步数与 CFG，让「碧海帆船」达{" "}
                         <MathFormula tex={String.raw`\text{PSNR}\ge 22\,\text{dB}`} />、吻合 ≥ 80% 且不过曝
                       </h3>
                       <label className="block space-y-1">
                         <div className="flex justify-between">
                           <span>去噪推理步数</span>
-                          <span className="font-mono font-bold">{c1Steps} 步</span>
+                          <span className="font-mono font-medium">{c1Steps} 步</span>
                         </div>
                         <input
                           type="range"
@@ -1249,7 +1249,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                       <label className="block space-y-1">
                         <div className="flex justify-between">
                           <span>提示词引导强度 CFG</span>
-                          <span className="font-mono font-bold">{c1Cfg.toFixed(1)}</span>
+                          <span className="font-mono font-medium">{c1Cfg.toFixed(1)}</span>
                         </div>
                         <input
                           type="range"
@@ -1271,7 +1271,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                       >
                         {c1Sim.diagnosisText}
                         {c1PassingNow ? (
-                          <div className="mt-1 inline-flex items-center gap-1 font-bold">
+                          <div className="mt-1 inline-flex items-center gap-1 font-medium">
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>通关！画面噪点成功清零。</span>
                           </div>
@@ -1294,7 +1294,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                 ) : (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
-                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                         目标：回调 CFG 消除过曝，再换一个新 Seed 对比构图
                       </h3>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-center">
@@ -1305,7 +1305,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                       <label className="block space-y-1">
                         <div className="flex justify-between">
                           <span>提示词引导强度 CFG</span>
-                          <span className="font-mono font-bold">{c2Cfg.toFixed(1)}</span>
+                          <span className="font-mono font-medium">{c2Cfg.toFixed(1)}</span>
                         </div>
                         <input
                           type="range"
@@ -1346,7 +1346,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                       >
                         {c2Sim.diagnosisText}
                         {c2PassingNow ? (
-                          <div className="mt-1 inline-flex items-center gap-1 font-bold">
+                          <div className="mt-1 inline-flex items-center gap-1 font-medium">
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>通关！已回调 CFG 并对比新 Seed。</span>
                           </div>
@@ -1383,7 +1383,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                 <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-[var(--ws-color-text)]">主题与采样超参</span>
+                    <span className="font-medium text-[var(--ws-color-text)]">主题与采样超参</span>
                     <ConceptTipPopover label="控制变量技巧" title="如何对比扩散超参？" variant="tip" align="right">
                       <p className="m-0">
                         保持主题与 Seed 不变，每次只改 <strong>步数</strong>、<strong>CFG</strong> 或 <strong>调度</strong> 中的一项并保存台账，即可在下方对照 Δ PSNR 与 Δ 吻合度。
@@ -1413,7 +1413,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                   <label className="block space-y-1">
                     <div className="flex justify-between">
                       <span>步数 Steps</span>
-                      <span className="font-mono font-bold">{labSteps}</span>
+                      <span className="font-mono font-medium">{labSteps}</span>
                     </div>
                     <input
                       type="range"
@@ -1432,7 +1432,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                   <label className="block space-y-1">
                     <div className="flex justify-between">
                       <span>引导强度 CFG</span>
-                      <span className="font-mono font-bold">{labCfg.toFixed(1)}</span>
+                      <span className="font-mono font-medium">{labCfg.toFixed(1)}</span>
                     </div>
                     <input
                       type="range"
@@ -1475,7 +1475,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                       type="button"
                       size="sm"
                       onClick={handleSaveLabLog}
-                      className="h-9 flex-1 gap-1 text-xs font-semibold"
+                      className="h-9 flex-1 gap-1 text-xs font-medium"
                     >
                       <BookmarkPlus className="h-3.5 w-3.5" />
                       <span>保存实验台账</span>
@@ -1484,7 +1484,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
 
                   {state.labLogs.length > 0 && (
                     <div className="space-y-1 border-t border-[var(--ws-color-border-secondary)] pt-2">
-                      <div className="font-semibold">实验台账（{state.labLogs.length}）</div>
+                      <div className="font-medium">实验台账（{state.labLogs.length}）</div>
                       <div className="max-h-28 space-y-1 overflow-y-auto">
                         {state.labLogs.map((l) => (
                           <div
@@ -1492,7 +1492,7 @@ export const DiffusionLesson: React.FC<DiffusionLessonProps> = ({
                             className="flex items-center justify-between gap-2 rounded bg-[var(--ws-color-surface-2)] px-2.5 py-1"
                           >
                             <span className="truncate text-[var(--ws-color-text-secondary)]">{l.summary}</span>
-                            <span className="flex shrink-0 items-center gap-1.5 font-mono font-bold text-[var(--ws-color-primary)]">
+                            <span className="flex shrink-0 items-center gap-1.5 font-mono font-medium text-[var(--ws-color-primary)]">
                               {l.psnr.toFixed(1)}dB
                               <button
                                 type="button"

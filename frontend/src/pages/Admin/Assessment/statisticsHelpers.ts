@@ -172,7 +172,7 @@ export function buildTrendChartOption(
               : row.value;
           return `${row.marker ?? ""}${row.seriesName ?? ""}：${value ?? "—"}`;
         });
-        return [`<strong>${date}</strong>`, ...lines].join("<br />");
+        return [`<strong style="font-weight:500;">${date}</strong>`, ...lines].join("<br />");
       },
     },
     legend: {
@@ -287,7 +287,7 @@ export function buildScoreDistributionOption(
         const percent =
           totalCount > 0 ? `${((count / totalCount) * 100).toFixed(1)}%` : "0%";
         return [
-          `<strong>${row?.axisValue ?? ""}</strong>`,
+          `<strong style="font-weight:500;">${row?.axisValue ?? ""}</strong>`,
           `${row?.marker ?? ""}人数：${count}`,
           `占比：${percent}`,
         ].join("<br />");

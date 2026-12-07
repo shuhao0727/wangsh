@@ -203,7 +203,7 @@ export const SigmoidThresholdSvg: React.FC<SigmoidThresholdSvgProps> = ({
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">{title}</span>
+        <span className="font-medium text-[var(--ws-color-text)]">{title}</span>
         {boundaryX !== null && (
           <span className="font-mono tabular-nums text-[var(--ws-color-primary)]">
             {threshold > 1
@@ -365,7 +365,7 @@ export const SigmoidThresholdSvg: React.FC<SigmoidThresholdSvgProps> = ({
             x={PAD_X0 + 8}
             y={Math.max(PAD_Y0 + 14, sy(clampedTau) - 6)}
             fontSize={12}
-            fontWeight={600}
+            fontWeight={500}
             fill="var(--ws-color-warning)"
           >
             {threshold > 1
@@ -486,7 +486,7 @@ export const SigmoidThresholdSvg: React.FC<SigmoidThresholdSvgProps> = ({
             <span className="h-2.5 w-2.5 rounded-full bg-[var(--ws-color-success)]" />
             精准揪出 (TP)
           </span>
-          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-error)]">
+          <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-error)]">
             <span className="h-2.5 w-2.5 rotate-45 bg-[var(--ws-color-error)]" />
             危险漏诊 (FN)
           </span>
@@ -549,7 +549,7 @@ export const ConfusionMatrixCard: React.FC<ConfusionMatrixCardProps> = ({
   return (
     <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+        <span className="text-xs font-medium text-[var(--ws-color-text)]">
           2×2 混淆矩阵与评估仪表盘（共 {evalResult.total} 人 · 高危 {evalResult.positives} 人）
         </span>
         <span className="font-mono text-xs text-[var(--ws-color-text-tertiary)] tabular-nums">
@@ -562,21 +562,21 @@ export const ConfusionMatrixCard: React.FC<ConfusionMatrixCardProps> = ({
         <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-2 text-center text-[var(--ws-color-text-tertiary)]">
           真实 \ 预测
         </div>
-        <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-2 text-center font-semibold text-[var(--ws-color-text)]">
+        <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-2 text-center font-medium text-[var(--ws-color-text)]">
           预警复查 (+)
         </div>
-        <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-2 text-center font-semibold text-[var(--ws-color-text)]">
+        <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-2 text-center font-medium text-[var(--ws-color-text)]">
           放行健康 (-)
         </div>
 
-        <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-2 text-center font-semibold text-[var(--ws-color-text)]">
+        <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-2 text-center font-medium text-[var(--ws-color-text)]">
           真实高危 (1)
         </div>
         <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-2.5 text-center">
-          <div className="font-mono text-xl font-bold text-[var(--ws-color-success)] tabular-nums">
+          <div className="font-mono text-xl font-medium text-[var(--ws-color-success)] tabular-nums">
             {tp}
           </div>
-          <div className="font-semibold text-[var(--ws-color-text)]">精准揪出 TP</div>
+          <div className="font-medium text-[var(--ws-color-text)]">精准揪出 TP</div>
         </div>
         <div
           className={cn(
@@ -588,31 +588,31 @@ export const ConfusionMatrixCard: React.FC<ConfusionMatrixCardProps> = ({
         >
           <div
             className={cn(
-              "font-mono text-xl font-bold tabular-nums",
+              "font-mono text-xl font-medium tabular-nums",
               fn > 0 ? "text-[var(--ws-color-error)]" : "text-[var(--ws-color-success)]",
             )}
           >
             {fn}
           </div>
-          <div className="font-semibold text-[var(--ws-color-text)]">
+          <div className="font-medium text-[var(--ws-color-text)]">
             {fn > 0 ? "危险漏诊 FN" : "零漏诊 FN=0"}
           </div>
         </div>
 
-        <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-2 text-center font-semibold text-[var(--ws-color-text)]">
+        <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-2 text-center font-medium text-[var(--ws-color-text)]">
           真实健康 (0)
         </div>
         <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-2.5 text-center">
-          <div className="font-mono text-xl font-bold text-[var(--ws-color-warning)] tabular-nums">
+          <div className="font-mono text-xl font-medium text-[var(--ws-color-warning)] tabular-nums">
             {fp}
           </div>
-          <div className="font-semibold text-[var(--ws-color-text)]">虚惊复查 FP</div>
+          <div className="font-medium text-[var(--ws-color-text)]">虚惊复查 FP</div>
         </div>
         <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2.5 text-center">
-          <div className="font-mono text-xl font-bold text-[var(--ws-color-text)] tabular-nums">
+          <div className="font-mono text-xl font-medium text-[var(--ws-color-text)] tabular-nums">
             {tn}
           </div>
-          <div className="font-semibold text-[var(--ws-color-text-secondary)]">安心放行 TN</div>
+          <div className="font-medium text-[var(--ws-color-text-secondary)]">安心放行 TN</div>
         </div>
       </div>
 
@@ -655,7 +655,7 @@ export const ConfusionMatrixCard: React.FC<ConfusionMatrixCardProps> = ({
           >
             <div className="flex items-center justify-between">
               <span className="text-[var(--ws-color-text-secondary)]">{m.label}</span>
-              <span className={cn("font-mono font-bold tabular-nums", m.textColor)}>
+              <span className={cn("font-mono font-medium tabular-nums", m.textColor)}>
                 {m.val.toFixed(1)}%
               </span>
             </div>
@@ -852,7 +852,7 @@ export const CrossEntropyCurveSvg: React.FC<CrossEntropyCurveSvgProps> = ({ actu
             y={Math.max(cy0 + 16, py(bceVal) + 4)}
             textAnchor={prob > 0.65 ? "end" : "start"}
             fontSize={12}
-            fontWeight={600}
+            fontWeight={500}
             fill="var(--ws-color-error)"
           >
             BCE = {bceVal.toFixed(2)}（MSE 仅 {mseVal.toFixed(2)}）
@@ -957,7 +957,7 @@ export const ThresholdSeesawSvg: React.FC<ThresholdSeesawSvgProps> = ({
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">
+        <span className="font-medium text-[var(--ws-color-text)]">
           {mode === "prf"
             ? "阈值权衡跷跷板（Precision / Recall / F1）"
             : `ROC 曲线（全阈值综合排序能力 AUC = ${aucRoc.toFixed(3)}）`}
@@ -970,7 +970,7 @@ export const ThresholdSeesawSvg: React.FC<ThresholdSeesawSvgProps> = ({
               className={cn(
                 "rounded px-2.5 py-1 text-xs font-medium transition-colors",
                 mode === "prf"
-                  ? "bg-[var(--ws-color-surface)] font-semibold text-[var(--ws-color-primary)]"
+                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)]"
                   : "text-[var(--ws-color-text-secondary)]",
               )}
             >
@@ -982,7 +982,7 @@ export const ThresholdSeesawSvg: React.FC<ThresholdSeesawSvgProps> = ({
               className={cn(
                 "rounded px-2.5 py-1 text-xs font-medium transition-colors",
                 mode === "roc"
-                  ? "bg-[var(--ws-color-surface)] font-semibold text-[var(--ws-color-primary)]"
+                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)]"
                   : "text-[var(--ws-color-text-secondary)]",
               )}
             >
@@ -1128,7 +1128,7 @@ export const ThresholdSeesawSvg: React.FC<ThresholdSeesawSvgProps> = ({
                 y={my0 + 14}
                 textAnchor={currentThreshold > 0.72 ? "end" : "start"}
                 fontSize={12}
-                fontWeight={600}
+                fontWeight={500}
                 fill="var(--ws-color-text)"
               >
                 当前 τ={currentThreshold.toFixed(2)}
@@ -1170,7 +1170,7 @@ export const ThresholdSeesawSvg: React.FC<ThresholdSeesawSvgProps> = ({
                     x={Math.min(w - mx1 - 10, pxNorm(currentRocPt.fpr) + 10)}
                     y={Math.max(my0 + 16, pyPct(currentRocPt.tpr * 100) + 16)}
                     fontSize={12}
-                    fontWeight={600}
+                    fontWeight={500}
                     fill="var(--ws-color-warning)"
                   >
                     τ={currentThreshold.toFixed(2)} (FPR {(currentRocPt.fpr * 100).toFixed(0)}%, TPR{" "}

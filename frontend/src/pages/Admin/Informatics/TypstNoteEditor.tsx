@@ -504,7 +504,7 @@ const TypstNoteEditorInner: React.FC<{
             role="alert"
             className="rounded-md border border-[color-mix(in_srgb,var(--ws-color-error)_20%,transparent)] border-l-2 border-l-destructive bg-surface p-3"
           >
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-destructive">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-destructive">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />
               <span>Typst 预览失败</span>
             </div>
@@ -628,7 +628,7 @@ const TypstNoteEditorInner: React.FC<{
           <div className="typst-editor-main">
             <div className="typst-editor-main-head">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-base">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-base">
                   <FileCode2 className="h-3.5 w-3.5 text-primary" />
                   内容
                 </span>
@@ -786,7 +786,7 @@ const TypstNoteEditorInner: React.FC<{
           <DialogHeader className="shrink-0 border-b border-border-secondary px-5 py-4 text-left">
             <div className="flex items-center gap-2">
               <FolderTree className="h-4 w-4 text-primary" />
-              <DialogTitle className="text-base font-semibold text-text-base">管理分类</DialogTitle>
+              <DialogTitle className="text-base font-medium text-text-base">管理分类</DialogTitle>
             </div>
             <DialogDescription className="text-xs text-text-tertiary">
               使用斜杠分隔多级路径（例如：竞赛/CSP/基础），可调整显示排序。
@@ -908,7 +908,7 @@ const TypstNoteEditorInner: React.FC<{
           <DialogHeader className="shrink-0 border-b border-border-secondary px-5 py-4 text-left">
             <div className="flex items-center gap-2">
               <Palette className="h-4 w-4 text-primary" />
-              <DialogTitle className="text-base font-semibold text-text-base">编辑样式</DialogTitle>
+              <DialogTitle className="text-base font-medium text-text-base">编辑样式</DialogTitle>
             </div>
             <DialogDescription className="text-xs text-text-tertiary">
               管理全局 Typst 样式模板源码，保存后可实时重新编译当前笔记预览。

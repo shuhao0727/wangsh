@@ -806,10 +806,10 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 误差追责挑战）
               </span>
-              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+              <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                 答案猜错了，6 条神经连线谁该背锅？手调盲改 vs 反向传播自动进化
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
@@ -823,7 +823,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12">
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-6">
                 <div className="flex items-center justify-between">
-                  <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                  <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                     方式 A：人类盲目手调单一权重 w_out1
                   </h3>
                   <span className="font-mono text-xs text-[var(--ws-color-text-tertiary)]">
@@ -833,7 +833,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                 <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-4 text-xs space-y-3">
                   <div className="flex justify-between font-mono">
                     <span>当前 w_out1 = {introManualWout1.toFixed(2)}</span>
-                    <span className="font-bold text-amber-700">
+                    <span className="font-medium text-amber-700">
                       预测 ŷ={introManualTrace.yHat.toFixed(3)} · Loss={introManualTrace.loss.toFixed(4)}
                     </span>
                   </div>
@@ -855,7 +855,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
 
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-primary)]">
+                  <h3 className="m-0 text-sm font-medium text-[var(--ws-color-primary)]">
                     方式 B：链式法则反向传播（6 条边同步进化）
                   </h3>
                   <div className="flex items-center gap-2">
@@ -871,13 +871,13 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                         责任越大的边改得越多，6 条边一步同步朝降 Loss 方向移动。
                       </p>
                     </ConceptTipPopover>
-                    <span className="whitespace-nowrap font-mono text-xs font-bold text-[var(--ws-color-primary)]">
+                    <span className="whitespace-nowrap font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                       ŷ={introAutoTrace.yHat.toFixed(3)} · Loss={introAutoTrace.loss.toFixed(4)}
                     </span>
                   </div>
                 </div>
                 <div className="space-y-2 rounded-lg bg-[var(--ws-color-surface-2)] p-4 text-xs">
-                  <div className="font-semibold text-[var(--ws-color-text)]">当前责任最大 Top-3 连线：</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">当前责任最大 Top-3 连线：</div>
                   {introAutoTrace.blameRank.slice(0, 3).map((item) => (
                     <div key={item.id} className="flex items-center justify-between font-mono text-[var(--ws-color-text-secondary)]">
                       <span>{item.label}</span>
@@ -905,7 +905,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
             </div>
 
             <div className="flex justify-end">
-              <Button type="button" onClick={() => goStep("explore")} className="h-9 gap-1.5 px-5 text-xs font-semibold">
+              <Button type="button" onClick={() => goStep("explore")} className="h-9 gap-1.5 px-5 text-xs font-medium">
                 <span>带着疑问进入 ② 小组探究（解剖计算图追责）</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
@@ -918,14 +918,14 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   02 · 小组探究（约 8 分钟 · 双向计算图透明实验室）
                 </span>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   单步透视：前向算结果 → 反向按连线算梯度 → 权重进化
                 </h2>
               </div>
-              <Button type="button" size="sm" onClick={() => goStep("theory")} className="h-9 gap-1.5 px-4 text-xs font-semibold">
+              <Button type="button" size="sm" onClick={() => goStep("theory")} className="h-9 gap-1.5 px-4 text-xs font-medium">
                 <span>总结规律进 ③ 理论讲解</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
@@ -934,7 +934,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
             <div className="grid gap-5 lg:grid-cols-12">
               <aside className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs lg:col-span-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-[var(--ws-color-text)]">样本与超参数控制</span>
+                  <span className="font-medium text-[var(--ws-color-text)]">样本与超参数控制</span>
                   <ConceptTipPopover label="实验怎么看？" title="透视计算图操作指引" variant="tip" align="right">
                     <p className="m-0">
                       ① 点击右侧任意连线，下方会即时展开该边的链式求导公式。
@@ -980,7 +980,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                         type="button"
                         onClick={() => setExpTarget(t)}
                         className={cn(
-                          "rounded border px-2.5 py-1 font-mono font-semibold",
+                          "rounded border px-2.5 py-1 font-mono font-medium",
                           expTarget === t
                             ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)]",
@@ -1016,7 +1016,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                 <label className="block space-y-1">
                   <div className="flex justify-between">
                     <span className="text-[var(--ws-color-text-secondary)]">学习率 LR</span>
-                    <span className="font-mono font-bold text-[var(--ws-color-primary)]">{expLr.toFixed(2)}</span>
+                    <span className="font-mono font-medium text-[var(--ws-color-primary)]">{expLr.toFixed(2)}</span>
                   </div>
                   <input
                     type="range"
@@ -1100,7 +1100,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                 />
 
                 <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs space-y-2">
-                  <div className="font-semibold text-[var(--ws-color-primary)]">
+                  <div className="font-medium text-[var(--ws-color-primary)]">
                     当前选中连线：{selectedEdge.label}
                   </div>
                   <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-[var(--ws-color-text)]">
@@ -1122,10 +1122,10 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
         {step === "theory" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                 03 · 理论讲解（约 8 分钟 · 4 页互动原理拆解）
               </span>
-              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+              <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                 {slide.title}
               </h2>
             </header>
@@ -1139,7 +1139,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                   className={cn(
                     "rounded-lg border px-3 py-2.5 text-left text-xs transition-colors",
                     slideIdx === idx
-                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                   )}
                 >
@@ -1151,7 +1151,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
             <div className="grid gap-6 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6 lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     {slide.badge}
                   </span>
                   <ConceptTipPopover label="术语速查" title={slide.tipTitle} align="right">
@@ -1273,7 +1273,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               ) : (
-                <Button type="button" onClick={() => goStep("experiment")} className="h-9 gap-1.5 px-5 text-xs font-semibold">
+                <Button type="button" onClick={() => goStep("experiment")} className="h-9 gap-1.5 px-5 text-xs font-medium">
                   <span>进入 ④ 试验探究平台</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -1288,14 +1288,14 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟 · 梯度救护 + 四激活竞速 + Python 真代码）
                   </span>
-                  <h2 className={cn("mt-0.5 m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                  <h2 className={cn("mt-0.5 m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                     救活深层梯度消失、唤醒死亡 ReLU，再跑四激活同屏竞速
                   </h2>
                 </div>
-                <Button type="button" size="sm" onClick={() => goStep("report")} className="h-9 gap-1.5 px-4 text-xs font-semibold">
+                <Button type="button" size="sm" onClick={() => goStep("report")} className="h-9 gap-1.5 px-4 text-xs font-medium">
                   <span>汇总成果进 ⑤ 小组汇报</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -1325,7 +1325,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                     >
                       <Icon className="h-4 w-4 shrink-0 text-[var(--ws-color-primary)]" />
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-[var(--ws-color-text)]">{t.title}</div>
+                        <div className="text-xs font-medium text-[var(--ws-color-text)]">{t.title}</div>
                         <div className="truncate text-xs text-[var(--ws-color-text-tertiary)]">{t.sub}</div>
                       </div>
                     </button>
@@ -1379,13 +1379,13 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                 {challengeTab === "vanish" ? (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
-                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                         任务目标：在网络深度 ≥ 5 层的前提下，把最浅层梯度保留率拉升到 ≥ 45%（且不使用 Linear 无激活）
                       </h3>
                       <label className="block space-y-1">
                         <div className="flex justify-between">
                           <span>网络深度 Depth</span>
-                          <span className="font-mono font-bold">{vanishDepth} 层</span>
+                          <span className="font-mono font-medium">{vanishDepth} 层</span>
                         </div>
                         <input
                           type="range"
@@ -1420,7 +1420,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                       <label className="block space-y-1">
                         <div className="flex justify-between">
                           <span>权重初始化尺度</span>
-                          <span className="font-mono font-bold">{vanishInitScale.toFixed(1)}×</span>
+                          <span className="font-mono font-medium">{vanishInitScale.toFixed(1)}×</span>
                         </div>
                         <input
                           type="range"
@@ -1442,7 +1442,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                       >
                         {vanishFlow.diagnosisText}
                         {vanishCurrentPass ? (
-                          <div className="mt-1 inline-flex items-center gap-1 font-bold">
+                          <div className="mt-1 inline-flex items-center gap-1 font-medium">
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>已救活深层梯度回传！</span>
                           </div>
@@ -1468,7 +1468,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                 ) : (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
-                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                         任务目标：初始偏置过负（-2.6）让神经元落入零梯度死区；调节激活或偏置使梯度保留率恢复至 ≥ 5%（禁用 Linear）。
                       </h3>
                       <div className="grid grid-cols-2 gap-1.5">
@@ -1491,7 +1491,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                       <label className="block space-y-1">
                         <div className="flex justify-between">
                           <span>神经元偏置偏移 biasShift</span>
-                          <span className="font-mono font-bold">{deadBiasShift.toFixed(1)}</span>
+                          <span className="font-mono font-medium">{deadBiasShift.toFixed(1)}</span>
                         </div>
                         <input
                           type="range"
@@ -1513,7 +1513,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                       >
                         {deadFlow.diagnosisText}
                         {deadCurrentPass ? (
-                          <div className="mt-1 inline-flex items-center gap-1 font-bold">
+                          <div className="mt-1 inline-flex items-center gap-1 font-medium">
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>已成功唤醒神经元梯度回传！</span>
                           </div>
@@ -1538,7 +1538,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                 <div className="grid gap-5 lg:grid-cols-12">
                 <aside className="space-y-3.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs lg:col-span-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-[var(--ws-color-text)]">选择竞速战场与训练超参</span>
+                    <span className="font-medium text-[var(--ws-color-text)]">选择竞速战场与训练超参</span>
                     <ConceptTipPopover label="调参指南" title="初始化尺度与学习率的作用" variant="tip" align="right">
                       <p className="m-0">
                         <strong>初始化尺度</strong>：太小易让信号微弱，太大易把 Sigmoid/Tanh 推入饱和死区。
@@ -1575,7 +1575,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                   <label className="block space-y-1">
                     <div className="flex justify-between">
                       <span>隐藏宽度 H</span>
-                      <span className="font-mono font-bold">{raceHidden}</span>
+                      <span className="font-mono font-medium">{raceHidden}</span>
                     </div>
                     <input
                       type="range"
@@ -1590,7 +1590,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                   <label className="block space-y-1">
                     <div className="flex justify-between">
                       <span>学习率 LR</span>
-                      <span className="font-mono font-bold">{raceLr.toFixed(2)}</span>
+                      <span className="font-mono font-medium">{raceLr.toFixed(2)}</span>
                     </div>
                     <input
                       type="range"
@@ -1605,7 +1605,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                   <label className="block space-y-1">
                     <div className="flex justify-between">
                       <span>训练轮数 Epochs</span>
-                      <span className="font-mono font-bold">{raceEpochs}</span>
+                      <span className="font-mono font-medium">{raceEpochs}</span>
                     </div>
                     <input
                       type="range"
@@ -1620,7 +1620,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                   <label className="block space-y-1">
                     <div className="flex justify-between">
                       <span>初始化尺度</span>
-                      <span className="font-mono font-bold">{raceInitScale.toFixed(1)}×</span>
+                      <span className="font-mono font-medium">{raceInitScale.toFixed(1)}×</span>
                     </div>
                     <input
                       type="range"
@@ -1640,7 +1640,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
 
                   {state.labLogs.length > 0 && (
                     <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-2">
-                      <div className="font-semibold text-[var(--ws-color-text)]">实验台账（{state.labLogs.length}）</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">实验台账（{state.labLogs.length}）</div>
                       <div className="max-h-32 space-y-1 overflow-y-auto">
                         {state.labLogs.map((l) => (
                           <div
@@ -1650,7 +1650,7 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                             <span className="truncate text-[var(--ws-color-text-secondary)]">
                               {l.bestActLabel} · {l.summary}
                             </span>
-                            <span className="flex shrink-0 items-center gap-1 font-mono font-bold text-[var(--ws-color-primary)]">
+                            <span className="flex shrink-0 items-center gap-1 font-mono font-medium text-[var(--ws-color-primary)]">
                               {l.bestAccuracy.toFixed(0)}%
                               <button
                                 type="button"
@@ -1706,8 +1706,8 @@ export const BackpropLesson: React.FC<BackpropLessonProps> = ({
                   <div className="grid gap-2.5 sm:grid-cols-4">
                     {raceResult.series.map((s) => (
                       <div key={s.act} className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs">
-                        <div className="font-semibold text-[var(--ws-color-text)]">{s.label}</div>
-                        <div className="mt-1 font-mono text-lg font-bold text-[var(--ws-color-primary)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">{s.label}</div>
+                        <div className="mt-1 font-mono text-lg font-medium text-[var(--ws-color-primary)]">
                           {s.finalAccuracy.toFixed(1)}%
                         </div>
                         <div className="font-mono text-[var(--ws-color-text-tertiary)]">

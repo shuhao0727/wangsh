@@ -59,7 +59,7 @@ export const StudentProfileDialog: React.FC<StudentProfileDialogProps> = ({
     <DialogContent className="flex max-h-[86vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
       <DialogHeader className="shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-6 py-4 pr-12 text-left">
         <div className="flex flex-wrap items-center gap-2">
-          <DialogTitle className="text-base font-semibold text-text-base">
+          <DialogTitle className="text-base font-medium text-text-base">
             学生画像详情
           </DialogTitle>
           {studentMeta?.userName ? (

@@ -93,12 +93,12 @@ export const KnnStepExperiment: React.FC<KnnStepExperimentProps> = ({
       <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+            <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
               04 · 试验探究（约 12 分钟 · 已点亮 {achieved} / 5 项探究成就）
             </span>
             <h2
-              className={`mt-1 m-0 font-semibold text-[var(--ws-color-text)] ${
-                projectorMode ? "text-3xl" : "text-2xl"
+              className={`mt-1 m-0 font-medium text-[var(--ws-color-text)] ${
+                projectorMode ? "text-2xl" : "text-xl"
               }`}
             >
               动态实验平台：攻防破局、真实误差实验室与开放 Python 试验场
@@ -121,7 +121,7 @@ export const KnnStepExperiment: React.FC<KnnStepExperimentProps> = ({
               type="button"
               size="sm"
               onClick={onNext}
-              className="h-9 gap-1.5 px-4 text-xs font-semibold"
+              className="h-9 gap-1.5 px-4 text-xs font-medium"
             >
               <span>汇总成果进 ⑤ 小组汇报</span>
               <ArrowRight className="h-4 w-4" />
@@ -156,7 +156,7 @@ export const KnnStepExperiment: React.FC<KnnStepExperimentProps> = ({
                   <Icon className="h-4 w-4" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{m.label}</span>
+                  <span className="block truncate text-sm font-medium">{m.label}</span>
                   <span
                     className={cn(
                       "block truncate text-xs",

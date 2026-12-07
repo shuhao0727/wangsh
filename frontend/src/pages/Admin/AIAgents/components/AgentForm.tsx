@@ -2,6 +2,7 @@
  * AI智能体表单组件
  */
 import { showMessage } from "@/lib/toast";
+import { copyTextSafe } from "@/lib/clipboard";
 import React, { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -314,7 +315,7 @@ const AgentForm: React.FC<AgentFormProps> = ({
               {/* 分区 1：基本信息 */}
               <section className="space-y-3.5" aria-label="基本信息">
                 <div className="flex items-center justify-between">
-                  <h3 className="m-0 text-xs font-semibold tracking-wide text-text-tertiary">
+                  <h3 className="m-0 text-xs font-medium tracking-wide text-text-tertiary">
                     基本信息
                   </h3>
                 </div>
@@ -398,7 +399,7 @@ const AgentForm: React.FC<AgentFormProps> = ({
                 aria-label="接口配置"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="m-0 text-xs font-semibold tracking-wide text-text-tertiary">
+                  <h3 className="m-0 text-xs font-medium tracking-wide text-text-tertiary">
                     接口配置
                   </h3>
                   {isDifyAgent ? (
@@ -819,10 +820,10 @@ const AgentForm: React.FC<AgentFormProps> = ({
             <Button
               type="button"
               onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(revealedApiKey);
+                const ok = await copyTextSafe(revealedApiKey);
+                if (ok) {
                   showMessage.success("已复制到剪贴板");
-                } catch {
+                } else {
                   showMessage.error("复制失败");
                 }
               }}

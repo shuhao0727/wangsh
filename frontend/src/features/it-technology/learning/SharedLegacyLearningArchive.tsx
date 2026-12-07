@@ -44,6 +44,7 @@ import { fetchLearningBookContent, filterByKeyword } from "@/features/it-technol
 import MindMapViewer from "@/features/it-technology/learning/MindMapViewer";
 import type { LearningBook } from "@/features/it-technology/learning/types";
 import { showMessage } from "@/lib/toast";
+import { copyTextSafe } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 import { useOptionalAuth } from "@hooks/useAuth";
 import { api } from "@services";
@@ -517,7 +518,7 @@ export const SharedLegacyLearningArchive: FC<
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="m-0 truncate text-sm font-semibold text-[var(--ws-color-text)]">
+              <h1 className="m-0 truncate text-sm font-medium text-[var(--ws-color-text)]">
                 {config.headerTitle}
               </h1>
               <span className="hidden text-xs text-[var(--ws-color-text-tertiary)] xl:inline">
@@ -596,7 +597,7 @@ export const SharedLegacyLearningArchive: FC<
           <div className="flex shrink-0 items-center justify-between border-b border-[var(--ws-color-border-secondary)] px-4 py-2.5">
             <div className="flex items-center gap-2">
               <MapIcon className="h-4 w-4 text-[var(--ws-color-primary)]" />
-              <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+              <span className="text-xs font-medium text-[var(--ws-color-text)]">
                 {config.mindmapTitle}
               </span>
             </div>
@@ -667,10 +668,10 @@ export const SharedLegacyLearningArchive: FC<
             return (
               <div key={section.key} className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="m-0 flex items-center gap-2 text-sm font-semibold text-[var(--ws-color-text)]">
+                  <h3 className="m-0 flex items-center gap-2 text-sm font-medium text-[var(--ws-color-text)]">
                     <span
                       className={cn(
-                        "inline-flex h-5 w-5 items-center justify-center rounded text-xs font-semibold tabular-nums text-white",
+                        "inline-flex h-5 w-5 items-center justify-center rounded text-xs font-medium tabular-nums text-white",
                         section.indexBgClass,
                       )}
                     >
@@ -747,7 +748,7 @@ export const SharedLegacyLearningArchive: FC<
           {Object.entries(toolsByCategory).map(([category, tools]) => (
             <div key={category} className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <h3 className="m-0 flex items-center gap-2 text-sm font-semibold text-[var(--ws-color-text)]">
+                <h3 className="m-0 flex items-center gap-2 text-sm font-medium text-[var(--ws-color-text)]">
                   {config.categoryIcons[category] ?? (
                     <Wrench className="h-4 w-4 text-[var(--ws-color-primary)]" />
                   )}
@@ -765,7 +766,7 @@ export const SharedLegacyLearningArchive: FC<
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-[var(--ws-color-text)]">{tool.name}</span>
+                        <span className="text-sm font-medium text-[var(--ws-color-text)]">{tool.name}</span>
                         <div className="flex shrink-0 items-center gap-1.5">
                           {tool.difficulty && (
                             <Badge variant={DIFFICULTY_BADGE_VARIANT[tool.difficulty] ?? "default"} className="text-xs">
@@ -823,7 +824,7 @@ export const SharedLegacyLearningArchive: FC<
 
           <div className="mt-2 flex flex-col gap-3.5 border-t border-[var(--ws-color-border-secondary)] pt-5">
             <div className="flex items-center justify-between">
-              <h3 className="m-0 flex items-center gap-2 text-sm font-semibold text-[var(--ws-color-text)]">
+              <h3 className="m-0 flex items-center gap-2 text-sm font-medium text-[var(--ws-color-text)]">
                 <BookOpen className="h-4 w-4 text-[var(--ws-color-primary)]" />
                 <span>学习资源</span>
               </h3>
@@ -914,7 +915,7 @@ const ExperimentCard: FC<{
       >
         <div>
           <div className="flex items-start justify-between gap-2">
-            <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">{experiment.name}</h3>
+            <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">{experiment.name}</h3>
             <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
@@ -1000,7 +1001,7 @@ const ExperimentCard: FC<{
           aria-label={`${experiment.name} - 实验详情`}
         >
           <div className="shrink-0 border-b border-[var(--ws-color-border-secondary)] px-6 pt-5 pb-3.5 pr-12">
-            <DialogTitle className="mb-2 text-base font-semibold text-[var(--ws-color-text)]">
+            <DialogTitle className="mb-2 text-base font-medium text-[var(--ws-color-text)]">
               {experiment.name}
             </DialogTitle>
             <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--ws-color-text-tertiary)]">
@@ -1066,10 +1067,10 @@ const ExperimentCard: FC<{
                     type="button"
                     className="inline-flex items-center gap-1 rounded border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--ws-color-text-secondary)] transition-colors hover:border-[var(--ws-color-primary)] hover:text-[var(--ws-color-primary)]"
                     onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(experiment.code || "");
+                      const ok = await copyTextSafe(experiment.code || "");
+                      if (ok) {
                         showMessage.success("代码已复制到剪贴板");
-                      } catch {
+                      } else {
                         showMessage.error("复制失败");
                       }
                     }}
@@ -1115,7 +1116,7 @@ const ExperimentCard: FC<{
                 )}
                 {experiment.expected_output && (
                   <>
-                    <h3 className="mb-2 text-sm font-semibold text-[var(--ws-color-text)]">预期输出</h3>
+                    <h3 className="mb-2 text-sm font-medium text-[var(--ws-color-text)]">预期输出</h3>
                     <div className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4">
                       <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
                         {experiment.expected_output}
@@ -1134,7 +1135,7 @@ const ExperimentCard: FC<{
                 <ul className="space-y-3.5">
                   {experiment.reflection.map((r, i) => (
                     <li key={i} className="flex gap-3">
-                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-xs font-semibold tabular-nums text-[var(--ws-color-text-secondary)]">
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-xs font-medium tabular-nums text-[var(--ws-color-text-secondary)]">
                         {i + 1}
                       </span>
                       <span className="pt-0.5 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1181,7 +1182,7 @@ const ResourceCard: FC<{
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-semibold text-[var(--ws-color-text)]">{item.title}</span>
+              <span className="truncate text-sm font-medium text-[var(--ws-color-text)]">{item.title}</span>
               <span className="shrink-0 rounded border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2 py-0.5 text-xs font-medium text-[var(--ws-color-text-secondary)]">
                 {typeConfig?.label || item.type}
               </span>

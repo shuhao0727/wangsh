@@ -200,7 +200,7 @@ const MiniMindmapSvg: React.FC<{ data: MiniMindmapPreviewData; accentColor: stri
         y={rootY + 4}
         textAnchor="middle"
         fontSize="11.5"
-        fontWeight="600"
+        fontWeight="550"
         fill="#FFFFFF"
       >
         中心主题
@@ -439,7 +439,7 @@ const MindmapGallery: React.FC = () => {
 
       <div className="flex min-h-14 items-center justify-between gap-2 px-3.5 py-3">
         <div className="min-w-0 flex-1">
-          <p className="m-0 truncate text-sm font-semibold text-text-base">{item.title}</p>
+          <p className="m-0 truncate text-sm font-medium text-text-base">{item.title}</p>
           <div className="mt-1 flex items-center gap-2">
             <span
               className={`inline-flex items-center rounded-[var(--ws-radius-sm)] border px-1.5 py-0 text-xs font-medium ${
@@ -512,7 +512,7 @@ const MindmapGallery: React.FC = () => {
             <nav aria-label="面包屑导航" className="flex min-w-0 items-center gap-1.5 text-sm">
               <span className="text-text-secondary">信息技术</span>
               <span className="text-text-tertiary" aria-hidden="true">/</span>
-              <span className="truncate font-semibold text-text-base">思维导图</span>
+              <span className="truncate font-medium text-text-base">思维导图</span>
             </nav>
             <span className="hidden rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2 py-0.5 text-xs font-medium text-text-secondary sm:inline-flex">
               知识结构工作区
@@ -534,7 +534,7 @@ const MindmapGallery: React.FC = () => {
           <div className="flex flex-col gap-3 border-b border-[var(--ws-color-border-secondary)] pb-3 lg:flex-row lg:items-end lg:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-baseline gap-2.5">
-                <h1 className="m-0 text-lg font-semibold text-text-base">思维导图</h1>
+                <h1 className="m-0 text-lg font-medium text-text-base">思维导图</h1>
                 <p className="m-0 text-xs text-text-secondary">知识结构浏览、预览与在线编辑</p>
               </div>
               <TabsList className="mt-2 h-9 w-auto justify-start gap-5 border-b-0">

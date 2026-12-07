@@ -121,7 +121,7 @@
 .article-toc-title {
   margin: 0;
   font-size: var(--ws-text-md);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--ws-line-height-heading);
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);
@@ -238,7 +238,7 @@
   border-color: color-mix(in srgb, var(--ws-color-primary) 18%, var(--ws-color-border-secondary));
   color: var(--ws-color-primary);
   box-shadow: var(--ws-dawn-pill-shadow);
-  font-weight: 600;
+  font-weight: 500;
   transform: translateX(0);
 }
 
@@ -452,7 +452,7 @@
 .article-detail-title {
   margin-block: 0 calc(var(--ws-space-unit) * 4.5);
   font-size: var(--ws-text-2xl);
-  font-weight: 700;
+  font-weight: 550;
   line-height: 1.38;
   letter-spacing: -0.022em;
   color: var(--ws-color-text);
@@ -604,7 +604,7 @@
 /* 严格对齐全站 6 级 --ws-text-* 字号标尺 */
 .article-content.ws-markdown h1 {
   font-size: var(--ws-text-xl);
-  font-weight: 700;
+  font-weight: 550;
   margin-block: 2.25rem 1rem;
   padding-block-end: 0.55rem;
   border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
@@ -612,7 +612,7 @@
 
 .article-content.ws-markdown h2 {
   font-size: var(--ws-text-lg);
-  font-weight: 650;
+  font-weight: 550;
   margin-block: 2rem 0.85rem;
   padding-block-end: 0.4rem;
   border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
@@ -620,26 +620,26 @@
 
 .article-content.ws-markdown h3 {
   font-size: var(--ws-text-md);
-  font-weight: 650;
+  font-weight: 550;
   margin-block: 1.5rem 0.6rem;
 }
 
 .article-content.ws-markdown h4 {
   font-size: var(--ws-text-sm);
-  font-weight: 650;
+  font-weight: 550;
   margin-block: 1.25rem 0.5rem;
 }
 
 .article-content.ws-markdown h5 {
   font-size: var(--ws-text-sm);
-  font-weight: 600;
+  font-weight: 550;
   margin-block: 1.05rem 0.4rem;
   color: var(--ws-color-text-secondary);
 }
 
 .article-content.ws-markdown h6 {
   font-size: var(--ws-text-xs);
-  font-weight: 600;
+  font-weight: 550;
   margin-block: 0.9rem 0.35rem;
   color: var(--ws-color-text-secondary);
 }
@@ -651,7 +651,7 @@
 }
 
 .article-content.ws-markdown strong {
-  font-weight: 650;
+  font-weight: 550;
   color: var(--ws-color-text);
 }
 
@@ -889,7 +889,7 @@
 .article-content.ws-markdown th {
   background: var(--ws-table-header-bg);
   font-size: var(--ws-text-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-text-secondary);
   white-space: nowrap;
 }
@@ -956,7 +956,7 @@
 .article-empty-title {
   margin-block: 0 0.5rem;
   font-size: var(--ws-text-lg);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-text);
 }
 
@@ -1110,7 +1110,7 @@
 
 .article-adjacent-title {
   font-size: var(--ws-text-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-text);
   overflow: hidden;
   text-overflow: ellipsis;

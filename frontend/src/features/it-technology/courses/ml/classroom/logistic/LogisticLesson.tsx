@@ -776,7 +776,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
             <div className="space-y-6">
               <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     01 · 情景引入（约 4 分钟）
                   </span>
                   <ConceptTipPopover label="为何 95% 可能是废品？" title="类别不平衡与准确率假象" variant="tip" align="right">
@@ -787,7 +787,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                     </p>
                   </ConceptTipPopover>
                 </div>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   体检初筛值班挑战：95% 准确率的「废品模型」为什么会漏诊？
                 </h2>
                 <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
@@ -799,7 +799,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                 {/* 左侧：5 轮值班医生 PK */}
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
                   <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ws-color-primary)]">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ws-color-primary)]">
                       <Swords className="h-4 w-4" />
                       校医值班初判 PK（第 {Math.min(pkIdx + 1, LOGISTIC_PK_ROUNDS.length)} /{" "}
                       {LOGISTIC_PK_ROUNDS.length} 位同学）
@@ -820,10 +820,10 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                     <div className="space-y-4">
                       <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h3 className="m-0 text-base font-bold text-[var(--ws-color-text)]">
+                          <h3 className="m-0 text-base font-medium text-[var(--ws-color-text)]">
                             {currentPkRound.name}
                           </h3>
-                          <span className="rounded-full bg-[var(--ws-color-primary-soft)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--ws-color-primary)] tabular-nums">
+                          <span className="rounded-full bg-[var(--ws-color-primary-soft)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--ws-color-primary)] tabular-nums">
                             综合异常指数 {currentPkRound.riskIndex} / 100
                           </span>
                         </div>
@@ -845,7 +845,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                           type="button"
                           variant="outline"
                           onClick={() => handlePkChoice(0)}
-                          className="h-11 justify-center gap-2 text-sm font-semibold"
+                          className="h-11 justify-center gap-2 text-sm font-medium"
                         >
                           <ShieldCheck className="h-4 w-4 text-[var(--ws-color-success)]" />
                           <span>判定：放行健康（0）</span>
@@ -853,7 +853,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                         <Button
                           type="button"
                           onClick={() => handlePkChoice(1)}
-                          className="h-11 justify-center gap-2 text-sm font-semibold"
+                          className="h-11 justify-center gap-2 text-sm font-medium"
                         >
                           <ShieldAlert className="h-4 w-4" />
                           <span>判定：预警复查（1）</span>
@@ -865,19 +865,19 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                       <div className="grid grid-cols-3 gap-3 text-center">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
                           <div className="text-xs text-[var(--ws-color-text-tertiary)]">你的准确判断</div>
-                          <div className="mt-1 font-mono text-2xl font-bold text-[var(--ws-color-primary)] tabular-nums">
+                          <div className="mt-1 font-mono text-xl font-medium text-[var(--ws-color-primary)] tabular-nums">
                             {persisted.pkHumanCorrect}/5
                           </div>
                         </div>
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
                           <div className="text-xs text-[var(--ws-color-text-tertiary)]">逻辑回归（τ=0.35）</div>
-                          <div className="mt-1 font-mono text-2xl font-bold text-[var(--ws-color-success)] tabular-nums">
+                          <div className="mt-1 font-mono text-xl font-medium text-[var(--ws-color-success)] tabular-nums">
                             {persisted.pkAiCorrect}/5
                           </div>
                         </div>
                         <div className="rounded-lg bg-[var(--ws-color-error-soft)] p-3">
                           <div className="text-xs text-[var(--ws-color-error)]">偷懒全猜健康</div>
-                          <div className="mt-1 font-mono text-2xl font-bold text-[var(--ws-color-error)] tabular-nums">
+                          <div className="mt-1 font-mono text-xl font-medium text-[var(--ws-color-error)] tabular-nums">
                             0/3 高危
                           </div>
                         </div>
@@ -890,7 +890,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
 
                   {pkHistory.length > 0 && (
                     <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-3 text-xs">
-                      <div className="font-semibold text-[var(--ws-color-text-secondary)]">
+                      <div className="font-medium text-[var(--ws-color-text-secondary)]">
                         已审阅记录：
                       </div>
                       {pkHistory.map((item) => (
@@ -916,7 +916,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                 {/* 右侧：95% 准确率骗局拆解 */}
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-5">
                   <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ws-color-warning)]">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ws-color-warning)]">
                       <AlertTriangle className="h-4 w-4" />
                       95% 准确率骗局对比（100 名新生）
                     </span>
@@ -930,17 +930,17 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                     type="button"
                     variant={trapRevealed ? "outline" : "default"}
                     onClick={() => setTrapRevealed((v) => !v)}
-                    className="h-9 w-full text-xs font-semibold"
+                    className="h-9 w-full text-xs font-medium"
                   >
                     {trapRevealed ? "已揭穿「95% 废品模型」真相" : "一键对比：全猜健康 vs 初筛逻辑回归"}
                   </Button>
 
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="rounded-lg border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-3 text-xs">
-                      <div className="font-semibold text-[var(--ws-color-error)]">
+                      <div className="font-medium text-[var(--ws-color-error)]">
                         偷懒全猜健康（废品模型）
                       </div>
-                      <div className="mt-2 font-mono text-2xl font-bold text-[var(--ws-color-text)] tabular-nums">
+                      <div className="mt-2 font-mono text-xl font-medium text-[var(--ws-color-text)] tabular-nums">
                         {baseDummy.accuracy.toFixed(1)}% 准确率
                       </div>
                       <div className="mt-1 font-mono text-[var(--ws-color-error)] tabular-nums">
@@ -956,10 +956,10 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] opacity-75",
                       )}
                     >
-                      <div className="font-semibold text-[var(--ws-color-success)]">
+                      <div className="font-medium text-[var(--ws-color-success)]">
                         逻辑回归初筛（τ=0.25）
                       </div>
-                      <div className="mt-2 font-mono text-2xl font-bold text-[var(--ws-color-text)] tabular-nums">
+                      <div className="mt-2 font-mono text-xl font-medium text-[var(--ws-color-text)] tabular-nums">
                         {baseLowTau.accuracy.toFixed(1)}% 准确率
                       </div>
                       <div className="mt-1 font-mono text-[var(--ws-color-success)] tabular-nums">
@@ -1020,10 +1020,10 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
             <div className="space-y-6">
               <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     02 · 小组探究（约 8 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     动态体检初筛工作台：同一条 S 曲线，阈值一变战局全改
                   </h2>
                 </div>
@@ -1071,7 +1071,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                         className={cn(
                           "rounded px-2 py-1 font-medium",
                           addActual === 1
-                            ? "bg-[var(--ws-color-error-soft)] font-semibold text-[var(--ws-color-error)]"
+                            ? "bg-[var(--ws-color-error-soft)] font-medium text-[var(--ws-color-error)]"
                             : "text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1083,7 +1083,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                         className={cn(
                           "rounded px-2 py-1 font-medium",
                           addActual === 0
-                            ? "bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1111,7 +1111,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                 <div className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                      <span className="text-xs font-medium text-[var(--ws-color-text)]">
                         一键对比 4 档典型判定门槛：
                       </span>
                       <ConceptTipPopover label="阈值怎么影响结果？" title="概率阈值判定规则" align="right">
@@ -1142,7 +1142,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                           className={cn(
                             "rounded-lg border px-3 py-2 text-left text-xs font-medium transition-colors",
                             Math.abs(exploreThreshold - btn.val) < 0.01
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]",
                           )}
                         >
@@ -1154,7 +1154,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                     <label className="block space-y-1 pt-1 text-xs">
                       <div className="flex justify-between">
                         <span>连续调节预警阈值 τ</span>
-                        <span className="font-mono font-semibold text-[var(--ws-color-primary)] tabular-nums">
+                        <span className="font-mono font-medium text-[var(--ws-color-primary)] tabular-nums">
                           {exploreThreshold > 1
                             ? "1.01（全猜健康）"
                             : exploreThreshold.toFixed(2)}
@@ -1179,7 +1179,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                   />
 
                   <label className="block space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
-                    <span className="font-semibold text-[var(--ws-color-text)]">
+                    <span className="font-medium text-[var(--ws-color-text)]">
                       小组发现与猜想记录（将自动汇总入汇报稿）：
                     </span>
                     <textarea
@@ -1221,10 +1221,10 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
           {step === "theory" && (
             <div className="space-y-6">
               <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   03 · 理论讲解（约 8 分钟）
                 </span>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   4 页互动图解：从 Sigmoid 曲线到混淆矩阵与代价决策
                 </h2>
               </header>
@@ -1243,7 +1243,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                     className={cn(
                       "rounded-lg border px-3 py-2.5 text-left text-xs font-medium transition-colors",
                       theorySlide === idx
-                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]",
                     )}
                   >
@@ -1281,7 +1281,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                       <span className="mr-2 text-[var(--ws-color-text-tertiary)]">当前线性得分：</span>
                       <MathFormula
                         tex={String.raw`z = ${theoryW.toFixed(1)}\cdot\frac{x}{100} ${theoryB >= 0 ? "+" : "-"} ${Math.abs(theoryB).toFixed(1)}`}
-                        className="font-semibold text-[var(--ws-color-primary)]"
+                        className="font-medium text-[var(--ws-color-primary)]"
                       />
                     </div>
 
@@ -1344,7 +1344,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-warning)]">
                           线性回归在 95 分输出
                         </div>
-                        <div className="mt-1 text-base font-bold text-[var(--ws-color-text)]">
+                        <div className="mt-1 text-base font-medium text-[var(--ws-color-text)]">
                           {(theoryS1Linear.predict(95) * 100).toFixed(1)}%
                         </div>
                       </div>
@@ -1352,7 +1352,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-primary)]">
                           Sigmoid 在 95 分输出
                         </div>
-                        <div className="mt-1 text-base font-bold text-[var(--ws-color-text)]">
+                        <div className="mt-1 text-base font-medium text-[var(--ws-color-text)]">
                           {(theoryS1Predict(95) * 100).toFixed(1)}%
                         </div>
                       </div>
@@ -1385,7 +1385,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                             ? String.raw`-\ln(${ceProb.toFixed(2)}) = ${binaryCrossEntropy(1, ceProb).toFixed(3)}`
                             : String.raw`-\ln(1 - ${ceProb.toFixed(2)}) = ${binaryCrossEntropy(0, ceProb).toFixed(3)}`
                         }
-                        className="font-semibold text-[var(--ws-color-error)]"
+                        className="font-medium text-[var(--ws-color-error)]"
                       />
                     </div>
 
@@ -1396,7 +1396,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                         className={cn(
                           "flex-1 rounded-md border py-2 font-medium",
                           ceActual === 1
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1408,7 +1408,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                         className={cn(
                           "flex-1 rounded-md border py-2 font-medium",
                           ceActual === 0
-                            ? "border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] font-semibold text-[var(--ws-color-indigo)]"
+                            ? "border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] font-medium text-[var(--ws-color-indigo)]"
                             : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1419,7 +1419,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                     <label className="block space-y-1 text-xs">
                       <div className="flex justify-between">
                         <span>模型预测高危概率 p</span>
-                        <span className="font-mono font-semibold tabular-nums">
+                        <span className="font-mono font-medium tabular-nums">
                           {(ceProb * 100).toFixed(0)}%
                         </span>
                       </div>
@@ -1454,13 +1454,13 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                     <div className="grid grid-cols-2 gap-3 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-error-soft)] p-3">
                         <div className="font-sans text-[var(--ws-color-error)]">交叉熵惩罚 BCE</div>
-                        <div className="mt-1 text-xl font-bold text-[var(--ws-color-error)]">
+                        <div className="mt-1 text-xl font-medium text-[var(--ws-color-error)]">
                           {binaryCrossEntropy(ceActual, ceProb).toFixed(3)}
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-warning-soft)] p-3">
                         <div className="font-sans text-[var(--ws-color-warning)]">平方误差 MSE</div>
-                        <div className="mt-1 text-xl font-bold text-[var(--ws-color-warning)]">
+                        <div className="mt-1 text-xl font-medium text-[var(--ws-color-warning)]">
                           {((ceActual - ceProb) * (ceActual - ceProb)).toFixed(3)}
                         </div>
                       </div>
@@ -1488,7 +1488,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                     <label className="block space-y-1 text-xs">
                       <div className="flex justify-between">
                         <span>拖动阈值观察精确率与召回率跷跷板</span>
-                        <span className="font-mono font-bold text-[var(--ws-color-primary)] tabular-nums">
+                        <span className="font-mono font-medium text-[var(--ws-color-primary)] tabular-nums">
                           τ = {theoryThreshold.toFixed(2)}
                         </span>
                       </div>
@@ -1584,7 +1584,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                           className={cn(
                             "rounded-md border px-3 py-1.5 text-xs font-medium",
                             theoryFnCost === p.fn && theoryFpCost === p.fp
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1620,7 +1620,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                       <label className="block space-y-1">
                         <div className="flex justify-between">
                           <span>漏诊代价（漏掉 1 名高危 FN）</span>
-                          <span className="font-mono font-bold text-[var(--ws-color-error)] tabular-nums">
+                          <span className="font-mono font-medium text-[var(--ws-color-error)] tabular-nums">
                             {theoryFnCost}
                           </span>
                         </div>
@@ -1637,7 +1637,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                       <label className="block space-y-1">
                         <div className="flex justify-between">
                           <span>误报代价（虚惊 1 名健康 FP）</span>
-                          <span className="font-mono font-bold text-[var(--ws-color-warning)] tabular-nums">
+                          <span className="font-mono font-medium text-[var(--ws-color-warning)] tabular-nums">
                             {theoryFpCost}
                           </span>
                         </div>
@@ -1654,7 +1654,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                       <label className="block space-y-1">
                         <div className="flex justify-between">
                           <span>当前决策阈值 τ</span>
-                          <span className="font-mono font-bold text-[var(--ws-color-primary)] tabular-nums">
+                          <span className="font-mono font-medium text-[var(--ws-color-primary)] tabular-nums">
                             {theoryCostThreshold.toFixed(2)}
                           </span>
                         </div>
@@ -1738,10 +1738,10 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
             <div className="space-y-5">
               <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     双战场阈值攻防 · 评估实验室 · Python 接管
                   </h2>
                 </div>
@@ -1772,7 +1772,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                         className={cn(
                           "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
                           expTab === tab.key
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1792,7 +1792,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                       type="button"
                       onClick={() => setGameLevel(1)}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         gameLevel === 1
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -1804,7 +1804,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                       type="button"
                       onClick={() => setGameLevel(2)}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         gameLevel === 2
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -1840,7 +1840,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">漏诊 FN</div>
                             <div
                               className={cn(
-                                "mt-1 text-lg font-bold",
+                                "mt-1 text-lg font-medium",
                                 g1Eval.fn === 0
                                   ? "text-[var(--ws-color-success)]"
                                   : "text-[var(--ws-color-error)]",
@@ -1851,13 +1851,13 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">召回率</div>
-                            <div className="mt-1 text-lg font-bold text-[var(--ws-color-primary)]">
+                            <div className="mt-1 text-lg font-medium text-[var(--ws-color-primary)]">
                               {g1Eval.recall.toFixed(0)}%
                             </div>
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">精确率</div>
-                            <div className="mt-1 text-lg font-bold text-[var(--ws-color-warning)]">
+                            <div className="mt-1 text-lg font-medium text-[var(--ws-color-warning)]">
                               {g1Eval.precision.toFixed(1)}%
                             </div>
                           </div>
@@ -1882,7 +1882,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                         <label className="block space-y-1 text-xs">
                           <div className="flex justify-between">
                             <span>预警阈值 τ</span>
-                            <span className="font-mono font-semibold tabular-nums">
+                            <span className="font-mono font-medium tabular-nums">
                               {g1Threshold.toFixed(2)}
                             </span>
                           </div>
@@ -1943,7 +1943,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">精确率</div>
                             <div
                               className={cn(
-                                "mt-1 text-lg font-bold",
+                                "mt-1 text-lg font-medium",
                                 g2Eval.precision >= 85
                                   ? "text-[var(--ws-color-success)]"
                                   : "text-[var(--ws-color-error)]",
@@ -1954,13 +1954,13 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">召回率</div>
-                            <div className="mt-1 text-lg font-bold text-[var(--ws-color-primary)]">
+                            <div className="mt-1 text-lg font-medium text-[var(--ws-color-primary)]">
                               {g2Eval.recall.toFixed(0)}%
                             </div>
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">误报 FP</div>
-                            <div className="mt-1 text-lg font-bold text-[var(--ws-color-warning)]">
+                            <div className="mt-1 text-lg font-medium text-[var(--ws-color-warning)]">
                               {g2Eval.fp}
                             </div>
                           </div>
@@ -1985,7 +1985,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                         <label className="block space-y-1 text-xs">
                           <div className="flex justify-between">
                             <span>严格处置阈值 τ</span>
-                            <span className="font-mono font-semibold tabular-nums">
+                            <span className="font-mono font-medium tabular-nums">
                               {g2Threshold.toFixed(2)}
                             </span>
                           </div>
@@ -2062,7 +2062,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                           className={cn(
                             "rounded-md border px-2.5 py-1 text-xs font-medium",
                             labPreset === key
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -2091,7 +2091,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
                       <label className="block space-y-1">
                         <div className="flex justify-between">
                           <span>预警阈值 τ</span>
-                          <span className="font-mono font-semibold tabular-nums">
+                          <span className="font-mono font-medium tabular-nums">
                             {labThreshold.toFixed(2)}
                           </span>
                         </div>
@@ -2175,7 +2175,7 @@ export const LogisticLesson: React.FC<LogisticLessonProps> = ({
 
                     {persisted.labLogs.length > 0 && (
                       <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                        <div className="flex items-center justify-between text-xs font-semibold">
+                        <div className="flex items-center justify-between text-xs font-medium">
                           <span>评估对照台账（{persisted.labLogs.length}）</span>
                           <button
                             type="button"

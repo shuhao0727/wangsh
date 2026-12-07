@@ -99,7 +99,7 @@ export const BayesianTrajectorySvg: React.FC<BayesianTrajectorySvgProps> = ({
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">{title}</span>
+        <span className="font-medium text-[var(--ws-color-text)]">{title}</span>
         {lastPoint && (
           <span className="font-mono tabular-nums text-[var(--ws-color-primary)]">
             当前第 {activeSteps.length - 1}/{Math.max(0, totalCount - 1)} 词 · 后验{" "}
@@ -171,7 +171,7 @@ export const BayesianTrajectorySvg: React.FC<BayesianTrajectorySvgProps> = ({
             y={Math.max(TRAJ_Y0 + 13, mapTrajY(thresholdPct) - 6)}
             textAnchor="end"
             fontSize={12}
-            fontWeight={600}
+            fontWeight={500}
             fill="var(--ws-color-warning)"
           >
             拦截线 {thresholdPct.toFixed(0)}%
@@ -348,7 +348,7 @@ export const LexiconOddsSvg: React.FC<LexiconOddsSvgProps> = ({
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">{title}</span>
+        <span className="font-medium text-[var(--ws-color-text)]">{title}</span>
         <span className="font-mono text-[var(--ws-color-text-tertiary)] tabular-nums">
           共统计 {words.length} 个去重词条
         </span>
@@ -366,7 +366,7 @@ export const LexiconOddsSvg: React.FC<LexiconOddsSvgProps> = ({
             y={20}
             textAnchor="end"
             fontSize={12}
-            fontWeight={600}
+            fontWeight={500}
             fill="var(--ws-color-success)"
           >
             ← 偏向正常校园通知
@@ -376,7 +376,7 @@ export const LexiconOddsSvg: React.FC<LexiconOddsSvgProps> = ({
             y={20}
             textAnchor="start"
             fontSize={12}
-            fontWeight={600}
+            fontWeight={500}
             fill="var(--ws-color-error)"
           >
             偏向诈骗高危 →
@@ -418,7 +418,7 @@ export const LexiconOddsSvg: React.FC<LexiconOddsSvgProps> = ({
                   y={y + 15}
                   textAnchor="end"
                   fontSize={12}
-                  fontWeight={isHovered ? 700 : 500}
+                  fontWeight={isHovered ? 550 : 500}
                   fill="var(--ws-color-text)"
                 >
                   {item.word}
@@ -522,7 +522,7 @@ export const AlphaSmoothingCurveSvg: React.FC<AlphaSmoothingCurveSvgProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">{title}</span>
+        <span className="font-medium text-[var(--ws-color-text)]">{title}</span>
         <span className="font-mono text-[var(--ws-color-primary)] tabular-nums">
           当前 α = {currentAlpha}
         </span>
@@ -636,7 +636,7 @@ export const AlphaSmoothingCurveSvg: React.FC<AlphaSmoothingCurveSvgProps> = ({
                   y={ALPHA_H - ALPHA_Y1 + 17}
                   textAnchor="middle"
                   fontSize={12}
-                  fontWeight={isActive ? 700 : 400}
+                  fontWeight={isActive ? 550 : 400}
                   fill={isActive ? "var(--ws-color-primary)" : "var(--ws-color-text-tertiary)"}
                 >
                   {pt.alpha}
@@ -688,7 +688,7 @@ export const NbMiniConfusionMatrix: React.FC<NbMiniConfusionMatrixProps> = ({
   const { tp, fp, fn, tn, accuracy, precision, recall } = evalResult;
   return (
     <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-      <div className="flex items-center justify-between text-xs font-semibold text-[var(--ws-color-text)]">
+      <div className="flex items-center justify-between text-xs font-medium text-[var(--ws-color-text)]">
         <span>{title}</span>
         <span className="font-mono text-[var(--ws-color-primary)] tabular-nums">
           共 {tp + fp + fn + tn} 条
@@ -699,18 +699,18 @@ export const NbMiniConfusionMatrix: React.FC<NbMiniConfusionMatrixProps> = ({
         <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-1.5 text-[var(--ws-color-text-tertiary)]">
           真实 \ AI
         </div>
-        <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-1.5 font-semibold text-[var(--ws-color-text)]">
+        <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-1.5 font-medium text-[var(--ws-color-text)]">
           拦截(诈)
         </div>
-        <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-1.5 font-semibold text-[var(--ws-color-text)]">
+        <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-1.5 font-medium text-[var(--ws-color-text)]">
           放行(正)
         </div>
 
-        <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-1.5 font-semibold text-[var(--ws-color-text)]">
+        <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-1.5 font-medium text-[var(--ws-color-text)]">
           真诈骗
         </div>
         <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-2 text-center">
-          <div className="font-mono text-lg font-bold text-[var(--ws-color-success)] tabular-nums">
+          <div className="font-mono text-lg font-medium text-[var(--ws-color-success)] tabular-nums">
             {tp}
           </div>
           <div className="text-[var(--ws-color-text)]">精准拦截 TP</div>
@@ -725,7 +725,7 @@ export const NbMiniConfusionMatrix: React.FC<NbMiniConfusionMatrixProps> = ({
         >
           <div
             className={cn(
-              "font-mono text-lg font-bold tabular-nums",
+              "font-mono text-lg font-medium tabular-nums",
               fn > 0 ? "text-[var(--ws-color-error)]" : "text-[var(--ws-color-success)]",
             )}
           >
@@ -734,17 +734,17 @@ export const NbMiniConfusionMatrix: React.FC<NbMiniConfusionMatrixProps> = ({
           <div className="text-[var(--ws-color-text)]">漏网诈骗 FN</div>
         </div>
 
-        <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-1.5 font-semibold text-[var(--ws-color-text)]">
+        <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] p-1.5 font-medium text-[var(--ws-color-text)]">
           真正常
         </div>
         <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-2 text-center">
-          <div className="font-mono text-lg font-bold text-[var(--ws-color-warning)] tabular-nums">
+          <div className="font-mono text-lg font-medium text-[var(--ws-color-warning)] tabular-nums">
             {fp}
           </div>
           <div className="text-[var(--ws-color-text)]">误杀正常 FP</div>
         </div>
         <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2 text-center">
-          <div className="font-mono text-lg font-bold text-[var(--ws-color-text)] tabular-nums">
+          <div className="font-mono text-lg font-medium text-[var(--ws-color-text)] tabular-nums">
             {tn}
           </div>
           <div className="text-[var(--ws-color-text-secondary)]">安心放行 TN</div>

@@ -41,7 +41,7 @@ const AdminCard: React.FC<AdminCardProps> = ({
       {(title || extra) && (
         <div className="flex items-center justify-between px-4 py-3">
           {title && (
-            <h3 className="text-base font-semibold text-text-base">{title}</h3>
+            <h3 className="text-sm font-medium text-text-base">{title}</h3>
           )}
           {extra && <div>{extra}</div>}
         </div>

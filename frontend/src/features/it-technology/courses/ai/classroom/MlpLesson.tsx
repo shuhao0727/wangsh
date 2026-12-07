@@ -142,7 +142,7 @@ const LossCurveSvg: React.FC<{ history: MlpTrainPoint[] }> = ({ history }) => {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">训练演化曲线</span>
+        <span className="font-medium text-[var(--ws-color-text)]">训练演化曲线</span>
         <div className="flex items-center gap-3 text-xs">
           <span className="inline-flex items-center gap-1 text-[#086F60]">
             <span className="h-0.5 w-3.5 bg-[#086F60]" />
@@ -784,10 +784,10 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 一刀切极限挑战）
               </span>
-              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+              <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                 只给 1 条直线，能切开斜线果园和异或棋盘吗？
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
@@ -812,8 +812,8 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                     )}
                   >
-                    <div className="font-mono font-semibold">第 1 关 · 热身</div>
-                    <div className="mt-0.5 font-semibold text-[var(--ws-color-text)]">斜线果园（线性可分）</div>
+                    <div className="font-mono font-medium">第 1 关 · 热身</div>
+                    <div className="mt-0.5 font-medium text-[var(--ws-color-text)]">斜线果园（线性可分）</div>
                   </button>
                   <button
                     type="button"
@@ -842,8 +842,8 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                     )}
                   >
-                    <div className="font-mono font-semibold">第 2 关 · 终极谜题</div>
-                    <div className="mt-0.5 font-semibold text-[var(--ws-color-text)]">异或棋盘（XOR）</div>
+                    <div className="font-mono font-medium">第 2 关 · 终极谜题</div>
+                    <div className="mt-0.5 font-medium text-[var(--ws-color-text)]">异或棋盘（XOR）</div>
                   </button>
                 </div>
 
@@ -862,7 +862,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                       </ConceptTipPopover>
                       <span
                         className={cn(
-                          "font-mono text-3xl font-bold tabular-nums",
+                          "font-mono text-xl font-medium tabular-nums",
                           pkEval.accuracy >= 95
                             ? "text-[var(--ws-color-success)]"
                             : pkEval.accuracy <= 60
@@ -883,7 +883,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                   <div className="space-y-1.5">
                     <div className="flex justify-between">
                       <span>旋转直线角度</span>
-                      <span className="font-mono font-bold tabular-nums">{pkAngle}°</span>
+                      <span className="font-mono font-medium tabular-nums">{pkAngle}°</span>
                     </div>
                     <input
                       type="range"
@@ -916,7 +916,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                   <div className="space-y-1.5">
                     <div className="flex justify-between">
                       <span>平移直线偏置 b</span>
-                      <span className="font-mono font-bold tabular-nums">{pkBias.toFixed(2)}</span>
+                      <span className="font-mono font-medium tabular-nums">{pkBias.toFixed(2)}</span>
                     </div>
                     <input
                       type="range"
@@ -950,7 +950,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                   </p>
                 </div>
 
-                <Button type="button" onClick={() => goStep("explore")} className="h-10 w-full gap-1.5 text-xs font-semibold">
+                <Button type="button" onClick={() => goStep("explore")} className="h-10 w-full gap-1.5 text-xs font-medium">
                   <span>带着疑问进入 ② 小组探究</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -975,10 +975,10 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
         {step === "explore" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 02 · 小组探究（约 8 分钟 · 单神经元解剖台）
               </span>
-              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+              <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                 画点并调节 w₁ / w₂ / b，实测单个神经元的几何能力
               </h2>
             </header>
@@ -987,7 +987,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
               <div className="space-y-4 lg:col-span-5">
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-[var(--ws-color-text)]">1. 动态编辑样本点（共 {points.length} 个）</span>
+                    <span className="font-medium text-[var(--ws-color-text)]">1. 动态编辑样本点（共 {points.length} 个）</span>
                     <button
                       type="button"
                       onClick={() => applyDatasetPreset("xor")}
@@ -1028,7 +1028,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                       type="button"
                       onClick={() => setBrushClass(1)}
                       className={cn(
-                        "rounded-md border px-2.5 py-1 font-semibold",
+                        "rounded-md border px-2.5 py-1 font-medium",
                         brushClass === 1
                           ? "border-[#086F60] bg-[#086F60] text-white"
                           : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
@@ -1040,7 +1040,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                       type="button"
                       onClick={() => setBrushClass(0)}
                       className={cn(
-                        "rounded-md border px-2.5 py-1 font-semibold",
+                        "rounded-md border px-2.5 py-1 font-medium",
                         brushClass === 0
                           ? "border-[#D97706] bg-[#D97706] text-white"
                           : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
@@ -1053,7 +1053,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
 
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-[var(--ws-color-text)]">2. 单神经元参数实时调优</span>
+                    <span className="font-medium text-[var(--ws-color-text)]">2. 单神经元参数实时调优</span>
                     <div className="flex items-center gap-2">
                       <ConceptTipPopover label="参数含义" title="w₁、w₂、b 几何作用" variant="tip" align="right">
                         <p className="m-0">
@@ -1063,7 +1063,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                           <strong>偏置</strong> <MathFormula tex="b" /> 控制直线沿法线方向平移，不改变倾角。
                         </p>
                       </ConceptTipPopover>
-                      <span className="font-mono text-sm font-bold tabular-nums text-[var(--ws-color-primary)]">
+                      <span className="font-mono text-sm font-medium tabular-nums text-[var(--ws-color-primary)]">
                         命中 {singleEval.accuracy.toFixed(0)}%
                       </span>
                     </div>
@@ -1081,7 +1081,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                     <div key={item.label} className="space-y-1">
                       <div className="flex justify-between text-[var(--ws-color-text-secondary)]">
                         <span>{item.label}</span>
-                        <span className="font-mono font-bold tabular-nums text-[var(--ws-color-text)]">
+                        <span className="font-mono font-medium tabular-nums text-[var(--ws-color-text)]">
                           {item.val.toFixed(1)}
                         </span>
                       </div>
@@ -1100,7 +1100,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                 </div>
 
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
-                  <div className="font-semibold text-[var(--ws-color-text)]">
+                  <div className="font-medium text-[var(--ws-color-text)]">
                     3. 写下你们小组的猜想（将自动同步到汇报页）
                   </div>
                   <input
@@ -1111,7 +1111,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                     placeholder="例如：如果我们同时画 2~3 条直线再组合起来，就能围住中间区域！"
                     className="h-9 w-full rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 text-xs"
                   />
-                  <Button type="button" onClick={() => goStep("theory")} className="h-9 w-full gap-1.5 text-xs font-semibold">
+                  <Button type="button" onClick={() => goStep("theory")} className="h-9 w-full gap-1.5 text-xs font-medium">
                     <span>带着猜想进入 ③ 理论讲解</span>
                     <ArrowRight className="h-4 w-4" />
                   </Button>
@@ -1151,7 +1151,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   03 · 理论讲解（约 8 分钟 · 可交互原理图解）
                 </span>
                 <ConceptTipPopover label="术语速查" title="感知机与多层网络核心词" align="right">
@@ -1184,7 +1184,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                     )}
                   >
-                    <span className="font-mono font-bold">{s.num}</span>
+                    <span className="font-mono font-medium">{s.num}</span>
                     <span>{s.title}</span>
                   </button>
                 ))}
@@ -1194,7 +1194,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
             {slideIdx === 0 && (
               <section className="grid gap-6 lg:grid-cols-12">
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6 lg:col-span-7">
-                  <h3 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
+                  <h3 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     01 · 神经元其实就是一个「带开关的加权打分器」
                   </h3>
                   <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1214,7 +1214,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                   <div className="grid gap-3 sm:grid-cols-3 font-mono tabular-nums text-xs">
                     <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3.5">
                       <div className="font-sans text-[var(--ws-color-text-tertiary)]">1. 加权求和 z</div>
-                      <div className="mt-1 text-lg font-bold text-[var(--ws-color-text)]">
+                      <div className="mt-1 text-lg font-medium text-[var(--ws-color-text)]">
                         {demoZ.toFixed(2)}
                       </div>
                       <div className="mt-1 font-sans text-xs text-[var(--ws-color-text-tertiary)]">
@@ -1225,13 +1225,13 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                     </div>
                     <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3.5">
                       <div className="font-sans text-[var(--ws-color-text-tertiary)]">2. 激活函数 ({demoAct})</div>
-                      <div className="mt-1 text-lg font-bold text-[var(--ws-color-primary)]">
+                      <div className="mt-1 text-lg font-medium text-[var(--ws-color-primary)]">
                         {demoOut.toFixed(3)}
                       </div>
                     </div>
                     <div className="rounded-lg bg-[var(--ws-color-primary-soft)] p-3.5">
                       <div className="font-sans text-[var(--ws-color-primary)]">3. 神经元状态</div>
-                      <div className="mt-1 font-sans text-lg font-bold text-[var(--ws-color-primary)]">
+                      <div className="mt-1 font-sans text-lg font-medium text-[var(--ws-color-primary)]">
                         {demoAct === "sigmoid"
                           ? demoOut > 0.5
                             ? "激活点亮"
@@ -1244,11 +1244,11 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                   </div>
                 </div>
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
-                  <div className="font-semibold text-[var(--ws-color-text)]">实时调节输入与激活函数</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">实时调节输入与激活函数</div>
                   <div className="space-y-1">
                     <div className="flex justify-between">
                       <span>输入 x₁</span>
-                      <span className="font-mono font-bold tabular-nums">{demoX1.toFixed(1)}</span>
+                      <span className="font-mono font-medium tabular-nums">{demoX1.toFixed(1)}</span>
                     </div>
                     <input
                       type="range"
@@ -1264,7 +1264,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                   <div className="space-y-1">
                     <div className="flex justify-between">
                       <span>输入 x₂</span>
-                      <span className="font-mono font-bold tabular-nums">{demoX2.toFixed(1)}</span>
+                      <span className="font-mono font-medium tabular-nums">{demoX2.toFixed(1)}</span>
                     </div>
                     <input
                       type="range"
@@ -1326,8 +1326,8 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                       className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-semibold text-[var(--ws-color-text)]">{c.name}</span>
-                        <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-semibold text-[var(--ws-color-primary)]">
+                        <span className="font-medium text-[var(--ws-color-text)]">{c.name}</span>
+                        <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-medium text-[var(--ws-color-primary)]">
                           {c.tag}
                         </span>
                       </div>
@@ -1353,7 +1353,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
             {slideIdx === 2 && (
               <section className="grid gap-6 lg:grid-cols-12 lg:items-center">
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6 lg:col-span-6">
-                  <h3 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
+                  <h3 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     03 · 3 个隐藏神经元联手，把平面「折弯」切开异或
                   </h3>
                   <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1400,8 +1400,8 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                       key={item.no}
                       className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5"
                     >
-                      <span className="font-mono font-semibold text-[var(--ws-color-primary)]">{item.no}</span>
-                      <h4 className="mt-1 m-0 text-base font-semibold text-[var(--ws-color-text)]">{item.title}</h4>
+                      <span className="font-mono font-medium text-[var(--ws-color-primary)]">{item.no}</span>
+                      <h4 className="mt-1 m-0 text-base font-medium text-[var(--ws-color-text)]">{item.title}</h4>
                       <p className="mt-1.5 m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">{item.desc}</p>
                     </div>
                   ))}
@@ -1441,7 +1441,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               ) : (
-                <Button type="button" onClick={() => goStep("experiment")} className="h-9 gap-1.5 px-5 text-xs font-semibold">
+                <Button type="button" onClick={() => goStep("experiment")} className="h-9 gap-1.5 px-5 text-xs font-medium">
                   <span>进入 ④ 试验探究平台</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -1458,14 +1458,14 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟 · 神经网络动态训练平台）
                   </span>
-                  <h2 className={cn("mt-0.5 m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                  <h2 className={cn("mt-0.5 m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                     对照隐藏宽度与激活函数对决策边界的影响，再手写 MLP 核心代码
                   </h2>
                 </div>
-                <Button type="button" size="sm" onClick={() => goStep("report")} className="h-9 gap-1.5 px-4 text-xs font-semibold">
+                <Button type="button" size="sm" onClick={() => goStep("report")} className="h-9 gap-1.5 px-4 text-xs font-medium">
                   <span>汇总成果进 ⑤ 小组汇报</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -1517,7 +1517,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold">{m.label}</span>
+                        <span className="block truncate text-sm font-medium">{m.label}</span>
                         <span className={cn("block truncate text-xs", active ? "text-white/80" : "text-[var(--ws-color-text-tertiary)]")}>
                           {m.sub}
                         </span>
@@ -1578,13 +1578,13 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                         )}
                       >
                         <div className="flex w-full items-center justify-between">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ws-color-primary)]">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ws-color-primary)]">
                             <Icon className="h-3.5 w-3.5" />
                             <span className="font-mono">{item.badge}</span>
                             <span className="text-[var(--ws-color-text)]">· {item.title}</span>
                           </span>
                           {item.done && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--ws-color-success)]">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2 py-0.5 text-xs font-medium text-[var(--ws-color-success)]">
                               <CheckCircle2 className="h-3 w-3" />
                               已通关
                             </span>
@@ -1604,7 +1604,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                       {gameLevel === "xor" ? (
                         <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-semibold text-[var(--ws-color-text)]">
+                            <span className="font-medium text-[var(--ws-color-text)]">
                               依次点击对比隐藏宽度 H 的折弯能力：
                             </span>
                             <ConceptTipPopover label="折痕原理" title="隐藏神经元数量 H 的作用" variant="tip" align="right">
@@ -1626,7 +1626,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                               <span>3 个隐藏神经元（观察三折痕组合）</span>
                               <span className="font-mono">H=3</span>
                             </Button>
-                            <Button type="button" onClick={() => runGameTrain(4, "tanh", 400)} className="justify-between text-xs font-semibold">
+                            <Button type="button" onClick={() => runGameTrain(4, "tanh", 400)} className="justify-between text-xs font-medium">
                               <span>4 个隐藏神经元（观察四折痕组合）</span>
                               <span className="font-mono">H=4</span>
                             </Button>
@@ -1635,7 +1635,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                       ) : (
                         <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-semibold text-[var(--ws-color-text)]">
+                            <span className="font-medium text-[var(--ws-color-text)]">
                               保持 H=4 不变，抽掉激活观察退化：
                             </span>
                             <ConceptTipPopover label="拆弹原理" title="为什么 H=4 无激活仍是直线？" variant="tip" align="right">
@@ -1671,7 +1671,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                           </span>
                           <span
                             className={cn(
-                              "font-mono text-3xl font-bold tabular-nums",
+                              "font-mono text-xl font-medium tabular-nums",
                               gameEval.accuracy >= 95 ? "text-[var(--ws-color-success)]" : "text-red-600",
                             )}
                           >
@@ -1706,7 +1706,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                   <div className="grid gap-6 lg:grid-cols-12">
                     <div className="space-y-4 lg:col-span-5">
                       <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">
                           手绘自定义点集（当前 {sandboxPoints.length} 个点）
                         </div>
                         <div className="flex flex-wrap gap-1.5">
@@ -1733,7 +1733,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                             type="button"
                             onClick={() => setSandboxBrush(1)}
                             className={cn(
-                              "flex-1 rounded-md border py-1.5 font-semibold",
+                              "flex-1 rounded-md border py-1.5 font-medium",
                               sandboxBrush === 1 ? "border-[#086F60] bg-[#086F60] text-white" : "border-[var(--ws-color-border-secondary)]",
                             )}
                           >
@@ -1743,7 +1743,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                             type="button"
                             onClick={() => setSandboxBrush(0)}
                             className={cn(
-                              "flex-1 rounded-md border py-1.5 font-semibold",
+                              "flex-1 rounded-md border py-1.5 font-medium",
                               sandboxBrush === 0 ? "border-[#D97706] bg-[#D97706] text-white" : "border-[var(--ws-color-border-secondary)]",
                             )}
                           >
@@ -1778,7 +1778,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                             setExpMode("lab");
                             showMessage.success(`已将你的自创图形（${sandboxPoints.length} 点）送入真实训练实验室！`);
                           }}
-                          className="h-9 w-full gap-1.5 text-xs font-semibold"
+                          className="h-9 w-full gap-1.5 text-xs font-medium"
                         >
                           <Sparkles className="h-3.5 w-3.5" />
                           <span>把我的自创图形送入真实训练实验室 & Python</span>
@@ -1819,7 +1819,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                           <div className="text-xs text-[var(--ws-color-text-tertiary)]">
                             当前准确率 · Epoch {model.epoch}
                           </div>
-                          <div className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-[var(--ws-color-primary)]">
+                          <div className="mt-0.5 font-mono text-xl font-medium tabular-nums text-[var(--ws-color-primary)]">
                             {labEval.accuracy.toFixed(1)}%
                           </div>
                         </div>
@@ -1876,8 +1876,8 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                       </div>
                       <div className="space-y-1">
                         <div className="flex justify-between">
-                          <span className="font-semibold text-[var(--ws-color-text)]">隐藏层神经元数 H</span>
-                          <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                          <span className="font-medium text-[var(--ws-color-text)]">隐藏层神经元数 H</span>
+                          <span className="font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
                             H = {hiddenSize}
                           </span>
                         </div>
@@ -1894,7 +1894,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                       </div>
 
                       <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                        <div className="font-semibold text-[var(--ws-color-text)]">隐藏层激活函数</div>
+                        <div className="font-medium text-[var(--ws-color-text)]">隐藏层激活函数</div>
                         <div className="grid grid-cols-2 gap-1.5">
                           {(
                             [
@@ -1923,8 +1923,8 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
 
                       <div className="space-y-1 border-t border-[var(--ws-color-border-secondary)] pt-3">
                         <div className="flex justify-between">
-                          <span className="font-semibold text-[var(--ws-color-text)]">学习率 Learning Rate</span>
-                          <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                          <span className="font-medium text-[var(--ws-color-text)]">学习率 Learning Rate</span>
+                          <span className="font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
                             {lr.toFixed(2)}
                           </span>
                         </div>
@@ -1942,7 +1942,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
 
                       {state.labLogs.length > 0 && (
                         <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                          <div className="font-semibold text-[var(--ws-color-text)]">
+                          <div className="font-medium text-[var(--ws-color-text)]">
                             实验台账（{state.labLogs.length}）
                           </div>
                           <div className="max-h-36 space-y-1.5 overflow-y-auto">
@@ -1952,7 +1952,7 @@ export const MlpLesson: React.FC<MlpLessonProps> = ({
                                 className="flex items-center justify-between gap-2 rounded bg-[var(--ws-color-surface-2)] px-2.5 py-1.5 text-xs"
                               >
                                 <span className="truncate text-[var(--ws-color-text-secondary)]">{l.summary}</span>
-                                <span className="flex shrink-0 items-center gap-1.5 font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                                <span className="flex shrink-0 items-center gap-1.5 font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
                                   {l.accuracy.toFixed(0)}%
                                   <button
                                     type="button"

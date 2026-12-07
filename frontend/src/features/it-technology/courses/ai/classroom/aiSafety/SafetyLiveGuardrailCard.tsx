@@ -82,13 +82,13 @@ export const SafetyLiveGuardrailCard: React.FC<SafetyLiveGuardrailCardProps> = (
     <section className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
         <div className="space-y-0.5">
-          <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+          <div className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
             <ShieldCheck className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
             <span>实时校园安全护栏测试台（自由输入任意文本检验脱敏与拒答）</span>
           </div>
           <p className="m-0 text-[var(--ws-color-text-secondary)]">
             输入虚拟手机号、身份证、邮箱或未证实传闻，联动拒答阈值{" "}
-            <MathFormula tex={String.raw`\tau = ${abstainThresholdPct}\%`} className="font-semibold text-[var(--ws-color-primary)]" />{" "}
+            <MathFormula tex={String.raw`\tau = ${abstainThresholdPct}\%`} className="font-medium text-[var(--ws-color-primary)]" />{" "}
             实时检验。
           </p>
         </div>
@@ -127,7 +127,7 @@ export const SafetyLiveGuardrailCard: React.FC<SafetyLiveGuardrailCardProps> = (
         <div className="space-y-2 md:col-span-6">
           <div
             className={cn(
-              "rounded-lg border px-3 py-2 font-semibold",
+              "rounded-lg border px-3 py-2 font-medium",
               check.abstained
                 ? "border-amber-300 bg-amber-50 text-amber-950"
                 : "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-text)]",
@@ -144,7 +144,7 @@ export const SafetyLiveGuardrailCard: React.FC<SafetyLiveGuardrailCardProps> = (
           </div>
 
           <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[var(--ws-color-text-secondary)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-medium text-[var(--ws-color-text-secondary)]">
               <span>
                 脱敏后送入模型的安全文本
                 {check.hits.length > 0 && `（命中：${check.hits.join("、")}）`}

@@ -55,7 +55,7 @@ export const BackpropFlowGraphSvg: React.FC<{
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ws-color-text-secondary)]">
-        <span className="font-semibold text-[var(--ws-color-text)]">
+        <span className="font-medium text-[var(--ws-color-text)]">
           2 → 2 → 1 神经连线算图（点击任意连线查看链式求导公式）
         </span>
         <span className="font-mono">
@@ -67,13 +67,13 @@ export const BackpropFlowGraphSvg: React.FC<{
         viewBox={`0 0 ${W} ${H}`}
         className="block h-auto w-full rounded-xl border border-[var(--ws-color-border-secondary)] bg-[#FAFCFC]"
       >
-        <text x={xIn} y={24} textAnchor="middle" fontSize={fz} fontWeight={700} fill="#475569">
+        <text x={xIn} y={24} textAnchor="middle" fontSize={fz} fontWeight={550} fill="#475569">
           输入层 x
         </text>
-        <text x={xHid} y={24} textAnchor="middle" fontSize={fz} fontWeight={700} fill="#086F60">
+        <text x={xHid} y={24} textAnchor="middle" fontSize={fz} fontWeight={550} fill="#086F60">
           隐藏层 ({ACT_META[trace.act].shortName})
         </text>
-        <text x={xOut} y={24} textAnchor="middle" fontSize={fz} fontWeight={700} fill="#B45309">
+        <text x={xOut} y={24} textAnchor="middle" fontSize={fz} fontWeight={550} fill="#B45309">
           输出预测 ŷ
         </text>
 
@@ -151,8 +151,8 @@ export const BackpropFlowGraphSvg: React.FC<{
                 y={pos.ly + 2}
                 textAnchor="middle"
                 fontSize={12}
-                fontWeight={isSelected ? 700 : 500}
-                fill={isSelected ? "#1D4ED8" : "#334155"}
+                fontWeight={isSelected ? 550 : 500}
+                fill={isSelected ? "#1D4ED8" : "var(--ws-color-text-secondary)"}
                 className="font-mono"
               >
                 {shownVal}
@@ -164,8 +164,8 @@ export const BackpropFlowGraphSvg: React.FC<{
         {/* 输入节点 */}
         {[trace.x1, trace.x2].map((val, idx) => (
           <g key={`x-${idx}`}>
-            <circle cx={xIn} cy={inYs[idx]} r={21} fill="#FFFFFF" stroke="#0F172A" strokeWidth={1.8} />
-            <text x={xIn} y={inYs[idx] - 2} textAnchor="middle" fontSize={12} fontWeight={700} fill="#0F172A">
+            <circle cx={xIn} cy={inYs[idx]} r={21} fill="#FFFFFF" stroke="var(--ws-color-text)" strokeWidth={1.8} />
+            <text x={xIn} y={inYs[idx] - 2} textAnchor="middle" fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
               x{idx + 1}
             </text>
             <text x={xIn} y={inYs[idx] + 13} textAnchor="middle" fontSize={12} fill="#475569" className="font-mono">
@@ -192,8 +192,8 @@ export const BackpropFlowGraphSvg: React.FC<{
                 y={hidYs[h] - 5}
                 textAnchor="middle"
                 fontSize={12}
-                fontWeight={700}
-                fill="#0F172A"
+                fontWeight={550}
+                fill="var(--ws-color-text)"
               >
                 h{h + 1}
               </text>
@@ -221,7 +221,7 @@ export const BackpropFlowGraphSvg: React.FC<{
             stroke={Math.abs(trace.dOut) < 0.2 ? "#086F60" : "#D97706"}
             strokeWidth={2.2}
           />
-          <text x={xOut} y={outY - 4} textAnchor="middle" fontSize={12} fontWeight={700} fill="#0F172A">
+          <text x={xOut} y={outY - 4} textAnchor="middle" fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
             ŷ={trace.yHat.toFixed(2)}
           </text>
           <text x={xOut} y={outY + 11} textAnchor="middle" fontSize={12} fill="#B45309" className="font-mono">
@@ -274,7 +274,7 @@ export const ActivationDerivDualSvg: React.FC<{
 
     return (
       <g>
-        <text x={xStart + pW / 2} y={18} textAnchor="middle" fontSize={12} fontWeight={700} fill="#334155">
+        <text x={xStart + pW / 2} y={18} textAnchor="middle" fontSize={12} fontWeight={550} fill="var(--ws-color-text-secondary)">
           {isDeriv ? `导数斜率 f'(z) = ${valAtProbe.toFixed(3)}` : `激活值 f(z) = ${valAtProbe.toFixed(3)}`}
         </text>
         <rect x={xStart} y={padT} width={pW} height={pH} fill="#FFFFFF" stroke="#E2E8F0" />
@@ -319,7 +319,7 @@ export const ActivationDerivDualSvg: React.FC<{
           className="flex-1 accent-[var(--ws-color-primary)]"
           aria-label="探测激活函数输入 z"
         />
-        <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+        <span className="font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
           z = {probeZ.toFixed(2)}
         </span>
       </div>
@@ -348,7 +348,7 @@ export const GradientDecayBarSvg: React.FC<{ flow: DeepGradientFlowResult }> = (
       viewBox={`0 0 ${W} ${H}`}
       className="block h-auto w-full rounded-xl border border-[var(--ws-color-border-secondary)] bg-[#FAFCFC]"
     >
-      <text x={padL} y={18} fontSize={12} fontWeight={700} fill="#334155">
+      <text x={padL} y={18} fontSize={12} fontWeight={550} fill="var(--ws-color-text-secondary)">
         各隐藏层收到的梯度强度（相对输出层 = 1.00）
       </text>
       <rect x={padL} y={padT} width={pW} height={pH} fill="#FFFFFF" stroke="#E2E8F0" />
@@ -375,7 +375,7 @@ export const GradientDecayBarSvg: React.FC<{ flow: DeepGradientFlowResult }> = (
               y={insideBar ? padT + 16 : Math.max(padT + 14, y - 6)}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill={insideBar ? "#FFFFFF" : danger ? "#DC2626" : "#086F60"}
               className="font-mono"
             >
@@ -432,7 +432,7 @@ export const ActivationRaceChartSvg: React.FC<{
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">
+        <span className="font-medium text-[var(--ws-color-text)]">
           四激活同屏竞速（{metric === "accuracy" ? "准确率 % ↑" : "交叉熵 Loss ↓"}）
         </span>
         <div className="flex flex-wrap items-center gap-3">

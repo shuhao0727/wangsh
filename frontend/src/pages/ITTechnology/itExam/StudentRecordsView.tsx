@@ -216,7 +216,7 @@ const StudentRecordsView: React.FC<StudentRecordsViewProps> = ({
             <span className="font-mono tabular-nums text-text-tertiary">{coveragePct}%</span>
           </div>
           <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
-            <span className="text-2xl font-bold leading-none text-text-base">{practicedCount}</span>
+            <span className="text-xl font-medium leading-none text-text-base">{practicedCount}</span>
             <span className="text-xs text-text-tertiary">/ {totalUnique} 题</span>
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--ws-color-surface-3)]">
@@ -239,7 +239,7 @@ const StudentRecordsView: React.FC<StudentRecordsViewProps> = ({
           <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
             <span
               className={
-                "text-2xl font-bold leading-none " +
+                "text-xl font-medium leading-none " +
                 (wrongCount > 0 ? "text-destructive" : "text-[var(--ws-color-success)]")
               }
             >
@@ -262,7 +262,7 @@ const StudentRecordsView: React.FC<StudentRecordsViewProps> = ({
             <span>模拟考最高分</span>
           </div>
           <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
-            <span className="text-2xl font-bold leading-none text-primary">{bestMockScore}</span>
+            <span className="text-xl font-medium leading-none text-primary">{bestMockScore}</span>
             <span className="text-xs text-text-tertiary">/ 100 分</span>
           </div>
           <div className="text-xs text-text-tertiary">全真 100 分标准卷历史最佳</div>
@@ -278,7 +278,7 @@ const StudentRecordsView: React.FC<StudentRecordsViewProps> = ({
             <span>模拟考平均分</span>
           </div>
           <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
-            <span className="text-2xl font-bold leading-none text-[var(--ws-color-success)]">{avgMockScore}</span>
+            <span className="text-xl font-medium leading-none text-[var(--ws-color-success)]">{avgMockScore}</span>
             <span className="text-xs text-text-tertiary">分</span>
           </div>
           <div className="font-mono text-xs tabular-nums text-text-tertiary">
@@ -292,7 +292,7 @@ const StudentRecordsView: React.FC<StudentRecordsViewProps> = ({
         <section className="space-y-3 border-b border-[var(--ws-color-border-secondary)] p-6 lg:col-span-6 lg:border-b-0 lg:border-r">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold text-text-base">近 15 次练习与模考得分率趋势</h3>
+              <h3 className="text-sm font-medium text-text-base">近 15 次练习与模考得分率趋势</h3>
               {latestTrendPct !== null && (
                 <span className="rounded-sm border border-[color-mix(in_srgb,var(--ws-color-primary)_26%,transparent)] bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-primary">
                   最近 {latestTrendPct}%
@@ -313,7 +313,7 @@ const StudentRecordsView: React.FC<StudentRecordsViewProps> = ({
         <section className="space-y-3 p-6 lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold text-text-base">知识模块掌握度</h3>
+              <h3 className="text-sm font-medium text-text-base">知识模块掌握度</h3>
               {masteryData.length > 0 && (
                 <span className="font-mono text-xs tabular-nums text-text-tertiary">
                   共 {masteryData.length} 个模块
@@ -369,7 +369,7 @@ const StudentRecordsView: React.FC<StudentRecordsViewProps> = ({
                         <span className="text-text-tertiary">
                           {m.mastered}/{m.practiced} 题
                         </span>
-                        <span className={"w-11 text-right font-semibold " + tone.textClass}>
+                        <span className={"w-11 text-right font-medium " + tone.textClass}>
                           {clampedRate}%
                         </span>
                         <span className="hidden text-xs font-sans text-primary opacity-0 transition-opacity group-hover:opacity-100 sm:inline">
@@ -402,7 +402,7 @@ const StudentRecordsView: React.FC<StudentRecordsViewProps> = ({
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold text-text-base">我的错题本</h3>
+            <h3 className="text-sm font-medium text-text-base">我的错题本</h3>
             <span className="inline-flex items-center rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono text-xs tabular-nums text-text-secondary">
               {filteredWrong.length} 道
             </span>
@@ -576,7 +576,7 @@ const StudentRecordsView: React.FC<StudentRecordsViewProps> = ({
       <section className="space-y-4 px-6 py-5 pb-10">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold text-text-base">历史练习与模考记录</h3>
+            <h3 className="text-sm font-medium text-text-base">历史练习与模考记录</h3>
             <span className="inline-flex items-center rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono text-xs tabular-nums text-text-secondary">
               共 {allAttempts.length} 条
             </span>
@@ -593,12 +593,12 @@ const StudentRecordsView: React.FC<StudentRecordsViewProps> = ({
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-text-secondary">
-                    <th className="px-3.5 py-2.5 font-semibold">考试 / 练习名称</th>
-                    <th className="whitespace-nowrap px-3.5 py-2.5 font-semibold">提交时间</th>
-                    <th className="whitespace-nowrap px-3.5 py-2.5 text-right font-semibold">用时</th>
-                    <th className="whitespace-nowrap px-3.5 py-2.5 text-right font-semibold">得分</th>
-                    <th className="whitespace-nowrap px-3.5 py-2.5 text-right font-semibold">得分率</th>
-                    <th className="whitespace-nowrap px-3.5 py-2.5 text-right font-semibold">操作</th>
+                    <th className="px-3.5 py-2.5 font-medium">考试 / 练习名称</th>
+                    <th className="whitespace-nowrap px-3.5 py-2.5 font-medium">提交时间</th>
+                    <th className="whitespace-nowrap px-3.5 py-2.5 text-right font-medium">用时</th>
+                    <th className="whitespace-nowrap px-3.5 py-2.5 text-right font-medium">得分</th>
+                    <th className="whitespace-nowrap px-3.5 py-2.5 text-right font-medium">得分率</th>
+                    <th className="whitespace-nowrap px-3.5 py-2.5 text-right font-medium">操作</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--ws-color-border-secondary)]">
@@ -620,14 +620,14 @@ const StudentRecordsView: React.FC<StudentRecordsViewProps> = ({
                         <td className="whitespace-nowrap px-3.5 py-3 text-right font-mono tabular-nums text-text-secondary">
                           {formatDurationLabel(a.duration_seconds)}
                         </td>
-                        <td className="whitespace-nowrap px-3.5 py-3 text-right font-mono text-sm font-semibold tabular-nums text-text-base">
+                        <td className="whitespace-nowrap px-3.5 py-3 text-right font-mono text-sm font-medium tabular-nums text-text-base">
                           {a.earned_score}
                           <span className="font-normal text-text-tertiary"> / {a.total_score}</span>
                         </td>
                         <td className="whitespace-nowrap px-3.5 py-3 text-right">
                           <span
                             className={
-                              "inline-flex min-w-12 justify-center rounded-sm border px-2 py-0.5 font-mono text-xs font-semibold tabular-nums " +
+                              "inline-flex min-w-12 justify-center rounded-sm border px-2 py-0.5 font-mono text-xs font-medium tabular-nums " +
                               getScoreBadgeClass(pct)
                             }
                           >

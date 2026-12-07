@@ -27,11 +27,11 @@ export const AgentArchitectureCompareSvg: React.FC<{
       aria-label="裸大模型与 AI 智能体架构对比图"
     >
       {/* 上半区：裸大模型直出链路 */}
-      <text x={18} y={24} fontSize={12} fontWeight={700} fill="#B91C1C">
+      <text x={18} y={24} fontSize={12} fontWeight={550} fill="#B91C1C">
         裸大模型（单次概率接龙 · 无记忆/无工具）
       </text>
       <rect x={18} y={36} width={150} height={42} rx={8} fill="#F4F7F8" stroke="#CBD5E1" />
-      <text x={93} y={61} textAnchor="middle" fontSize={12} fontWeight={600} fill="#142B27">
+      <text x={93} y={61} textAnchor="middle" fontSize={12} fontWeight={500} fill="var(--ws-color-text)">
         问题 Prompt
       </text>
 
@@ -39,7 +39,7 @@ export const AgentArchitectureCompareSvg: React.FC<{
       <polygon points="228,52 238,57 228,62" fill="#94A3B8" />
 
       <rect x={238} y={36} width={186} height={42} rx={8} fill="#FEE2E2" stroke="#FCA5A5" />
-      <text x={331} y={61} textAnchor="middle" fontSize={12} fontWeight={600} fill="#991B1B">
+      <text x={331} y={61} textAnchor="middle" fontSize={12} fontWeight={500} fill="#991B1B">
         闭眼按语言概率猜词
       </text>
 
@@ -47,7 +47,7 @@ export const AgentArchitectureCompareSvg: React.FC<{
       <polygon points="484,52 494,57 484,62" fill="#DC2626" />
 
       <rect x={494} y={36} width={168} height={42} rx={8} fill="#FEF2F2" stroke="#FCA5A5" />
-      <text x={578} y={61} textAnchor="middle" fontSize={12} fontWeight={600} fill="#B91C1C">
+      <text x={578} y={61} textAnchor="middle" fontSize={12} fontWeight={500} fill="#B91C1C">
         无查证输出（易幻觉）
       </text>
 
@@ -55,7 +55,7 @@ export const AgentArchitectureCompareSvg: React.FC<{
       <line x1={16} y1={98} x2={664} y2={98} stroke="#E2E8F0" strokeDasharray="5 5" />
 
       {/* 下半区：AI 智能体闭环 */}
-      <text x={18} y={122} fontSize={12} fontWeight={700} fill="#086F60">
+      <text x={18} y={122} fontSize={12} fontWeight={550} fill="#086F60">
         AI 智能体（LLM 大脑 + 可插拔构件闭环）
       </text>
 
@@ -82,7 +82,7 @@ export const AgentArchitectureCompareSvg: React.FC<{
               y={y + 21}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill={active ? "#065B4E" : "#64748B"}
             >
               {node.label}
@@ -92,7 +92,7 @@ export const AgentArchitectureCompareSvg: React.FC<{
               y={y + 39}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={600}
+              fontWeight={500}
               fill={active ? "var(--ws-color-primary)" : "var(--ws-color-text-secondary)"}
             >
               {active ? "已开启" : "未开启"}
@@ -117,7 +117,7 @@ export const AgentArchitectureCompareSvg: React.FC<{
         );
       })}
 
-      <text x={340} y={214} textAnchor="middle" fontSize={12} fontWeight={600} fill="#475A57">
+      <text x={340} y={214} textAnchor="middle" fontSize={12} fontWeight={500} fill="#475A57">
         构件越完整，系统从「凭印象猜」越彻底转向「先查证再作答」
       </text>
     </svg>
@@ -147,7 +147,7 @@ export const HallucinationAccuracyBarSvg: React.FC<{
       role="img"
       aria-label="智能体准确率与幻觉率对比图"
     >
-      <text x={18} y={24} fontSize={12} fontWeight={700} fill="#142B27">
+      <text x={18} y={24} fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         4 项校园任务综合实测对比（裸模型基线 vs 当前构件组合）
       </text>
       <line x1={28} y1={baseY} x2={446} y2={baseY} stroke="#CBD5E1" strokeWidth={1.5} />
@@ -163,7 +163,7 @@ export const HallucinationAccuracyBarSvg: React.FC<{
               y={y - 7}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill={b.textFill}
               paintOrder="stroke"
               stroke="var(--ws-color-surface)"

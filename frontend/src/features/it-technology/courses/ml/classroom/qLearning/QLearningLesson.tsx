@@ -1262,10 +1262,10 @@ ${userCode}`;
             <div className="space-y-6">
               <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-5">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     01 · 情景引入（约 4 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     迷雾盲走挑战：没有地图，你能找到宝藏吗？
                   </h2>
                   <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1377,7 +1377,7 @@ ${userCode}`;
                 <div className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[var(--ws-color-text)]">你的盲走记录</span>
+                      <span className="font-medium text-[var(--ws-color-text)]">你的盲走记录</span>
                       <span className="font-mono tabular-nums text-[var(--ws-color-text-tertiary)]">
                         第 {persisted.introAttempts} 次尝试
                       </span>
@@ -1385,13 +1385,13 @@ ${userCode}`;
                     <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">步数</div>
-                        <div className="mt-0.5 text-base font-bold">{playerSteps}</div>
+                        <div className="mt-0.5 text-base font-medium">{playerSteps}</div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">累计奖励</div>
                         <div
                           className={cn(
-                            "mt-0.5 text-base font-bold",
+                            "mt-0.5 text-base font-medium",
                             playerReward >= 0
                               ? "text-[var(--ws-color-primary)]"
                               : "text-[var(--ws-color-error)]",
@@ -1402,7 +1402,7 @@ ${userCode}`;
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">状态</div>
-                        <div className="mt-0.5 text-sm font-bold">
+                        <div className="mt-0.5 text-sm font-medium">
                           {introStatus === "won"
                             ? "找到宝藏"
                             : introStatus === "trap"
@@ -1420,7 +1420,7 @@ ${userCode}`;
                           onClick={() => handleMovePlayer(0)}
                           disabled={introStatus !== "playing"}
                           aria-label="向上走"
-                          className="flex h-10 items-center justify-center rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-sm font-semibold text-[var(--ws-color-text)] hover:border-[var(--ws-color-primary)] disabled:opacity-40"
+                          className="flex h-10 items-center justify-center rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-sm font-medium text-[var(--ws-color-text)] hover:border-[var(--ws-color-primary)] disabled:opacity-40"
                         >
                           ↑
                         </button>
@@ -1430,7 +1430,7 @@ ${userCode}`;
                           onClick={() => handleMovePlayer(3)}
                           disabled={introStatus !== "playing"}
                           aria-label="向左走"
-                          className="flex h-10 items-center justify-center rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-sm font-semibold text-[var(--ws-color-text)] hover:border-[var(--ws-color-primary)] disabled:opacity-40"
+                          className="flex h-10 items-center justify-center rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-sm font-medium text-[var(--ws-color-text)] hover:border-[var(--ws-color-primary)] disabled:opacity-40"
                         >
                           ←
                         </button>
@@ -1439,7 +1439,7 @@ ${userCode}`;
                           onClick={() => handleMovePlayer(2)}
                           disabled={introStatus !== "playing"}
                           aria-label="向下走"
-                          className="flex h-10 items-center justify-center rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-sm font-semibold text-[var(--ws-color-text)] hover:border-[var(--ws-color-primary)] disabled:opacity-40"
+                          className="flex h-10 items-center justify-center rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-sm font-medium text-[var(--ws-color-text)] hover:border-[var(--ws-color-primary)] disabled:opacity-40"
                         >
                           ↓
                         </button>
@@ -1448,7 +1448,7 @@ ${userCode}`;
                           onClick={() => handleMovePlayer(1)}
                           disabled={introStatus !== "playing"}
                           aria-label="向右走"
-                          className="flex h-10 items-center justify-center rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-sm font-semibold text-[var(--ws-color-text)] hover:border-[var(--ws-color-primary)] disabled:opacity-40"
+                          className="flex h-10 items-center justify-center rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-sm font-medium text-[var(--ws-color-text)] hover:border-[var(--ws-color-primary)] disabled:opacity-40"
                         >
                           →
                         </button>
@@ -1477,7 +1477,7 @@ ${userCode}`;
                   </div>
 
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
-                    <div className="flex items-center gap-2 font-semibold text-[var(--ws-color-primary)]">
+                    <div className="flex items-center gap-2 font-medium text-[var(--ws-color-primary)]">
                       <Sparkles className="h-4 w-4" />
                       <span>让 AI 通过试错自己学</span>
                     </div>
@@ -1488,17 +1488,17 @@ ${userCode}`;
                       <div className="grid grid-cols-3 gap-2 font-mono tabular-nums">
                         <div className="rounded-md bg-[var(--ws-color-surface-2)] p-2">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">首次成功</div>
-                          <div className="mt-0.5 font-bold text-[var(--ws-color-primary)]">
+                          <div className="mt-0.5 font-medium text-[var(--ws-color-primary)]">
                             {introTraining.firstSuccessEpisode ?? "-"} 回合
                           </div>
                         </div>
                         <div className="rounded-md bg-[var(--ws-color-surface-2)] p-2">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">成功率</div>
-                          <div className="mt-0.5 font-bold">{introTraining.successRatePct.toFixed(0)}%</div>
+                          <div className="mt-0.5 font-medium">{introTraining.successRatePct.toFixed(0)}%</div>
                         </div>
                         <div className="rounded-md bg-[var(--ws-color-surface-2)] p-2">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">最优步数</div>
-                          <div className="mt-0.5 font-bold">{introTraining.optimalSteps}</div>
+                          <div className="mt-0.5 font-medium">{introTraining.optimalSteps}</div>
                         </div>
                       </div>
                     ) : (
@@ -1515,7 +1515,7 @@ ${userCode}`;
                   </div>
 
                   <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       热身直觉：AI 没地图，靠什么知道哪条路更好？
                     </div>
                     <div className="space-y-1.5">
@@ -1533,13 +1533,13 @@ ${userCode}`;
                             className={cn(
                               "flex w-full items-start gap-2 rounded-lg border px-3 py-2 text-left transition-colors",
                               selected && option.key === "B"
-                                ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-semibold text-[var(--ws-color-text)]"
+                                ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-medium text-[var(--ws-color-text)]"
                                 : selected
                                   ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-text)]"
                                   : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)] hover:border-[var(--ws-color-primary)]",
                             )}
                           >
-                            <span className="font-mono font-bold">{option.key}.</span>
+                            <span className="font-mono font-medium">{option.key}.</span>
                             <span>{option.text}</span>
                           </button>
                         );
@@ -1567,10 +1567,10 @@ ${userCode}`;
             <div className="space-y-6">
               <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     02 · 小组探究（约 8 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     改变探索率、折扣与迷宫，观察策略箭头如何长出来
                   </h2>
                 </div>
@@ -1618,10 +1618,10 @@ ${userCode}`;
 
                   <div className="space-y-1.5 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-[var(--ws-color-text)]">
+                      <span className="font-medium text-[var(--ws-color-text)]">
                         训练进度快照
                       </span>
-                      <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                      <span className="font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
                         第 {exploreSnapshot.episode} / {exploreResult.config.episodes} 回合
                       </span>
                     </div>
@@ -1660,7 +1660,7 @@ ${userCode}`;
                 <div className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
                     <div className="space-y-2">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                      <div className="text-xs font-medium text-[var(--ws-color-text)]">
                         1. 选择要对比的迷宫：
                       </div>
                       <div className="grid grid-cols-2 gap-1.5">
@@ -1672,7 +1672,7 @@ ${userCode}`;
                             className={cn(
                               "rounded-md border px-2.5 py-2 text-left text-xs font-medium transition-colors",
                               exploreMaze === key
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)] hover:border-[var(--ws-color-primary)]",
                             )}
                           >
@@ -1684,7 +1684,7 @@ ${userCode}`;
 
                     <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                        <div className="text-xs font-medium text-[var(--ws-color-text)]">
                           2. 一键预设（每组只改关键变量）：
                         </div>
                         <ConceptTipPopover
@@ -1712,7 +1712,7 @@ ${userCode}`;
                             className={cn(
                               "rounded-md border px-2 py-1.5 text-left text-xs font-medium transition-colors",
                               activePreset === preset.key
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)] hover:border-[var(--ws-color-primary)]",
                             )}
                           >
@@ -1732,7 +1732,7 @@ ${userCode}`;
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">贪心成功率</div>
                         <div
                           className={cn(
-                            "mt-0.5 text-lg font-bold",
+                            "mt-0.5 text-lg font-medium",
                             exploreResult.successRatePct >= 90
                               ? "text-[var(--ws-color-success)]"
                               : "text-[var(--ws-color-error)]",
@@ -1743,7 +1743,7 @@ ${userCode}`;
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">成功步数</div>
-                        <div className="mt-0.5 text-lg font-bold">
+                        <div className="mt-0.5 text-lg font-medium">
                           {exploreResult.successStepsAvg === null
                             ? "—"
                             : `${exploreResult.successStepsAvg.toFixed(0)} / ${exploreResult.optimalSteps}`}
@@ -1751,7 +1751,7 @@ ${userCode}`;
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">首次成功</div>
-                        <div className="mt-0.5 text-base font-bold">
+                        <div className="mt-0.5 text-base font-medium">
                           {exploreResult.firstSuccessEpisode === null
                             ? "未出现"
                             : `第 ${exploreResult.firstSuccessEpisode} 回合`}
@@ -1759,7 +1759,7 @@ ${userCode}`;
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">末段平均奖励</div>
-                        <div className="mt-0.5 text-base font-bold">
+                        <div className="mt-0.5 text-base font-medium">
                           {exploreResult.avgTrainReward.toFixed(1)}
                         </div>
                       </div>
@@ -1776,7 +1776,7 @@ ${userCode}`;
                             : "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)]",
                       )}
                     >
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         {exploreOutcome.headline}
                       </div>
                       <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1792,7 +1792,7 @@ ${userCode}`;
                   </div>
 
                   <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                    <div className="text-xs font-medium text-[var(--ws-color-text)]">
                       3. 六组对照实时对比：
                     </div>
                     <div className="overflow-x-auto">
@@ -1821,7 +1821,7 @@ ${userCode}`;
                               className={cn(
                                 "cursor-pointer border-b border-[var(--ws-color-border-secondary)] last:border-0 focus:outline-none focus:ring-1 focus:ring-[var(--ws-color-primary)]",
                                 activePreset === preset.key
-                                  ? "bg-[var(--ws-color-primary-soft)] font-semibold"
+                                  ? "bg-[var(--ws-color-primary-soft)] font-medium"
                                   : "hover:bg-[var(--ws-color-surface-2)]",
                               )}
                             >
@@ -1847,7 +1847,7 @@ ${userCode}`;
                   </div>
 
                   <label className="block space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
-                    <span className="font-semibold text-[var(--ws-color-text)]">
+                    <span className="font-medium text-[var(--ws-color-text)]">
                       小组发现与猜想记录：
                     </span>
                     <textarea
@@ -1892,10 +1892,10 @@ ${userCode}`;
           {step === "theory" && (
             <div className="space-y-6">
               <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   03 · 理论讲解（约 8 分钟）
                 </span>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   4 页互动图解：MDP → 时序差分 → 探索利用 → 折扣与奖励设计
                 </h2>
               </header>
@@ -1914,7 +1914,7 @@ ${userCode}`;
                     className={cn(
                       "rounded-lg border px-3 py-2.5 text-left text-xs font-medium",
                       theoryTab === index
-                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                     )}
                   >
@@ -1964,7 +1964,7 @@ ${userCode}`;
 
                     <div className="rounded-lg border border-[var(--ws-color-border-secondary)] p-3 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-[var(--ws-color-text)]">
+                        <span className="font-medium text-[var(--ws-color-text)]">
                           当前状态：第 {Math.floor(mdpState / theoryMaze.nCols) + 1} 行 · 第{" "}
                           {(mdpState % theoryMaze.nCols) + 1} 列
                         </span>
@@ -1999,7 +1999,7 @@ ${userCode}`;
                               )}
                             >
                               <span className="flex items-center gap-1.5">
-                                <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                                <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                                   {action.shortLabel}
                                 </span>
                                 <span className="font-medium text-[var(--ws-color-text)]">
@@ -2060,23 +2060,23 @@ ${userCode}`;
                 <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                   <div className="space-y-4 lg:col-span-7">
                     <div className="flex flex-wrap items-center justify-center gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-4 text-xs">
-                      <span className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 py-2 font-semibold text-[var(--ws-color-text)]">
+                      <span className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 py-2 font-medium text-[var(--ws-color-text)]">
                         状态 <MathFormula tex="s" />
                       </span>
                       <span className="text-[var(--ws-color-text-tertiary)]">
                         — <MathFormula tex="a" /> →
                       </span>
-                      <span className="rounded-md border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] px-3 py-2 font-mono font-semibold text-[var(--ws-color-warning)]">
+                      <span className="rounded-md border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] px-3 py-2 font-mono font-medium text-[var(--ws-color-warning)]">
                         <MathFormula tex={`r = ${tdReward.toFixed(1)}`} />
                       </span>
                       <span className="text-[var(--ws-color-text-tertiary)]">→</span>
-                      <span className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 py-2 font-semibold text-[var(--ws-color-text)]">
+                      <span className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 py-2 font-medium text-[var(--ws-color-text)]">
                         下一状态 <MathFormula tex="s'" />
                       </span>
                       <span className="text-[var(--ws-color-text-tertiary)]">
                         <MathFormula tex="\max_{a'} Q(s', a') =" />
                       </span>
-                      <span className="rounded-md border border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] px-3 py-2 font-mono font-semibold text-[var(--ws-color-indigo)]">
+                      <span className="rounded-md border border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] px-3 py-2 font-mono font-medium text-[var(--ws-color-indigo)]">
                         {tdNextMaxQ.toFixed(1)}
                       </span>
                     </div>
@@ -2095,7 +2095,7 @@ ${userCode}`;
                     <div className="space-y-2 rounded-lg bg-[var(--ws-color-surface-2)] p-4 text-xs">
                       <div className="flex justify-between">
                         <span className="text-[var(--ws-color-text-secondary)]">当前 Q</span>
-                        <span className="font-mono font-semibold tabular-nums">{tdCurrentQ.toFixed(3)}</span>
+                        <span className="font-mono font-medium tabular-nums">{tdCurrentQ.toFixed(3)}</span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--ws-color-surface-3)]">
                         <div
@@ -2107,7 +2107,7 @@ ${userCode}`;
                       </div>
                       <div className="flex justify-between">
                         <span className="text-[var(--ws-color-text-secondary)]">TD 目标</span>
-                        <span className="font-mono font-semibold tabular-nums text-[var(--ws-color-warning)]">
+                        <span className="font-mono font-medium tabular-nums text-[var(--ws-color-warning)]">
                           {tdResult.target.toFixed(3)}
                         </span>
                       </div>
@@ -2121,13 +2121,13 @@ ${userCode}`;
                       </div>
                       <div className="flex justify-between pt-1">
                         <span className="text-[var(--ws-color-text-secondary)]">TD 误差</span>
-                        <span className="font-mono font-semibold tabular-nums text-[var(--ws-color-error)]">
+                        <span className="font-mono font-medium tabular-nums text-[var(--ws-color-error)]">
                           {tdResult.tdError.toFixed(3)}
                         </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-[var(--ws-color-text-secondary)]">更新后 Q</span>
-                        <span className="font-mono font-semibold tabular-nums text-[var(--ws-color-indigo)]">
+                        <span className="font-mono font-medium tabular-nums text-[var(--ws-color-indigo)]">
                           {tdResult.updatedQ.toFixed(3)}
                         </span>
                       </div>
@@ -2143,7 +2143,7 @@ ${userCode}`;
                         <span>
                           学习率 <MathFormula tex="\alpha" />
                         </span>
-                        <span className="font-mono font-bold tabular-nums">{tdAlpha.toFixed(2)}</span>
+                        <span className="font-mono font-medium tabular-nums">{tdAlpha.toFixed(2)}</span>
                       </div>
                       <input
                         type="range"
@@ -2159,7 +2159,7 @@ ${userCode}`;
                         <span>
                           折扣因子 <MathFormula tex="\gamma" />
                         </span>
-                        <span className="font-mono font-bold tabular-nums">{tdGamma.toFixed(2)}</span>
+                        <span className="font-mono font-medium tabular-nums">{tdGamma.toFixed(2)}</span>
                       </div>
                       <input
                         type="range"
@@ -2175,7 +2175,7 @@ ${userCode}`;
                         <span>
                           下一状态最优 <MathFormula tex="\max_{a'}Q(s',a')" />
                         </span>
-                        <span className="font-mono font-bold tabular-nums">{tdNextMaxQ.toFixed(1)}</span>
+                        <span className="font-mono font-medium tabular-nums">{tdNextMaxQ.toFixed(1)}</span>
                       </div>
                       <input
                         type="range"
@@ -2271,19 +2271,19 @@ ${userCode}`;
                       <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">总奖励</div>
-                          <div className="mt-0.5 text-base font-bold text-[var(--ws-color-primary)]">
+                          <div className="mt-0.5 text-base font-medium text-[var(--ws-color-primary)]">
                             {banditSelected.totalReward}
                           </div>
                         </div>
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">好门占比</div>
-                          <div className="mt-0.5 text-base font-bold text-[var(--ws-color-indigo)]">
+                          <div className="mt-0.5 text-base font-medium text-[var(--ws-color-indigo)]">
                             {banditSelected.bestArmSharePct.toFixed(0)}%
                           </div>
                         </div>
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">平均奖励</div>
-                          <div className="mt-0.5 text-base font-bold">
+                          <div className="mt-0.5 text-base font-medium">
                             {banditSelected.avgReward.toFixed(2)}
                           </div>
                         </div>
@@ -2297,7 +2297,7 @@ ${userCode}`;
                           <span
                             key={`pull-${index}`}
                             className={cn(
-                              "inline-flex h-6 w-6 items-center justify-center rounded font-mono text-xs font-bold",
+                              "inline-flex h-6 w-6 items-center justify-center rounded font-mono text-xs font-medium",
                               pull.arm === 1
                                 ? pull.rewarded
                                   ? "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
@@ -2328,7 +2328,7 @@ ${userCode}`;
                             className={cn(
                               "rounded border px-2 py-1 font-mono text-xs",
                               Math.abs(banditSelected.epsilon - epsilon) < 1e-6
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2359,10 +2359,10 @@ ${userCode}`;
                       />
                       <label className="block space-y-1 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs">
                         <div className="flex justify-between">
-                          <span className="font-semibold text-[var(--ws-color-text)]">
+                          <span className="font-medium text-[var(--ws-color-text)]">
                             拖动折扣因子 <MathFormula tex="\gamma" />
                           </span>
-                          <span className="font-mono font-bold tabular-nums">{gammaTheory.toFixed(2)}</span>
+                          <span className="font-mono font-medium tabular-nums">{gammaTheory.toFixed(2)}</span>
                         </div>
                         <input
                           type="range"
@@ -2420,7 +2420,7 @@ ${userCode}`;
                                 </td>
                                 <td
                                   className={cn(
-                                    "px-2.5 py-2 text-right font-semibold",
+                                    "px-2.5 py-2 text-right font-medium",
                                     row.result.successRatePct >= 90
                                       ? "text-[var(--ws-color-success)]"
                                       : "text-[var(--ws-color-error)]",
@@ -2476,10 +2476,10 @@ ${userCode}`;
             <div className="space-y-5">
               <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     双关卡挑战 · Q-Learning 对照实验台 · Python 接管
                   </h2>
                 </div>
@@ -2498,7 +2498,7 @@ ${userCode}`;
                         className={cn(
                           "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
                           expTab === tab.key
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -2517,7 +2517,7 @@ ${userCode}`;
                       type="button"
                       onClick={() => setGameLevel(1)}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         gameLevel === 1
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -2529,7 +2529,7 @@ ${userCode}`;
                       type="button"
                       onClick={() => setGameLevel(2)}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         gameLevel === 2
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -2592,7 +2592,7 @@ ${userCode}`;
                         <label className="block space-y-1 text-xs">
                           <div className="flex justify-between">
                             <span>训练回合数</span>
-                            <span className="font-mono font-bold tabular-nums">{level1Episodes}</span>
+                            <span className="font-mono font-medium tabular-nums">{level1Episodes}</span>
                           </div>
                           <input
                             type="range"
@@ -2610,7 +2610,7 @@ ${userCode}`;
                             <span>
                               探索率 <MathFormula tex="\varepsilon" />
                             </span>
-                            <span className="font-mono font-bold tabular-nums">{level1Epsilon.toFixed(2)}</span>
+                            <span className="font-mono font-medium tabular-nums">{level1Epsilon.toFixed(2)}</span>
                           </div>
                           <input
                             type="range"
@@ -2630,7 +2630,7 @@ ${userCode}`;
                               <div className="font-sans text-[var(--ws-color-text-tertiary)]">成功率</div>
                               <div
                                 className={cn(
-                                  "mt-0.5 text-base font-bold",
+                                  "mt-0.5 text-base font-medium",
                                   level1Result.successRatePct >= 90
                                     ? "text-[var(--ws-color-success)]"
                                     : "text-[var(--ws-color-error)]",
@@ -2641,7 +2641,7 @@ ${userCode}`;
                             </div>
                             <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                               <div className="font-sans text-[var(--ws-color-text-tertiary)]">成功步数</div>
-                              <div className="mt-0.5 text-base font-bold">
+                              <div className="mt-0.5 text-base font-medium">
                                 {level1Result.successStepsAvg === null
                                   ? "—"
                                   : level1Result.successStepsAvg.toFixed(0)}
@@ -2649,7 +2649,7 @@ ${userCode}`;
                             </div>
                             <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                               <div className="font-sans text-[var(--ws-color-text-tertiary)]">最短步数</div>
-                              <div className="mt-0.5 text-base font-bold">{level1Result.optimalSteps}</div>
+                              <div className="mt-0.5 text-base font-medium">{level1Result.optimalSteps}</div>
                             </div>
                           </div>
                         )}
@@ -2737,7 +2737,7 @@ ${userCode}`;
                         </div>
 
                         <div className="space-y-2 text-xs">
-                          <div className="font-semibold text-[var(--ws-color-text)]">金币规则</div>
+                          <div className="font-medium text-[var(--ws-color-text)]">金币规则</div>
                           <div className="grid grid-cols-2 gap-1.5">
                             {[
                               { key: "repeat" as const, label: "金币可无限刷" },
@@ -2750,7 +2750,7 @@ ${userCode}`;
                                 className={cn(
                                   "rounded-md border px-2.5 py-2 text-left font-medium",
                                   level2CoinMode === option.key
-                                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                     : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                                 )}
                               >
@@ -2761,7 +2761,7 @@ ${userCode}`;
                         </div>
 
                         <div className="space-y-2 text-xs">
-                          <div className="font-semibold text-[var(--ws-color-text)]">每步成本</div>
+                          <div className="font-medium text-[var(--ws-color-text)]">每步成本</div>
                           <div className="grid grid-cols-3 gap-1.5">
                             {[0, -0.2, -1.5].map((cost) => (
                               <button
@@ -2771,7 +2771,7 @@ ${userCode}`;
                                 className={cn(
                                   "rounded-md border px-2 py-2 text-left font-mono font-medium",
                                   level2StepCost === cost
-                                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                     : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                                 )}
                               >
@@ -2786,7 +2786,7 @@ ${userCode}`;
                         </div>
 
                         <div className="space-y-2 text-xs">
-                          <div className="font-semibold text-[var(--ws-color-text)]">宝藏奖励</div>
+                          <div className="font-medium text-[var(--ws-color-text)]">宝藏奖励</div>
                           <div className="grid grid-cols-2 gap-1.5">
                             {[30, 100].map((reward) => (
                               <button
@@ -2796,7 +2796,7 @@ ${userCode}`;
                                 className={cn(
                                   "rounded-md border px-2.5 py-2 text-left font-mono font-medium",
                                   level2GoalReward === reward
-                                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                     : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                                 )}
                               >
@@ -2812,7 +2812,7 @@ ${userCode}`;
                               <div className="font-sans text-[var(--ws-color-text-tertiary)]">成功率</div>
                               <div
                                 className={cn(
-                                  "mt-0.5 text-base font-bold",
+                                  "mt-0.5 text-base font-medium",
                                   level2Result.successRatePct >= 90
                                     ? "text-[var(--ws-color-success)]"
                                     : "text-[var(--ws-color-error)]",
@@ -2823,7 +2823,7 @@ ${userCode}`;
                             </div>
                             <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                               <div className="font-sans text-[var(--ws-color-text-tertiary)]">步数</div>
-                              <div className="mt-0.5 text-base font-bold">
+                              <div className="mt-0.5 text-base font-medium">
                                 {level2Result.successStepsAvg === null
                                   ? "—"
                                   : level2Result.successStepsAvg.toFixed(0)}
@@ -2831,7 +2831,7 @@ ${userCode}`;
                             </div>
                             <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                               <div className="font-sans text-[var(--ws-color-text-tertiary)]">平均回报</div>
-                              <div className="mt-0.5 text-base font-bold">
+                              <div className="mt-0.5 text-base font-medium">
                                 {level2Result.avgReward.toFixed(1)}
                               </div>
                             </div>
@@ -2881,7 +2881,7 @@ ${userCode}`;
 
                   <div className="space-y-4 lg:col-span-5">
                     <div className="space-y-2">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                      <div className="text-xs font-medium text-[var(--ws-color-text)]">
                         选择实验迷宫：
                       </div>
                       <div className="grid grid-cols-2 gap-1.5">
@@ -2902,7 +2902,7 @@ ${userCode}`;
                             className={cn(
                               "rounded-md border px-2.5 py-2 text-left text-xs font-medium",
                               labDraft.mazeKey === key
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2918,7 +2918,7 @@ ${userCode}`;
                           <span>
                             学习率 <MathFormula tex="\alpha" />
                           </span>
-                          <span className="font-mono font-bold tabular-nums">{labDraft.alpha.toFixed(2)}</span>
+                          <span className="font-mono font-medium tabular-nums">{labDraft.alpha.toFixed(2)}</span>
                         </div>
                         <input
                           type="range"
@@ -2938,7 +2938,7 @@ ${userCode}`;
                           <span>
                             折扣因子 <MathFormula tex="\gamma" />
                           </span>
-                          <span className="font-mono font-bold tabular-nums">{labDraft.gamma.toFixed(2)}</span>
+                          <span className="font-mono font-medium tabular-nums">{labDraft.gamma.toFixed(2)}</span>
                         </div>
                         <input
                           type="range"
@@ -2958,7 +2958,7 @@ ${userCode}`;
                           <span>
                             探索率 <MathFormula tex="\varepsilon" />
                           </span>
-                          <span className="font-mono font-bold tabular-nums">{labDraft.epsilon.toFixed(2)}</span>
+                          <span className="font-mono font-medium tabular-nums">{labDraft.epsilon.toFixed(2)}</span>
                         </div>
                         <input
                           type="range"
@@ -2976,7 +2976,7 @@ ${userCode}`;
                       <label className="block space-y-1">
                         <div className="flex justify-between">
                           <span>训练回合数</span>
-                          <span className="font-mono font-bold tabular-nums">{labDraft.episodes}</span>
+                          <span className="font-mono font-medium tabular-nums">{labDraft.episodes}</span>
                         </div>
                         <input
                           type="range"
@@ -2998,7 +2998,7 @@ ${userCode}`;
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">成功率</div>
                         <div
                           className={cn(
-                            "mt-0.5 text-base font-bold",
+                            "mt-0.5 text-base font-medium",
                             labResult.successRatePct >= 90
                               ? "text-[var(--ws-color-success)]"
                               : "text-[var(--ws-color-error)]",
@@ -3009,7 +3009,7 @@ ${userCode}`;
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">成功步数</div>
-                        <div className="mt-0.5 text-base font-bold">
+                        <div className="mt-0.5 text-base font-medium">
                           {labResult.successStepsAvg === null
                             ? "—"
                             : `${labResult.successStepsAvg.toFixed(0)}/${labResult.optimalSteps}`}
@@ -3017,7 +3017,7 @@ ${userCode}`;
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">平均回报</div>
-                        <div className="mt-0.5 text-base font-bold">
+                        <div className="mt-0.5 text-base font-medium">
                           {labResult.avgReward.toFixed(1)}
                         </div>
                       </div>
@@ -3052,7 +3052,7 @@ ${userCode}`;
 
                     {persisted.labLogs.length > 0 && (
                       <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                        <div className="flex items-center justify-between text-xs font-semibold">
+                        <div className="flex items-center justify-between text-xs font-medium">
                           <span>Q-Learning 对照台账（{persisted.labLogs.length}）</span>
                           <button
                             type="button"

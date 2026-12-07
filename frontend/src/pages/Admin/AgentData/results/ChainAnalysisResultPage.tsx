@@ -86,7 +86,7 @@ const CollapsibleResultSection: React.FC<CollapsibleResultSectionProps> = ({
             aria-hidden="true"
           />
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-text-base">{title}</h2>
+            <h2 className="text-base font-medium text-text-base">{title}</h2>
             {subtitle && (
               <p className="mt-0.5 truncate text-xs tabular-nums text-text-tertiary">{subtitle}</p>
             )}
@@ -221,7 +221,7 @@ const ChainSummaryPanel: React.FC<ChainSummaryPanelProps> = ({
                 <span>{item.label}</span>
               </dt>
               <dd className="mt-1.5 flex items-baseline gap-1">
-                <span className={`font-mono text-2xl font-semibold leading-none tracking-tight tabular-nums ${item.valueClass}`}>
+                <span className={`font-mono text-xl font-medium leading-none tracking-tight tabular-nums ${item.valueClass}`}>
                   {item.value}
                 </span>
                 <span className="text-xs text-text-tertiary">{item.unit}</span>
@@ -358,7 +358,7 @@ const MergeReviewPanel: React.FC<{ resultData: Record<string, unknown> }> = ({ r
                     key={g.group_id ?? i}
                     className="flex items-center gap-3 bg-surface px-3.5 py-2 text-xs transition-colors hover:bg-[var(--ws-color-workspace-muted)]"
                   >
-                    <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-primary">
+                    <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-primary">
                       {g.member_count} 人
                     </span>
                     <span className="shrink-0 font-medium text-text-base">
@@ -628,7 +628,7 @@ const QuestionTypeDistribution: React.FC<{
     return (
       <section className="overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-surface">
         <div className="border-b border-[var(--ws-color-border-secondary)] px-4 py-3.5 sm:px-5">
-          <h2 className="text-base font-semibold text-text-base">问题类型分布</h2>
+          <h2 className="text-base font-medium text-text-base">问题类型分布</h2>
           <p className="mt-0.5 text-xs text-text-tertiary">
             学生问题按关系类型统计，辅助判断课堂追问的认知深度分布。
           </p>
@@ -650,12 +650,12 @@ const QuestionTypeDistribution: React.FC<{
     <section className="overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-surface">
       <div className="flex items-start justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] px-4 py-3.5 sm:px-5">
         <div>
-          <h2 className="text-base font-semibold text-text-base">问题类型分布</h2>
+          <h2 className="text-base font-medium text-text-base">问题类型分布</h2>
           <p className="mt-0.5 text-xs text-text-tertiary">
             学生问题按关系类型统计，辅助判断课堂追问的认知深度分布。
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-primary">
+        <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums text-primary">
           {totalCount} 条
         </span>
       </div>
@@ -715,7 +715,7 @@ const ChainLLMSummary: React.FC<{ deep: ChainDeepAnalysis }> = ({ deep }) => {
       <div className="space-y-4">
         {executive && (
           <div className="rounded-r-sm border-l-2 border-primary bg-[var(--ws-color-surface-2)] px-4 py-3">
-            <div className="mb-1 text-xs font-semibold text-primary">总体摘要</div>
+            <div className="mb-1 text-xs font-medium text-primary">总体摘要</div>
             <p className="text-base leading-relaxed text-text-base">{executive}</p>
           </div>
         )}
@@ -734,7 +734,7 @@ const ChainLLMSummary: React.FC<{ deep: ChainDeepAnalysis }> = ({ deep }) => {
                   className="flex flex-col gap-1.5 bg-surface px-3.5 py-3 sm:flex-row sm:items-start sm:gap-3"
                 >
                   <span
-                    className={`inline-flex shrink-0 self-start rounded-sm px-2 py-0.5 text-xs font-semibold ${
+                    className={`inline-flex shrink-0 self-start rounded-sm px-2 py-0.5 text-xs font-medium ${
                       INTERVENTION_TONE_MAP[item.tone]
                     }`}
                   >

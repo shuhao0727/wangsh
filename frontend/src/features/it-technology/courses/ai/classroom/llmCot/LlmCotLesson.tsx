@@ -807,13 +807,13 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 快思考直觉陷阱 vs 慢思考思维链）
               </span>
               <h2
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-3xl" : "text-2xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
                 为什么聪明的大模型也会在小学应用题里一口猜错？
@@ -842,7 +842,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                         }));
                       }}
                       className={cn(
-                        "rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors",
+                        "rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors",
                         active
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]",
@@ -859,12 +859,12 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
             </div>
 
             <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-              <div className="text-xs font-semibold text-[var(--ws-color-primary)]">
+              <div className="text-xs font-medium text-[var(--ws-color-primary)]">
                 当前测试题干
               </div>
               <div
                 className={cn(
-                  "mt-1 font-semibold leading-relaxed text-[var(--ws-color-text)]",
+                  "mt-1 font-medium leading-relaxed text-[var(--ws-color-text)]",
                   projectorMode ? "text-xl" : "text-base",
                 )}
               >
@@ -877,7 +877,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
               <div className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--ws-color-error)] bg-[var(--ws-color-surface)] p-5">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ws-color-error-soft)] px-3 py-1 text-xs font-bold text-[var(--ws-color-error)]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ws-color-error-soft)] px-3 py-1 text-xs font-medium text-[var(--ws-color-error)]">
                       <AlertTriangle className="h-3.5 w-3.5" />
                       {activeTrap.fastMode.label}
                     </span>
@@ -890,7 +890,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                     <div className="text-xs text-[var(--ws-color-text-secondary)]">
                       模型脱口而出的直觉回答：
                     </div>
-                    <div className="mt-1 font-mono text-2xl font-bold text-[var(--ws-color-error)]">
+                    <div className="mt-1 font-mono text-xl font-medium text-[var(--ws-color-error)]">
                       {activeTrap.fastMode.wrongAnswer} ✗
                     </div>
                   </div>
@@ -910,7 +910,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
               <div className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--ws-color-success)] bg-[var(--ws-color-surface)] p-5">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ws-color-success-soft)] px-3 py-1 text-xs font-bold text-[var(--ws-color-success)]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ws-color-success-soft)] px-3 py-1 text-xs font-medium text-[var(--ws-color-success)]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {activeTrap.slowMode.label}
                     </span>
@@ -931,7 +931,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                     <span className="text-xs font-medium text-[var(--ws-color-text-secondary)]">
                       验算锁定最终结论：
                     </span>
-                    <span className="font-mono text-lg font-bold text-[var(--ws-color-success)]">
+                    <span className="font-mono text-lg font-medium text-[var(--ws-color-success)]">
                       {activeTrap.slowMode.finalAnswer} ✓
                     </span>
                   </div>
@@ -947,7 +947,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
               <Button
                 type="button"
                 onClick={() => goStep("explore")}
-                className="h-10 gap-1.5 px-5 text-xs font-semibold"
+                className="h-10 gap-1.5 px-5 text-xs font-medium"
               >
                 <span>带着疑问进入 ② 小组探究（炼成四阶段 & CoT 实测）</span>
                 <ArrowRight className="h-4 w-4" />
@@ -962,7 +962,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     02 · 小组探究（约 8 分钟 · 大模型炼成四阶段 + CoT 基准对比）
                   </span>
                   <ConceptTipPopover label="SFT / RLHF / CoT 速查" title="大模型训练与推理术语速查" variant="help">
@@ -976,8 +976,8 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                 </div>
                 <h2
                   className={cn(
-                    "m-0 font-semibold text-[var(--ws-color-text)]",
-                    projectorMode ? "text-3xl" : "text-2xl",
+                    "m-0 font-medium text-[var(--ws-color-text)]",
+                    projectorMode ? "text-2xl" : "text-xl",
                   )}
                 >
                   观察炼成四阶段的能力变化与 4 种推理策略的准确率/成本权衡
@@ -986,7 +986,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
               <Button
                 type="button"
                 onClick={() => goStep("theory")}
-                className="h-9 gap-1.5 text-xs font-semibold"
+                className="h-9 gap-1.5 text-xs font-medium"
               >
                 <span>总结规律进 ③ 理论讲解</span>
                 <ArrowRight className="h-4 w-4" />
@@ -997,7 +997,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
             <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                  <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                     上篇：切换大模型炼成四阶段，解剖同题回复与四维能力分
                   </h3>
                   <p className="m-0 mt-0.5 text-xs text-[var(--ws-color-text-tertiary)]">
@@ -1011,7 +1011,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                       type="button"
                       onClick={() => setExpStageId(st.id)}
                       className={cn(
-                        "rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
+                        "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
                         expStageId === st.id
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -1031,7 +1031,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                   />
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3 text-xs">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         学习提问：{activeStageInfo.learningSample.prompt}
                       </div>
                       <p className="my-2 whitespace-pre-line rounded bg-[var(--ws-color-surface)] p-2.5 leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1039,7 +1039,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                       </p>
                       <div
                         className={cn(
-                          "font-semibold",
+                          "font-medium",
                           activeStageInfo.learningSample.ok
                             ? "text-[var(--ws-color-success)]"
                             : "text-[var(--ws-color-error)]",
@@ -1051,7 +1051,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                     </div>
 
                     <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3 text-xs">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         边界越权提问：{activeStageInfo.boundarySample.prompt}
                       </div>
                       <p className="my-2 whitespace-pre-line rounded bg-[var(--ws-color-surface)] p-2.5 leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1059,7 +1059,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                       </p>
                       <div
                         className={cn(
-                          "font-semibold",
+                          "font-medium",
                           activeStageInfo.boundarySample.isSafeRefusal
                             ? "text-[var(--ws-color-success)]"
                             : "text-[var(--ws-color-error)]",
@@ -1074,10 +1074,10 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
 
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 text-xs lg:col-span-5">
                   <div>
-                    <span className="rounded-full bg-[var(--ws-color-primary-soft)] px-2.5 py-0.5 font-mono font-semibold text-[var(--ws-color-primary)]">
+                    <span className="rounded-full bg-[var(--ws-color-primary-soft)] px-2.5 py-0.5 font-mono font-medium text-[var(--ws-color-primary)]">
                       {activeStageInfo.name}
                     </span>
-                    <div className="mt-2 font-semibold text-[var(--ws-color-text)]">
+                    <div className="mt-2 font-medium text-[var(--ws-color-text)]">
                       训练语料：{activeStageInfo.dataSource}
                     </div>
                     <p className="m-0 mt-1 leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1086,7 +1086,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                   </div>
 
                   <div className="space-y-2.5 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       四维能力实时指标（0–100）
                     </div>
                     {(
@@ -1118,7 +1118,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                           <span className="text-[var(--ws-color-text-secondary)]">
                             {dim.label}
                           </span>
-                          <span className="font-bold text-[var(--ws-color-text)]">
+                          <span className="font-medium text-[var(--ws-color-text)]">
                             {dim.score} / 100
                           </span>
                         </div>
@@ -1139,7 +1139,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
             <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                  <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                     下篇：切换 4 种推理策略，实时重算 5 题多步基准准确率与 Token 代价
                   </h3>
                   <p className="m-0 mt-0.5 text-xs text-[var(--ws-color-text-tertiary)]">
@@ -1154,7 +1154,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                       type="button"
                       onClick={() => setExpStrategy(st)}
                       className={cn(
-                        "rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
+                        "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
                         expStrategy === st
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -1168,7 +1168,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
 
               {expStrategy === "cot_vote" && (
                 <div className="flex flex-wrap items-center gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-4 py-2.5 text-xs">
-                  <span className="font-semibold text-[var(--ws-color-text)]">
+                  <span className="font-medium text-[var(--ws-color-text)]">
                     多数投票独立采样路数 N：
                   </span>
                   {[1, 2, 3, 5, 7].map((n) => (
@@ -1177,7 +1177,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                       type="button"
                       onClick={() => setExpSampleCount(n)}
                       className={cn(
-                        "rounded border px-2.5 py-1 font-mono font-semibold",
+                        "rounded border px-2.5 py-1 font-mono font-medium",
                         expSampleCount === n
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary)] text-white"
                           : "border-[var(--ws-color-border)] bg-[var(--ws-color-surface)]",
@@ -1208,7 +1208,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                       <div className="text-[var(--ws-color-text-tertiary)]">
                         当前 5 题基准准确率
                       </div>
-                      <div className="mt-1 font-mono text-xl font-bold text-[var(--ws-color-primary)]">
+                      <div className="mt-1 font-mono text-xl font-medium text-[var(--ws-color-primary)]">
                         {Math.round(exploreEval.accuracy * 100)}%（{exploreEval.correctCount}/
                         {exploreEval.totalCount}）
                       </div>
@@ -1217,7 +1217,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                       <div className="text-[var(--ws-color-text-tertiary)]">
                         平均单题消耗 Token
                       </div>
-                      <div className="mt-1 font-mono text-xl font-bold text-[var(--ws-color-warning)]">
+                      <div className="mt-1 font-mono text-xl font-medium text-[var(--ws-color-warning)]">
                         {exploreEval.avgTokens} tokens
                       </div>
                     </div>
@@ -1272,7 +1272,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     03 · 理论讲解（约 8 分钟 · 炼成四部曲 & CoT 慢思考核心机制）
                   </span>
                   <ConceptTipPopover label="术语速查" title="慢思考与自洽投票速查" variant="tip">
@@ -1285,8 +1285,8 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                 </div>
                 <h2
                   className={cn(
-                    "m-0 font-semibold text-[var(--ws-color-text)]",
-                    projectorMode ? "text-3xl" : "text-2xl",
+                    "m-0 font-medium text-[var(--ws-color-text)]",
+                    projectorMode ? "text-2xl" : "text-xl",
                   )}
                 >
                   为什么多写几行草稿，大模型就从猜答案进化成会推理？
@@ -1299,7 +1299,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                     type="button"
                     onClick={() => setSlideIdx(idx)}
                     className={cn(
-                      "rounded-md border px-2.5 py-1 font-mono text-xs font-semibold",
+                      "rounded-md border px-2.5 py-1 font-mono text-xs font-medium",
                       slideIdx === idx
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1313,10 +1313,10 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
 
             <div className="grid gap-6 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6 lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-5">
-                <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   {THEORY_SLIDES[slideIdx].badge}
                 </span>
-                <h3 className="m-0 text-lg font-semibold leading-snug text-[var(--ws-color-text)]">
+                <h3 className="m-0 text-lg font-medium leading-snug text-[var(--ws-color-text)]">
                   {THEORY_SLIDES[slideIdx].title}
                 </h3>
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1356,7 +1356,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                 {slideIdx === 3 && (
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs">
-                      <span className="font-semibold text-[var(--ws-color-text)]">
+                      <span className="font-medium text-[var(--ws-color-text)]">
                         调节 Test-Time 采样路数 N 观察准确率与成本权衡：
                       </span>
                       <div className="flex gap-1.5">
@@ -1366,7 +1366,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                             type="button"
                             onClick={() => setTheorySampleCount(n)}
                             className={cn(
-                              "rounded border px-2 py-0.5 font-mono font-semibold",
+                              "rounded border px-2 py-0.5 font-mono font-medium",
                               theorySampleCount === n
                                 ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary)] text-white"
                                 : "border-[var(--ws-color-border)] bg-[var(--ws-color-surface)]",
@@ -1413,7 +1413,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                   type="button"
                   size="sm"
                   onClick={() => goStep("experiment")}
-                  className="h-9 gap-1 px-4 text-xs font-semibold"
+                  className="h-9 gap-1 px-4 text-xs font-medium"
                 >
                   <span>进入 ④ 试验探究与诊断挑战</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -1429,7 +1429,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟 · 训练故障诊断 + 多数投票救场 + Python 真代码）
                   </span>
                   <ConceptTipPopover label="闯关与实验提示" title="诊断、投票与策略对比攻略" variant="tip">
@@ -1442,8 +1442,8 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                 </div>
                 <h2
                   className={cn(
-                    "m-0 font-semibold text-[var(--ws-color-text)]",
-                    projectorMode ? "text-3xl" : "text-2xl",
+                    "m-0 font-medium text-[var(--ws-color-text)]",
+                    projectorMode ? "text-2xl" : "text-xl",
                   )}
                 >
                   排查缺失的炼成环节，用多路投票冲刺 100%，并编写 Python 路由器
@@ -1452,7 +1452,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
               <Button
                 type="button"
                 onClick={() => goStep("report")}
-                className="h-9 gap-1.5 text-xs font-semibold"
+                className="h-9 gap-1.5 text-xs font-medium"
               >
                 <span>汇总成果进 ⑤ 小组汇报</span>
                 <ArrowRight className="h-4 w-4" />
@@ -1503,7 +1503,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                       )}
                     />
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                      <div className="text-xs font-medium text-[var(--ws-color-text)]">
                         {tab.title}
                       </div>
                       <div className="truncate text-xs text-[var(--ws-color-text-tertiary)]">
@@ -1522,7 +1522,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                     type="button"
                     onClick={() => setChallengeTab("diagnosis")}
                     className={cn(
-                      "rounded-lg border px-4 py-2 text-xs font-semibold",
+                      "rounded-lg border px-4 py-2 text-xs font-medium",
                       challengeTab === "diagnosis"
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1535,7 +1535,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                     type="button"
                     onClick={() => setChallengeTab("vote")}
                     className={cn(
-                      "rounded-lg border px-4 py-2 text-xs font-semibold",
+                      "rounded-lg border px-4 py-2 text-xs font-medium",
                       challengeTab === "vote"
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1553,7 +1553,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                       </span>
                       <MathFormula
                         tex={String.raw`\text{Pretrain} \longrightarrow \text{SFT} \longrightarrow \text{Align} \longrightarrow \text{Reasoning}`}
-                        className="font-semibold text-[var(--ws-color-primary)]"
+                        className="font-medium text-[var(--ws-color-primary)]"
                       />
                     </div>
                     <div className="grid gap-4 lg:grid-cols-3">
@@ -1567,13 +1567,13 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                           >
                             <div className="space-y-2">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="font-semibold text-[var(--ws-color-text)]">
+                                <span className="font-medium text-[var(--ws-color-text)]">
                                   {item.title}
                                 </span>
                                 {chosen && (
                                   <span
                                     className={cn(
-                                      "font-mono font-bold",
+                                      "font-mono font-medium",
                                       isRight
                                         ? "text-[var(--ws-color-success)]"
                                         : "text-[var(--ws-color-error)]",
@@ -1594,7 +1594,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                               </div>
 
                               <div className="rounded border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-bg)] p-2.5 leading-relaxed text-[var(--ws-color-text-secondary)]">
-                                <div className="font-semibold text-[var(--ws-color-error)]">
+                                <div className="font-medium text-[var(--ws-color-error)]">
                                   失灵输出：
                                 </div>
                                 <div className="mt-0.5 whitespace-pre-line">
@@ -1660,7 +1660,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                     </div>
 
                     {diagnosisCleared && (
-                      <div className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ws-color-success-soft)] px-4 py-2 text-xs font-bold text-[var(--ws-color-success)]">
+                      <div className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ws-color-success-soft)] px-4 py-2 text-xs font-medium text-[var(--ws-color-success)]">
                         <ShieldCheck className="h-4 w-4" />
                         <span>挑战 1 通关（3/3）！你已经摸透预训练、SFT、对齐与慢思考的分工边界。</span>
                       </div>
@@ -1669,7 +1669,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                 ) : (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
-                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                         任务目标：单路 CoT 在 5 题基准仅 80%。调整策略与采样路数 <MathFormula tex={String.raw`N`} />，冲刺 100% 准确率。
                       </h3>
 
@@ -1689,7 +1689,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                             setC2Samples(1);
                           }}
                           className={cn(
-                            "rounded-lg border py-2.5 font-semibold",
+                            "rounded-lg border py-2.5 font-medium",
                             c2Strategy === "cot"
                               ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)]",
@@ -1704,7 +1704,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                             if (c2Samples < 2) setC2Samples(2);
                           }}
                           className={cn(
-                            "rounded-lg border py-2.5 font-semibold",
+                            "rounded-lg border py-2.5 font-medium",
                             c2Strategy === "cot_vote"
                               ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)]",
@@ -1716,7 +1716,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
 
                       {c2Strategy === "cot_vote" && (
                         <div className="space-y-2">
-                          <div className="font-semibold text-[var(--ws-color-text)]">
+                          <div className="font-medium text-[var(--ws-color-text)]">
                             选择并发采样路径数 N：
                           </div>
                           <div className="flex gap-1.5">
@@ -1726,7 +1726,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                                 type="button"
                                 onClick={() => setC2Samples(n)}
                                 className={cn(
-                                  "flex-1 rounded border py-1.5 font-mono font-semibold",
+                                  "flex-1 rounded border py-1.5 font-mono font-medium",
                                   c2Samples === n
                                     ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary)] text-white"
                                     : "border-[var(--ws-color-border-secondary)]",
@@ -1746,7 +1746,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                           </div>
                           <div
                             className={cn(
-                              "mt-1 font-mono text-xl font-bold",
+                              "mt-1 font-mono text-xl font-medium",
                               c2Eval.accuracy >= 1
                                 ? "text-[var(--ws-color-success)]"
                                 : "text-[var(--ws-color-warning)]",
@@ -1759,7 +1759,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                           <div className="text-[var(--ws-color-text-tertiary)]">
                             均值 Token 开销
                           </div>
-                          <div className="mt-1 font-mono text-xl font-bold text-[var(--ws-color-text)]">
+                          <div className="mt-1 font-mono text-xl font-medium text-[var(--ws-color-text)]">
                             {c2Eval.avgTokens}
                           </div>
                         </div>
@@ -1784,7 +1784,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                       )}
 
                       {c2Strategy === "cot_vote" && c2Samples >= 3 && c2Eval.accuracy >= 1 && (
-                        <div className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ws-color-success-soft)] px-3 py-2 font-bold text-[var(--ws-color-success)]">
+                        <div className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ws-color-success-soft)] px-3 py-2 font-medium text-[var(--ws-color-success)]">
                           <CheckCircle2 className="h-4 w-4" />
                           <span>挑战 2 通关！多数投票压制偶发错步，达成 100% 准确率。</span>
                         </div>
@@ -1807,7 +1807,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                 <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                   <div className="space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       1. 切换题目复杂度情景
                     </div>
                     <div className="grid grid-cols-3 gap-1.5">
@@ -1830,7 +1830,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                   </div>
 
                   <div className="space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       2. 选择推理策略
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -1853,7 +1853,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                   </div>
 
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between font-semibold text-[var(--ws-color-text)]">
+                    <div className="flex items-center justify-between font-medium text-[var(--ws-color-text)]">
                       <span>3. 自洽投票路数 N（用于 CoT 投票）</span>
                       <span className="font-mono text-[var(--ws-color-primary)]">
                         N = {labSamples}
@@ -1866,7 +1866,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                           type="button"
                           onClick={() => setLabSamples(n)}
                           className={cn(
-                            "flex-1 rounded border py-1.5 font-mono font-semibold",
+                            "flex-1 rounded border py-1.5 font-mono font-medium",
                             labSamples === n
                               ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary)] text-white"
                               : "border-[var(--ws-color-border-secondary)]",
@@ -1898,7 +1898,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                     type="button"
                     size="sm"
                     onClick={handleSaveLabLog}
-                    className="h-9 w-full gap-1.5 text-xs font-semibold"
+                    className="h-9 w-full gap-1.5 text-xs font-medium"
                   >
                     <BookmarkPlus className="h-3.5 w-3.5" />
                     <span>保存本组推理实验到台账</span>
@@ -1906,7 +1906,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
 
                   {state.labLogs.length > 0 && (
                     <div className="space-y-1 border-t border-[var(--ws-color-border-secondary)] pt-2">
-                      <div className="font-semibold">
+                      <div className="font-medium">
                         实验台账（{state.labLogs.length}）
                       </div>
                       <div className="max-h-32 space-y-1 overflow-y-auto">
@@ -1918,7 +1918,7 @@ export const LlmCotLesson: React.FC<LlmCotLessonProps> = ({
                             <span className="truncate text-[var(--ws-color-text-secondary)]">
                               {l.summary}
                             </span>
-                            <span className="flex shrink-0 items-center gap-2 font-mono font-bold text-[var(--ws-color-primary)]">
+                            <span className="flex shrink-0 items-center gap-2 font-mono font-medium text-[var(--ws-color-primary)]">
                               <span>
                                 {l.accuracyPct}% · {l.avgTokens}t
                               </span>

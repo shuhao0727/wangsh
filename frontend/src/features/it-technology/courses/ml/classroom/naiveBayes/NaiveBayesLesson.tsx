@@ -854,10 +854,10 @@ ${userCode}
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟）
               </span>
-              <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+              <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                 校园反诈短信防火墙：6 条真假通知人机 PK
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
@@ -868,7 +868,7 @@ ${userCode}
             <div className="grid gap-6 lg:grid-cols-12">
               <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     <Swords className="h-4 w-4" />
                     第 {Math.min(pkHistory.length + 1, NB_PK_ROUNDS.length)} / {NB_PK_ROUNDS.length}{" "}
                     条短信
@@ -906,7 +906,7 @@ ${userCode}
                         type="button"
                         variant="outline"
                         onClick={() => handlePkVote("ham")}
-                        className="h-10 gap-1.5 border-[var(--ws-color-success)] text-xs font-semibold text-[var(--ws-color-success)] hover:bg-[var(--ws-color-success-soft)]"
+                        className="h-10 gap-1.5 border-[var(--ws-color-success)] text-xs font-medium text-[var(--ws-color-success)] hover:bg-[var(--ws-color-success-soft)]"
                       >
                         <ShieldCheck className="h-4 w-4" />
                         正常校园通知（放行）
@@ -915,7 +915,7 @@ ${userCode}
                         type="button"
                         variant="outline"
                         onClick={() => handlePkVote("spam")}
-                        className="h-10 gap-1.5 border-[var(--ws-color-error)] text-xs font-semibold text-[var(--ws-color-error)] hover:bg-[var(--ws-color-error-soft)]"
+                        className="h-10 gap-1.5 border-[var(--ws-color-error)] text-xs font-medium text-[var(--ws-color-error)] hover:bg-[var(--ws-color-error-soft)]"
                       >
                         <ShieldAlert className="h-4 w-4" />
                         高危诈骗短信（拦截）
@@ -924,13 +924,13 @@ ${userCode}
                   </div>
                 ) : (
                   <div className="space-y-4 rounded-lg border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-5">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-[var(--ws-color-primary)]">
+                    <div className="flex items-center gap-2 text-sm font-medium text-[var(--ws-color-primary)]">
                       <CheckCircle2 className="h-4 w-4" />6 条校园反诈 PK 结算完成！
                     </div>
                     <div className="grid grid-cols-2 gap-3 font-mono tabular-nums">
                       <div className="rounded-md bg-[var(--ws-color-surface)] p-3">
                         <div className="text-xs text-[var(--ws-color-text-tertiary)]">你的战绩</div>
-                        <div className="mt-1 text-xl font-bold text-[var(--ws-color-text)]">
+                        <div className="mt-1 text-xl font-medium text-[var(--ws-color-text)]">
                           {persisted.pkHumanCorrect} / 6 题
                         </div>
                       </div>
@@ -938,7 +938,7 @@ ${userCode}
                         <div className="text-xs text-[var(--ws-color-text-tertiary)]">
                           朴素贝叶斯防火墙
                         </div>
-                        <div className="mt-1 text-xl font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-1 text-xl font-medium text-[var(--ws-color-primary)]">
                           {persisted.pkAiCorrect} / 6 题
                         </div>
                       </div>
@@ -951,12 +951,12 @@ ${userCode}
 
                 {/* 为什么不能只靠黑名单关键词对照卡 */}
                 <div className="space-y-2.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4">
-                  <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                  <div className="text-xs font-medium text-[var(--ws-color-text)]">
                     思考冲突：如果只写一句「含“校园卡”或“领取”就拦截」的死板黑名单会怎样？
                   </div>
                   <div className="grid gap-2.5 sm:grid-cols-2 text-xs">
                     <div className="rounded-md border border-[var(--ws-color-success)] bg-[var(--ws-color-surface)] p-2.5">
-                      <div className="flex items-center justify-between font-semibold text-[var(--ws-color-success)]">
+                      <div className="flex items-center justify-between font-medium text-[var(--ws-color-success)]">
                         <span>失物招领（含“校园卡+领取”）</span>
                         <span className="font-mono tabular-nums">
                           {keywordPair.trapHam.spamProb}% 诈
@@ -967,7 +967,7 @@ ${userCode}
                       </p>
                     </div>
                     <div className="rounded-md border border-[var(--ws-color-error)] bg-[var(--ws-color-surface)] p-2.5">
-                      <div className="flex items-center justify-between font-semibold text-[var(--ws-color-error)]">
+                      <div className="flex items-center justify-between font-medium text-[var(--ws-color-error)]">
                         <span>冻结诈骗（含“校园卡+领取”）</span>
                         <span className="font-mono tabular-nums">
                           {keywordPair.trapSpam.spamProb}% 诈
@@ -982,7 +982,7 @@ ${userCode}
               </section>
 
               <aside className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-5">
-                <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                   逐条揭晓记录
                 </h3>
                 {pkHistory.length === 0 ? (
@@ -1040,10 +1040,10 @@ ${userCode}
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   02 · 小组探究（约 8 分钟）
                 </span>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   动态反诈词库工作台：改短信、喂样本，实时看逐词红绿嫌疑条
                 </h2>
                 <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
@@ -1074,7 +1074,7 @@ ${userCode}
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="text-xs font-semibold text-[var(--ws-color-text)]">
+                    <label className="text-xs font-medium text-[var(--ws-color-text)]">
                       自由输入或修改待检测短信（实时拆词重算）：
                     </label>
                     <button
@@ -1192,7 +1192,7 @@ ${userCode}
 
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-5">
                 <div className="flex items-center justify-between">
-                  <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                  <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                     实时投喂训练词库（当前 {exploreTrain.length} 条）
                   </h3>
                   <Button
@@ -1270,7 +1270,7 @@ ${userCode}
                     >
                       <span
                         className={cn(
-                          "shrink-0 rounded px-1.5 py-0.5 font-mono text-xs font-semibold",
+                          "shrink-0 rounded px-1.5 py-0.5 font-mono text-xs font-medium",
                           s.label === "spam"
                             ? "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]"
                             : "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]",
@@ -1298,7 +1298,7 @@ ${userCode}
                 </div>
 
                 <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                  <label className="block text-xs font-semibold text-[var(--ws-color-text)]">
+                  <label className="block text-xs font-medium text-[var(--ws-color-text)]">
                     小组猜想：如果出现生词、或者「切勿点击链接」这类否定句，朴素贝叶斯为什么会翻车？
                   </label>
                   <textarea
@@ -1331,7 +1331,7 @@ ${userCode}
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     03 · 理论讲解（约 8 分钟）
                   </span>
                   <ConceptTipPopover label="术语速查" title="朴素贝叶斯核心术语">
@@ -1349,7 +1349,7 @@ ${userCode}
                     </p>
                   </ConceptTipPopover>
                 </div>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   4 页互动图解：词袋光谱 → 贝叶斯信念链 → α 平滑曲线 → 朴素边界攻防
                 </h2>
               </div>
@@ -1384,7 +1384,7 @@ ${userCode}
                     <LexiconOddsSvg words={baseSpectrum.words} />
                   </div>
                   <div className="space-y-4 lg:col-span-5">
-                    <h3 className="m-0 text-lg font-semibold text-[var(--ws-color-text)]">
+                    <h3 className="m-0 text-lg font-medium text-[var(--ws-color-text)]">
                       第一步：把短信倒进「词袋」，数清每个词的极性赔率
                     </h3>
                     <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1411,7 +1411,7 @@ ${userCode}
                     />
                     <div className="space-y-2.5 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-error-soft)] p-3">
-                        <div className="font-semibold text-[var(--ws-color-error)]">
+                        <div className="font-medium text-[var(--ws-color-error)]">
                           高危诈骗词代表
                         </div>
                         <div className="mt-1 text-[var(--ws-color-text)]">
@@ -1419,7 +1419,7 @@ ${userCode}
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-success-soft)] p-3">
-                        <div className="font-semibold text-[var(--ws-color-success)]">
+                        <div className="font-medium text-[var(--ws-color-success)]">
                           正常校园词代表
                         </div>
                         <div className="mt-1 text-[var(--ws-color-text)]">
@@ -1427,7 +1427,7 @@ ${userCode}
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">
                           中性两面词代表
                         </div>
                         <div className="mt-1 text-[var(--ws-color-text-secondary)]">
@@ -1443,7 +1443,7 @@ ${userCode}
                 <div className="grid gap-5 lg:grid-cols-12">
                   <div className="space-y-3 lg:col-span-7">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                      <span className="text-xs font-medium text-[var(--ws-color-text)]">
                         单步推演伪装诈骗短信：看信念如何先跌进 1% 再猛然反弹
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -1502,7 +1502,7 @@ ${userCode}
                   </div>
 
                   <div className="space-y-4 lg:col-span-5">
-                    <h3 className="m-0 text-lg font-semibold text-[var(--ws-color-text)]">
+                    <h3 className="m-0 text-lg font-medium text-[var(--ws-color-text)]">
                       第二步：连乘会下溢，工程师用「对数相加」来投票
                     </h3>
                     <MathFormulaCard
@@ -1560,7 +1560,7 @@ ${userCode}
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h3 className="m-0 text-lg font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-lg font-medium text-[var(--ws-color-text)]">
                         第三步：生词零概率雪崩 vs 拉普拉斯平滑黄金区 vs 过度平滑稀释
                       </h3>
                       <p className="m-0 mt-1 text-sm text-[var(--ws-color-text-secondary)]">
@@ -1652,7 +1652,7 @@ ${userCode}
                   {/* 实验 A：否定词与词序盲区 */}
                   <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 lg:col-span-6">
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                         盲区实验 A：否定词误杀 & 词序打乱 Δ=0%
                       </h3>
                       <Button
@@ -1676,7 +1676,7 @@ ${userCode}
                         <div className="font-sans text-[var(--ws-color-error)]">
                           模型误判为高危诈骗
                         </div>
-                        <div className="mt-1 text-xl font-bold text-[var(--ws-color-error)]">
+                        <div className="mt-1 text-xl font-medium text-[var(--ws-color-error)]">
                           {negationCurrentScore.spamProb.toFixed(1)}%
                         </div>
                       </div>
@@ -1684,7 +1684,7 @@ ${userCode}
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           正序 vs 乱序差值 Δ
                         </div>
-                        <div className="mt-1 text-xl font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-1 text-xl font-medium text-[var(--ws-color-primary)]">
                           {Math.abs(
                             negationCurrentScore.spamProb - negationForwardScore.spamProb,
                           ).toFixed(1)}
@@ -1719,7 +1719,7 @@ ${userCode}
                   {/* 实验 B：红队注水稀释模拟器 */}
                   <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 lg:col-span-6">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                         盲区实验 B：红队「正常词注水」绕过模拟器
                       </h3>
                       <div className="flex gap-1.5">
@@ -1808,7 +1808,7 @@ ${userCode}
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟）
                   </span>
                   <ConceptTipPopover
@@ -1833,7 +1833,7 @@ ${userCode}
                     </p>
                   </ConceptTipPopover>
                 </div>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   反诈红蓝拆弹 · 防火墙调参实验室 · 浏览器 Python 真代码
                 </h2>
               </div>
@@ -1875,15 +1875,15 @@ ${userCode}
                     )}
                   >
                     <div>
-                      <div className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                      <div className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                         关卡 1 · 化解生词零概率雪崩
                       </div>
-                      <div className="mt-0.5 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <div className="mt-0.5 text-sm font-medium text-[var(--ws-color-text)]">
                         开启拉普拉斯平滑，拦截含「蓝牙耳机」的诈骗短信
                       </div>
                     </div>
                     {persisted.zeroProbFixed && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--ws-color-success)]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--ws-color-success)]">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         已通关
                       </span>
@@ -1901,15 +1901,15 @@ ${userCode}
                     )}
                   >
                     <div>
-                      <div className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                      <div className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                         关卡 2 · 拦截伪装正常词诈骗
                       </div>
-                      <div className="mt-0.5 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <div className="mt-0.5 text-sm font-medium text-[var(--ws-color-text)]">
                         让 6 条测试短信召回率达 100% 且准确率 ≥ 83%
                       </div>
                     </div>
                     {persisted.disguiseBlocked && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--ws-color-success)]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--ws-color-success)]">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         已通关
                       </span>
@@ -1929,7 +1929,7 @@ ${userCode}
                     </div>
                     <div className="space-y-4 lg:col-span-5">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                        <div className="mb-1 flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+                        <div className="mb-1 flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
                           <AlertTriangle className="h-4 w-4 text-[var(--ws-color-warning)]" />
                           漏洞现场：生词「蓝牙耳机」触发 <MathFormula tex="\alpha = 0" /> 归零
                         </div>
@@ -1942,7 +1942,7 @@ ${userCode}
                           <span>
                             拉普拉斯平滑系数 <MathFormula tex="\alpha" />
                           </span>
-                          <span className="font-mono font-semibold tabular-nums text-[var(--ws-color-primary)]">
+                          <span className="font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
                             α = {g1Alpha}
                           </span>
                         </div>
@@ -1984,7 +1984,7 @@ ${userCode}
                 ) : (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-2.5 lg:col-span-7">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                      <div className="text-xs font-medium text-[var(--ws-color-text)]">
                         6 条独立测试集实时拦截面板
                       </div>
                       {g2Eval.details.map(({ sample, result }) => {
@@ -2005,7 +2005,7 @@ ${userCode}
                             </div>
                             <span
                               className={cn(
-                                "shrink-0 rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums",
+                                "shrink-0 rounded-full px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums",
                                 ok
                                   ? "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                                   : "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
@@ -2093,7 +2093,7 @@ ${userCode}
                 <div className="grid gap-5 lg:grid-cols-12">
                   <div className="space-y-4 lg:col-span-7">
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-[var(--ws-color-text)]">
+                      <label className="block text-xs font-medium text-[var(--ws-color-text)]">
                         自由编写测试短信（即时拆词并可视化逐词嫌疑与后验演化）：
                       </label>
                       <textarea
@@ -2117,7 +2117,7 @@ ${userCode}
 
                   <div className="space-y-4 lg:col-span-5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                      <span className="text-xs font-medium text-[var(--ws-color-text)]">
                         防火墙三参联动控制
                       </span>
                       <ConceptTipPopover
@@ -2226,7 +2226,7 @@ ${userCode}
 
                   {persisted.labLogs.length > 0 && (
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between text-xs font-semibold">
+                      <div className="flex items-center justify-between text-xs font-medium">
                         <span>实验对比台账（{persisted.labLogs.length}）</span>
                         <button
                           type="button"

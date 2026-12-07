@@ -152,7 +152,7 @@
 .xbk-kpi-item .value {
   font-family: var(--ws-font-mono);
   font-size: var(--ws-text-lg);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-text);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -387,7 +387,7 @@
   border-bottom: var(--ws-border-width) solid var(--ws-color-border);
   color: var(--ws-color-text-secondary);
   font-size: var(--ws-text-sm);
-  font-weight: 600;
+  font-weight: 500;
   padding-block: calc(var(--ws-space-unit) * 2.5);
 }
 

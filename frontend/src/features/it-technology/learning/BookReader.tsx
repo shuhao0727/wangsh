@@ -516,7 +516,7 @@ const ChapterSidebar: React.FC<{
                   <button
                     type="button"
                     onClick={() => toggleGroup(group.name)}
-                    className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-semibold text-[var(--ws-color-text-secondary)] transition-colors hover:bg-[var(--ws-color-hover-bg)]"
+                    className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs font-medium text-[var(--ws-color-text-secondary)] transition-colors hover:bg-[var(--ws-color-hover-bg)]"
                   >
                     {isOpen ? (
                       <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--ws-color-text-tertiary)]" />
@@ -540,7 +540,7 @@ const ChapterSidebar: React.FC<{
                             onClick={() => onSelectChapter(ch.slug)}
                             className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors ${
                               isActive
-                                ? "bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "text-[var(--ws-color-text-secondary)] hover:bg-[var(--ws-color-hover-bg)] hover:text-[var(--ws-color-text)]"
                             }`}
                           >
@@ -574,7 +574,7 @@ const ChapterSidebar: React.FC<{
                   onClick={() => onSelectChapter(ch.slug)}
                   className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors ${
                     isActive
-                      ? "bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      ? "bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                       : "text-[var(--ws-color-text-secondary)] hover:bg-[var(--ws-color-hover-bg)] hover:text-[var(--ws-color-text)]"
                   }`}
                 >
@@ -612,7 +612,7 @@ const ChapterSidebar: React.FC<{
                       item.level === 2 ? "pl-2.5" : "pl-5"
                     } ${
                       isActive
-                        ? "bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                        ? "bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                         : "text-[var(--ws-color-text-secondary)] hover:bg-[var(--ws-color-hover-bg)] hover:text-[var(--ws-color-text)]"
                     }`}
                   >

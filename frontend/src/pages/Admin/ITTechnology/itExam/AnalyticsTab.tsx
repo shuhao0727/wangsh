@@ -424,25 +424,25 @@ const AnalyticsTab: React.FC = () => {
           <div className="grid grid-cols-2 border-b border-[var(--ws-color-border-secondary)] sm:grid-cols-4">
             <div className="border-b border-r border-[var(--ws-color-border-secondary)] py-3 pr-4 sm:border-b-0 sm:pl-0 sm:pr-4">
               <div className="text-xs text-text-tertiary">总交卷人次</div>
-              <div className="mt-1 font-mono text-2xl font-semibold text-text-base tabular-nums">
+              <div className="mt-1 font-mono text-xl font-medium text-text-base tabular-nums">
                 {data?.summary.total_submissions ?? 0}
               </div>
             </div>
             <div className="border-b border-[var(--ws-color-border-secondary)] py-3 pl-4 sm:border-b-0 sm:border-r sm:px-4">
               <div className="text-xs text-text-tertiary">平均得分率</div>
-              <div className="mt-1 font-mono text-2xl font-semibold text-primary tabular-nums">
+              <div className="mt-1 font-mono text-xl font-medium text-primary tabular-nums">
                 {data?.summary.avg_score_percent ?? 0}%
               </div>
             </div>
             <div className="border-r border-[var(--ws-color-border-secondary)] py-3 pr-4 sm:px-4">
               <div className="text-xs text-text-tertiary">最高得分率</div>
-              <div className="mt-1 font-mono text-2xl font-semibold text-success tabular-nums">
+              <div className="mt-1 font-mono text-xl font-medium text-success tabular-nums">
                 {data?.summary.max_score_percent ?? 0}%
               </div>
             </div>
             <div className="py-3 pl-4 sm:pl-4 sm:pr-0">
               <div className="text-xs text-text-tertiary">及格率 (≥60%)</div>
-              <div className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${passRateColor}`}>
+              <div className={`mt-1 font-mono text-xl font-medium tabular-nums ${passRateColor}`}>
                 {passRate}%
               </div>
             </div>
@@ -450,7 +450,7 @@ const AnalyticsTab: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-6 border-b border-[var(--ws-color-border-secondary)] pb-4 lg:grid-cols-2">
             <div className="space-y-2 lg:border-r lg:border-[var(--ws-color-border-secondary)] lg:pr-6">
-              <h3 className="text-sm font-semibold text-text-base">班级知识模块掌握度</h3>
+              <h3 className="text-sm font-medium text-text-base">班级知识模块掌握度</h3>
               {data?.module_mastery.length ? (
                 <div ref={masteryRef} className="h-72 w-full" />
               ) : (
@@ -458,7 +458,7 @@ const AnalyticsTab: React.FC = () => {
               )}
             </div>
             <div className="space-y-2">
-              <h3 className="text-sm font-semibold text-text-base">近 14 天日均得分率趋势</h3>
+              <h3 className="text-sm font-medium text-text-base">近 14 天日均得分率趋势</h3>
               {data?.daily_trend.length ? (
                 <div ref={trendRef} className="h-72 w-full" />
               ) : (
@@ -470,7 +470,7 @@ const AnalyticsTab: React.FC = () => {
           <div className="grid grid-cols-1 gap-6 pb-2 lg:grid-cols-12">
             <div className="space-y-3 lg:col-span-8 lg:border-r lg:border-[var(--ws-color-border-secondary)] lg:pr-6">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-sm font-semibold text-text-base">学生答卷成绩单</h3>
+                <h3 className="text-sm font-medium text-text-base">学生答卷成绩单</h3>
                 <span className="text-xs text-text-tertiary">点击「查卷」复盘明细</span>
               </div>
               {loading ? (
@@ -484,14 +484,14 @@ const AnalyticsTab: React.FC = () => {
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
-                      <tr className="border-y border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-xs font-semibold text-text-secondary">
-                        <th className="px-2.5 py-2.5 font-semibold">学生</th>
-                        <th className="px-2.5 py-2.5 font-semibold">班级</th>
-                        <th className="px-2.5 py-2.5 font-semibold">试卷</th>
-                        <th className="px-2.5 py-2.5 font-semibold">得分</th>
-                        <th className="px-2.5 py-2.5 font-semibold">用时</th>
-                        <th className="px-2.5 py-2.5 font-semibold">交卷时间</th>
-                        <th className="px-2.5 py-2.5 text-right font-semibold">复盘</th>
+                      <tr className="border-y border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-xs font-medium text-text-secondary">
+                        <th className="px-2.5 py-2.5 font-medium">学生</th>
+                        <th className="px-2.5 py-2.5 font-medium">班级</th>
+                        <th className="px-2.5 py-2.5 font-medium">试卷</th>
+                        <th className="px-2.5 py-2.5 font-medium">得分</th>
+                        <th className="px-2.5 py-2.5 font-medium">用时</th>
+                        <th className="px-2.5 py-2.5 font-medium">交卷时间</th>
+                        <th className="px-2.5 py-2.5 text-right font-medium">复盘</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--ws-color-border-secondary)]">
@@ -505,7 +505,7 @@ const AnalyticsTab: React.FC = () => {
                           <td className="max-w-xs truncate px-2.5 py-2.5 text-xs text-text-secondary" title={r.title}>
                             {r.title}
                           </td>
-                          <td className="px-2.5 py-2.5 font-mono text-xs font-semibold tabular-nums whitespace-nowrap">
+                          <td className="px-2.5 py-2.5 font-mono text-xs font-medium tabular-nums whitespace-nowrap">
                             <span className={r.score_percent >= 60 ? "text-success" : "text-destructive"}>
                               {r.earned_score}/{r.total_score} ({r.score_percent}%)
                             </span>
@@ -563,7 +563,7 @@ const AnalyticsTab: React.FC = () => {
             </div>
 
             <div className="space-y-3 lg:col-span-4">
-              <h3 className="text-sm font-semibold text-text-base">高频错题排行 TOP 20</h3>
+              <h3 className="text-sm font-medium text-text-base">高频错题排行 TOP 20</h3>
               {!data?.top_wrong_questions.length ? (
                 <div className="py-10 text-center text-sm text-text-tertiary">暂无错题统计</div>
               ) : (
@@ -577,7 +577,7 @@ const AnalyticsTab: React.FC = () => {
                           </span>
                           {w.title}
                         </span>
-                        <span className="shrink-0 font-mono text-xs font-semibold text-destructive tabular-nums">
+                        <span className="shrink-0 font-mono text-xs font-medium text-destructive tabular-nums">
                           错 {w.wrong_count} 次
                         </span>
                       </div>

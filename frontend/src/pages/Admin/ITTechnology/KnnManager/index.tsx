@@ -8,6 +8,7 @@ import useAuth from "@/hooks/useAuth";
 import { useKnnBatches, useKnnDetail } from "@/hooks/queries/useKnnQuery";
 import { queryKeys } from "@/hooks/queries/queryKeys";
 import { showMessage } from "@/lib/toast";
+import { copyTextSafe } from "@/lib/clipboard";
 import { downloadKnn, knnApi, knnError, PHASE_LABELS, timeText, type BatchConfig, type BatchDetail, type BatchSummary, type FrozenData } from "@/services/knn";
 import { BatchEditor } from "./BatchEditor";
 import { FreezeDialog, HistoryDialog } from "./DataDialogs";
@@ -89,8 +90,12 @@ export default function KnnManager({ onBack, backLabel = "IT 应用" }: { onBack
     if (done) setRemoving(null);
   };
   const copyLink = async () => {
-    try { await navigator.clipboard.writeText(`${window.location.origin}/games/knn/${id}`); showMessage.success("学生填写链接已复制"); }
-    catch { showMessage.warning("复制失败，请打开学生入口后复制地址栏链接。"); }
+    const ok = await copyTextSafe(`${window.location.origin}/games/knn/${id}`);
+    if (ok) {
+      showMessage.success("学生填写链接已复制");
+    } else {
+      showMessage.warning("复制失败，请打开学生入口后复制地址栏链接。");
+    }
   };
 
   const formatShortTime = (iso: string) => {
@@ -116,7 +121,7 @@ export default function KnnManager({ onBack, backLabel = "IT 应用" }: { onBack
           {id ? "返回批次列表" : backLabel}
         </Button>
         <span className="h-4 w-px shrink-0 bg-[var(--ws-color-border-secondary)]" aria-hidden="true" />
-        <h2 className="truncate text-base font-semibold text-text-base">KNN 运动习惯采集</h2>
+        <h2 className="truncate text-sm font-medium text-text-base">KNN 运动习惯采集</h2>
       </div>
       {!id && (
         <div className="flex flex-wrap items-center gap-2">
@@ -189,7 +194,7 @@ export default function KnnManager({ onBack, backLabel = "IT 应用" }: { onBack
             <div className="flex shrink-0 flex-wrap items-start justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-3.5">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-base font-semibold text-text-base">{batch.title}</h3>
+                  <h3 className="text-base font-medium text-text-base">{batch.title}</h3>
                   <Badge variant={batch.phase === "open" ? "success" : batch.phase === "scheduled" ? "info" : batch.phase === "draft" ? "warning" : "neutral"} className="gap-1.5">
                     {batch.phase === "open" ? <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" /> : null}
                     {PHASE_LABELS[batch.phase]}
@@ -302,11 +307,11 @@ function BatchList({ batches, busy, formatTime, onOpen, onExport, onRemove }: {
     <table className="w-full min-w-[52rem] border-collapse text-left text-sm">
       <thead className="sticky top-0 z-10 border-y border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-xs text-text-secondary">
         <tr>
-          <th className="px-3.5 py-2.5 font-semibold">批次</th>
-          <th className="w-24 whitespace-nowrap px-3.5 py-2.5 font-semibold">状态</th>
-          <th className="w-40 whitespace-nowrap px-3.5 py-2.5 font-semibold">完成进度</th>
-          <th className="w-[15rem] whitespace-nowrap px-3.5 py-2.5 font-semibold">采集时间</th>
-          <th className="w-[15.5rem] whitespace-nowrap px-3.5 py-2.5 text-right font-semibold">操作</th>
+          <th className="px-3.5 py-2.5 font-medium">批次</th>
+          <th className="w-24 whitespace-nowrap px-3.5 py-2.5 font-medium">状态</th>
+          <th className="w-40 whitespace-nowrap px-3.5 py-2.5 font-medium">完成进度</th>
+          <th className="w-[15rem] whitespace-nowrap px-3.5 py-2.5 font-medium">采集时间</th>
+          <th className="w-[15.5rem] whitespace-nowrap px-3.5 py-2.5 text-right font-medium">操作</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-[var(--ws-color-border-secondary)]">
@@ -326,7 +331,7 @@ function BatchList({ batches, busy, formatTime, onOpen, onExport, onRemove }: {
             <td className="whitespace-nowrap px-3.5 py-2.5">
               <div className="flex items-center gap-2.5">
                 <span className="min-w-[3.75rem] font-mono text-xs tabular-nums">
-                  <strong className="font-semibold text-primary">{item.submitted}</strong>
+                  <strong className="font-medium text-primary">{item.submitted}</strong>
                   <span className="text-text-tertiary"> / {item.expected}</span>
                 </span>
                 <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--ws-color-surface-3)]" aria-hidden="true">

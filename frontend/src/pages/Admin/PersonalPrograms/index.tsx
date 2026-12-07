@@ -139,7 +139,7 @@ const AdminPersonalPrograms: React.FC = () => {
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-sm font-semibold text-text-base">校本课 (XBK)</h2>
+                  <h2 className="text-sm font-medium text-text-base">校本课 (XBK)</h2>
                   <code className="rounded-sm bg-[var(--ws-color-surface-2)] px-1.5 py-0.5 font-mono text-xs text-text-tertiary">
                     /xbk
                   </code>

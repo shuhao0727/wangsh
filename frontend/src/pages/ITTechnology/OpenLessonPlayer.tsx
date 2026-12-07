@@ -64,7 +64,7 @@ const OpenLessonPlayer: React.FC = () => {
       <div className="flex h-screen w-screen flex-col items-center justify-center gap-4 bg-[var(--ws-color-bg)] p-6 text-center">
         <HedgehogAlertIllustration className="h-20 w-20" />
         <div className="space-y-1">
-          <h1 className="text-lg font-semibold text-[var(--ws-color-text)]">公开课暂不可用</h1>
+          <h1 className="text-base font-medium text-[var(--ws-color-text)]">公开课暂不可用</h1>
           <p className="text-sm text-[var(--ws-color-text-secondary)]">
             {error || "该公开课尚未上传学生端课件资源包"}
           </p>

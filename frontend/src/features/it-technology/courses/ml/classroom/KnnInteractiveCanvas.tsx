@@ -374,7 +374,7 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
           })}
           {!hideQueryPoint && (
             <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
-              <span className="inline-block h-3 w-3 rotate-45 border-2 border-[#111827] bg-[#F59E0B]" />
+              <span className="inline-block h-3 w-3 rotate-45 border-2 border-[var(--ws-color-text)] bg-[#F59E0B]" />
               <span>{queryLabelText}</span>
             </span>
           )}
@@ -483,8 +483,8 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
             y={SVG_H - 10}
             textAnchor="middle"
             fontSize={fontSizeAxis}
-            fontWeight={600}
-            fill="#1E293B"
+            fontWeight={500}
+            fill="var(--ws-color-text)"
           >
             {xDim.name}（{xUnit}，0~{xMaxDisplay}）
           </text>
@@ -493,8 +493,8 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
             y={PAD_T + PLOT_H / 2}
             textAnchor="middle"
             fontSize={fontSizeAxis}
-            fontWeight={600}
-            fill="#1E293B"
+            fontWeight={500}
+            fill="var(--ws-color-text)"
             transform={`rotate(-90 18 ${PAD_T + PLOT_H / 2})`}
           >
             {yDim.name}（{yUnit}，0~{yMaxDisplay}）
@@ -555,7 +555,7 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
                   y={dxLabelY}
                   textAnchor="middle"
                   fontSize={12}
-                  fontWeight={600}
+                  fontWeight={500}
                   fill="#0F766E"
                   style={{ fontVariantNumeric: "tabular-nums" }}
                 >
@@ -574,7 +574,7 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
                   y={dyMidY}
                   textAnchor={dyOnLeft ? "end" : "start"}
                   fontSize={12}
-                  fontWeight={600}
+                  fontWeight={500}
                   fill="#4F46E5"
                   style={{ fontVariantNumeric: "tabular-nums" }}
                 >
@@ -659,7 +659,7 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
                     cy={cy}
                     r={r + 4}
                     fill="none"
-                    stroke={isSelected ? "#0F172A" : meta.color}
+                    stroke={isSelected ? "var(--ws-color-text)" : meta.color}
                     strokeWidth={2}
                     opacity={0.75}
                   />
@@ -710,8 +710,8 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
                     y={badgePos.y + 4}
                     textAnchor="middle"
                     fontSize={12}
-                    fontWeight={600}
-                    fill="#0F172A"
+                    fontWeight={500}
+                    fill="var(--ws-color-text)"
                     style={{ fontVariantNumeric: "tabular-nums" }}
                   >
                     {hit.distance >= 100 ? Math.round(hit.distance) : hit.distance.toFixed(1)}
@@ -734,7 +734,7 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
             <polygon
               points={`${qPxX},${qPxY - 10} ${qPxX + 10},${qPxY} ${qPxX},${qPxY + 10} ${qPxX - 10},${qPxY}`}
               fill="#F59E0B"
-              stroke="#111827"
+              stroke="var(--ws-color-text)"
               strokeWidth={2}
             />
             <rect
@@ -743,7 +743,7 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
               width={queryBadgeWidth}
               height={21}
               rx={5}
-              fill="#111827"
+              fill="var(--ws-color-text)"
               opacity={0.92}
             />
             <text
@@ -751,7 +751,7 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
               y={qPxY - 20}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={600}
+              fontWeight={500}
               fill="#FFFFFF"
             >
               {queryLabelText}
@@ -763,7 +763,7 @@ export const KnnInteractiveCanvas: React.FC<KnnInteractiveCanvasProps> = ({
         {/* 悬停气泡（右下角固定，绝不挡点和鼠标） */}
         {hoveredSample && (
           <div className="pointer-events-none absolute right-2.5 bottom-2.5 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 py-2 text-xs shadow-sm backdrop-blur-sm">
-            <div className="flex items-center gap-2 font-semibold text-[var(--ws-color-text)]">
+            <div className="flex items-center gap-2 font-medium text-[var(--ws-color-text)]">
               <span>{hoveredSample.name}</span>
               <span
                 className="rounded px-1.5 py-0.5 text-xs text-white"

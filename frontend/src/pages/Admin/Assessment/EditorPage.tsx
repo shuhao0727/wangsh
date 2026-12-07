@@ -170,7 +170,7 @@ const EditorPage: React.FC = () => {
       <div className="overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] px-6 py-4">
           <div className="min-w-0">
-            <h2 className="m-0 text-base font-semibold text-text-base">测评基础配置</h2>
+            <h2 className="m-0 text-base font-medium text-text-base">测评基础配置</h2>
             <p className="mt-0.5 text-xs text-text-tertiary">
               设置测评名称、关联智能体与核心知识点，创建后即可编排固定题与自适应题
             </p>
@@ -186,7 +186,7 @@ const EditorPage: React.FC = () => {
               {/* 分区一：基础信息 */}
               <section className="space-y-4 px-6 py-5">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="m-0 text-sm font-semibold text-text-base">基础信息</h3>
+                  <h3 className="m-0 text-sm font-medium text-text-base">基础信息</h3>
                   <span className="text-xs text-text-tertiary">用于课堂发布识别与 AI 评分路由</span>
                 </div>
 
@@ -317,7 +317,7 @@ const EditorPage: React.FC = () => {
               {/* 分区二：教学范围 */}
               <section className="space-y-4 px-6 py-5">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="m-0 text-sm font-semibold text-text-base">教学范围</h3>
+                  <h3 className="m-0 text-sm font-medium text-text-base">教学范围</h3>
                   <span className="text-xs text-text-tertiary">选填，帮助生成更贴合课堂的题目</span>
                 </div>
 

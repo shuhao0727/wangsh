@@ -84,7 +84,7 @@ export const LabLogCompareStrip: React.FC<LabLogCompareStripProps> = ({
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+        <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
           <GitCompareArrows className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
           <span>{title}</span>
         </span>
@@ -152,7 +152,7 @@ export const LabLogCompareStrip: React.FC<LabLogCompareStripProps> = ({
                 </span>
                 <span
                   className={cn(
-                    "rounded px-1.5 py-0.5 text-xs font-semibold",
+                    "rounded px-1.5 py-0.5 text-xs font-medium",
                     unchanged
                       ? "bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-tertiary)]"
                       : improved

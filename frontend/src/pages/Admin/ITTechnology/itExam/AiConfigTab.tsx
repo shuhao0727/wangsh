@@ -92,7 +92,7 @@ const AiConfigTab: React.FC = () => {
           <span className="grid h-6 w-6 place-content-center rounded-sm bg-primary-soft text-primary" aria-hidden="true">
             <Bot className="h-3.5 w-3.5" />
           </span>
-          <h3 className="text-sm font-semibold text-text-base">绑定阅卷 AI 智能体（复用 /admin/ai-agents）</h3>
+          <h3 className="text-sm font-medium text-text-base">绑定阅卷 AI 智能体（复用 /admin/ai-agents）</h3>
         </div>
 
         <div className="space-y-4 text-sm">
@@ -121,7 +121,11 @@ const AiConfigTab: React.FC = () => {
                 <SelectItem value={UNBOUND_AGENT_VALUE}>不绑定（仅使用第一层确定性规则引擎）</SelectItem>
                 {(config?.available_agents || []).map((a) => (
                   <SelectItem key={a.id} value={String(a.id)}>
-                    {a.name}（{a.model_name || a.agent_type}
+                    {a.name}（
+                    {a.model_name ||
+                      ((a.agent_type || "").trim().toLowerCase() === "dify"
+                        ? "Dify 智能体"
+                        : "通用智能体")}
                     {a.is_active === false ? " · 前台已隐藏" : ""}）
                   </SelectItem>
                 ))}
@@ -143,7 +147,7 @@ const AiConfigTab: React.FC = () => {
 
       <div className="space-y-3 lg:col-span-5">
         <div className="flex min-h-6 items-center border-b border-[var(--ws-color-border-secondary)] pb-2.5">
-          <h3 className="text-sm font-semibold text-text-base">双层混合判分流水线说明</h3>
+          <h3 className="text-sm font-medium text-text-base">双层混合判分流水线说明</h3>
         </div>
         <div className="divide-y divide-[var(--ws-color-border-secondary)] text-xs text-text-secondary">
           <div className="flex items-start gap-3 py-3 first:pt-1">

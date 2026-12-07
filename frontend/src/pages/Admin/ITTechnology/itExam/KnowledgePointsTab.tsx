@@ -118,7 +118,7 @@ const KnowledgePointsTab: React.FC = () => {
   return (
     <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto pr-0.5 lg:grid-cols-12 lg:overflow-hidden lg:pr-0">
       <div className="flex flex-col border-b border-[var(--ws-color-border-secondary)] pb-4 lg:col-span-4 lg:min-h-0 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-5">
-        <div className="flex shrink-0 items-center justify-between px-2 pb-2 text-xs font-semibold text-text-secondary">
+        <div className="flex shrink-0 items-center justify-between px-2 pb-2 text-xs font-medium text-text-secondary">
           <span>全部常考知识点</span>
           <span className="font-mono text-text-tertiary tabular-nums">{items.length} 个模块</span>
         </div>
@@ -134,7 +134,7 @@ const KnowledgePointsTab: React.FC = () => {
                 className={
                   "flex w-full items-center justify-between gap-2 rounded-sm px-3 py-2 text-left text-sm transition-colors " +
                   (active
-                    ? "bg-primary-soft font-semibold text-primary"
+                    ? "bg-primary-soft font-medium text-primary"
                     : "text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base")
                 }
               >
@@ -155,7 +155,7 @@ const KnowledgePointsTab: React.FC = () => {
         {selectedId !== null ? (
           <>
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
-              <h3 className="text-sm font-semibold text-text-base">编辑考点总结</h3>
+              <h3 className="text-sm font-medium text-text-base">编辑考点总结</h3>
               <div className="flex items-center gap-2">
                 <Button
                   size="sm"

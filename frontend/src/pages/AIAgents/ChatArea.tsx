@@ -33,6 +33,8 @@ import {
 } from "lucide-react";
 import dayjs from "dayjs";
 import type { ChatAreaProps, Message, WorkflowGroup, Agent } from "./types";
+import { showMessage } from "@/lib/toast";
+import { copyTextSafe } from "@/lib/clipboard";
 import { logger } from "@services/logger";
 import { TimerDisplay } from "@components/TimerDisplay";
 import { normalizeMarkdown } from "@utils/normalizeMarkdown";
@@ -86,9 +88,13 @@ const CodeBlock: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => setCopied(false), 1800);
     };
-    if (navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(text).then(markCopied).catch(() => {});
-    }
+    void copyTextSafe(text).then((ok) => {
+      if (ok) {
+        markCopied();
+      } else {
+        showMessage.error("复制失败");
+      }
+    });
   };
 
   return (
@@ -424,7 +430,7 @@ const MessageBubble = React.memo<{
         <div className="message-bubble agent">
           <div className="mb-1.5 flex items-center gap-1.5">
             <span
-              className="text-xs font-semibold"
+              className="text-xs font-medium"
               style={{ color: wf ? wf.color : "var(--ws-color-text)" }}
             >
               {wf ? wf.label : currentAgent?.name}
@@ -665,7 +671,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({
                     {currentAgent.icon}
                   </AvatarFallback>
                 </Avatar>
-                <span className="truncate text-lg font-semibold tracking-tight text-[var(--ws-color-text)]">
+                <span className="truncate text-base font-medium tracking-tight text-[var(--ws-color-text)]">
                   {currentAgent.name}
                 </span>
                 <span
@@ -752,7 +758,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({
                         <span className="scale-110">{currentAgent.icon}</span>
                       </div>
                     </div>
-                    <h2 className="m-0 text-lg font-semibold tracking-tight text-[var(--ws-color-text)]">
+                    <h2 className="m-0 text-base font-medium tracking-tight text-[var(--ws-color-text)]">
                       {currentAgent.name}
                     </h2>
                     <p className="mt-1.5 mb-0 max-w-md text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -838,7 +844,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({
             <div className="relative shrink-0 border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 pt-3 pb-4 sm:px-8">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-gradient-to-t from-[var(--ws-color-surface)] to-transparent"
+                className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-linear-to-t from-[var(--ws-color-surface)] to-transparent"
               />
               <div className="ai-chat-column">
                 <div className="ai-composer-well px-3.5 pt-2.5 pb-2.5">

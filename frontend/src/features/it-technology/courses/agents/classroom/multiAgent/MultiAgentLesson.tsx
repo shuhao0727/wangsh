@@ -566,13 +566,13 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 01 · 情境导入（约 5 分钟 · 一个人硬扛 vs 三人分工小队）
               </span>
               <h1
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-3xl" : "text-2xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
                 第 7 课《一个人忙不过来？组校园三人小分队（Multi-Agent）》
@@ -581,7 +581,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                <span className="text-xs font-medium text-[var(--ws-color-text)]">
                   先切换执行架构，看右侧泳道分工与漏检变化：
                 </span>
                 <button
@@ -593,7 +593,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
                     introMode === "solo"
-                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
                   )}
                 >
@@ -608,7 +608,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
                     introMode === "pipeline_3"
-                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
                   )}
                 >
@@ -632,7 +632,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
 
             <div className="grid gap-5 lg:grid-cols-12">
               <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-5 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[var(--ws-color-text)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-medium text-[var(--ws-color-text)]">
                   <span>{introSim.verdictTitle}</span>
                   <span className="rounded bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono">
                     <MathFormula tex={`T=${introSim.tokenCost}\\text{t},\\; t=${introSim.latencySec}\\text{s}`} />
@@ -647,7 +647,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                       key={`${st.roleKey}-${idx}`}
                       className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2.5"
                     >
-                      <div className="font-semibold text-[var(--ws-color-primary)]">{st.roleTitle}</div>
+                      <div className="font-medium text-[var(--ws-color-primary)]">{st.roleTitle}</div>
                       <div className="mt-0.5 text-[var(--ws-color-text-secondary)]">{st.outputSummary}</div>
                     </div>
                   ))}
@@ -672,13 +672,13 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
         {step === "explore" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 02 · 小组探究（约 7 分钟 · 分工泳道与结构化契约台）
               </span>
               <h2
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-2xl" : "text-xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-xl" : "text-xl",
                 )}
               >
                 调节协作模式、队员出勤与 JSON 契约，观察评分、失真与 Token 成本变化
@@ -688,7 +688,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12 text-xs">
               <aside className="space-y-4 lg:col-span-5">
                 <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">1. 切换协作模式</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">1. 切换协作模式</div>
                   <div className="grid grid-cols-3 gap-1.5">
                     {[
                       { id: "solo" as const, label: "单人包办" },
@@ -719,7 +719,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                         className={cn(
                           "w-full rounded border px-2.5 py-1.5 text-left",
                           exploreTaskId === t.id
-                            ? "border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] font-semibold text-[var(--ws-color-indigo)]"
+                            ? "border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] font-medium text-[var(--ws-color-indigo)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)]",
                         )}
                       >
@@ -730,7 +730,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                 </div>
 
                 <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[var(--ws-color-text)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-medium text-[var(--ws-color-text)]">
                     <span>2. 队员出勤与结构化交接开关</span>
                     {exploreMode === "solo" ? (
                       <span className="rounded bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-normal text-[var(--ws-color-text-secondary)]">
@@ -829,13 +829,13 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
         {step === "theory" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 03 · 理论讲解（约 8 分钟 · 多智能体协同架构与拒绝过度编排）
               </span>
               <h2
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-3xl" : "text-2xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
                 职责拆分、JSON 交接契约与多智能体架构成本选型
@@ -858,7 +858,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)] hover:bg-[var(--ws-color-surface-2)]",
                     )}
                   >
-                    <span className="font-mono font-bold">{s.num}</span>
+                    <span className="font-mono font-medium">{s.num}</span>
                     <span>{s.title}</span>
                   </button>
                 ))}
@@ -868,7 +868,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
             {slideIdx === 0 && (
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                  <div className="text-sm font-medium text-[var(--ws-color-text)]">
                     单一职责原则（Single Responsibility）：点击对比系统提示词注意力分布
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -910,7 +910,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                 </div>
                 {theorySplitView === "solo" ? (
                   <div className="rounded-lg border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-4 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-error)]">
+                    <div className="font-medium text-[var(--ws-color-error)]">
                       痛点：大杂烩 Prompt 引发「顾头不顾尾」与自我宽容
                     </div>
                     <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
@@ -920,15 +920,15 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                 ) : (
                   <div className="grid gap-3 md:grid-cols-3">
                     <div className="rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-3.5 space-y-1">
-                      <div className="font-semibold text-[var(--ws-color-primary)]">1. 资料员 Researcher</div>
+                      <div className="font-medium text-[var(--ws-color-primary)]">1. 资料员 Researcher</div>
                       <p className="m-0 text-[var(--ws-color-text)]">只采集气象、场馆与校医基线事实，不编口号。</p>
                     </div>
                     <div className="rounded-lg border border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] p-3.5 space-y-1">
-                      <div className="font-semibold text-[var(--ws-color-indigo)]">2. 策划师 Planner</div>
+                      <div className="font-medium text-[var(--ws-color-indigo)]">2. 策划师 Planner</div>
                       <p className="m-0 text-[var(--ws-color-text)]">读事实包排定主备日程、预算与雨天切换流程。</p>
                     </div>
                     <div className="rounded-lg border border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] p-3.5 space-y-1">
-                      <div className="font-semibold text-[var(--ws-color-text)]">3. 审核官 Reviewer</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">3. 审核官 Reviewer</div>
                       <p className="m-0 text-[var(--ws-color-text-secondary)]">独立对照校规红线挑刺，不合格直接退回重改。</p>
                     </div>
                   </div>
@@ -949,7 +949,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
             {slideIdx === 1 && (
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                  <div className="text-sm font-medium text-[var(--ws-color-text)]">
                     消除「传话筒失真」：切换查看上下游交接报文格式差异
                   </div>
                   <div className="flex gap-2">
@@ -981,7 +981,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                 </div>
                 {theorySchemaView === "prose" ? (
                   <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-4 space-y-1.5">
-                    <div className="font-mono font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-mono font-medium text-[var(--ws-color-text)]">
                       资料员散文：「周六好像下午有阵雨，B馆应该空着，医务室最好留人值班……」
                     </div>
                     <p className="m-0 text-[var(--ws-color-text-secondary)]">
@@ -1016,7 +1016,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
 
             {slideIdx === 2 && (
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
-                <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                <div className="text-sm font-medium text-[var(--ws-color-text)]">
                   顺序流水线（Sequential） vs 正反辩论（Debate）：点击校园真实任务看推荐选型
                 </div>
                 <div className="grid gap-2 sm:grid-cols-3">
@@ -1072,7 +1072,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
 
             {slideIdx === 3 && (
               <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs space-y-4">
-                <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                <div className="text-sm font-medium text-[var(--ws-color-text)]">
                   工程选型速查表：拒绝「杀鸡用牛刀」
                 </div>
                 <MathFormulaCard
@@ -1086,21 +1086,21 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                 />
                 <div className="grid gap-3 md:grid-cols-3">
                   <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       单智能体 Solo（<MathFormula tex="1\times" /> 成本）
                     </div>
                     <div className="text-[var(--ws-color-text-secondary)]">140t · 3.1s · 长任务 64 分</div>
                     <p className="m-0 text-[var(--ws-color-text-secondary)]">适合：短文本润色、单工具快问快答。</p>
                   </div>
                   <div className="rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-3.5 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-primary)]">
+                    <div className="font-medium text-[var(--ws-color-primary)]">
                       三人流水线 Pipeline（<MathFormula tex="2.2\times" /> 成本）
                     </div>
                     <div className="text-[var(--ws-color-text)]">310t · 6.3s · 94 分（黄金平衡）</div>
                     <p className="m-0 text-[var(--ws-color-text)]">适合：多约束活动策划、数据报告。</p>
                   </div>
                   <div className="rounded-lg border border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] p-3.5 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-indigo)]">
+                    <div className="font-medium text-[var(--ws-color-indigo)]">
                       正反辩论 Debate（<MathFormula tex="3\times" /> 成本）
                     </div>
                     <div className="text-[var(--ws-color-text)]">420t · 8.4s · 96 分（严苛兜底）</div>
@@ -1136,7 +1136,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
         {step === "experiment" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 04 · 试验探究（约 15 分钟 · 组队契约通关 + 多角色协同实验室 + 真 Python 代码接管）
               </span>
               <div className="grid gap-3 md:grid-cols-3">
@@ -1185,7 +1185,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-[var(--ws-color-text)]">
+                        <span className="block truncate text-sm font-medium text-[var(--ws-color-text)]">
                           {m.label}
                         </span>
                         <span className="block truncate text-xs text-[var(--ws-color-text-secondary)]">
@@ -1231,7 +1231,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">
                           目标：重编架构、补齐 3 角色并开启 JSON 契约，突破 <strong>92 分</strong>
                         </div>
                         <ConceptTipPopover
@@ -1321,7 +1321,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">
                           目标：切换最经济的协同架构，兼顾高质量与预算红线
                         </div>
                         <ConceptTipPopover
@@ -1391,7 +1391,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                 <div className="grid gap-6 lg:grid-cols-12">
                 <aside className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">1. 选择参考模板或自定义校内协作任务</div>
+                    <div className="font-medium text-[var(--ws-color-text)]">1. 选择参考模板或自定义校内协作任务</div>
                     <select
                       aria-label="参考模板场景"
                       value={labTaskId}
@@ -1480,7 +1480,7 @@ export const MultiAgentLesson: React.FC<MultiAgentLessonProps> = ({
                   </div>
 
                   <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       实验台账（{state.labLogs.length}）
                     </div>
                     {state.labLogs.length === 0 ? (

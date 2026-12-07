@@ -46,7 +46,7 @@ export function PipelineTab(props: {
     <>
       <div className="flex h-full flex-col gap-2 overflow-auto bg-surface p-3">
         <div className="flex shrink-0 items-center justify-between gap-2">
-          <div className="text-xs font-semibold text-text-secondary">完整流程图参考</div>
+          <div className="text-xs font-medium text-text-secondary">完整流程图参考</div>
           <div className="flex items-center gap-1.5">
             <Button variant="outline" size="sm" className="h-7 px-2.5 text-xs shadow-none" onClick={() => onRefreshBeautify?.()}>
               刷新

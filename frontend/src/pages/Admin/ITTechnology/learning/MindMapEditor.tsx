@@ -405,7 +405,7 @@ const MindMapEditor: React.FC<Props> = ({ mindmapId, initialTitle, initialMarkdo
             <span className="inline-flex shrink-0 items-center rounded-md bg-[var(--ws-color-primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--ws-color-primary)]">
               {moduleLabel}
             </span>
-            <span className="truncate font-semibold text-[var(--ws-color-text)]">思维导图</span>
+            <span className="truncate font-medium text-[var(--ws-color-text)]">思维导图</span>
           </div>
         )}
 

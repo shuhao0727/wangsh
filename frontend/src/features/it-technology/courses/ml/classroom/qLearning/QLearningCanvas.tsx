@@ -234,7 +234,7 @@ export const MazePolicySvg: React.FC<MazePolicySvgProps> = ({
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-sm font-semibold text-[var(--ws-color-text)]">{title}</div>
+          <div className="text-sm font-medium text-[var(--ws-color-text)]">{title}</div>
           {subtitle && (
             <p className="m-0 mt-0.5 text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
               {subtitle}
@@ -353,7 +353,7 @@ export const MazePolicySvg: React.FC<MazePolicySvgProps> = ({
                       y={rect.y + rect.h / 2 + 5}
                       textAnchor="middle"
                       fontSize={13}
-                      fontWeight={700}
+                      fontWeight={550}
                       fill="var(--ws-color-primary)"
                     >
                       起
@@ -366,7 +366,7 @@ export const MazePolicySvg: React.FC<MazePolicySvgProps> = ({
                         y={rect.y + rect.h / 2 - 2}
                         textAnchor="middle"
                         fontSize={16}
-                        fontWeight={700}
+                        fontWeight={550}
                         fill="var(--ws-color-success)"
                       >
                         ★
@@ -389,7 +389,7 @@ export const MazePolicySvg: React.FC<MazePolicySvgProps> = ({
                         y={rect.y + rect.h / 2 - 1}
                         textAnchor="middle"
                         fontSize={13}
-                        fontWeight={700}
+                        fontWeight={550}
                         fill="var(--ws-color-error)"
                       >
                         陷
@@ -527,7 +527,7 @@ export const MazePolicySvg: React.FC<MazePolicySvgProps> = ({
               y={cellCenter(maze, geometry, agentState).y + 4}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill="var(--ws-color-surface)"
             >
               {agentLabel}
@@ -652,7 +652,7 @@ export const TrainingCurveSvg: React.FC<TrainingCurveSvgProps> = ({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="text-xs font-semibold text-[var(--ws-color-text)]">{title}</div>
+        <div className="text-xs font-medium text-[var(--ws-color-text)]">{title}</div>
         <div className="font-mono text-xs tabular-nums text-[var(--ws-color-text-secondary)]">
           {hovered
             ? `第 ${hovered.episode} 回合 · 奖励 ${hovered.reward.toFixed(1)} · ${hovered.steps} 步 · ${hovered.success ? "抵达宝藏" : "未成功"}`
@@ -862,7 +862,7 @@ export const EpsilonScanSvg: React.FC<EpsilonScanSvgProps> = ({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+        <div className="text-xs font-medium text-[var(--ws-color-text)]">
           双门老虎机：{pullsPerRun} 次拉杆，ε 从 0 扫到 1
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--ws-color-text-tertiary)]">
@@ -1077,7 +1077,7 @@ export const DiscountHorizonSvg: React.FC<DiscountHorizonSvgProps> = ({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+        <div className="text-xs font-medium text-[var(--ws-color-text)]">
           <MathFormula tex={`\\gamma = ${gamma.toFixed(2)}`} /> 时，{maxDistance} 步外的宝藏今天还值多少？
         </div>
         <div className="font-mono text-xs tabular-nums text-[var(--ws-color-text-tertiary)]">
@@ -1239,7 +1239,7 @@ export const RewardDesignCurveSvg: React.FC<RewardDesignCurveSvgProps> = ({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+        <div className="text-xs font-medium text-[var(--ws-color-text)]">
           40 步累计回报：刷币路线 vs 寻宝路线
         </div>
       </div>

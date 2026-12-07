@@ -1,4 +1,5 @@
 import { showMessage } from "@/lib/toast";
+import { createUuid } from "@/lib/uuid";
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -66,10 +67,13 @@ const getStreamErrorMessage = (errorCode: string | undefined, fallback: string):
   }
 };
 
-const generateSessionId = (): string =>
-  typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `sess-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const generateSessionId = (): string => {
+  try {
+    return createUuid();
+  } catch {
+    return `sess-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+};
 
 const AIAgentsPage: React.FC = () => {
   // 统一认证状态
@@ -162,7 +166,11 @@ const AIAgentsPage: React.FC = () => {
           return {
             id: agent.id.toString(),
             name: agentName,
-            description: agent.description || `${agent.agent_type} 智能体`,
+            description:
+              agent.description ||
+              ((agent.agent_type || "").trim().toLowerCase() === "dify"
+                ? "Dify 智能体"
+                : "通用智能体"),
             icon: icons[iconIndex],
             color: colors[iconIndex],
             status: agent.status ? "online" : "offline",
@@ -886,7 +894,7 @@ const AIAgentsPage: React.FC = () => {
               <DialogTitle>
                 <div className="flex items-center gap-2.5">
                   <div
-                    className="flex h-7 w-7 items-center justify-center rounded-[var(--ws-radius-sm)] text-sm font-bold text-primary-foreground shadow-[shadow:var(--ws-brand-mark-shadow)]"
+                    className="flex h-7 w-7 items-center justify-center rounded-[var(--ws-radius-sm)] text-sm font-semibold text-primary-foreground shadow-[shadow:var(--ws-brand-mark-shadow)]"
                     style={{ background: "var(--ws-brand-mark-bg)" }}
                   >
                     W

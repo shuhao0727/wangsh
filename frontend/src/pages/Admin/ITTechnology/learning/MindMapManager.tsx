@@ -302,7 +302,7 @@ const MindMapManager: React.FC<MindMapManagerProps> = ({ embedded = false }) => 
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />返回
           </Button>
           <span className="h-4 w-px shrink-0 bg-[var(--ws-color-border-secondary)]" aria-hidden="true" />
-          <h2 className="text-base font-semibold text-text-base">思维导图管理</h2>
+          <h2 className="text-sm font-medium text-text-base">思维导图管理</h2>
           <div className="ml-auto">
             <Button className="h-[var(--ws-control-height)] gap-1.5 text-sm" onClick={requestCreate}>
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />新建导图

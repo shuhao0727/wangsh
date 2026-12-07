@@ -16,7 +16,7 @@ export function SurveyFields({ draft, change }: { draft: Draft; change: (draft: 
       <section>
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-text-base">近一周运动习惯</h2>
+            <h2 className="text-base font-medium text-text-base">近一周运动习惯</h2>
             <p className="mt-1 text-sm text-text-secondary">按顺序填写六类运动在过去 7 天的参与天数。</p>
           </div>
           <span className="text-xs text-text-tertiary tabular-nums">0 天 = 未参与 · 7 天 = 每天</span>
@@ -35,7 +35,7 @@ export function SurveyFields({ draft, change }: { draft: Draft; change: (draft: 
                     <span className="font-mono text-xs font-medium text-text-tertiary tabular-nums">
                       {String(i + 1).padStart(2, "0")}
                     </span>
-                    <h3 className="text-sm font-semibold text-text-base">{name}</h3>
+                    <h3 className="text-sm font-medium text-text-base">{name}</h3>
                   </div>
                   <p className="mt-1 text-xs leading-5 text-text-secondary">{examples}</p>
                 </div>
@@ -54,7 +54,7 @@ export function SurveyFields({ draft, change }: { draft: Draft; change: (draft: 
                             onChange={() => choose(i, Number(label))}
                             className="peer sr-only"
                           />
-                          <span className="flex h-10 items-center justify-center rounded-md border border-border-secondary bg-surface px-1 text-center font-mono text-sm leading-4 text-text-secondary tabular-nums transition-colors hover:border-[color-mix(in_srgb,var(--ws-color-primary)_50%,transparent)] hover:bg-primary-soft hover:text-primary peer-checked:border-primary peer-checked:bg-primary peer-checked:font-semibold peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
+                          <span className="flex h-10 items-center justify-center rounded-md border border-border-secondary bg-surface px-1 text-center font-mono text-sm leading-4 text-text-secondary tabular-nums transition-colors hover:border-[color-mix(in_srgb,var(--ws-color-primary)_50%,transparent)] hover:bg-primary-soft hover:text-primary peer-checked:border-primary peer-checked:bg-primary peer-checked:font-medium peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
                             {label}
                           </span>
                         </label>
@@ -69,7 +69,7 @@ export function SurveyFields({ draft, change }: { draft: Draft; change: (draft: 
       </section>
 
       <fieldset className="rounded-lg border border-border-secondary bg-[color-mix(in_srgb,var(--ws-color-bg)_35%,transparent)] p-4 sm:p-5">
-        <legend className="px-1 text-base font-semibold text-text-base">你最想参加哪类运动？</legend>
+        <legend className="px-1 text-base font-medium text-text-base">你最想参加哪类运动？</legend>
         <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {LABELS.map((label) => {
             const active = draft.label === label;

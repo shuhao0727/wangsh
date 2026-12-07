@@ -5,6 +5,7 @@
 
 import type { AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import axios from "axios";
+import { createUuid } from "@/lib/uuid";
 import { config } from "./config";
 import { logger } from "./logger";
 
@@ -69,10 +70,17 @@ export const captureAuthRequestConfig = (): AxiosRequestConfig & { _authEpoch: n
   syncSharedIdentity();
   return { _authEpoch: authEpoch };
 };
+const createIdentityMarkerId = (): string => {
+  try {
+    return createUuid();
+  } catch {
+    return `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+};
 const publishIdentity = (phase: "pending" | "settled" | "signed-out") => {
   remoteLoginPending = false;
   try {
-    localStorage.setItem(IDENTITY_KEY, JSON.stringify({ id: crypto.randomUUID(), phase }));
+    localStorage.setItem(IDENTITY_KEY, JSON.stringify({ id: createIdentityMarkerId(), phase }));
   } catch { /* No shared storage means no cross-tab guarantee. */ }
   observedIdentity = readSharedIdentity();
 };

@@ -150,7 +150,7 @@ export const ConceptTipPopover: React.FC<ConceptTipPopoverProps> = ({
           )}
         >
           <div className="mb-2 flex items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-primary)]">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-primary)]">
               <Icon className="h-3.5 w-3.5" />
               <span>{title || label}</span>
             </span>
@@ -209,7 +209,7 @@ export const StepQuestionBanner: React.FC<StepQuestionBannerProps> = ({
   <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-3.5">
     <div className="min-w-0 flex-1 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="shrink-0 rounded-full bg-[var(--ws-color-primary)] px-2.5 py-0.5 font-mono text-xs font-bold text-white">
+        <span className="shrink-0 rounded-full bg-[var(--ws-color-primary)] px-2.5 py-0.5 font-mono text-xs font-medium text-white">
           {stepTag}
         </span>
         {steps && steps.length > 0 && (
@@ -244,8 +244,8 @@ export const StepQuestionBanner: React.FC<StepQuestionBannerProps> = ({
       </div>
       <h2
         className={cn(
-          "m-0 font-bold tracking-tight leading-snug text-[var(--ws-color-text)]",
-          projectorMode ? "text-3xl" : "text-xl sm:text-2xl",
+          "m-0 font-medium tracking-tight leading-snug text-[var(--ws-color-text)]",
+          projectorMode ? "text-2xl" : "text-lg sm:text-xl",
         )}
       >
         {question}

@@ -128,10 +128,10 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
     <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-9 pb-10">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-5">
         <div className="space-y-1">
-          <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+          <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
             05 · 小组汇报（约 8 分钟）
           </span>
-          <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+          <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
             整理本课实测数据，独立写出小组结论并上台汇报
           </h2>
         </div>
@@ -163,7 +163,7 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
               </button>
             )}
           </div>
-          <div className="mt-1 font-mono text-xl font-bold tabular-nums text-[var(--ws-color-text)]">
+          <div className="mt-1 font-mono text-xl font-medium tabular-nums text-[var(--ws-color-text)]">
             {progress.pk.played
               ? `人 ${progress.pk.humanScore} : ${progress.pk.aiScore} AI`
               : "未打热身赛"}
@@ -179,7 +179,7 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
 
         <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
           <div className="text-xs text-[var(--ws-color-text-tertiary)]">④ 骗过 AI 攻防通关</div>
-          <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
+          <div className="mt-1 text-base font-medium text-[var(--ws-color-primary)]">
             {progress.spyAttackWon && progress.spyDefenseWon ? "卧底战✓ " : ""}
             {progress.scaleBombWon && progress.scaleDefenseWon ? "量纲战✓ " : ""}
             {progress.sandboxVisited ? "造世界✓" : ""}
@@ -203,7 +203,7 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
               </button>
             )}
           </div>
-          <div className="mt-1 font-mono text-xl font-bold tabular-nums text-[var(--ws-color-primary)]">
+          <div className="mt-1 font-mono text-xl font-medium tabular-nums text-[var(--ws-color-primary)]">
             {progress.bestLabAcc !== undefined ? `${progress.bestLabAcc.toFixed(1)}%` : "未记台账"}
           </div>
           <div className="mt-0.5 truncate text-xs text-[var(--ws-color-text-secondary)]">
@@ -224,7 +224,7 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
               </button>
             )}
           </div>
-          <div className="mt-1 font-mono text-xl font-bold tabular-nums text-[var(--ws-color-text)]">
+          <div className="mt-1 font-mono text-xl font-medium tabular-nums text-[var(--ws-color-text)]">
             {progress.passedPythonLevels.length} / 3 关
           </div>
           <div className="mt-0.5 text-xs text-[var(--ws-color-text-secondary)]">
@@ -237,7 +237,7 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
       <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-3">
           <div className="space-y-0.5">
-            <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">小组实证汇报提纲</h3>
+            <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">小组实证汇报提纲</h3>
             <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
               只回填你们真实跑出的数据框架，核心规律与结论请用自己的话写清。
             </p>
@@ -272,7 +272,7 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
         </div>
 
         <label className="flex flex-col gap-1 text-xs">
-          <span className="font-semibold text-[var(--ws-color-text)]">① 热身 PK 与探究回顾</span>
+          <span className="font-medium text-[var(--ws-color-text)]">① 热身 PK 与探究回顾</span>
           <textarea
             rows={2}
             value={reportDraft.guessReflection}
@@ -283,7 +283,7 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
         </label>
 
         <label className="flex flex-col gap-1 text-xs">
-          <span className="font-semibold text-[var(--ws-color-text)]">② 攻防游戏、实验室与 Python 评测收获</span>
+          <span className="font-medium text-[var(--ws-color-text)]">② 攻防游戏、实验室与 Python 评测收获</span>
           <textarea
             rows={2}
             value={reportDraft.experimentFinding}
@@ -294,7 +294,7 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
         </label>
 
         <label className="flex flex-col gap-1 text-xs">
-          <span className="font-semibold text-[var(--ws-color-text)]">③ 真实校园应用避坑建议</span>
+          <span className="font-medium text-[var(--ws-color-text)]">③ 真实校园应用避坑建议</span>
           <textarea
             rows={2}
             value={reportDraft.realWorldAdvice}
@@ -322,7 +322,7 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
             })
           }
           variant={lessonCompleted ? "secondary" : "default"}
-          className="h-9 gap-1.5 px-4 text-xs font-semibold"
+          className="h-9 gap-1.5 px-4 text-xs font-medium"
         >
           {lessonCompleted ? (
             <>
@@ -340,7 +340,7 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
 
       {/* 可选当堂微检验（默认折叠） */}
       <details className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-3.5">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-medium text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]">
           <span>
             选做自测 · 当堂微检验（5 题 · 检验核心概念掌握{quizAllAnswered ? ` · 已答对 ${quizCorrectCount}/${KNN_QUIZ_QUESTIONS.length}` : ""}）
           </span>
@@ -356,7 +356,7 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
                 key={q.id}
                 className="flex flex-col gap-2.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4"
               >
-                <div className="text-xs font-semibold leading-relaxed text-[var(--ws-color-text)]">
+                <div className="text-xs font-medium leading-relaxed text-[var(--ws-color-text)]">
                   {qIdx + 1}. {q.stem}
                 </div>
                 <div className="space-y-1.5">
@@ -380,7 +380,7 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
                                 : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
-                        <span className="font-mono font-bold">{opt.key}.</span>
+                        <span className="font-mono font-medium">{opt.key}.</span>
                         <span>{opt.text}</span>
                       </button>
                     );
@@ -405,10 +405,10 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
         <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-4xl overflow-y-auto bg-[var(--ws-color-surface)] p-7">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-4 pr-8">
             <div>
-              <span className="text-xs font-semibold text-[var(--ws-color-primary)]">
+              <span className="text-xs font-medium text-[var(--ws-color-primary)]">
                 高中信息技术选修 · 机器学习课堂小组汇报
               </span>
-              <DialogTitle className="mt-1 text-2xl font-bold text-[var(--ws-color-text)]">
+              <DialogTitle className="mt-1 text-xl font-medium text-[var(--ws-color-text)]">
                 {reportDraft.groupName || "探究小组"} · 《K 近邻（KNN）运动习惯预测》
               </DialogTitle>
             </div>
@@ -422,43 +422,43 @@ export const KnnStepReport: React.FC<KnnStepReportProps> = ({
           <div className="mt-4 grid gap-3 sm:grid-cols-4">
             <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3.5">
               <div className="text-xs text-[var(--ws-color-text-tertiary)]">人机 PK 赛</div>
-              <div className="mt-1 font-mono text-2xl font-bold tabular-nums">
+              <div className="mt-1 font-mono text-xl font-medium tabular-nums">
                 {progress.pk.played ? `${progress.pk.humanScore}:${progress.pk.aiScore}` : "—"}
               </div>
             </div>
             <div className="rounded-lg bg-[var(--ws-color-primary-soft)] p-3.5">
               <div className="text-xs text-[var(--ws-color-primary)]">实验室最高分</div>
-              <div className="mt-1 font-mono text-2xl font-bold tabular-nums text-[var(--ws-color-primary)]">
+              <div className="mt-1 font-mono text-xl font-medium tabular-nums text-[var(--ws-color-primary)]">
                 {progress.bestLabAcc !== undefined ? `${progress.bestLabAcc.toFixed(1)}%` : "—"}
               </div>
             </div>
             <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3.5">
               <div className="text-xs text-[var(--ws-color-text-tertiary)]">Python 接管</div>
-              <div className="mt-1 font-mono text-2xl font-bold tabular-nums">
+              <div className="mt-1 font-mono text-xl font-medium tabular-nums">
                 {progress.passedPythonLevels.length}/3 关
               </div>
             </div>
             <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3.5">
               <div className="text-xs text-[var(--ws-color-text-tertiary)]">探究成就</div>
-              <div className="mt-1 font-mono text-2xl font-bold tabular-nums">{achievedCount}/5</div>
+              <div className="mt-1 font-mono text-xl font-medium tabular-nums">{achievedCount}/5</div>
             </div>
           </div>
 
           <div className="mt-5 space-y-4">
             <div className="rounded-lg border border-[var(--ws-color-border-secondary)] p-4">
-              <div className="text-sm font-semibold text-[var(--ws-color-primary)]">1. 热身 PK 与探究发现</div>
+              <div className="text-sm font-medium text-[var(--ws-color-primary)]">1. 热身 PK 与探究发现</div>
               <p className="mt-1.5 m-0 text-base leading-relaxed text-[var(--ws-color-text)]">
                 {reportDraft.guessReflection || "（发言人现场口述补充）"}
               </p>
             </div>
             <div className="rounded-lg border border-[var(--ws-color-border-secondary)] p-4">
-              <div className="text-sm font-semibold text-[var(--ws-color-primary)]">2. 攻防游戏、实验室与代码规律</div>
+              <div className="text-sm font-medium text-[var(--ws-color-primary)]">2. 攻防游戏、实验室与代码规律</div>
               <p className="mt-1.5 m-0 text-base leading-relaxed text-[var(--ws-color-text)]">
                 {reportDraft.experimentFinding || "（发言人现场口述补充）"}
               </p>
             </div>
             <div className="rounded-lg border border-[var(--ws-color-border-secondary)] p-4">
-              <div className="text-sm font-semibold text-[var(--ws-color-primary)]">3. 真实校园应用避坑建议</div>
+              <div className="text-sm font-medium text-[var(--ws-color-primary)]">3. 真实校园应用避坑建议</div>
               <p className="mt-1.5 m-0 text-base leading-relaxed text-[var(--ws-color-text)]">
                 {reportDraft.realWorldAdvice || "（发言人现场补充）"}
               </p>

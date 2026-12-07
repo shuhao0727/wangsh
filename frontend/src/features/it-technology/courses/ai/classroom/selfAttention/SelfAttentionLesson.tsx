@@ -691,10 +691,10 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 多义词动态消歧）
               </span>
-              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+              <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                 同样叫「苹果」，大模型怎么一眼分清吃进嘴还是拿在手？
               </h2>
             </header>
@@ -712,7 +712,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                         : "border-[var(--ws-color-border-secondary)]",
                     )}
                   >
-                    <div className="font-semibold text-[var(--ws-color-text)]">句 1：苹果 真 甜 很 好吃</div>
+                    <div className="font-medium text-[var(--ws-color-text)]">句 1：苹果 真 甜 很 好吃</div>
                     <div className="mt-0.5 text-[var(--ws-color-text-tertiary)]">水果语境</div>
                   </button>
                   <button
@@ -728,7 +728,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                         : "border-[var(--ws-color-border-secondary)]",
                     )}
                   >
-                    <div className="font-semibold text-[var(--ws-color-text)]">句 2：苹果 发布 新款 智能 手机</div>
+                    <div className="font-medium text-[var(--ws-color-text)]">句 2：苹果 发布 新款 智能 手机</div>
                     <div className="mt-0.5 text-[var(--ws-color-text-tertiary)]">科技语境</div>
                   </button>
                 </div>
@@ -737,7 +737,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                   {introAttn.verdictText}
                 </div>
 
-                <Button type="button" onClick={() => goStep("explore")} className="h-10 w-full gap-1.5 text-xs font-semibold">
+                <Button type="button" onClick={() => goStep("explore")} className="h-10 w-full gap-1.5 text-xs font-medium">
                   <span>带着疑问进入 ② 小组探究（解剖 N×N 注意力矩阵）</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -749,7 +749,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                   focusQueryIdx={0}
                   onSelectQuery={() => {}}
                 />
-                <div className="text-center font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <div className="text-center font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   Query「苹果」最强关注：{introAttn.rows[0].topKeyToken}（{(introAttn.rows[0].topWeight * 100).toFixed(1)}%）· {introAttn.preset.meaningLabel}
                 </div>
               </div>
@@ -763,7 +763,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     02 · 小组探究（约 8 分钟 · Q·K 匹配与因果遮罩透视台）
                   </span>
                   <ConceptTipPopover label="Q / K / V 速查" title="自注意力三角色与因果遮罩" variant="help">
@@ -775,11 +775,11 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                     </ul>
                   </ConceptTipPopover>
                 </div>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   点击词元拆看 <MathFormula tex={String.raw`\mathbf{q}\cdot\mathbf{k}`} /> 权重，切换因果遮罩对比双向与单向读取
                 </h2>
               </div>
-              <Button type="button" onClick={() => goStep("theory")} className="h-9 gap-1.5 text-xs font-semibold">
+              <Button type="button" onClick={() => goStep("theory")} className="h-9 gap-1.5 text-xs font-medium">
                 <span>总结规律进 ③ 理论讲解</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
@@ -788,7 +788,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12">
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                 <div className="space-y-1.5">
-                  <div className="font-semibold text-[var(--ws-color-text)]">切换测试句子</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">切换测试句子</div>
                   <div className="flex flex-wrap gap-1.5">
                     {ATTENTION_PRESETS.map((p) => (
                       <button
@@ -834,7 +834,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                 </div>
 
                 <div className="space-y-1.5 rounded-lg bg-[var(--ws-color-surface-2)] p-3 font-mono">
-                  <div className="flex flex-wrap items-center justify-between gap-2 font-sans font-semibold text-[var(--ws-color-text)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-sans font-medium text-[var(--ws-color-text)]">
                     <span>Query「{exploreQueryRow.queryToken}」逐词算分过程</span>
                     <MathFormula
                       tex={String.raw`s_j = \frac{\mathbf{q}\cdot\mathbf{k}_j}{\sqrt{d_k}}`}
@@ -889,7 +889,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     03 · 理论讲解（约 8 分钟 · Transformer 自注意力四大机制）
                   </span>
                   <ConceptTipPopover label="术语速查" title="自注意力关键指标速查" variant="tip">
@@ -901,7 +901,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                     </ul>
                   </ConceptTipPopover>
                 </div>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   <MathFormula
                     tex={String.raw`\operatorname{Attention}(Q, K, V) = \operatorname{softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}}\right) V`}
                   />
@@ -914,7 +914,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                     type="button"
                     onClick={() => setSlideIdx(idx)}
                     className={cn(
-                      "rounded-md border px-2.5 py-1 font-mono text-xs font-semibold",
+                      "rounded-md border px-2.5 py-1 font-mono text-xs font-medium",
                       slideIdx === idx
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -928,10 +928,10 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
 
             <div className="grid gap-6 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6 lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-5">
-                <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   {THEORY_SLIDES[slideIdx].badge}
                 </span>
-                <h3 className="m-0 text-lg font-semibold leading-snug text-[var(--ws-color-text)]">
+                <h3 className="m-0 text-lg font-medium leading-snug text-[var(--ws-color-text)]">
                   {THEORY_SLIDES[slideIdx].title}
                 </h3>
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -960,7 +960,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                         type="button"
                         onClick={() => setTheoryUseScaling((v) => !v)}
                         className={cn(
-                          "rounded border px-2.5 py-1 font-semibold",
+                          "rounded border px-2.5 py-1 font-medium",
                           theoryUseScaling
                             ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                             : "border-red-300 bg-red-50 text-red-700",
@@ -1005,7 +1005,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               ) : (
-                <Button type="button" size="sm" onClick={() => goStep("experiment")} className="h-9 gap-1 px-4 text-xs font-semibold">
+                <Button type="button" size="sm" onClick={() => goStep("experiment")} className="h-9 gap-1 px-4 text-xs font-medium">
                   <span>进入 ④ 试验探究与指代挑战</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
@@ -1020,7 +1020,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="inline-flex items-center gap-1 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     <span>04 · 试验探究（约 12 分钟 · 指代消歧 +</span>
                     <MathFormula tex={String.raw`\div\sqrt{d_k}`} className="text-[var(--ws-color-primary)]" />
                     <span>救梯度 + Python 真代码）</span>
@@ -1033,11 +1033,11 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                     </ol>
                   </ConceptTipPopover>
                 </div>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   解开「它到底是谁」，救活 <MathFormula tex={String.raw`d_k = 64`} /> Softmax，并用 Python 手写自注意力
                 </h2>
               </div>
-              <Button type="button" onClick={() => goStep("report")} className="h-9 gap-1.5 text-xs font-semibold">
+              <Button type="button" onClick={() => goStep("report")} className="h-9 gap-1.5 text-xs font-medium">
                 <span>汇总成果进 ⑤ 小组汇报</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
@@ -1065,7 +1065,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                   >
                     <Icon className={cn("h-5 w-5 shrink-0", active ? "text-[var(--ws-color-primary)]" : "text-[var(--ws-color-text-tertiary)]")} />
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">{tab.title}</div>
+                      <div className="text-xs font-medium text-[var(--ws-color-text)]">{tab.title}</div>
                       <div className="truncate text-xs text-[var(--ws-color-text-tertiary)]">{tab.sub}</div>
                     </div>
                   </button>
@@ -1080,7 +1080,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                     type="button"
                     onClick={() => setChallengeTab("pronoun")}
                     className={cn(
-                      "rounded-lg border px-4 py-2 text-xs font-semibold",
+                      "rounded-lg border px-4 py-2 text-xs font-medium",
                       challengeTab === "pronoun"
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1092,7 +1092,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                     type="button"
                     onClick={() => setChallengeTab("scale")}
                     className={cn(
-                      "rounded-lg border px-4 py-2 text-xs font-semibold",
+                      "rounded-lg border px-4 py-2 text-xs font-medium",
                       challengeTab === "scale"
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1105,7 +1105,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                 {challengeTab === "pronoun" ? (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-3 text-xs lg:col-span-5">
-                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                         对比仅一字之差的两句歧义句，验证代词「它」的关注焦点如何倒转。
                       </h3>
                       <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2">
@@ -1158,7 +1158,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                 ) : (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
-                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                         任务目标：在 <MathFormula tex={String.raw`d_k = 64`} /> 下使分布熵恢复至{" "}
                         <MathFormula tex={String.raw`H_{\text{norm}} \ge 0.30`} />，解除 Softmax 单峰坍塌。
                       </h3>
@@ -1192,7 +1192,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                         type="button"
                         onClick={() => setC2Scaling((s) => !s)}
                         className={cn(
-                          "w-full rounded-lg border py-2.5 font-semibold",
+                          "w-full rounded-lg border py-2.5 font-medium",
                           c2Scaling
                             ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                             : "border-red-300 bg-red-50 text-red-700",
@@ -1201,7 +1201,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                         {c2Scaling ? "已开启 ÷ √d_k 缩放 ✓" : "当前未缩放（点此开启 ÷ √d_k）"}
                       </button>
                       {c2PassingNow ? (
-                        <div className="inline-flex items-center gap-1 font-bold text-[var(--ws-color-success)]">
+                        <div className="inline-flex items-center gap-1 font-medium text-[var(--ws-color-success)]">
                           <CheckCircle2 className="h-4 w-4" />
                           <span>通关！高维 Softmax 分布重新平衡。</span>
                         </div>
@@ -1315,26 +1315,26 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                       <span>均值熵</span>
                       <MathFormula
                         tex={`H_{\\text{norm}} = ${labAttn.meanEntropy.toFixed(2)}`}
-                        className="font-semibold text-[var(--ws-color-primary)]"
+                        className="font-medium text-[var(--ws-color-primary)]"
                       />
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <span>矩阵格数</span>
                       <MathFormula
                         tex={`N^2 = ${labAttn.preset.tokens.length}^2 = ${labAttn.preset.tokens.length * labAttn.preset.tokens.length}`}
-                        className="font-semibold text-[var(--ws-color-text)]"
+                        className="font-medium text-[var(--ws-color-text)]"
                       />
                     </span>
                   </div>
 
-                  <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-9 w-full gap-1.5 text-xs font-semibold">
+                  <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-9 w-full gap-1.5 text-xs font-medium">
                     <BookmarkPlus className="h-3.5 w-3.5" />
                     <span>保存配置与分布熵至台账</span>
                   </Button>
 
                   {state.labLogs.length > 0 && (
                     <div className="space-y-1 border-t border-[var(--ws-color-border-secondary)] pt-2">
-                      <div className="font-semibold">实验台账（{state.labLogs.length}）</div>
+                      <div className="font-medium">实验台账（{state.labLogs.length}）</div>
                       <div className="max-h-28 space-y-1 overflow-y-auto">
                         {state.labLogs.map((l) => (
                           <div
@@ -1342,7 +1342,7 @@ export const SelfAttentionLesson: React.FC<SelfAttentionLessonProps> = ({
                             className="flex items-center justify-between gap-2 rounded bg-[var(--ws-color-surface-2)] px-2.5 py-1"
                           >
                             <span className="truncate text-[var(--ws-color-text-secondary)]">{l.summary}</span>
-                            <span className="flex shrink-0 items-center gap-1.5 font-mono font-bold text-[var(--ws-color-primary)]">
+                            <span className="flex shrink-0 items-center gap-1.5 font-mono font-medium text-[var(--ws-color-primary)]">
                               H={l.entropy.toFixed(2)}
                               <button
                                 type="button"

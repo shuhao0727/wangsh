@@ -159,7 +159,7 @@ const KnowledgeManualView: React.FC<KnowledgeManualViewProps> = ({
       {/* 左侧章节目录（桌面端宽度由 .it-exam-manual-sidebar 统一为 19.5rem） */}
       <aside className="it-exam-manual-sidebar gap-3 p-4">
         <div className="flex items-center justify-between gap-2 shrink-0">
-          <span className="text-xs font-semibold text-text-base">考点章节目录</span>
+          <span className="text-xs font-medium text-text-base">考点章节目录</span>
           <span className="font-mono text-xs tabular-nums text-text-tertiary">
             {filtered.length} / {knowledgePoints.length} 章
           </span>
@@ -205,7 +205,7 @@ const KnowledgeManualView: React.FC<KnowledgeManualViewProps> = ({
                   className={
                     "inline-flex h-[var(--ws-control-height-sm)] items-center justify-center whitespace-nowrap rounded-sm border px-1.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-color-focus-ring)] focus-visible:ring-offset-1 " +
                     (isSelected
-                      ? "border-[color-mix(in_srgb,var(--ws-color-primary)_32%,transparent)] bg-[var(--ws-color-primary-soft)] font-semibold text-primary"
+                      ? "border-[color-mix(in_srgb,var(--ws-color-primary)_32%,transparent)] bg-[var(--ws-color-primary-soft)] font-medium text-primary"
                       : "border-[var(--ws-color-border-secondary)] bg-surface text-text-secondary hover:border-[var(--ws-color-border)] hover:text-text-base")
                   }
                 >
@@ -229,7 +229,7 @@ const KnowledgeManualView: React.FC<KnowledgeManualViewProps> = ({
                 className={
                   "flex w-full items-center justify-between gap-2.5 rounded-md border px-3 py-2.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-color-focus-ring)] " +
                   (active
-                    ? "border-[color-mix(in_srgb,var(--ws-color-primary)_30%,transparent)] bg-[var(--ws-color-primary-soft)] font-semibold text-primary"
+                    ? "border-[color-mix(in_srgb,var(--ws-color-primary)_30%,transparent)] bg-[var(--ws-color-primary-soft)] font-medium text-primary"
                     : "border-transparent bg-transparent text-text-secondary hover:border-[var(--ws-color-border-secondary)] hover:bg-surface hover:text-text-base")
                 }
               >
@@ -299,7 +299,7 @@ const KnowledgeManualView: React.FC<KnowledgeManualViewProps> = ({
 
               <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 sm:items-center">
                 <div className="min-w-0 flex-1 space-y-1">
-                  <h2 className="break-words text-xl font-semibold leading-snug tracking-tight text-text-base sm:text-2xl">
+                  <h2 className="break-words text-lg font-medium leading-snug tracking-tight text-text-base sm:text-xl">
                     {activeKp.module_name}
                   </h2>
                   {activeKp.title && activeKp.title !== activeKp.module_name && (

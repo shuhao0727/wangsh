@@ -98,14 +98,14 @@ export default function HotQuestionTimeline({ model }: { model: HotTimelineModel
       if (teacher?.dataIndex !== undefined) {
         const mark = model.teachers[teacher.dataIndex];
         return model.teachers.filter((item) => item.time === mark.time)
-          .map((item) => `<div><strong>${escapeHtml(item.label)} · ${escapeHtml(timeLabel(item.time))}</strong><br>${escapeHtml(item.question)}</div>`).join("<br>");
+          .map((item) => `<div><strong style="font-weight:500;">${escapeHtml(item.label)} · ${escapeHtml(timeLabel(item.time))}</strong><br>${escapeHtml(item.question)}</div>`).join("<br>");
       }
       const index = items.find((item) => item.seriesId && item.seriesId in SERIES_FILTER)?.dataIndex;
       if (index === undefined || !model.points[index]) return "";
       const current = model.points[index];
       const examples = current.events.length ? current.events.map(questionText) : current.examples;
       return [
-        `<strong>${escapeHtml(intervalLabel(current))}</strong>`,
+        `<strong style="font-weight:500;">${escapeHtml(intervalLabel(current))}</strong>`,
         `学生提问：${displayCount(current.total)}`,
         ...(model.classified ? [
           `回应教师：${displayCount(current.response ?? null)}`,
@@ -303,7 +303,7 @@ export default function HotQuestionTimeline({ model }: { model: HotTimelineModel
     >
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 border-b border-[var(--ws-color-border-secondary)] pb-3">
         <div>
-          <h2 className="text-base font-semibold text-text-base">课堂提问变化</h2>
+          <h2 className="text-base font-medium text-text-base">课堂提问变化</h2>
           <p className="mt-0.5 text-xs text-text-tertiary">
             {model.step ? `按 ${model.step / 60000} 分钟统计` : "按保存的时段统计"} · {model.classified ? "柱形按归类堆叠：回应教师、生成性、无关" : "生成性问题包含在学生提问总数中"}{hasStatistics && " · 点击时段查看原问"}
           </p>
@@ -408,7 +408,7 @@ export default function HotQuestionTimeline({ model }: { model: HotTimelineModel
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <h3 className="font-mono text-sm font-semibold tabular-nums text-text-base">{intervalLabel(point)}</h3>
+              <h3 className="font-mono text-sm font-medium tabular-nums text-text-base">{intervalLabel(point)}</h3>
               <p className="font-mono text-xs tabular-nums text-text-tertiary">
                 学生提问 {displayCount(point.total)}
                 {model.classified

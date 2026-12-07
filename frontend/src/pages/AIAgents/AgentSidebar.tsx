@@ -131,7 +131,7 @@ const AgentSidebar: React.FC<AgentSidebarProps> = ({
               <span className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]">
                 <Bot className="h-4 w-4" />
               </span>
-              <span className="text-sm font-semibold tracking-tight text-[var(--ws-color-text)]">
+              <span className="text-sm font-medium tracking-tight text-[var(--ws-color-text)]">
                 智能体
               </span>
             </div>
@@ -260,7 +260,7 @@ const AgentSidebar: React.FC<AgentSidebarProps> = ({
                                     <div
                                       className={`line-clamp-2 text-sm leading-snug ${
                                         isActive
-                                          ? "font-semibold text-[var(--ws-color-primary)]"
+                                          ? "font-medium text-[var(--ws-color-primary)]"
                                           : "font-medium text-[var(--ws-color-text)]"
                                       }`}
                                     >

@@ -312,7 +312,7 @@ const LearningEditorPage: React.FC = () => {
           <span className="inline-flex shrink-0 items-center rounded-md bg-[var(--ws-color-primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--ws-color-primary)]">
             {moduleTitle}
           </span>
-          <span className="shrink-0 font-semibold text-[var(--ws-color-text)]">内容管理</span>
+          <span className="shrink-0 font-medium text-[var(--ws-color-text)]">内容管理</span>
           {activeChapter && (
             <span className="ws-editor-detail truncate text-xs text-[var(--ws-color-text-tertiary)]">
               / {activeChapter.title}
@@ -413,7 +413,7 @@ const LearningEditorPage: React.FC = () => {
         {/* Chapter sidebar */}
         <aside className="ws-editor-sidebar flex shrink-0 flex-col border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
           <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3">
-            <div className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[var(--ws-color-text)]">
+            <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-[var(--ws-color-text)]">
               <BookOpen className="h-3.5 w-3.5 shrink-0 text-[var(--ws-color-primary)]" aria-hidden="true" />
               <span className="truncate">{book.title}</span>
             </div>

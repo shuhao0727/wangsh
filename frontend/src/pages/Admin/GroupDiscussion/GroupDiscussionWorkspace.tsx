@@ -1,4 +1,5 @@
 import { showMessage } from "@/lib/toast";
+import { copyTextSafe } from "@/lib/clipboard";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -615,10 +616,10 @@ const GroupDiscussionAdminTab: React.FC = () => {
 
   const handleCopyText = useCallback(async (text: string) => {
     if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
+    const ok = await copyTextSafe(text);
+    if (ok) {
       showMessage.success("已复制");
-    } catch {
+    } else {
       showMessage.error("复制失败");
     }
   }, []);
@@ -677,7 +678,7 @@ const GroupDiscussionAdminTab: React.FC = () => {
             <div className="flex min-w-0 items-center gap-2.5">
               <span
                 className={cn(
-                  "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold select-none",
+                  "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium select-none",
                   getAvatarTone(member.user_id),
                 )}
                 aria-hidden="true"
@@ -929,7 +930,7 @@ const GroupDiscussionAdminTab: React.FC = () => {
           className="mb-3 flex flex-none flex-wrap items-center justify-between gap-2.5 rounded-[var(--ws-radius-sm)] bg-primary-soft px-3.5 py-2 text-sm"
         >
           <div className="flex items-center gap-2 text-text-base">
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-xs font-semibold tabular-nums text-primary-foreground">
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-xs font-medium tabular-nums text-primary-foreground">
               {selectedSessionIds.length}
             </span>
             <span className="font-medium">
@@ -1047,7 +1048,7 @@ const GroupDiscussionAdminTab: React.FC = () => {
                 }}
                 aria-label="选择当前页全部会话"
               />
-              <span className="truncate text-sm font-semibold text-text-base">
+              <span className="truncate text-sm font-medium text-text-base">
                 讨论会话
               </span>
               <span className="font-mono text-xs tabular-nums text-text-tertiary">
@@ -1179,7 +1180,7 @@ const GroupDiscussionAdminTab: React.FC = () => {
                               className={cn(
                                 "truncate text-sm leading-snug",
                                 isActive
-                                  ? "font-semibold text-primary"
+                                  ? "font-medium text-primary"
                                   : "font-medium text-text-base group-hover:text-primary",
                               )}
                               title={session.class_name}
@@ -1198,7 +1199,7 @@ const GroupDiscussionAdminTab: React.FC = () => {
                             className={cn(
                               "inline-flex shrink-0 items-center gap-1 font-mono text-xs tabular-nums",
                               session.message_count > 0
-                                ? "font-semibold text-primary"
+                                ? "font-medium text-primary"
                                 : "text-text-tertiary",
                             )}
                             title={`共 ${session.message_count} 条消息`}
@@ -1318,7 +1319,7 @@ const GroupDiscussionAdminTab: React.FC = () => {
               <header className="flex flex-none flex-wrap items-start justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] px-5 py-3.5">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="m-0 truncate text-lg font-semibold tracking-tight text-text-base">
+                    <h2 className="m-0 truncate text-base font-medium tracking-tight text-text-base">
                       {currentSession.class_name}
                     </h2>
                     <Badge
@@ -1358,7 +1359,7 @@ const GroupDiscussionAdminTab: React.FC = () => {
                         aria-hidden="true"
                       />
                       <dt>消息</dt>
-                      <dd className="m-0 font-mono font-semibold tabular-nums text-text-secondary">
+                      <dd className="m-0 font-mono font-medium tabular-nums text-text-secondary">
                         {currentSession.message_count}
                       </dd>
                     </div>
@@ -1368,7 +1369,7 @@ const GroupDiscussionAdminTab: React.FC = () => {
                         aria-hidden="true"
                       />
                       <dt>成员</dt>
-                      <dd className="m-0 font-mono font-semibold tabular-nums text-text-secondary">
+                      <dd className="m-0 font-mono font-medium tabular-nums text-text-secondary">
                         {membersLoading ? "—" : members.length}
                       </dd>
                     </div>
@@ -1544,7 +1545,7 @@ const GroupDiscussionAdminTab: React.FC = () => {
                             <li key={message.id} className="flex items-start gap-3">
                               <span
                                 className={cn(
-                                  "mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold select-none",
+                                  "mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-medium select-none",
                                   getAvatarTone(message.user_id),
                                 )}
                                 aria-hidden="true"
@@ -1554,7 +1555,7 @@ const GroupDiscussionAdminTab: React.FC = () => {
 
                               <div className="min-w-0 flex-1">
                                 <div className="mb-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                                  <span className="text-sm font-semibold text-text-base">
+                                  <span className="text-sm font-medium text-text-base">
                                     {message.user_display_name}
                                   </span>
                                   <span className="font-mono text-xs tabular-nums text-text-tertiary">
@@ -1780,7 +1781,7 @@ const GroupDiscussionAdminTab: React.FC = () => {
                       {/* 分析结果展示区 */}
                       <section aria-label="分析结果" className="py-5">
                         <div className="mb-3 flex items-center justify-between gap-2">
-                          <h3 className="m-0 text-sm font-semibold text-text-base">
+                          <h3 className="m-0 text-sm font-medium text-text-base">
                             分析结果
                           </h3>
                           <Button
@@ -1817,7 +1818,7 @@ const GroupDiscussionAdminTab: React.FC = () => {
                       <section aria-label="历史分析记录" className="pt-5">
                         <div className="mb-2.5 flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <h3 className="m-0 text-sm font-semibold text-text-base">
+                            <h3 className="m-0 text-sm font-medium text-text-base">
                               历史分析
                             </h3>
                             <span className="font-mono text-xs tabular-nums text-text-tertiary">
@@ -1913,7 +1914,7 @@ const GroupDiscussionAdminTab: React.FC = () => {
               >
                 <MessagesSquare className="h-5 w-5" />
               </span>
-              <p className="m-0 text-base font-semibold text-text-base">
+              <p className="m-0 text-sm font-medium text-text-base">
                 {sessions.length > 0 ? "选择一个讨论会话" : "暂无可检视的讨论会话"}
               </p>
               <p className="m-0 mt-1.5 max-w-sm text-sm text-text-tertiary">

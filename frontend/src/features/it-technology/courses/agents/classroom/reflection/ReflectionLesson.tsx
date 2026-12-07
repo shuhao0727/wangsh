@@ -561,13 +561,13 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 01 · 情境导入（约 5 分钟 · 一遍直出 58 分 vs 自检重写 92 分）
               </span>
               <h1
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-3xl" : "text-2xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
                 第 6 课《交作业前先自检：给自己挑刺重写（Reflection）》
@@ -576,7 +576,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                <span className="text-xs font-medium text-[var(--ws-color-text)]">
                   先切换反思轮次，看左侧文稿与右侧提分曲线变化：
                 </span>
                 <button
@@ -588,7 +588,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
                     introRounds === 0
-                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
                   )}
                 >
@@ -603,7 +603,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
                     introRounds === 2
-                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
                   )}
                 >
@@ -628,7 +628,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
             <div className="grid gap-5 lg:grid-cols-12">
               <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-6">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-[var(--ws-color-text)]">
+                  <span className="font-medium text-[var(--ws-color-text)]">
                     {latestIntroSnap.stageLabel}
                   </span>
                   <div className="flex items-center gap-2">
@@ -637,7 +637,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                     </span>
                     <span
                       className={cn(
-                        "rounded-full px-2.5 py-0.5 font-mono font-bold",
+                        "rounded-full px-2.5 py-0.5 font-mono font-medium",
                         latestIntroSnap.score >= 90
                           ? "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
@@ -651,7 +651,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                   {latestIntroSnap.draftText}
                 </div>
                 <div className="space-y-1 text-xs text-[var(--ws-color-text-secondary)]">
-                  <div className="font-semibold text-[var(--ws-color-text)]">审稿人批评与动作日志：</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">审稿人批评与动作日志：</div>
                   <ul className="m-0 list-disc space-y-1 pl-4">
                     {latestIntroSnap.critiqueNotes.map((n, i) => (
                       <li key={i}>{n}</li>
@@ -682,13 +682,13 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
         {step === "explore" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 02 · 小组探究（约 7 分钟 · 任务切换 × 质检清单勾选 × 达标早停工作台）
               </span>
               <h2
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-2xl" : "text-xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-xl" : "text-xl",
                 )}
               >
                 调节质检清单、反思轮次与早停门槛，观察得分拐点与边际递减
@@ -698,7 +698,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12 text-xs">
               <aside className="space-y-4 lg:col-span-5">
                 <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">1. 选择任务场景</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">1. 选择任务场景</div>
                   <div className="grid grid-cols-2 gap-2">
                     {[
                       { id: "essay" as const, label: "校园 AI 倡议演讲稿" },
@@ -723,7 +723,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
 
                 <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       2. 勾选审稿人自检标准（Rubric）
                     </div>
                     <ConceptTipPopover label="权重说明" title="各项 Rubric 提分贡献" variant="tip" align="right">
@@ -750,7 +750,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
                           )}
                         >
-                          <div className="flex justify-between font-semibold">
+                          <div className="flex justify-between font-medium">
                             <span>{r.label}</span>
                             <span>{active ? "已启用 ✓" : "未勾选"}</span>
                           </div>
@@ -766,7 +766,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-1">
                     <span>反思最大轮次：{exploreRounds} 轮</span>
-                    <span className="inline-flex items-center gap-1 font-mono font-bold text-[var(--ws-color-primary)]">
+                    <span className="inline-flex items-center gap-1 font-mono font-medium text-[var(--ws-color-primary)]">
                       <span>早停</span>
                       <MathFormula tex={`\\theta_{\\text{stop}} = ${exploreStopThreshold}`} />
                     </span>
@@ -836,13 +836,13 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
         {step === "theory" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 03 · 理论讲解（约 8 分钟 · 从一遍蒙写到可控收敛的自检系统）
               </span>
               <h2
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-3xl" : "text-2xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
                 Actor-Critic-Revisor 自检闭环与达标早停原理
@@ -865,7 +865,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
                     )}
                   >
-                    <span className="font-mono font-bold">{s.num}</span>
+                    <span className="font-mono font-medium">{s.num}</span>
                     <span>{s.title}</span>
                   </button>
                 ))}
@@ -876,8 +876,8 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="font-mono font-bold text-[var(--ws-color-indigo)]">1. 分工解耦 · 写的人不兼裁判</div>
-                    <h3 className="mt-0.5 m-0 text-base font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-mono font-medium text-[var(--ws-color-indigo)]">1. 分工解耦 · 写的人不兼裁判</div>
+                    <h3 className="mt-0.5 m-0 text-base font-medium text-[var(--ws-color-text)]">
                       切换自检方式：为什么「自己随便看看」不如「Rubric 铁面挑刺」？
                     </h3>
                   </div>
@@ -923,7 +923,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                 </div>
                 {theoryCriticMode === "self_bias" ? (
                   <div className="rounded-lg border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-4 space-y-1">
-                    <div className="font-semibold text-[var(--ws-color-error)]">
+                    <div className="font-medium text-[var(--ws-color-error)]">
                       空泛自检：「整体写得很好，无需大改」（仅 +2 分）
                     </div>
                     <p className="m-0 text-[var(--ws-color-text)]">
@@ -932,7 +932,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                   </div>
                 ) : (
                   <div className="rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-4 space-y-1">
-                    <div className="font-semibold text-[var(--ws-color-primary)]">
+                    <div className="font-medium text-[var(--ws-color-primary)]">
                       结构化挑刺：「缺案例 (-8) · 缺三段框架 (-7) · 缺行动公约 (-5)」
                     </div>
                     <p className="m-0 text-[var(--ws-color-text)]">
@@ -958,8 +958,8 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="font-mono font-bold text-[var(--ws-color-primary)]">2. 边际收益递减观察</div>
-                    <h3 className="mt-0.5 m-0 text-base font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-mono font-medium text-[var(--ws-color-primary)]">2. 边际收益递减观察</div>
+                    <h3 className="mt-0.5 m-0 text-base font-medium text-[var(--ws-color-text)]">
                       点击切换 58 → 80 → 92 → 93 逐轮改动 Diff
                     </h3>
                   </div>
@@ -970,7 +970,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                         type="button"
                         onClick={() => setTheoryDiffRound(item.round)}
                         className={cn(
-                          "rounded border px-2.5 py-1 font-mono font-semibold",
+                          "rounded border px-2.5 py-1 font-mono font-medium",
                           theoryDiffRound === item.round
                             ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)]",
@@ -1002,7 +1002,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
                       )}
                     >
-                      <div className="font-mono font-semibold text-[var(--ws-color-text)]">{item.label}</div>
+                      <div className="font-mono font-medium text-[var(--ws-color-text)]">{item.label}</div>
                       <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">{item.diff}</p>
                     </div>
                   ))}
@@ -1014,8 +1014,8 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="font-mono font-bold text-[var(--ws-color-primary)]">3. 清单锚定与可验证反馈</div>
-                    <h3 className="mt-0.5 m-0 text-base font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-mono font-medium text-[var(--ws-color-primary)]">3. 清单锚定与可验证反馈</div>
+                    <h3 className="mt-0.5 m-0 text-base font-medium text-[var(--ws-color-text)]">
                       文字靠 Rubric，写代码更要靠真实{" "}
                       <code className="rounded bg-[var(--ws-color-surface-2)] px-1 font-mono">assert</code>{" "}
                       单测当 Critic
@@ -1050,7 +1050,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                 </div>
                 {theoryFeedbackMode === "soft" ? (
                   <div className="rounded-lg border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-4 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-error)]">
+                    <div className="font-medium text-[var(--ws-color-error)]">
                       肉眼盲区：看似公式正确，遇空列表直接线上崩溃
                     </div>
                     <pre className="m-0 whitespace-pre-wrap font-mono text-[var(--ws-color-text)]">
@@ -1059,7 +1059,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                   </div>
                 ) : (
                   <div className="rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-4 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-primary)]">
+                    <div className="font-medium text-[var(--ws-color-primary)]">
                       真实执行报错回传给 Revisor：指哪改哪，零幻觉修补边界
                     </div>
                     <pre className="m-0 whitespace-pre-wrap font-mono text-[var(--ws-color-text)]">
@@ -1074,8 +1074,8 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="font-mono font-bold text-[var(--ws-color-text)]">4. 及时收敛 · 达标早停决策器</div>
-                    <h3 className="mt-0.5 m-0 text-base font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-mono font-medium text-[var(--ws-color-text)]">4. 及时收敛 · 达标早停决策器</div>
+                    <h3 className="mt-0.5 m-0 text-base font-medium text-[var(--ws-color-text)]">
                       在「78 / 90 / 98」三档门槛中点击比较早停轮次与 Token 成本
                     </h3>
                   </div>
@@ -1086,7 +1086,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                         type="button"
                         onClick={() => setTheoryEarlyPreset(th)}
                         className={cn(
-                          "rounded-lg border px-3 py-1.5 font-mono font-semibold",
+                          "rounded-lg border px-3 py-1.5 font-mono font-medium",
                           theoryEarlyPreset === th
                             ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)]",
@@ -1142,7 +1142,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                 type="button"
                 size="sm"
                 onClick={() => (slideIdx < 3 ? setSlideIdx(slideIdx + 1) : goStep("experiment"))}
-                className="h-9 gap-1.5 text-xs font-semibold"
+                className="h-9 gap-1.5 text-xs font-medium"
               >
                 {slideIdx < 3 ? "下一页原理" : "进入 04 试验探究：双关提分挑战与 Python 代码反思"}
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -1155,7 +1155,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
         {step === "experiment" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 04 · 试验探究（约 15 分钟 · 清单提分挑战 + 反思实验室 + 真 Python 代码接管）
               </span>
               <div className="grid gap-3 md:grid-cols-3">
@@ -1204,7 +1204,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-[var(--ws-color-text)]">
+                        <span className="block truncate text-sm font-medium text-[var(--ws-color-text)]">
                           {m.label}
                         </span>
                         <span className="block truncate text-xs text-[var(--ws-color-text-tertiary)]">
@@ -1250,7 +1250,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">
                           目标：组合 Rubric 清单并调节轮次，让终稿冲破 <strong>90 分</strong>
                         </div>
                         <ConceptTipPopover
@@ -1295,7 +1295,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                       </div>
                       <div className="flex justify-between pt-1">
                         <span>反思轮次</span>
-                        <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                        <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                           {c1Rounds} 轮
                         </span>
                       </div>
@@ -1334,7 +1334,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">
                           目标：调节早停门槛，让模型刚好在第 2 轮（92 分）达标收手
                         </div>
                         <ConceptTipPopover
@@ -1355,7 +1355,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                       </div>
                       <div className="flex justify-between">
                         <span>早停分数门槛</span>
-                        <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                        <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                           {c2StopThreshold} 分
                         </span>
                       </div>
@@ -1401,7 +1401,7 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                 <div className="grid gap-6 lg:grid-cols-12">
                 <aside className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">1. 自定反思实验条件</div>
+                    <div className="font-medium text-[var(--ws-color-text)]">1. 自定反思实验条件</div>
                     <div className="grid grid-cols-2 gap-1.5">
                       <button
                         type="button"
@@ -1480,14 +1480,14 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                       className="w-full accent-[var(--ws-color-indigo)]"
                       aria-label="实验室早停门槛"
                     />
-                    <Button type="button" size="sm" onClick={handleRecordLabLog} className="h-8 w-full gap-1.5 text-xs font-semibold">
+                    <Button type="button" size="sm" onClick={handleRecordLabLog} className="h-8 w-full gap-1.5 text-xs font-medium">
                       <BookmarkPlus className="h-3.5 w-3.5" />
                       记台账（{labSim.finalScore} 分 · {labSim.executedRounds} 轮）
                     </Button>
                   </div>
 
                   <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       实验台账（{state.labLogs.length}）
                     </div>
                     {state.labLogs.length === 0 ? (
@@ -1514,10 +1514,10 @@ export const ReflectionLesson: React.FC<ReflectionLessonProps> = ({
                   </div>
 
                   <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">各轮演进快照：</div>
+                    <div className="font-medium text-[var(--ws-color-text)]">各轮演进快照：</div>
                     {labSim.snapshots.map((sn) => (
                       <div key={sn.round} className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
-                        <div className="flex justify-between font-semibold text-[var(--ws-color-primary)]">
+                        <div className="flex justify-between font-medium text-[var(--ws-color-primary)]">
                           <span>{sn.stageLabel}</span>
                           <span>{sn.score} 分</span>
                         </div>

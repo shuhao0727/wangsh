@@ -91,7 +91,7 @@
 .informatics-sidebar-title {
   margin: 0;
   font-size: var(--ws-text-md);
-  font-weight: 620;
+  font-weight: 500;
   line-height: var(--ws-line-height-heading);
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);
@@ -350,7 +350,7 @@
   border-color: transparent;
   background: var(--ws-color-surface);
   color: var(--ws-color-primary);
-  font-weight: 620;
+  font-weight: 500;
   box-shadow: var(--ws-pub-nav-active-shadow);
 }
 
@@ -387,7 +387,7 @@
 .informatics-full-height-tabs .informatics-tabs-trigger[data-state="active"] .informatics-tab-count {
   background: var(--ws-color-primary-soft);
   color: var(--ws-color-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .informatics-full-height-tabs .informatics-tab-content {
@@ -514,7 +514,7 @@
 
 .informatics-tree-row--folder[data-depth="0"] {
   color: var(--ws-color-text);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.005em;
 }
 
@@ -551,7 +551,7 @@
   border-color: transparent;
   color: var(--ws-color-primary);
   box-shadow: var(--ws-dawn-pill-shadow);
-  font-weight: 600;
+  font-weight: 500;
   transform: translateX(0);
 }
 
@@ -681,7 +681,7 @@
 
 .informatics-tree-row--folder[data-active-branch="true"] .informatics-folder-count {
   color: var(--ws-color-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .informatics-note-title {
@@ -697,7 +697,7 @@
 }
 
 .informatics-tree-row-selected .informatics-note-title {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-primary);
 }
 
@@ -782,7 +782,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--ws-text-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-text);
   transition: color 0.15s ease;
 }
@@ -807,7 +807,7 @@
 
 .informatics-tree-row-selected .informatics-outline-title,
 .informatics-tree-row-selected:hover .informatics-outline-title {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-primary);
 }
 
@@ -829,7 +829,7 @@
 
 .informatics-tree-row-selected .informatics-outline-page {
   color: var(--ws-color-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .informatics-outline-empty {
@@ -923,7 +923,7 @@
   flex: 0 1 auto;
   min-width: 0;
   font-size: var(--ws-text-lg);
-  font-weight: 640;
+  font-weight: 500;
   line-height: var(--ws-line-height-heading);
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);
@@ -1094,7 +1094,7 @@
 .informatics-zoom-value[data-zoom-modified="true"]:not(:disabled) {
   background: var(--ws-color-primary-soft);
   color: var(--ws-color-primary);
-  font-weight: 620;
+  font-weight: 500;
 }
 
 .informatics-zoom-value[data-zoom-modified="true"]:hover:not(:disabled) {
@@ -1342,7 +1342,7 @@
   margin-block: 0 0.375rem;
   margin-inline: 0;
   font-size: var(--ws-text-lg);
-  font-weight: 620;
+  font-weight: 500;
   line-height: var(--ws-line-height-heading);
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);
@@ -1507,7 +1507,7 @@
   margin-block: 0 calc(var(--ws-space-unit) * 1.5);
   padding-inline: calc(var(--ws-space-unit) * 1);
   font-size: var(--ws-text-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
   letter-spacing: 0.02em;
   color: var(--ws-color-text-tertiary);
@@ -1677,7 +1677,7 @@
 
 .informatics-detail-toc-item--active .informatics-detail-toc-text,
 .informatics-detail-toc-item--active:hover .informatics-detail-toc-text {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-primary);
 }
 
@@ -1689,7 +1689,7 @@
 
 .informatics-detail-toc-item--active .informatics-outline-page {
   color: var(--ws-color-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* 右侧主阅读区：56px 顶部控制栏 + 柔光 PDF 纸面画布 */
@@ -1781,7 +1781,7 @@
   flex: 0 1 auto;
   min-width: 0;
   font-size: var(--ws-text-lg);
-  font-weight: 640;
+  font-weight: 500;
   line-height: var(--ws-line-height-heading);
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);

@@ -85,7 +85,7 @@ function PanelSection({
   return (
     <section className="typst-side-section">
       <div className="typst-side-section-head">
-        <span className="text-xs font-semibold text-text-secondary">{title}</span>
+        <span className="text-xs font-medium text-text-secondary">{title}</span>
         {extra}
       </div>
       <div className="typst-side-section-body">{children}</div>
@@ -160,7 +160,7 @@ export default function TypstSidebar({
         <div className={`typst-editor-side-toolbar ${sideCollapsed ? "collapsed" : ""}`}>
           {!sideCollapsed && (
             <div className="flex items-center gap-1.5">
-              <span className="px-1.5 text-xs font-semibold text-text-base">笔记设置</span>
+              <span className="px-1.5 text-xs font-medium text-text-base">笔记设置</span>
               <span aria-hidden="true" className="h-3.5 w-px bg-border-secondary" />
               <div className="flex items-center gap-0.5">
               <Tooltip>
@@ -307,7 +307,7 @@ export default function TypstSidebar({
                   <span className="text-xs text-text-tertiary">
                     {published ? "已发布" : "未发布"}
                   </span>
-                  <Switch checked={published} onCheckedChange={onSetPublished} />
+                  <Switch aria-label="笔记发布状态" checked={published} onCheckedChange={onSetPublished} />
                 </div>
               </div>
 
@@ -370,7 +370,7 @@ export default function TypstSidebar({
                   <span className="text-xs text-text-tertiary">
                     {autoPreview ? "开" : "关"}
                   </span>
-                  <Switch checked={autoPreview} onCheckedChange={onSetAutoPreview} />
+                  <Switch aria-label="自动预览" checked={autoPreview} onCheckedChange={onSetAutoPreview} />
                 </div>
               </div>
             </PanelSection>

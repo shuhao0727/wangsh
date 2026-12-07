@@ -59,8 +59,8 @@
 
 .admin-sidebar__brand strong {
   display: block;
-  font-size: var(--ws-text-lg);
-  font-weight: 700;
+  font-size: var(--ws-text-md);
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
@@ -89,7 +89,7 @@
   margin: 0 0.7rem 0.35rem;
   color: var(--ws-color-text-tertiary);
   font-size: var(--ws-text-xs);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.04em;
 }
 
@@ -146,7 +146,7 @@
   background: var(--ws-color-surface);
   color: var(--ws-color-primary);
   box-shadow: var(--ws-dawn-pill-shadow);
-  font-weight: 620;
+  font-weight: 500;
   transform: translateX(0);
 }
 
@@ -167,7 +167,7 @@
 
 .admin-nav-item[data-active="true"] {
   color: var(--ws-color-text);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .admin-sidebar__footer {
@@ -182,7 +182,7 @@
 
 .admin-sidebar__account strong {
   font-size: var(--ws-text-sm);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
 }
 
@@ -245,9 +245,9 @@
 .admin-topbar h1,
 .admin-editor-bar h1 {
   margin: 0;
-  font-size: var(--ws-text-xl);
-  font-weight: 640;
-  letter-spacing: -0.02em;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -283,7 +283,7 @@
   white-space: nowrap;
   color: var(--ws-color-text-secondary);
   font-size: var(--ws-text-xs);
-  font-weight: 560;
+  font-weight: 500;
   transition:
     background-color 0.18s ease,
     border-color 0.18s ease,

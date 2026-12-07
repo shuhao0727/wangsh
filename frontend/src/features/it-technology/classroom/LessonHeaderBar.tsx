@@ -44,14 +44,14 @@ export const LessonHeaderBar: React.FC<LessonHeaderBarProps> = ({
                   className={cn(
                     "inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
                     active
-                      ? "bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      ? "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                       : "text-[var(--ws-color-text-secondary)] hover:bg-[var(--ws-color-surface-2)] hover:text-[var(--ws-color-text)]",
                   )}
                   title={item.goal}
                 >
                   <span
                     className={cn(
-                      "flex h-4 w-4 items-center justify-center rounded-full font-mono text-xs font-bold tabular-nums",
+                      "flex h-4 w-4 items-center justify-center rounded-full font-mono text-xs font-medium tabular-nums",
                       active
                         ? "bg-[var(--ws-color-primary)] text-white"
                         : "bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
@@ -108,12 +108,12 @@ export const LessonHeaderBar: React.FC<LessonHeaderBarProps> = ({
       {coreQuestion && (
         <div className="shrink-0 border-b border-[color-mix(in_srgb,var(--ws-color-primary)_20%,transparent)] bg-[var(--ws-color-primary-soft)] px-4 py-2 sm:px-6">
           <div className="mx-auto flex w-full max-w-screen-2xl items-center gap-2.5">
-            <span className="shrink-0 rounded bg-[var(--ws-color-primary)] px-2 py-0.5 font-mono text-xs font-bold text-white">
+            <span className="shrink-0 rounded bg-[var(--ws-color-primary)] px-2 py-0.5 font-mono text-xs font-medium text-white">
               核心问题
             </span>
             <p
               className={cn(
-                "m-0 font-semibold text-[var(--ws-color-text)]",
+                "m-0 font-medium text-[var(--ws-color-text)]",
                 projectorMode ? "text-base" : "text-xs sm:text-sm",
               )}
             >

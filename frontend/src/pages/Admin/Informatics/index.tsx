@@ -1141,7 +1141,7 @@ const AdminInformatics: React.FC = () => {
             <div className="border-t border-[var(--ws-color-border-secondary)] pt-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-text-base">最近同步状态</span>
+                  <span className="text-sm font-medium text-text-base">最近同步状态</span>
                   <Badge
                     variant={
                       syncTaskRunning ||
@@ -1168,25 +1168,25 @@ const AdminInformatics: React.FC = () => {
               <div className="mt-2.5 grid grid-cols-2 divide-y divide-[var(--ws-color-border-secondary)] border-y border-[var(--ws-color-border-secondary)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
                 <div className="px-3 py-2 first:pl-0">
                   <div className="text-xs text-text-tertiary">新增</div>
-                  <div className="mt-0.5 font-mono text-base font-semibold tabular-nums text-primary">
+                  <div className="mt-0.5 font-mono text-base font-medium tabular-nums text-primary">
                     {lastRun?.created_count ?? 0}
                   </div>
                 </div>
                 <div className="px-3 py-2">
                   <div className="text-xs text-text-tertiary">更新</div>
-                  <div className="mt-0.5 font-mono text-base font-semibold tabular-nums text-text-base">
+                  <div className="mt-0.5 font-mono text-base font-medium tabular-nums text-text-base">
                     {lastRun?.updated_count ?? 0}
                   </div>
                 </div>
                 <div className="px-3 py-2">
                   <div className="text-xs text-text-tertiary">删除</div>
-                  <div className="mt-0.5 font-mono text-base font-semibold tabular-nums text-text-base">
+                  <div className="mt-0.5 font-mono text-base font-medium tabular-nums text-text-base">
                     {lastRun?.deleted_count ?? 0}
                   </div>
                 </div>
                 <div className="px-3 py-2">
                   <div className="text-xs text-text-tertiary">跳过</div>
-                  <div className="mt-0.5 font-mono text-base font-semibold tabular-nums text-text-secondary">
+                  <div className="mt-0.5 font-mono text-base font-medium tabular-nums text-text-secondary">
                     {lastRun?.skipped_count ?? 0}
                   </div>
                 </div>

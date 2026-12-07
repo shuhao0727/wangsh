@@ -856,10 +856,10 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
           {step === "intro" && (
             <div className="space-y-6">
               <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   01 · 情景引入（约 4 分钟）
                 </span>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   最宽安全隔离带挑战：3 条 100% 全对的直线，谁能顶住测试点漂移？
                 </h2>
                 <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
@@ -896,7 +896,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                                 : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
                             )}
                           >
-                            <div className="font-semibold text-[var(--ws-color-text)]">
+                            <div className="font-medium text-[var(--ws-color-text)]">
                               {line.label}
                             </div>
                             <div className="mt-1 font-mono tabular-nums text-[var(--ws-color-text-secondary)]">
@@ -905,7 +905,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             {pkRevealed && (
                               <div
                                 className={cn(
-                                  "mt-0.5 font-mono font-bold tabular-nums",
+                                  "mt-0.5 font-mono font-medium tabular-nums",
                                   stats.testAcc === 100
                                     ? "text-[var(--ws-color-success)]"
                                     : "text-[var(--ws-color-error)]",
@@ -925,7 +925,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           <span className="font-medium text-[var(--ws-color-text)]">
                             手调法线角度 <MathFormula tex={String.raw`\theta`} />
                           </span>
-                          <span className="font-mono font-bold text-[var(--ws-color-indigo)] tabular-nums">
+                          <span className="font-mono font-medium text-[var(--ws-color-indigo)] tabular-nums">
                             {pkAngleDeg}°
                           </span>
                         </div>
@@ -949,7 +949,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           <span className="font-medium text-[var(--ws-color-text)]">
                             手调平移截距 <MathFormula tex="b" />
                           </span>
-                          <span className="font-mono font-bold text-[var(--ws-color-indigo)] tabular-nums">
+                          <span className="font-mono font-medium text-[var(--ws-color-indigo)] tabular-nums">
                             {pkOffset >= 0 ? `+${pkOffset.toFixed(2)}` : pkOffset.toFixed(2)}
                           </span>
                         </div>
@@ -974,7 +974,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                   <div className="flex flex-col justify-between gap-3 lg:col-span-5">
                     <div className="grid grid-cols-2 gap-2.5 font-mono text-xs tabular-nums">
                       <div className="rounded-lg border border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] p-3">
-                        <div className="font-sans font-semibold text-[var(--ws-color-indigo)]">
+                        <div className="font-sans font-medium text-[var(--ws-color-indigo)]">
                           你的当前分界线
                         </div>
                         <div className="mt-1.5 space-y-0.5 text-[var(--ws-color-text)]">
@@ -998,7 +998,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       </div>
 
                       <div className="rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-3">
-                        <div className="font-sans font-semibold text-[var(--ws-color-primary)]">
+                        <div className="font-sans font-medium text-[var(--ws-color-primary)]">
                           SVM 最大间隔最优
                         </div>
                         <div className="mt-1.5 space-y-0.5 text-[var(--ws-color-text)]">
@@ -1019,7 +1019,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                     <Button
                       type="button"
                       onClick={handleRevealPk}
-                      className="h-10 w-full gap-1.5 text-xs font-semibold"
+                      className="h-10 w-full gap-1.5 text-xs font-medium"
                     >
                       <Swords className="h-4 w-4" />
                       <span>
@@ -1035,7 +1035,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
               {/* 核心公式与同心圆预告对比 */}
               <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
-                  <div className="text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <div className="text-xs font-medium text-[var(--ws-color-primary)]">
                     观察思考：三条线训练集全对，为何只有居中的最宽隔离带扛住了漂移？
                   </div>
                   <MathFormulaCard
@@ -1052,7 +1052,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
 
                 <div className="flex flex-col justify-between space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-5">
                   <div className="space-y-1">
-                    <div className="text-xs font-semibold text-[var(--ws-color-primary)]">
+                    <div className="text-xs font-medium text-[var(--ws-color-primary)]">
                       悬念预告：如果 2D 直线根本切不开同心圆呢？
                     </div>
                     <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
@@ -1061,18 +1061,18 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                   </div>
                   <div className="grid grid-cols-2 gap-3 font-mono text-xs tabular-nums">
                     <div className="rounded-lg border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-3">
-                      <div className="font-sans font-semibold text-[var(--ws-color-error)]">
+                      <div className="font-sans font-medium text-[var(--ws-color-error)]">
                         2D 直线硬切
                       </div>
-                      <div className="mt-1 text-xl font-bold text-[var(--ws-color-text)]">
+                      <div className="mt-1 text-xl font-medium text-[var(--ws-color-text)]">
                         {crLinearRef.testAcc}%
                       </div>
                     </div>
                     <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-3">
-                      <div className="font-sans font-semibold text-[var(--ws-color-success)]">
+                      <div className="font-sans font-medium text-[var(--ws-color-success)]">
                         +1 行 <MathFormula tex={String.raw`z = x^2 + y^2`} />
                       </div>
-                      <div className="mt-1 text-xl font-bold text-[var(--ws-color-success)]">
+                      <div className="mt-1 text-xl font-medium text-[var(--ws-color-success)]">
                         {crLiftRef.testAcc}%
                       </div>
                     </div>
@@ -1098,10 +1098,10 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
             <div className="space-y-6">
               <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     02 · 小组探究（约 8 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     动态隔离带工作台：删内部点看马路动不动，1 行升维破同心圆
                   </h2>
                   <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
@@ -1178,7 +1178,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         className={cn(
                           "rounded px-2 py-1 font-medium",
                           addLabel === 1
-                            ? "bg-[var(--ws-color-success-soft)] font-semibold text-[var(--ws-color-success)]"
+                            ? "bg-[var(--ws-color-success-soft)] font-medium text-[var(--ws-color-success)]"
                             : "text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1190,7 +1190,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         className={cn(
                           "rounded px-2 py-1 font-medium",
                           addLabel === -1
-                            ? "bg-[var(--ws-color-error-soft)] font-semibold text-[var(--ws-color-error)]"
+                            ? "bg-[var(--ws-color-error-soft)] font-medium text-[var(--ws-color-error)]"
                             : "text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1235,7 +1235,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           });
                         }}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded border px-2.5 py-1 font-semibold",
+                          "inline-flex items-center gap-1 rounded border px-2.5 py-1 font-medium",
                           scaleBomb
                             ? "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -1250,7 +1250,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           type="button"
                           onClick={() => setScaleNormalized((v) => !v)}
                           className={cn(
-                            "rounded border px-2.5 py-1 font-semibold",
+                            "rounded border px-2.5 py-1 font-medium",
                             scaleNormalized
                               ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                               : "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]",
@@ -1287,7 +1287,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
 
                 <div className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                    <div className="text-xs font-medium text-[var(--ws-color-text)]">
                       一键体验 4 组经典对比：
                     </div>
                     <div className="grid grid-cols-2 gap-2">
@@ -1306,7 +1306,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             explorePreset === "soft_outlier" &&
                             exploreKernel === "linear" &&
                             exploreC <= 0.5
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1327,7 +1327,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             explorePreset === "soft_outlier" &&
                             exploreKernel === "linear" &&
                             exploreC >= 20
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1347,7 +1347,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           !scaleBomb &&
                             explorePreset === "concentric_rings" &&
                             exploreKernel === "linear"
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1367,7 +1367,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           !scaleBomb &&
                             explorePreset === "concentric_rings" &&
                             exploreKernel === "lift_r2"
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1380,7 +1380,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         <span>
                           惩罚系数 <MathFormula tex="C" />
                         </span>
-                        <span className="font-mono font-bold tabular-nums">{exploreC}</span>
+                        <span className="font-mono font-medium tabular-nums">{exploreC}</span>
                       </div>
                       <input
                         type="range"
@@ -1399,7 +1399,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           隔离带宽度
                         </div>
-                        <div className="mt-0.5 text-base font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-0.5 text-base font-medium text-[var(--ws-color-primary)]">
                           {exploreModel.marginWidth.toFixed(3)}
                         </div>
                       </div>
@@ -1407,7 +1407,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           支持向量数 (占比)
                         </div>
-                        <div className="mt-0.5 text-base font-bold text-[var(--ws-color-indigo)]">
+                        <div className="mt-0.5 text-base font-medium text-[var(--ws-color-indigo)]">
                           {exploreModel.svCount} ({Math.round(exploreModel.svRatio * 100)}%)
                         </div>
                       </div>
@@ -1415,13 +1415,13 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           训练集准确率
                         </div>
-                        <div className="mt-0.5 text-base font-bold">{exploreModel.trainAcc}%</div>
+                        <div className="mt-0.5 text-base font-medium">{exploreModel.trainAcc}%</div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           测试集准确率
                         </div>
-                        <div className="mt-0.5 text-base font-bold text-[var(--ws-color-success)]">
+                        <div className="mt-0.5 text-base font-medium text-[var(--ws-color-success)]">
                           {exploreModel.testAcc}%
                         </div>
                       </div>
@@ -1431,14 +1431,14 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                   {/* 实时目标函数天平：½||w||² vs C·Σξ_i */}
                   <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex flex-wrap items-center gap-1 font-semibold text-[var(--ws-color-text)]">
+                      <span className="inline-flex flex-wrap items-center gap-1 font-medium text-[var(--ws-color-text)]">
                         <span className="sr-only">目标函数拔河天平：min ½||w||² + C·Σξ_i</span>
                         <span aria-hidden="true" className="inline-flex flex-wrap items-center gap-1">
                           目标函数拔河天平：
                           <MathFormula tex={String.raw`\min\tfrac{1}{2}\|w\|^2 + C\sum\xi_i`} />
                         </span>
                       </span>
-                      <span className="font-mono font-bold text-[var(--ws-color-text)] tabular-nums">
+                      <span className="font-mono font-medium text-[var(--ws-color-text)] tabular-nums">
                         <MathFormula tex="J" /> = {exploreModel.objective.total.toFixed(2)}
                       </span>
                     </div>
@@ -1459,13 +1459,13 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-secondary)]">
                           <MathFormula tex={String.raw`\tfrac{1}{2}\|w\|^2`} /> 窄马路代价 ({exploreWSqPct}%)
                         </div>
-                        <div className="font-bold">{exploreModel.objective.halfWSq.toFixed(3)}</div>
+                        <div className="font-medium">{exploreModel.objective.halfWSq.toFixed(3)}</div>
                       </div>
                       <div className="rounded bg-[var(--ws-color-error-soft)] px-2.5 py-1.5 text-[var(--ws-color-error)]">
                         <div className="font-sans text-[var(--ws-color-text-secondary)]">
                           <MathFormula tex={String.raw`C\sum\xi_i`} /> 越界惩罚 ({exploreSlackPct}%)
                         </div>
-                        <div className="font-bold">
+                        <div className="font-medium">
                           {exploreModel.objective.cSumSlack.toFixed(3)} ({exploreModel.objective.slackCount}点)
                         </div>
                       </div>
@@ -1512,7 +1512,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                   </div>
 
                   <div className="space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       小组观察记录（删内部点、调 <MathFormula tex="C" /> 与量纲 ×10 后你发现了什么？）：
                     </div>
                     <textarea
@@ -1555,10 +1555,10 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
           {step === "theory" && (
             <div className="space-y-6">
               <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   03 · 理论讲解（约 8 分钟）
                 </span>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   4 页互动图解：支持向量 → 软间隔 C → 3D 升维起飞 → RBF 核函数
                 </h2>
                 <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
@@ -1580,7 +1580,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                     className={cn(
                       "rounded-lg border px-3 py-2.5 text-left text-xs font-medium",
                       theorySlide === idx
-                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                     )}
                   >
@@ -1648,7 +1648,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       type="button"
                       variant={stripNonSv ? "default" : "outline"}
                       onClick={() => setStripNonSv((v) => !v)}
-                      className="h-9 w-full text-xs font-semibold"
+                      className="h-9 w-full text-xs font-medium"
                     >
                       {stripNonSv
                         ? "恢复全部 32 个内部普通点"
@@ -1776,7 +1776,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           隔离带宽度
                         </div>
-                        <div className="mt-1 text-lg font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-1 text-lg font-medium text-[var(--ws-color-primary)]">
                           {theorySoftModel.marginWidth.toFixed(3)}
                         </div>
                       </div>
@@ -1784,14 +1784,14 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           测试准确率
                         </div>
-                        <div className="mt-1 text-lg font-bold text-[var(--ws-color-success)]">
+                        <div className="mt-1 text-lg font-medium text-[var(--ws-color-success)]">
                           {theorySoftModel.testAcc}%
                         </div>
                       </div>
                     </div>
 
                     <div className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] p-3.5 text-xs">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         三分区样本数（共 40 训点）
                       </div>
                       <div className="grid grid-cols-3 gap-2 text-center font-mono tabular-nums">
@@ -1799,19 +1799,19 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           <div>
                             安全 <MathFormula tex={String.raw`\ge 1`} />
                           </div>
-                          <div className="mt-0.5 text-base font-bold">{hingeZoneCounts.safe}</div>
+                          <div className="mt-0.5 text-base font-medium">{hingeZoneCounts.safe}</div>
                         </div>
                         <div className="rounded bg-[var(--ws-color-warning-soft)] p-2 text-[var(--ws-color-warning)]">
                           <div>
                             违例 <MathFormula tex={String.raw`[0, 1)`} />
                           </div>
-                          <div className="mt-0.5 text-base font-bold">{hingeZoneCounts.margin}</div>
+                          <div className="mt-0.5 text-base font-medium">{hingeZoneCounts.margin}</div>
                         </div>
                         <div className="rounded bg-[var(--ws-color-error-soft)] p-2 text-[var(--ws-color-error)]">
                           <div>
                             错分 <MathFormula tex={String.raw`< 0`} />
                           </div>
-                          <div className="mt-0.5 text-base font-bold">
+                          <div className="mt-0.5 text-base font-medium">
                             {hingeZoneCounts.misclassified}
                           </div>
                         </div>
@@ -1854,7 +1854,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                     {/* 显式升维 vs 核技巧计算验证台 */}
                     <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex flex-wrap items-center gap-1 font-semibold text-[var(--ws-color-text)]">
+                        <span className="inline-flex flex-wrap items-center gap-1 font-medium text-[var(--ws-color-text)]">
                           <span className="sr-only">显式升维 φ(x)·φ(z) vs 核技巧 K(x, z) 数值对照台</span>
                           <span aria-hidden="true" className="inline-flex flex-wrap items-center gap-1">
                             显式升维 <MathFormula tex={String.raw`\phi(x)\cdot\phi(z)`} /> vs 核技巧{" "}
@@ -1870,7 +1870,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                               className={cn(
                                 "rounded border px-2 py-0.5 text-xs",
                                 ktPresetId === p.id
-                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                   : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                               )}
                             >
@@ -1894,7 +1894,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
 
                       <div className="grid gap-3 md:grid-cols-2">
                         <div className="space-y-1.5 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3 font-mono tabular-nums">
-                          <div className="font-sans font-semibold text-[var(--ws-color-indigo)]">
+                          <div className="font-sans font-medium text-[var(--ws-color-indigo)]">
                             2 次多项式核：
                             <MathFormula tex={String.raw`\phi(x)=(x_1^2,\,\sqrt{2}\,x_1 x_2,\,x_2^2)`} />
                           </div>
@@ -1917,7 +1917,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         </div>
 
                         <div className="space-y-1.5 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3 font-mono tabular-nums">
-                          <div className="font-sans font-semibold text-[var(--ws-color-primary)]">
+                          <div className="font-sans font-medium text-[var(--ws-color-primary)]">
                             径向升维核：
                             <MathFormula tex={String.raw`\phi(x)=\bigl(x_1,\,x_2,\,2(x_1^2+x_2^2)\bigr)`} />
                           </div>
@@ -1983,7 +1983,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           if (liftFactor >= 1) setLiftFactor(0);
                           setLiftAnimating(true);
                         }}
-                        className="h-9 flex-1 gap-1.5 text-xs font-semibold"
+                        className="h-9 flex-1 gap-1.5 text-xs font-medium"
                       >
                         <Play className="h-3.5 w-3.5" />
                         <span>一键 2D→3D 升维起飞</span>
@@ -2042,7 +2042,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                     </label>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] px-3.5 py-2.5 text-xs text-[var(--ws-color-text)]">
-                      <span className="font-semibold text-[var(--ws-color-indigo)]">
+                      <span className="font-medium text-[var(--ws-color-indigo)]">
                         当前点对 RBF 核速读
                       </span>
                       <span className="font-mono tabular-nums">
@@ -2157,7 +2157,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           className={cn(
                             "rounded-md border py-2 font-medium",
                             theoryKernel === k.key
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -2228,7 +2228,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           支持向量数
                         </div>
-                        <div className="mt-1 text-base font-bold text-[var(--ws-color-indigo)]">
+                        <div className="mt-1 text-base font-medium text-[var(--ws-color-indigo)]">
                           {theoryKernelModel.svCount}
                         </div>
                       </div>
@@ -2236,7 +2236,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           SV 占比
                         </div>
-                        <div className="mt-1 text-base font-bold text-[var(--ws-color-warning)]">
+                        <div className="mt-1 text-base font-medium text-[var(--ws-color-warning)]">
                           {Math.round(theoryKernelModel.svRatio * 100)}%
                         </div>
                       </div>
@@ -2244,7 +2244,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           测试准确率
                         </div>
-                        <div className="mt-1 text-base font-bold text-[var(--ws-color-success)]">
+                        <div className="mt-1 text-base font-medium text-[var(--ws-color-success)]">
                           {theoryKernelModel.testAcc}%
                         </div>
                       </div>
@@ -2280,10 +2280,10 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
             <div className="space-y-5">
               <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     软间隔与升维双关卡 · SVM 核实验室 · 浏览器 Python 接管
                   </h2>
                   <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
@@ -2327,7 +2327,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                         className={cn(
                           "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
                           expTab === tab.key
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -2346,7 +2346,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       type="button"
                       onClick={() => setGameLevel(1)}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         gameLevel === 1
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -2358,7 +2358,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       type="button"
                       onClick={() => setGameLevel(2)}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         gameLevel === 2
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -2396,7 +2396,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                               安全带宽度
                             </div>
-                            <div className="mt-1 text-lg font-bold text-[var(--ws-color-primary)]">
+                            <div className="mt-1 text-lg font-medium text-[var(--ws-color-primary)]">
                               {g1Model.marginWidth.toFixed(3)}
                             </div>
                           </div>
@@ -2404,7 +2404,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                               测试准确率
                             </div>
-                            <div className="mt-1 text-lg font-bold text-[var(--ws-color-success)]">
+                            <div className="mt-1 text-lg font-medium text-[var(--ws-color-success)]">
                               {g1Model.testAcc}%
                             </div>
                           </div>
@@ -2412,7 +2412,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                               越界松弛点数 (<MathFormula tex={String.raw`\xi > 0`} />)
                             </div>
-                            <div className="mt-1 text-base font-bold text-[var(--ws-color-error)]">
+                            <div className="mt-1 text-base font-medium text-[var(--ws-color-error)]">
                               {g1Model.objective.slackCount} 个 (
                               <MathFormula tex={String.raw`\sum\xi`} />=
                               {g1Model.objective.sumSlack.toFixed(2)})
@@ -2422,7 +2422,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                               支持向量占比 (SV Ratio)
                             </div>
-                            <div className="mt-1 text-base font-bold text-[var(--ws-color-indigo)]">
+                            <div className="mt-1 text-base font-medium text-[var(--ws-color-indigo)]">
                               {g1Model.svCount}/{g1Model.trainCount} ({Math.round(g1Model.svRatio * 100)}%)
                             </div>
                           </div>
@@ -2433,7 +2433,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             <span>
                               惩罚系数 <MathFormula tex="C" />
                             </span>
-                            <span className="font-mono font-bold tabular-nums">{g1C}</span>
+                            <span className="font-mono font-medium tabular-nums">{g1C}</span>
                           </div>
                           <input
                             type="range"
@@ -2507,7 +2507,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                               className={cn(
                                 "rounded-md border py-2 font-medium",
                                 g2Kernel === k.key
-                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                   : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                               )}
                             >
@@ -2542,7 +2542,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                               测试准确率
                             </div>
-                            <div className="mt-1 text-lg font-bold text-[var(--ws-color-success)]">
+                            <div className="mt-1 text-lg font-medium text-[var(--ws-color-success)]">
                               {g2Model.testAcc}%
                             </div>
                           </div>
@@ -2550,13 +2550,13 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                               过拟合落差
                             </div>
-                            <div className="mt-1 text-lg font-bold">{g2Model.overfitGap}%</div>
+                            <div className="mt-1 text-lg font-medium">{g2Model.overfitGap}%</div>
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                               支持向量占比 (SV Ratio)
                             </div>
-                            <div className="mt-1 text-base font-bold text-[var(--ws-color-indigo)]">
+                            <div className="mt-1 text-base font-medium text-[var(--ws-color-indigo)]">
                               {g2Model.svCount}/{g2Model.trainCount} ({Math.round(g2Model.svRatio * 100)}%)
                             </div>
                           </div>
@@ -2564,7 +2564,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                               越界松弛点数 (<MathFormula tex={String.raw`\xi > 0`} />)
                             </div>
-                            <div className="mt-1 text-base font-bold text-[var(--ws-color-error)]">
+                            <div className="mt-1 text-base font-medium text-[var(--ws-color-error)]">
                               {g2Model.objective.slackCount} 个
                             </div>
                           </div>
@@ -2626,7 +2626,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             className={cn(
                               "rounded-md border px-2.5 py-1 text-xs font-medium",
                               labPreset === key
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2648,7 +2648,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                             className={cn(
                               "rounded-md border py-1.5 font-medium",
                               labKernel === k.key
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2701,7 +2701,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                       <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">训练 / 测试</div>
-                          <div className="mt-1 text-base font-bold">
+                          <div className="mt-1 text-base font-medium">
                             {labModel.trainAcc}% /{" "}
                             <span className="text-[var(--ws-color-primary)]">{labModel.testAcc}%</span>
                           </div>
@@ -2710,7 +2710,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                             支持向量 (SV 占比)
                           </div>
-                          <div className="mt-1 text-base font-bold text-[var(--ws-color-indigo)]">
+                          <div className="mt-1 text-base font-medium text-[var(--ws-color-indigo)]">
                             {labModel.svCount} ({Math.round(labModel.svRatio * 100)}%)
                           </div>
                         </div>
@@ -2718,7 +2718,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                             越界松弛点数 (<MathFormula tex={String.raw`\sum\xi`} />)
                           </div>
-                          <div className="mt-1 text-base font-bold text-[var(--ws-color-error)]">
+                          <div className="mt-1 text-base font-medium text-[var(--ws-color-error)]">
                             {labModel.objective.slackCount} 点 ({labModel.objective.sumSlack.toFixed(2)})
                           </div>
                         </div>
@@ -2726,7 +2726,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                             隔离带宽度
                           </div>
-                          <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
+                          <div className="mt-1 text-base font-medium text-[var(--ws-color-primary)]">
                             {labModel.marginWidth.toFixed(3)}
                           </div>
                         </div>
@@ -2747,7 +2747,7 @@ export const SvmLesson: React.FC<SvmLessonProps> = ({
 
                     {persisted.labLogs.length > 0 && (
                       <div className="space-y-2">
-                        <div className="flex items-center justify-between text-xs font-semibold">
+                        <div className="flex items-center justify-between text-xs font-medium">
                           <span>SVM 对照台账（{persisted.labLogs.length}）</span>
                           <button
                             type="button"

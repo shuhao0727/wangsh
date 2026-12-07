@@ -852,10 +852,10 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
             <div className="space-y-6">
               <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-5">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     01 · 情景引入（约 4 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     算法世界杯：押一个会在双月牙上翻车的模型
                   </h2>
                   <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -899,7 +899,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                           className={cn(
                             "rounded-lg border p-2.5 text-left",
                             selected
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium"
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] hover:border-[var(--ws-color-primary)]",
                           )}
                         >
@@ -925,7 +925,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                 <div className="space-y-4 lg:col-span-6">
                   {persisted.introSubmitted && (
                     <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         双月牙真实排行榜
                       </div>
                       {introRun.results.map((result) => (
@@ -952,7 +952,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                   )}
 
                   <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       换数据，冠军就换人（预演 4 个代表算法）
                     </div>
                     <div className="space-y-1.5">
@@ -993,10 +993,10 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
             <div className="space-y-6">
               <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     02 · 小组探究（约 8 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     五个算法同场竞技：换数据、换参数、看谁真正稳
                   </h2>
                 </div>
@@ -1028,7 +1028,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                         className={cn(
                           "rounded-md border px-3 py-1.5 text-xs font-medium",
                           exploreDataset === key
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1056,7 +1056,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                 </div>
 
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 lg:col-span-5">
-                  <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                  <div className="text-xs font-medium text-[var(--ws-color-text)]">
                     参赛算法（至少保留一个）
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -1072,7 +1072,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                           className={cn(
                             "rounded-md border px-2.5 py-2 text-left text-xs",
                             active
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1086,7 +1086,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                   </div>
 
                   <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                    <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                    <div className="text-xs font-medium text-[var(--ws-color-text)]">
                       参数（会重训所有参赛算法）
                     </div>
                     {(
@@ -1107,7 +1107,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                         >
                           <div className="flex justify-between">
                             <span>{item.label}</span>
-                            <span className="font-mono font-bold tabular-nums">{item.value}</span>
+                            <span className="font-mono font-medium tabular-nums">{item.value}</span>
                           </div>
                           <input
                             type="range"
@@ -1128,7 +1128,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                   </div>
 
                   <div className="space-y-1 border-t border-[var(--ws-color-border-secondary)] pt-3 text-xs">
-                    <div className="flex items-center justify-between font-semibold text-[var(--ws-color-text)]">
+                    <div className="flex items-center justify-between font-medium text-[var(--ws-color-text)]">
                       <span>当前赛场冠军</span>
                       <span className="text-[var(--ws-color-primary)]">{exploreRun.leader.label}</span>
                     </div>
@@ -1158,7 +1158,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                       selected={selectedResult.algorithm === result.algorithm}
                     />
                     <div className="flex items-center justify-between gap-1 text-xs">
-                      <span className="truncate font-semibold text-[var(--ws-color-text)]">
+                      <span className="truncate font-medium text-[var(--ws-color-text)]">
                         {ARENA_ALGORITHM_META[result.algorithm].short}
                       </span>
                       <span className="font-mono tabular-nums text-[var(--ws-color-primary)]">
@@ -1172,7 +1172,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
               <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 lg:col-span-7">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                    <div className="text-xs font-medium text-[var(--ws-color-text)]">
                       测试集成绩榜（按 <MathFormula tex="F_1" /> 排序）
                     </div>
                     <ConceptTipPopover
@@ -1216,7 +1216,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                           className={cn(
                             "cursor-pointer border-b border-[var(--ws-color-border-secondary)] last:border-0",
                             selectedResult.algorithm === result.algorithm
-                              ? "bg-[var(--ws-color-primary-soft)] font-semibold"
+                              ? "bg-[var(--ws-color-primary-soft)] font-medium"
                               : "hover:bg-[var(--ws-color-surface-2)]",
                           )}
                         >
@@ -1260,7 +1260,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                 </div>
 
                 <label className="block space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs lg:col-span-5">
-                  <span className="font-semibold text-[var(--ws-color-text)]">小组发现与猜想记录：</span>
+                  <span className="font-medium text-[var(--ws-color-text)]">小组发现与猜想记录：</span>
                   <textarea
                     rows={5}
                     value={persisted.exploreGuess}
@@ -1305,10 +1305,10 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
           {step === "theory" && (
             <div className="space-y-6">
               <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   03 · 理论讲解（约 8 分钟）
                 </span>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   4 页互动图解：数据性格 → 边界复杂度 → 指标陷阱 → 交叉验证
                 </h2>
               </header>
@@ -1327,7 +1327,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                     className={cn(
                       "rounded-lg border px-3 py-2.5 text-left text-xs font-medium",
                       theoryTab === index
-                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                     )}
                   >
@@ -1352,7 +1352,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                           className={cn(
                             "rounded border px-2 py-1 text-xs",
                             theoryDataset === key
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1407,7 +1407,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                               className={cn(
                                 "border-b border-[var(--ws-color-border-secondary)] last:border-0",
                                 theoryDataset === run.dataset.key
-                                  ? "bg-[var(--ws-color-primary-soft)] font-semibold"
+                                  ? "bg-[var(--ws-color-primary-soft)] font-medium"
                                   : "",
                               )}
                             >
@@ -1437,7 +1437,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
 
               {theoryTab === 0 && (
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-                  <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                  <div className="text-sm font-medium text-[var(--ws-color-text)]">
                     全课程算法地图（第 0～11 课）：先判任务与反馈，再选算法与指标
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -1472,7 +1472,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                         key={item.title}
                         className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed"
                       >
-                        <div className="font-semibold text-[var(--ws-color-primary)]">
+                        <div className="font-medium text-[var(--ws-color-primary)]">
                           {item.title}
                         </div>
                         <div className="mt-1 text-[var(--ws-color-text)]">{item.lessons}</div>
@@ -1494,8 +1494,8 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                     />
                     <label className="block space-y-1 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs">
                       <div className="flex justify-between">
-                        <span className="font-semibold text-[var(--ws-color-text)]">拖动 K</span>
-                        <span className="font-mono font-bold tabular-nums">{complexityK}</span>
+                        <span className="font-medium text-[var(--ws-color-text)]">拖动 K</span>
+                        <span className="font-mono font-medium tabular-nums">{complexityK}</span>
                       </div>
                       <input
                         type="range"
@@ -1522,13 +1522,13 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                     <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">训练准确率</div>
-                        <div className="mt-0.5 text-base font-bold">
+                        <div className="mt-0.5 text-base font-medium">
                           {complexityResult.metrics.trainAccuracy.toFixed(1)}%
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">测试准确率</div>
-                        <div className="mt-0.5 text-base font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-0.5 text-base font-medium text-[var(--ws-color-primary)]">
                           {complexityResult.metrics.accuracy.toFixed(1)}%
                         </div>
                       </div>
@@ -1536,7 +1536,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">过拟合差</div>
                         <div
                           className={cn(
-                            "mt-0.5 text-base font-bold",
+                            "mt-0.5 text-base font-medium",
                             complexityResult.metrics.overfitGap > 15
                               ? "text-[var(--ws-color-error)]"
                               : "text-[var(--ws-color-success)]",
@@ -1555,7 +1555,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                             selected={sample.params.knnK === complexityK}
                           />
                           <div className="text-center text-xs">
-                            <div className="font-mono font-semibold">K={sample.params.knnK}</div>
+                            <div className="font-mono font-medium">K={sample.params.knnK}</div>
                             <div className="text-[var(--ws-color-text-tertiary)]">
                               测试 {sample.metrics.accuracy.toFixed(0)}%
                             </div>
@@ -1582,7 +1582,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                           className={cn(
                             "rounded border px-2 py-1 text-xs",
                             imbalanceAlgorithm === result.algorithm
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1606,32 +1606,32 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                           )}
                         >
                           <div className="text-[var(--ws-color-text-secondary)]">{row.label}</div>
-                          <div className="mt-0.5 font-mono text-lg font-bold tabular-nums">{row.value}</div>
+                          <div className="mt-0.5 font-mono text-lg font-medium tabular-nums">{row.value}</div>
                         </div>
                       ))}
                     </div>
                     <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">Accuracy</div>
-                        <div className="mt-0.5 text-base font-bold">
+                        <div className="mt-0.5 text-base font-medium">
                           {imbalanceResult.metrics.accuracy.toFixed(1)}%
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">F1</div>
-                        <div className="mt-0.5 text-base font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-0.5 text-base font-medium text-[var(--ws-color-primary)]">
                           {imbalanceResult.metrics.f1.toFixed(1)}%
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">Recall</div>
-                        <div className="mt-0.5 text-base font-bold">
+                        <div className="mt-0.5 text-base font-medium">
                           {imbalanceResult.metrics.recall.toFixed(1)}%
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">Precision</div>
-                        <div className="mt-0.5 text-base font-bold">
+                        <div className="mt-0.5 text-base font-medium">
                           {imbalanceResult.metrics.precision.toFixed(1)}%
                         </div>
                       </div>
@@ -1671,7 +1671,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                               className={cn(
                                 "border-b border-[var(--ws-color-border-secondary)] last:border-0",
                                 imbalanceAlgorithm === result.algorithm
-                                  ? "bg-[var(--ws-color-primary-soft)] font-semibold"
+                                  ? "bg-[var(--ws-color-primary-soft)] font-medium"
                                   : "",
                               )}
                             >
@@ -1711,7 +1711,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                           className={cn(
                             "rounded border px-2 py-1 text-xs",
                             cvDataset === key
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1742,7 +1742,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                             className={cn(
                               "rounded border px-2 py-1 text-xs",
                               cvAlgorithm === algorithm
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -1754,19 +1754,19 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                     <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">CV 均值</div>
-                        <div className="mt-0.5 text-base font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-0.5 text-base font-medium text-[var(--ws-color-primary)]">
                           {cvResult.meanAccuracy.toFixed(1)}%
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">波动 σ</div>
-                        <div className="mt-0.5 text-base font-bold">
+                        <div className="mt-0.5 text-base font-medium">
                           {cvResult.stdAccuracy.toFixed(1)}%
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">平均 F1</div>
-                        <div className="mt-0.5 text-base font-bold">
+                        <div className="mt-0.5 text-base font-medium">
                           {cvResult.meanF1.toFixed(1)}%
                         </div>
                       </div>
@@ -1815,10 +1815,10 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
             <div className="space-y-5">
               <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     双关卡挑战 · 竞技场评估台 · Python 接管
                   </h2>
                 </div>
@@ -1837,7 +1837,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                         className={cn(
                           "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
                           expTab === tab.key
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1856,7 +1856,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                       type="button"
                       onClick={() => setGameLevel(1)}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         gameLevel === 1
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -1868,7 +1868,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                       type="button"
                       onClick={() => setGameLevel(2)}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         gameLevel === 2
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -1905,13 +1905,13 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                                     className={cn(
                                       "flex w-full items-start gap-2 rounded-md border px-2.5 py-2 text-left",
                                       chosen === option.key && correct
-                                        ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-semibold"
+                                        ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-medium"
                                         : chosen === option.key
                                           ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)]"
                                           : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)] hover:border-[var(--ws-color-primary)]",
                                     )}
                                   >
-                                    <span className="font-mono font-bold">
+                                    <span className="font-mono font-medium">
                                       {String.fromCharCode(65 + optionIndex)}.
                                     </span>
                                     <span>{option.label}</span>
@@ -1946,7 +1946,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                           <span>提交三位客户方案</span>
                         </Button>
                         {persisted.game1Won && (
-                          <span className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] px-3 py-2 text-xs font-semibold text-[var(--ws-color-text)]">
+                          <span className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] px-3 py-2 text-xs font-medium text-[var(--ws-color-text)]">
                             算法经纪人已通关 ✓
                           </span>
                         )}
@@ -1970,7 +1970,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                         <label className="block space-y-1 text-xs">
                           <div className="flex justify-between">
                             <span>KNN 邻居数 K</span>
-                            <span className="font-mono font-bold tabular-nums">{gameK}</span>
+                            <span className="font-mono font-medium tabular-nums">{gameK}</span>
                           </div>
                           <input
                             type="range"
@@ -1988,7 +1988,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">F1</div>
                             <div
                               className={cn(
-                                "mt-0.5 text-base font-bold",
+                                "mt-0.5 text-base font-medium",
                                 gameKResult.metrics.f1 >= 60
                                   ? "text-[var(--ws-color-success)]"
                                   : "text-[var(--ws-color-error)]",
@@ -2001,7 +2001,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">训练-测试差</div>
                             <div
                               className={cn(
-                                "mt-0.5 text-base font-bold",
+                                "mt-0.5 text-base font-medium",
                                 gameKResult.metrics.overfitGap <= 10
                                   ? "text-[var(--ws-color-success)]"
                                   : "text-[var(--ws-color-error)]",
@@ -2012,7 +2012,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">测试 Acc</div>
-                            <div className="mt-0.5 text-base font-bold">
+                            <div className="mt-0.5 text-base font-medium">
                               {gameKResult.metrics.accuracy.toFixed(1)}%
                             </div>
                           </div>
@@ -2054,7 +2054,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                   </div>
                   <div className="space-y-3.5 lg:col-span-5">
                     <div className="space-y-1.5">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">数据集</div>
+                      <div className="text-xs font-medium text-[var(--ws-color-text)]">数据集</div>
                       <div className="grid grid-cols-2 gap-1.5">
                         {ARENA_DATASET_KEYS.map((key) => (
                           <button
@@ -2066,7 +2066,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                             className={cn(
                               "rounded-md border px-2.5 py-2 text-left text-xs",
                               labDraft.datasetKey === key
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2076,7 +2076,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                       </div>
                     </div>
                     <div className="space-y-1.5">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">算法</div>
+                      <div className="text-xs font-medium text-[var(--ws-color-text)]">算法</div>
                       <div className="grid grid-cols-2 gap-1.5">
                         {ARENA_ALGORITHM_KEYS.map((algorithm) => (
                           <button
@@ -2088,7 +2088,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                             className={cn(
                               "rounded-md border px-2.5 py-2 text-left text-xs",
                               labDraft.algorithm === algorithm
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2127,7 +2127,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                                 >
                                   <div className="flex justify-between">
                                     <span>{item.label}</span>
-                                    <span className="font-mono font-bold tabular-nums">{item.value}</span>
+                                    <span className="font-mono font-medium tabular-nums">{item.value}</span>
                                   </div>
                                   <input
                                     type="range"
@@ -2168,21 +2168,21 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                     <div className="grid grid-cols-4 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">Acc</div>
-                        <div className="mt-0.5 font-bold">{labResult.metrics.accuracy.toFixed(0)}%</div>
+                        <div className="mt-0.5 font-medium">{labResult.metrics.accuracy.toFixed(0)}%</div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">F1</div>
-                        <div className="mt-0.5 font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-0.5 font-medium text-[var(--ws-color-primary)]">
                           {labResult.metrics.f1.toFixed(0)}%
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">CV 均值</div>
-                        <div className="mt-0.5 font-bold">{labCv.meanAccuracy.toFixed(0)}%</div>
+                        <div className="mt-0.5 font-medium">{labCv.meanAccuracy.toFixed(0)}%</div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">过拟合差</div>
-                        <div className="mt-0.5 font-bold">{labResult.metrics.overfitGap.toFixed(0)}%</div>
+                        <div className="mt-0.5 font-medium">{labResult.metrics.overfitGap.toFixed(0)}%</div>
                       </div>
                     </div>
                     <div className="flex gap-2">
@@ -2207,7 +2207,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                     </div>
                     {persisted.labLogs.length > 0 && (
                       <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                        <div className="flex items-center justify-between text-xs font-semibold">
+                        <div className="flex items-center justify-between text-xs font-medium">
                           <span>竞技台账（{persisted.labLogs.length}）</span>
                           <button
                             type="button"
@@ -2247,11 +2247,11 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                 <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-3">
                     <div className="space-y-1">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-primary-soft)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-primary-soft)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                         <Sparkles className="h-3 w-3" />
                         <span>自由造题压力测试台（考 5 大算法）</span>
                       </span>
-                      <h3 className="m-0 text-base font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-base font-medium text-[var(--ws-color-text)]">
                         叠加高噪、小样本、极端不平衡与量纲畸变，实测 5 大算法抗压榜
                       </h3>
                     </div>
@@ -2260,7 +2260,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                         type="button"
                         size="sm"
                         onClick={handleRunStress}
-                        className="h-9 gap-1.5 text-xs font-semibold"
+                        className="h-9 gap-1.5 text-xs font-medium"
                       >
                         <Trophy className="h-3.5 w-3.5" />
                         <span>5 大算法同场压力开跑</span>
@@ -2281,7 +2281,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                   <div className="grid gap-5 lg:grid-cols-12">
                     <div className="space-y-3.5 text-xs lg:col-span-5">
                       <div className="space-y-1.5">
-                        <div className="font-semibold text-[var(--ws-color-text)]">1. 基础几何形状</div>
+                        <div className="font-medium text-[var(--ws-color-text)]">1. 基础几何形状</div>
                         <div className="grid grid-cols-3 gap-1.5">
                           {(
                             [
@@ -2299,7 +2299,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                               className={cn(
                                 "rounded-md border px-2 py-1.5 font-medium transition-colors",
                                 stressDraft.baseShape === opt.key
-                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                   : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                               )}
                             >
@@ -2311,10 +2311,10 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
 
                       <label className="block space-y-1">
                         <div className="flex justify-between">
-                          <span className="font-semibold text-[var(--ws-color-text)]">
+                          <span className="font-medium text-[var(--ws-color-text)]">
                             2. 噪声强度 <MathFormula tex="\sigma" />
                           </span>
-                          <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                          <span className="font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
                             {stressDraft.noiseLevel.toFixed(2)}
                           </span>
                         </div>
@@ -2336,7 +2336,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                       </label>
 
                       <div className="space-y-1.5">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">
                           3. 样本规模 <MathFormula tex="N" />
                         </div>
                         <div className="grid grid-cols-3 gap-1.5">
@@ -2350,7 +2350,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                               className={cn(
                                 "rounded-md border px-2 py-1.5 font-mono font-medium",
                                 stressDraft.sampleSize === size
-                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                   : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                               )}
                             >
@@ -2361,7 +2361,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                       </div>
 
                       <div className="space-y-1.5">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">
                           4. 恶劣工况开关（可叠加）
                         </div>
                         <div className="grid grid-cols-2 gap-2">
@@ -2376,7 +2376,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                             className={cn(
                               "rounded-lg border px-3 py-2 text-left transition-colors",
                               stressDraft.extremeImbalance
-                                ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] font-semibold text-[var(--ws-color-text)]"
+                                ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] font-medium text-[var(--ws-color-text)]"
                                 : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2396,7 +2396,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                             className={cn(
                               "rounded-lg border px-3 py-2 text-left transition-colors",
                               stressDraft.scaleStretchX
-                                ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] font-semibold text-[var(--ws-color-text)]"
+                                ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] font-medium text-[var(--ws-color-text)]"
                                 : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2424,7 +2424,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                       <div className="grid gap-2.5 sm:grid-cols-2">
                         <div className="rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-3">
                           <div className="text-[var(--ws-color-text-secondary)]">本场压测 F1 冠军</div>
-                          <div className="mt-1 font-mono text-lg font-bold text-[var(--ws-color-primary)]">
+                          <div className="mt-1 font-mono text-lg font-medium text-[var(--ws-color-primary)]">
                             {stressResult.winner.short} · F1 {stressResult.winner.f1.toFixed(1)}%
                           </div>
                           <div className="mt-0.5 text-[var(--ws-color-text-secondary)]">
@@ -2436,7 +2436,7 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                           <div className="text-[var(--ws-color-text-secondary)]">
                             最抗压算法（相对洁净基线 <MathFormula tex="\Delta F_1" />）
                           </div>
-                          <div className="mt-1 font-mono text-lg font-bold text-[var(--ws-color-text)]">
+                          <div className="mt-1 font-mono text-lg font-medium text-[var(--ws-color-text)]">
                             {stressResult.mostResilient.short} ·{" "}
                             {stressResult.mostResilient.deltaF1 >= 0 ? "+" : ""}
                             {stressResult.mostResilient.deltaF1.toFixed(1)}%
@@ -2467,19 +2467,19 @@ export const ArenaLesson: React.FC<ArenaLessonProps> = ({
                                 key={`stress-row-${row.algorithm}`}
                                 className={cn(
                                   "border-t border-[var(--ws-color-border-secondary)]",
-                                  row.rank === 1 && "bg-[var(--ws-color-primary-soft)] font-semibold",
+                                  row.rank === 1 && "bg-[var(--ws-color-primary-soft)] font-medium",
                                 )}
                               >
-                                <td className="px-2.5 py-2 font-bold">#{row.rank}</td>
+                                <td className="px-2.5 py-2 font-medium">#{row.rank}</td>
                                 <td className="px-2.5 py-2 font-sans text-[var(--ws-color-text)]">
                                   {row.short}
                                 </td>
-                                <td className="px-2.5 py-2 text-right font-bold text-[var(--ws-color-primary)]">
+                                <td className="px-2.5 py-2 text-right font-medium text-[var(--ws-color-primary)]">
                                   {row.f1.toFixed(1)}%
                                 </td>
                                 <td
                                   className={cn(
-                                    "px-2.5 py-2 text-right font-semibold",
+                                    "px-2.5 py-2 text-right font-medium",
                                     row.deltaF1 >= -5
                                       ? "text-[var(--ws-color-success)]"
                                       : row.deltaF1 <= -15

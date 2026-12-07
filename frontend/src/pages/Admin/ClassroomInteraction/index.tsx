@@ -707,8 +707,8 @@ const AdminClassroomInteractionPage: React.FC = () => {
         isEmpty={!isLoading && !isError && !hasFilters && activities.length === 0}
         emptyDescription="暂无课堂互动活动，创建后可在课堂中发起实时投票或填空测验"
         emptyAction={
-          <Button type="button" onClick={openCreate}>
-            <Plus className="h-4 w-4" />
+          <Button type="button" variant="outline" size="sm" onClick={openCreate}>
+            <Plus className="h-3.5 w-3.5" />
             创建活动
           </Button>
         }

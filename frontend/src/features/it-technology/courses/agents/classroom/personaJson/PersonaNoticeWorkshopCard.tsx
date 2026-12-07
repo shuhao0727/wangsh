@@ -37,7 +37,7 @@ export const PersonaNoticeWorkshopCard: React.FC<PersonaNoticeWorkshopCardProps>
     <section className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
         <div className="space-y-0.5">
-          <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+          <div className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
             <Wrench className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
             <span>杂乱校园通知 → JSON 契约实时提取与故障注入工坊</span>
           </div>
@@ -67,7 +67,7 @@ export const PersonaNoticeWorkshopCard: React.FC<PersonaNoticeWorkshopCardProps>
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="space-y-2.5 lg:col-span-5">
           <label className="block space-y-1">
-            <span className="font-semibold text-[var(--ws-color-text)]">
+            <span className="font-medium text-[var(--ws-color-text)]">
               自由输入杂乱通知（改时间、地点或负责人实时重算）
             </span>
             <textarea
@@ -106,7 +106,7 @@ export const PersonaNoticeWorkshopCard: React.FC<PersonaNoticeWorkshopCardProps>
                 : "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error-dark)]",
             )}
           >
-            <div className="flex items-center gap-1.5 font-semibold">
+            <div className="flex items-center gap-1.5 font-medium">
               {result.finalValid ? (
                 <CheckCircle2 className="h-3.5 w-3.5 text-[var(--ws-color-success)]" />
               ) : (
@@ -131,7 +131,7 @@ export const PersonaNoticeWorkshopCard: React.FC<PersonaNoticeWorkshopCardProps>
                 )}
               >
                 <div className="font-mono text-xs text-[var(--ws-color-text-tertiary)]">{fc.field}</div>
-                <div className="mt-0.5 truncate font-semibold text-[var(--ws-color-text)]">
+                <div className="mt-0.5 truncate font-medium text-[var(--ws-color-text)]">
                   {fc.finalValue ?? "缺失"}
                 </div>
               </div>
@@ -140,7 +140,7 @@ export const PersonaNoticeWorkshopCard: React.FC<PersonaNoticeWorkshopCardProps>
 
           <div className="grid gap-2.5 md:grid-cols-2">
             <div className="space-y-1 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2.5">
-              <div className="font-semibold text-[var(--ws-color-text-secondary)]">
+              <div className="font-medium text-[var(--ws-color-text-secondary)]">
                 Attempt #1 原始输出（T={temperature.toFixed(1)}）
               </div>
               <pre className="m-0 max-h-36 overflow-auto whitespace-pre-wrap rounded bg-[var(--ws-color-surface)] p-2 font-mono text-xs text-[var(--ws-color-text)]">
@@ -149,7 +149,7 @@ export const PersonaNoticeWorkshopCard: React.FC<PersonaNoticeWorkshopCardProps>
             </div>
 
             <div className="space-y-1 rounded-lg border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-2.5">
-              <div className="inline-flex items-center gap-1 font-semibold text-[var(--ws-color-primary)]">
+              <div className="inline-flex items-center gap-1 font-medium text-[var(--ws-color-primary)]">
                 {result.retryTriggered ? <RefreshCw className="h-3 w-3" /> : <Sparkles className="h-3 w-3" />}
                 <span>
                   {result.retryTriggered

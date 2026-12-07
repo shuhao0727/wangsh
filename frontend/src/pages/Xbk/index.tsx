@@ -774,7 +774,7 @@ const XbkPage: React.FC = () => {
       <div className="xbk-page">
         <div className="flex w-full items-center justify-center">
           <Card className="w-full max-w-xl bg-surface-2 p-8 text-center">
-            <h2 className="text-xl font-semibold">未开放</h2>
+            <h2 className="text-lg font-medium">未开放</h2>
             <p className="mt-2 text-sm text-text-secondary">
               XBK 处理系统当前未对前台开放，请联系管理员开启。
             </p>

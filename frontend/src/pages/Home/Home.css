@@ -75,8 +75,8 @@
 
 .home-intro-title {
   margin: 0;
-  font-size: var(--ws-text-2xl);
-  font-weight: 650;
+  font-size: 1.25rem;
+  font-weight: 500;
   line-height: 1.25;
   letter-spacing: -0.025em;
   color: var(--ws-color-text);
@@ -189,7 +189,7 @@
   align-items: center;
   gap: 0.25rem;
   font-size: var(--ws-text-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-primary);
 }
 
@@ -203,7 +203,7 @@
 .home-dew-stage-title {
   margin: 0.375rem 0 0.625rem;
   font-size: var(--ws-text-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-text);
 }
 

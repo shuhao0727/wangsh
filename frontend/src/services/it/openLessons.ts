@@ -496,14 +496,19 @@ export const openLessonsApi = {
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
-        buffer += decoder.decode(value, { stream: true });
+        buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
         const parts = buffer.split("\n\n");
         buffer = parts.pop() || "";
         for (const frame of parts) {
           if (frame.trim()) parseSseFrame(frame, callbacks, state);
         }
       }
-      if (buffer.trim()) parseSseFrame(buffer, callbacks, state);
+      buffer += decoder.decode().replace(/\r\n/g, "\n");
+      if (buffer.trim()) {
+        for (const frame of buffer.split("\n\n")) {
+          if (frame.trim()) parseSseFrame(frame, callbacks, state);
+        }
+      }
       if (!state.failed) callbacks.onDone?.(state.acc);
     } finally {
       reader.releaseLock();

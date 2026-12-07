@@ -351,7 +351,7 @@ const GamesManagerPage: React.FC = () => {
             返回 IT 应用管理
           </Button>
           <span className="h-4 w-px shrink-0 bg-[var(--ws-color-border-secondary)]" aria-hidden="true" />
-          <h2 className="truncate text-base font-semibold text-text-base">游戏资源 · 资源库管理</h2>
+          <h2 className="truncate text-sm font-medium text-text-base">游戏资源 · 资源库管理</h2>
         </div>
         <Button
           variant="outline"
@@ -613,10 +613,10 @@ const GamesManagerPage: React.FC = () => {
               <table className="w-full border-collapse text-xs">
                 <thead className="sticky top-0 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-text-secondary">
                   <tr>
-                    <th className="px-3 py-2 text-left font-semibold">时间</th>
-                    <th className="px-3 py-2 text-left font-semibold">用户ID</th>
-                    <th className="px-3 py-2 text-left font-semibold">IP</th>
-                    <th className="px-3 py-2 text-left font-semibold">UA</th>
+                    <th className="px-3 py-2 text-left font-medium">时间</th>
+                    <th className="px-3 py-2 text-left font-medium">用户ID</th>
+                    <th className="px-3 py-2 text-left font-medium">IP</th>
+                    <th className="px-3 py-2 text-left font-medium">UA</th>
                   </tr>
                 </thead>
                 <tbody>

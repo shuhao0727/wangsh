@@ -949,7 +949,7 @@ const PythonLabStudioInner: React.FC<{
               }}
             >
               <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-text-base">画布</span>
+                <span className="text-sm font-medium text-text-base">画布</span>
                 {experiment?.title ? (
                   <Badge variant="info">
                     {experiment.title}

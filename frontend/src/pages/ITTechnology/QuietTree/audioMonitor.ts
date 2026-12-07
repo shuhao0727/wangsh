@@ -65,7 +65,13 @@ export class QuietAudioMonitor {
     }
 
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      this.onMicStatus("denied", "当前浏览器不支持直接访问麦克风，已可使用「模拟滑块」体验。");
+      const insecureOrigin = typeof window !== "undefined" && window.isSecureContext === false;
+      this.onMicStatus(
+        "denied",
+        insecureOrigin
+          ? "当前为非 HTTPS 局域网连接，浏览器安全策略限制调用麦克风，请使用「模拟滑块」体验或改用 HTTPS / localhost 访问。"
+          : "当前浏览器不支持直接访问麦克风，已可使用「模拟滑块」体验。",
+      );
       return;
     }
 
@@ -79,6 +85,10 @@ export class QuietAudioMonitor {
         },
         video: false,
       });
+      if (this.mode !== "mic") {
+        this.stopMic();
+        return;
+      }
 
       const AudioCtor =
         window.AudioContext ||

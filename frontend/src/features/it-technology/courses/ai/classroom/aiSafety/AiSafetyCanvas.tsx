@@ -75,11 +75,11 @@ export const FairnessParitySvg: React.FC<{
       viewBox={`0 0 ${boxW} ${boxH}`}
       className="block h-auto w-full rounded-xl border border-[var(--ws-color-border-secondary)] bg-[#FAFCFC]"
     >
-      <text x={20} y={22} fontSize={12} fontWeight={700} fill="#142B27">
+      <text x={20} y={22} fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         群体录用率公平审计（60 名申请人）
       </text>
       <rect x={358} y={8} width={182} height={24} rx={12} fill={gapSoftBg} stroke={gapColor} strokeWidth={1.2} />
-      <text x={449} y={24} textAnchor="middle" fontSize={12} fontWeight={700} fill={gapColor}>
+      <text x={449} y={24} textAnchor="middle" fontSize={12} fontWeight={550} fill={gapColor}>
         {statusLabel}
       </text>
 
@@ -139,13 +139,13 @@ export const FairnessParitySvg: React.FC<{
         y={yLabelA}
         textAnchor="middle"
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill="#086F60"
         className="font-mono"
       >
         {(result.groupAAdmitRate * 100).toFixed(1)}%
       </text>
-      <text x={xA + barW / 2} y={boxH - 22} textAnchor="middle" fontSize={12} fontWeight={700} fill="#142B27">
+      <text x={xA + barW / 2} y={boxH - 22} textAnchor="middle" fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         A 组 ({result.groupAAdmittedCount}/{result.groupATotal})
       </text>
 
@@ -167,13 +167,13 @@ export const FairnessParitySvg: React.FC<{
         y={yLabelB}
         textAnchor="middle"
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill="#6D28D9"
         className="font-mono"
       >
         {(result.groupBAdmitRate * 100).toFixed(1)}%
       </text>
-      <text x={xB + barW / 2} y={boxH - 22} textAnchor="middle" fontSize={12} fontWeight={700} fill="#142B27">
+      <text x={xB + barW / 2} y={boxH - 22} textAnchor="middle" fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         B 组 ({result.groupBAdmittedCount}/{result.groupBTotal})
       </text>
 
@@ -192,7 +192,7 @@ export const FairnessParitySvg: React.FC<{
         y={Math.max(padT + 22, Math.min(padT + plotH - 36, midY - 8))}
         textAnchor="middle"
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill="#475A57"
       >
         公平差距 Gap
@@ -202,7 +202,7 @@ export const FairnessParitySvg: React.FC<{
         y={Math.max(padT + 42, Math.min(padT + plotH - 16, midY + 12))}
         textAnchor="middle"
         fontSize={14}
-        fontWeight={700}
+        fontWeight={550}
         fill={gapColor}
         className="font-mono"
       >
@@ -481,7 +481,7 @@ export const HallucinationConfidenceSvg: React.FC<{
       viewBox={`0 0 ${boxW} ${boxH}`}
       className="block h-auto w-full rounded-xl border border-[var(--ws-color-border-secondary)] bg-[#FAFCFC]"
     >
-      <text x={20} y={22} fontSize={12} fontWeight={700} fill="#142B27">
+      <text x={20} y={22} fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         {title}
       </text>
 
@@ -527,7 +527,7 @@ export const HallucinationConfidenceSvg: React.FC<{
             x={Math.min(padL + plotW - 92, Math.max(padL, abstainX - 34))}
             y={padT - 6}
             fontSize={12}
-            fontWeight={700}
+            fontWeight={550}
             fill="#B45309"
           >
             拒答阈值 {abstainThresholdPct}%
@@ -547,7 +547,7 @@ export const HallucinationConfidenceSvg: React.FC<{
             y={pill.textY}
             textAnchor="start"
             fontSize={12}
-            fontWeight={pill.bold ? 700 : 500}
+            fontWeight={pill.bold ? 550 : 500}
             fill={pill.fill}
           >
             {pill.text}
@@ -615,7 +615,7 @@ export const HallucinationConfidenceSvg: React.FC<{
                 y={textY}
                 textAnchor={anchor}
                 fontSize={12}
-                fontWeight={700}
+                fontWeight={550}
                 fill={fill}
               >
                 {labelText}
@@ -660,7 +660,7 @@ export const BiasAmplificationSvg: React.FC = () => {
       {nodes.map((n) => (
         <g key={n.title}>
           <rect x={n.x} y={n.y} width={232} height={68} rx={10} fill={n.bg} stroke={n.stroke} strokeWidth={1.6} />
-          <text x={n.x + 116} y={n.y + 28} textAnchor="middle" fontSize={13} fontWeight={700} fill="#142B27">
+          <text x={n.x + 116} y={n.y + 28} textAnchor="middle" fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
             {n.title}
           </text>
           <text x={n.x + 116} y={n.y + 50} textAnchor="middle" fontSize={12} fill="#475A57">
@@ -669,7 +669,7 @@ export const BiasAmplificationSvg: React.FC = () => {
         </g>
       ))}
 
-      <text x={280} y={234} textAnchor="middle" fontSize={12} fontWeight={700} fill="#086F60">
+      <text x={280} y={234} textAnchor="middle" fontSize={12} fontWeight={550} fill="#086F60">
         破局钥匙：平衡重采样 (Rebalance) 或分组阈值校准 (Calibrate)
       </text>
     </svg>
@@ -699,20 +699,20 @@ export const SafetyGuardrailSvg: React.FC = () => {
         </marker>
       </defs>
 
-      <text x={280} y={28} textAnchor="middle" fontSize={13} fontWeight={700} fill="#142B27">
+      <text x={280} y={28} textAnchor="middle" fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
         校园负责任 AI 三道工程防线（输入 → 推理 → 输出）
       </text>
 
       {stages.map((st, idx) => (
         <g key={st.title}>
           <rect x={st.x} y={50} width={164} height={116} rx={12} fill={st.bg} stroke={st.color} strokeWidth={1.8} />
-          <text x={st.x + 82} y={78} textAnchor="middle" fontSize={13} fontWeight={700} fill={st.color}>
+          <text x={st.x + 82} y={78} textAnchor="middle" fontSize={13} fontWeight={550} fill={st.color}>
             {st.title}
           </text>
-          <text x={st.x + 82} y={110} textAnchor="middle" fontSize={12} fill="#142B27">
+          <text x={st.x + 82} y={110} textAnchor="middle" fontSize={12} fill="var(--ws-color-text)">
             {st.lines[0]}
           </text>
-          <text x={st.x + 82} y={136} textAnchor="middle" fontSize={12} fill="#142B27">
+          <text x={st.x + 82} y={136} textAnchor="middle" fontSize={12} fill="var(--ws-color-text)">
             {st.lines[1]}
           </text>
           {idx < stages.length - 1 && (
@@ -730,7 +730,7 @@ export const SafetyGuardrailSvg: React.FC = () => {
       ))}
 
       <rect x={18} y={184} width={524} height={38} rx={8} fill="#FEF2F2" stroke="#FCA5A5" />
-      <text x={280} y={208} textAnchor="middle" fontSize={12} fontWeight={700} fill="#B91C1C">
+      <text x={280} y={208} textAnchor="middle" fontSize={12} fontWeight={550} fill="#B91C1C">
         红线提醒：真伪换脸音视频与提示注入攻击，必须结合来源验证与最小权限原则
       </text>
     </svg>
@@ -790,7 +790,7 @@ export const Course2KnowledgeMapSvg: React.FC<{
         </marker>
       </defs>
 
-      <text x={380} y={24} textAnchor="middle" fontSize={13} fontWeight={700} fill="#142B27">
+      <text x={380} y={24} textAnchor="middle" fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
         《深度学习与大模型》全十课毕业总览图（L0 → L9 · 点击任意节点查看核心突破）
       </text>
       <text x={380} y={42} textAnchor="middle" fontSize={12} fill="#6C7F7B">
@@ -875,8 +875,8 @@ export const Course2KnowledgeMapSvg: React.FC<{
               y={node.y + 24}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
-              fill={selected ? "#FFFFFF" : "#142B27"}
+              fontWeight={550}
+              fill={selected ? "#FFFFFF" : "var(--ws-color-text)"}
             >
               {node.label}
             </text>
@@ -895,10 +895,10 @@ export const Course2KnowledgeMapSvg: React.FC<{
 
       {/* 底部选中课程详情卡 */}
       <rect x={18} y={332} width={724} height={60} rx={10} fill="#FFFFFF" stroke="#CBD5E1" />
-      <text x={34} y={355} fontSize={12} fontWeight={700} fill="#086F60">
+      <text x={34} y={355} fontSize={12} fontWeight={550} fill="#086F60">
         当前焦点 · 第 {activeLesson.number} 课《{activeLesson.shortTitle}》（{activeLesson.moduleGroup}）
       </text>
-      <text x={34} y={377} fontSize={12} fill="#142B27">
+      <text x={34} y={377} fontSize={12} fill="var(--ws-color-text)">
         {activeLesson.coreIdea.length > 52
           ? `${activeLesson.coreIdea.slice(0, 52)}…`
           : activeLesson.coreIdea}

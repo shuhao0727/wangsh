@@ -218,7 +218,7 @@ function DataTablePagination({
   return (
     <div className={cn("flex flex-wrap items-center justify-between gap-3 text-sm text-text-secondary w-full", className)}>
       <span className="whitespace-nowrap text-xs text-text-tertiary tabular-nums">
-        共 <strong className="font-mono font-semibold text-text-secondary">{total}</strong> 条记录
+        共 <strong className="font-mono font-medium text-text-secondary">{total}</strong> 条记录
       </span>
       <div className="flex flex-wrap items-center gap-2">
         <Select value={String(pageSize)} onValueChange={(value) => changePage(1, Number(value))}>

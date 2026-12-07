@@ -769,11 +769,11 @@ const TaskAnalysisNewPage: React.FC = () => {
             {isChain ? (
               <>
                 已检测到{" "}
-                <strong className="font-mono font-semibold tabular-nums text-text-base">
+                <strong className="font-mono font-medium tabular-nums text-text-base">
                   {volumePreview.hasMoreSessions ? "20+" : volumePreview.sessionCount}
                 </strong>{" "}
                 个学生会话（抽样含{" "}
-                <strong className="font-mono font-semibold tabular-nums text-text-base">
+                <strong className="font-mono font-medium tabular-nums text-text-base">
                   {volumePreview.questionCount}
                 </strong>{" "}
                 轮提问）
@@ -781,11 +781,11 @@ const TaskAnalysisNewPage: React.FC = () => {
             ) : (
               <>
                 所选时段共命中{" "}
-                <strong className="font-mono font-semibold tabular-nums text-text-base">
+                <strong className="font-mono font-medium tabular-nums text-text-base">
                   {volumePreview.questionCount}
                 </strong>{" "}
                 条学生提问，分布于{" "}
-                <strong className="font-mono font-semibold tabular-nums text-text-base">
+                <strong className="font-mono font-medium tabular-nums text-text-base">
                   {volumePreview.bucketCount}
                 </strong>{" "}
                 个活跃时段
@@ -824,7 +824,7 @@ const TaskAnalysisNewPage: React.FC = () => {
           </Button>
           <div className="h-4 w-px shrink-0 bg-[var(--ws-color-border)]" aria-hidden="true" />
           <div className="flex min-w-0 items-center gap-2">
-            <h1 className="truncate text-[length:var(--ws-text-md)] font-semibold leading-tight tracking-tight text-text-base">
+            <h1 className="truncate text-[length:var(--ws-text-md)] font-medium leading-tight tracking-tight text-text-base">
               {isChain ? "新建学生问题链分析" : "新建热点问题分析"}
             </h1>
             <Badge
@@ -863,7 +863,7 @@ const TaskAnalysisNewPage: React.FC = () => {
                     <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
                   </div>
                   <div>
-                    <h2 className="text-base font-semibold text-text-base">
+                    <h2 className="text-base font-medium text-text-base">
                       {isChain ? "正在分析学生问题链" : "正在分析课程热点问题"}
                     </h2>
                     <p className="mt-0.5 text-xs text-text-tertiary">
@@ -871,7 +871,7 @@ const TaskAnalysisNewPage: React.FC = () => {
                     </p>
                   </div>
                 </div>
-                <span className="font-mono text-lg font-semibold tabular-nums text-primary">
+                <span className="font-mono text-base font-medium tabular-nums text-primary">
                   {progress}%
                 </span>
               </div>
@@ -983,14 +983,14 @@ const TaskAnalysisNewPage: React.FC = () => {
                             aria-current={active ? "step" : undefined}
                             className={`group inline-flex items-center gap-2 rounded-sm border px-2.5 py-1.5 text-sm transition-colors ${FOCUS_RING_CLASS} ${
                               active
-                                ? "border-[var(--ws-color-border)] bg-surface font-semibold text-primary"
+                                ? "border-[var(--ws-color-border)] bg-surface font-medium text-primary"
                                 : done
                                   ? "cursor-pointer border-transparent bg-transparent font-medium text-text-base hover:bg-[var(--ws-color-hover-bg)] hover:text-primary"
                                   : "cursor-default border-transparent bg-transparent font-normal text-text-tertiary"
                             }`}
                           >
                             <span
-                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold tabular-nums transition-colors ${
+                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-medium tabular-nums transition-colors ${
                                 active
                                   ? "bg-primary text-primary-foreground"
                                   : done
@@ -1040,7 +1040,7 @@ const TaskAnalysisNewPage: React.FC = () => {
                     <div className="border-b border-[var(--ws-color-border-secondary)] pb-4">
                       <h2
                         id="wizard-step-1-title"
-                        className="text-lg font-semibold text-text-base"
+                        className="text-base font-medium text-text-base"
                       >
                         选择数据源
                       </h2>
@@ -1209,7 +1209,7 @@ const TaskAnalysisNewPage: React.FC = () => {
                                       : ""
                                   } ${
                                     selected
-                                      ? "bg-primary text-primary-foreground"
+                                      ? "bg-primary-soft text-primary"
                                       : "bg-surface text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
                                   }`}
                                 >
@@ -1232,7 +1232,7 @@ const TaskAnalysisNewPage: React.FC = () => {
                     <div className="border-b border-[var(--ws-color-border-secondary)] pb-4">
                       <h2
                         id="wizard-step-2-title"
-                        className="text-lg font-semibold text-text-base"
+                        className="text-base font-medium text-text-base"
                       >
                         教学设计与课堂锚点
                       </h2>
@@ -1335,7 +1335,7 @@ const TaskAnalysisNewPage: React.FC = () => {
                               key={`teacher-mark-${idx}`}
                               className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center"
                             >
-                              <span className="w-6 shrink-0 text-center font-mono text-xs font-semibold tabular-nums text-text-tertiary">
+                              <span className="w-6 shrink-0 text-center font-mono text-xs font-medium tabular-nums text-text-tertiary">
                                 {idx + 1}
                               </span>
                               <Input
@@ -1381,7 +1381,7 @@ const TaskAnalysisNewPage: React.FC = () => {
                     <div className="border-b border-[var(--ws-color-border-secondary)] pb-4">
                       <h2
                         id="wizard-step-3-title"
-                        className="text-lg font-semibold text-text-base"
+                        className="text-base font-medium text-text-base"
                       >
                         配置 LLM 分析
                       </h2>
@@ -1524,7 +1524,7 @@ const TaskAnalysisNewPage: React.FC = () => {
                             数值越低越容易合并相似提问（宽松），越高越保留细分差异（严格）。
                           </p>
                         </div>
-                        <span className="rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-text-base">
+                        <span className="rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] px-2.5 py-1 font-mono text-xs font-medium tabular-nums text-text-base">
                           {mergeThreshold.toFixed(2)}
                         </span>
                       </div>
@@ -1686,7 +1686,7 @@ const TaskAnalysisNewPage: React.FC = () => {
                     <div className="border-b border-[var(--ws-color-border-secondary)] pb-4">
                       <h2
                         id="wizard-step-4-title"
-                        className="text-lg font-semibold text-text-base"
+                        className="text-base font-medium text-text-base"
                       >
                         确认分析配置
                       </h2>
@@ -1724,7 +1724,7 @@ const TaskAnalysisNewPage: React.FC = () => {
                       {/* 分组 1：数据源 */}
                       <div className="pb-5">
                         <div className="mb-3 flex items-center justify-between gap-2">
-                          <h3 className="text-sm font-semibold text-text-base">1. 数据源范围</h3>
+                          <h3 className="text-sm font-medium text-text-base">1. 数据源范围</h3>
                           <button
                             type="button"
                             onClick={() => setStep(1)}
@@ -1772,7 +1772,7 @@ const TaskAnalysisNewPage: React.FC = () => {
                       {/* 分组 2：教学设计 */}
                       <div className="py-5">
                         <div className="mb-3 flex items-center justify-between gap-2">
-                          <h3 className="text-sm font-semibold text-text-base">2. 教学设计</h3>
+                          <h3 className="text-sm font-medium text-text-base">2. 教学设计</h3>
                           <button
                             type="button"
                             onClick={() => setStep(2)}
@@ -1809,7 +1809,7 @@ const TaskAnalysisNewPage: React.FC = () => {
                       {/* 分组 3：LLM 配置 */}
                       <div className="pt-5">
                         <div className="mb-3 flex items-center justify-between gap-2">
-                          <h3 className="text-sm font-semibold text-text-base">3. LLM 分析配置</h3>
+                          <h3 className="text-sm font-medium text-text-base">3. LLM 分析配置</h3>
                           <button
                             type="button"
                             onClick={() => setStep(3)}

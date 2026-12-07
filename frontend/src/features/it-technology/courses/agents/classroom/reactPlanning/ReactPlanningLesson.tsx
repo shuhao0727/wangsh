@@ -613,13 +613,13 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 01 · 情境导入（约 5 分钟 · 暴雨突袭下的静态计划 vs ReAct）
               </span>
               <h1
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-3xl" : "text-2xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
                 第 5 课《天气突变怎么办？边想边查改计划》
@@ -628,7 +628,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                <span className="text-xs font-medium text-[var(--ws-color-text)]">
                   先切换模式，看右侧轨迹与流程图变化：
                 </span>
                 <button
@@ -640,7 +640,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
                     introMode === "static_plan"
-                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
                   )}
                 >
@@ -655,7 +655,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
                     introMode === "react_dynamic"
-                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
                   )}
                 >
@@ -678,7 +678,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
 
             <div className="grid gap-5 lg:grid-cols-12">
               <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-6">
-                <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                <div className="text-xs font-medium text-[var(--ws-color-text)]">
                   执行轨迹逐帧回放（共耗 {introSim.stepsUsed} 步）
                 </div>
                 <div className="space-y-2.5 text-xs">
@@ -694,7 +694,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                             : "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)]",
                       )}
                     >
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         Step {s.stepNo} · {s.title}
                       </div>
                       <p className="mt-1 m-0 text-[var(--ws-color-text-secondary)]">{s.detail}</p>
@@ -712,7 +712,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                       : "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)]",
                   )}
                 >
-                  <div className="flex items-center gap-2 text-sm font-semibold">
+                  <div className="flex items-center gap-2 text-sm font-medium">
                     {introSim.planSafe ? (
                       <>
                         <ShieldCheck className="h-4 w-4 text-[var(--ws-color-primary)]" />
@@ -726,7 +726,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                     )}
                   </div>
                   <p className="mt-2 m-0 text-sm text-[var(--ws-color-text)]">{introSim.verdictDetail}</p>
-                  <div className="mt-3 text-xs font-semibold text-[var(--ws-color-text-secondary)]">
+                  <div className="mt-3 text-xs font-medium text-[var(--ws-color-text-secondary)]">
                     最终通知地点：{introSim.finalVenue}
                   </div>
                 </div>
@@ -750,13 +750,13 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
         {step === "explore" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 02 · 小组探究（约 7 分钟 · 动态分支与步数预算实验台）
               </span>
               <h2
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-2xl" : "text-xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-xl" : "text-xl",
                 )}
               >
                 调节天气、场馆排期与 MAX_STEPS，观察动态改道与护栏熔断边界
@@ -766,7 +766,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12 text-xs">
               <aside className="space-y-4 lg:col-span-5">
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">1. 选择当日实时天气</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">1. 选择当日实时天气</div>
                   <div className="space-y-1.5">
                     {WEATHER_OPTIONS.map((w) => (
                       <button
@@ -776,7 +776,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                         className={cn(
                           "w-full rounded-md border px-3 py-2 text-left",
                           exploreWeather === w.id
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
                         )}
                       >
@@ -788,7 +788,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                 </div>
 
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">2. 备选场馆状态与规划开关</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">2. 备选场馆状态与规划开关</div>
                   <button
                     type="button"
                     onClick={() => setExploreGymOpen((g) => !g)}
@@ -832,7 +832,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                       <span>步数护栏上限</span>
                       <MathFormula tex="t \le \text{MAX\_STEPS}" />
                     </span>
-                    <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                    <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                       {exploreMaxSteps} 步
                     </span>
                   </div>
@@ -849,7 +849,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                 </div>
 
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">3. 记录小组探究结论</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">3. 记录小组探究结论</div>
                   <textarea
                     rows={3}
                     value={state.exploreNote}
@@ -892,13 +892,13 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
         {step === "theory" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 03 · 理论讲解（约 8 分钟 · ReAct 闭环原理与工程安全护栏）
               </span>
               <h2
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-3xl" : "text-2xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
                 ReAct 闭环推理与 MAX_STEPS 安全护栏原理
@@ -921,7 +921,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
                     )}
                   >
-                    <span className="font-mono font-bold">{s.num}</span>
+                    <span className="font-mono font-medium">{s.num}</span>
                     <span>{s.title}</span>
                   </button>
                 ))}
@@ -932,8 +932,8 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="font-mono font-bold text-[var(--ws-color-indigo)]">环节 1 · 规划范式切换</div>
-                    <h3 className="mt-0.5 m-0 text-base font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-mono font-medium text-[var(--ws-color-indigo)]">环节 1 · 规划范式切换</div>
+                    <h3 className="mt-0.5 m-0 text-base font-medium text-[var(--ws-color-text)]">
                       为什么「一次写死剧本」在突发暴雨下一定会翻车？
                     </h3>
                   </div>
@@ -979,7 +979,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                 </div>
                 {theoryMode === "static_plan" ? (
                   <div className="rounded-lg border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-4 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-error)]">
+                    <div className="font-medium text-[var(--ws-color-error)]">
                       开环盲走：无 Observation 反馈，一条路走到黑
                     </div>
                     <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
@@ -988,7 +988,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                   </div>
                 ) : (
                   <div className="rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-4 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-primary)]">
+                    <div className="font-medium text-[var(--ws-color-primary)]">
                       闭环纠偏：Thought → Action → Observation 滚动修正
                     </div>
                     <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
@@ -1014,8 +1014,8 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="font-mono font-bold text-[var(--ws-color-primary)]">环节 2 · 单步逐帧播放器</div>
-                    <h3 className="mt-0.5 m-0 text-base font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-mono font-medium text-[var(--ws-color-primary)]">环节 2 · 单步逐帧播放器</div>
+                    <h3 className="mt-0.5 m-0 text-base font-medium text-[var(--ws-color-text)]">
                       暴雨 + 体育馆占满下，ReAct 如何 4 步改签 B203（{theoryDemoStep}/4）
                     </h3>
                   </div>
@@ -1026,7 +1026,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                         type="button"
                         onClick={() => setTheoryDemoStep(frame.step)}
                         className={cn(
-                          "rounded border px-2.5 py-1 font-mono font-semibold",
+                          "rounded border px-2.5 py-1 font-mono font-medium",
                           theoryDemoStep === frame.step
                             ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)]",
@@ -1048,13 +1048,13 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
                       )}
                     >
-                      <div className="flex items-center justify-between font-semibold text-[var(--ws-color-text)]">
+                      <div className="flex items-center justify-between font-medium text-[var(--ws-color-text)]">
                         <span>{frame.tag}</span>
                         <span className="rounded bg-[var(--ws-color-surface)] px-2 py-0.5 text-[var(--ws-color-primary)]">
                           {frame.badge}
                         </span>
                       </div>
-                      <div className="font-semibold text-[var(--ws-color-text)]">{frame.title}</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">{frame.title}</div>
                       <p className="m-0 text-[var(--ws-color-text-secondary)]">{frame.detail}</p>
                     </div>
                   ))}
@@ -1066,8 +1066,8 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="font-mono font-bold text-[var(--ws-color-error)]">环节 3 · MAX_STEPS 保险丝</div>
-                    <h3 className="mt-0.5 m-0 text-base font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-mono font-medium text-[var(--ws-color-error)]">环节 3 · MAX_STEPS 保险丝</div>
+                    <h3 className="mt-0.5 m-0 text-base font-medium text-[var(--ws-color-text)]">
                       给自主循环系上安全带：模拟 503 接口抽风在第 3 步果断熔断
                     </h3>
                   </div>
@@ -1114,7 +1114,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                           !active
                             ? "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]"
                             : isFuse
-                              ? "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] font-semibold text-[var(--ws-color-error)]"
+                              ? "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] font-medium text-[var(--ws-color-error)]"
                               : "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-text)]",
                         )}
                       >
@@ -1134,12 +1134,12 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
               <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="font-semibold text-[var(--ws-color-primary)]">当堂互动快判 · 场景最低步数预算自测</div>
+                    <div className="font-medium text-[var(--ws-color-primary)]">当堂互动快判 · 场景最低步数预算自测</div>
                     <p className="mt-0.5 m-0 text-[var(--ws-color-text-secondary)]">
                       满足 <MathFormula tex="k_{\min} \le \text{MAX\_STEPS}" /> 才不会半途熔断——点击判断各场景最低需要几步：
                     </p>
                   </div>
-                  <span className="rounded bg-[var(--ws-color-surface-2)] px-2.5 py-1 font-mono font-semibold text-[var(--ws-color-text)]">
+                  <span className="rounded bg-[var(--ws-color-surface-2)] px-2.5 py-1 font-mono font-medium text-[var(--ws-color-text)]">
                     已答对{" "}
                     {THEORY_BUDGET_QUIZ.filter((q) => theoryBudgetAnswers[q.id] === q.expected).length} /{" "}
                     {THEORY_BUDGET_QUIZ.length}
@@ -1154,7 +1154,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                         key={q.id}
                         className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5"
                       >
-                        <div className="font-semibold text-[var(--ws-color-text)]">{q.scene}</div>
+                        <div className="font-medium text-[var(--ws-color-text)]">{q.scene}</div>
                         <div className="flex flex-wrap gap-2">
                           {[2, 3, 4].map((n) => (
                             <button
@@ -1209,7 +1209,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                 type="button"
                 size="sm"
                 onClick={() => (slideIdx < 3 ? setSlideIdx(slideIdx + 1) : goStep("experiment"))}
-                className="h-9 gap-1.5 text-xs font-semibold"
+                className="h-9 gap-1.5 text-xs font-medium"
               >
                 {slideIdx < 3 ? "下一页原理" : "进入 04 试验探究：双重危机重规划与护栏熔断实战"}
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -1222,7 +1222,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
         {step === "experiment" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 04 · 试验探究（约 15 分钟 · 双关规划挑战 + 自主重规划实验室 + 真 Python 代码接管）
               </span>
               <div className="grid gap-3 md:grid-cols-3">
@@ -1271,7 +1271,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-[var(--ws-color-text)]">
+                        <span className="block truncate text-sm font-medium text-[var(--ws-color-text)]">
                           {m.label}
                         </span>
                         <span className="block truncate text-xs text-[var(--ws-color-text-tertiary)]">
@@ -1317,7 +1317,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">
                           目标：暴雨 + 体育馆占满，切入 ReAct 并调足预算落地「B203 多媒体汇报厅」
                         </div>
                         <ConceptTipPopover
@@ -1367,7 +1367,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                       <div className="space-y-1">
                         <div className="flex justify-between">
                           <span>允许最大步数 MAX_STEPS</span>
-                          <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                          <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                             {c1MaxSteps} 步
                           </span>
                         </div>
@@ -1403,7 +1403,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">
                           目标：场地接口连续 503 超时，收紧保险丝在 3 步内果断熔断止损
                         </div>
                         <ConceptTipPopover
@@ -1424,7 +1424,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                       </div>
                       <div className="flex justify-between">
                         <span>保险丝阈值 MAX_STEPS</span>
-                        <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                        <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                           {c2MaxSteps} 步
                         </span>
                       </div>
@@ -1471,7 +1471,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                 <div className="grid gap-6 lg:grid-cols-12">
                 <aside className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">1. 配置校园活动与意外状况</div>
+                    <div className="font-medium text-[var(--ws-color-text)]">1. 配置校园活动与意外状况</div>
                     <input
                       type="text"
                       value={labActivityName}
@@ -1567,7 +1567,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                       type="button"
                       size="sm"
                       onClick={handleRecordLabLog}
-                      className="h-8 w-full gap-1.5 text-xs font-semibold"
+                      className="h-8 w-full gap-1.5 text-xs font-medium"
                     >
                       <BookmarkPlus className="h-3.5 w-3.5" />
                       记台账（{labSim.stepsUsed} 步 · {labSim.planSafe ? "安全 ✓" : "拦截/翻车"}）
@@ -1575,7 +1575,7 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                   </div>
 
                   <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       实验台账（{state.labLogs.length}）
                     </div>
                     {state.labLogs.length === 0 ? (
@@ -1601,12 +1601,12 @@ export const ReactPlanningLesson: React.FC<ReactPlanningLessonProps> = ({
                     />
                   </div>
                   <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-2">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       本轮步骤轨迹（定案：{labSim.finalVenue}）
                     </div>
                     {labSim.steps.map((st) => (
                       <div key={st.stepNo} className="rounded bg-[var(--ws-color-surface-2)] px-3 py-2">
-                        <span className="font-mono font-semibold text-[var(--ws-color-primary)]">
+                        <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                           S{st.stepNo}[{st.phase}]：
                         </span>
                         <span>{st.title} —— {st.detail}</span>

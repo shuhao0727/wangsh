@@ -130,7 +130,7 @@ export const MelonBoundarySvg: React.FC<MelonBoundarySvgProps> = ({
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">{title}</span>
+        <span className="font-medium text-[var(--ws-color-text)]">{title}</span>
       </div>
 
       <div className="overflow-hidden rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
@@ -455,7 +455,7 @@ export const DecisionTreeDiagramSvg: React.FC<DecisionTreeDiagramSvgProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">{title}</span>
+        <span className="font-medium text-[var(--ws-color-text)]">{title}</span>
         {highlightedNodeIds.length > 0 && (
           <span className="font-mono text-[var(--ws-color-primary)] tabular-nums">
             已锁定路径（{highlightedNodeIds.length} 层）
@@ -492,7 +492,7 @@ export const DecisionTreeDiagramSvg: React.FC<DecisionTreeDiagramSvgProps> = ({
                     y={midY}
                     textAnchor="middle"
                     fontSize={12}
-                    fontWeight={600}
+                    fontWeight={500}
                     fill={
                       activeEdge ? "var(--ws-color-primary)" : "var(--ws-color-text-tertiary)"
                     }
@@ -544,7 +544,7 @@ export const DecisionTreeDiagramSvg: React.FC<DecisionTreeDiagramSvgProps> = ({
                   y={y - 3}
                   textAnchor="middle"
                   fontSize={12}
-                  fontWeight={600}
+                  fontWeight={500}
                   fill="var(--ws-color-text)"
                 >
                   {truncatedChildren
@@ -619,7 +619,7 @@ export const DepthOverfitCurveSvg: React.FC<DepthOverfitCurveSvgProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">{title}</span>
+        <span className="font-medium text-[var(--ws-color-text)]">{title}</span>
         <div className="flex items-center gap-3 text-xs text-[var(--ws-color-text-secondary)]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-0.5 w-4 border-b-2 border-dashed border-[var(--ws-color-warning)]" />
@@ -705,7 +705,7 @@ export const DepthOverfitCurveSvg: React.FC<DepthOverfitCurveSvgProps> = ({
                   y={CURVE_H - CURVE_Y1 + 17}
                   textAnchor="middle"
                   fontSize={12}
-                  fontWeight={isActive ? 700 : 400}
+                  fontWeight={isActive ? 550 : 400}
                   fill={isActive ? "var(--ws-color-primary)" : "var(--ws-color-text-tertiary)"}
                 >
                   {pt.x}
@@ -760,7 +760,7 @@ export const EnsembleComparisonStrip: React.FC<EnsembleComparisonStripProps> = (
     return (
       <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-[var(--ws-color-text)]">
+          <span className="font-medium text-[var(--ws-color-text)]">
             森林集体投票现场：{props.targetName}
           </span>
           <span className="font-mono text-[var(--ws-color-primary)] tabular-nums">
@@ -775,7 +775,7 @@ export const EnsembleComparisonStrip: React.FC<EnsembleComparisonStripProps> = (
               key={v.treeIndex}
               title={`第 ${v.treeIndex} 棵树：${v.predicted === 1 ? "好瓜" : "次瓜"} (${(v.prob * 100).toFixed(0)}%)`}
               className={cn(
-                "rounded border px-2 py-1 font-mono text-xs font-semibold tabular-nums",
+                "rounded border px-2 py-1 font-mono text-xs font-medium tabular-nums",
                 v.predicted === 1
                   ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                   : "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
@@ -789,13 +789,13 @@ export const EnsembleComparisonStrip: React.FC<EnsembleComparisonStripProps> = (
         <div className="grid grid-cols-2 gap-3 font-mono text-xs tabular-nums">
           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
             <div className="font-sans text-[var(--ws-color-text-tertiary)]">单棵随机树均分</div>
-            <div className="mt-1 text-base font-bold text-[var(--ws-color-text)]">
+            <div className="mt-1 text-base font-medium text-[var(--ws-color-text)]">
               {props.avgSingleTestAcc.toFixed(1)}%
             </div>
           </div>
           <div className="rounded-lg bg-[var(--ws-color-primary-soft)] p-2.5">
             <div className="font-sans text-[var(--ws-color-primary)]">森林集体投票测试率</div>
-            <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
+            <div className="mt-1 text-base font-medium text-[var(--ws-color-primary)]">
               {props.forestTestAcc.toFixed(1)}%
             </div>
           </div>
@@ -808,7 +808,7 @@ export const EnsembleComparisonStrip: React.FC<EnsembleComparisonStripProps> = (
   return (
     <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">
+        <span className="font-medium text-[var(--ws-color-text)]">
           梯度提升（Boosting）逐轮错题残差递减条
         </span>
         <span className="font-mono text-[var(--ws-color-primary)] tabular-nums">
@@ -838,7 +838,7 @@ export const EnsembleComparisonStrip: React.FC<EnsembleComparisonStripProps> = (
                   style={{ height: `${pct}%` }}
                 />
               </div>
-              <span className="mt-1 font-mono text-xs font-semibold tabular-nums text-[var(--ws-color-text)]">
+              <span className="mt-1 font-mono text-xs font-medium tabular-nums text-[var(--ws-color-text)]">
                 R{r.round}
               </span>
               <span className="font-mono text-xs text-[var(--ws-color-primary)] tabular-nums">

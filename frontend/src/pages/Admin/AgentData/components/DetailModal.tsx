@@ -71,14 +71,14 @@ const isConversationMessage = (
   );
 };
 
-const agentTypeConfig: Record<string, { text: string; variant: BadgeVariant }> = {
-  general: { text: "通用智能体", variant: "info" },
-  openai: { text: "OpenAI 智能体", variant: "indigo" },
-  dify: { text: "Dify 智能体", variant: "violet" },
-  anthropic: { text: "Anthropic 智能体", variant: "warning" },
-  custom: { text: "自定义智能体", variant: "success" },
-  azure: { text: "Azure 智能体", variant: "cyan" },
-  system: { text: "系统智能体", variant: "neutral" },
+const GENERAL_TYPE_BADGE: { text: string; variant: BadgeVariant } = {
+  text: "通用智能体",
+  variant: "info",
+};
+
+const DIFY_TYPE_BADGE: { text: string; variant: BadgeVariant } = {
+  text: "Dify 智能体",
+  variant: "violet",
 };
 
 const MetaField: React.FC<{
@@ -100,15 +100,15 @@ const MarkdownContent: React.FC<{ content: string }> = ({ content }) => (
       "[&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2",
       "[&_blockquote]:my-2.5 [&_blockquote]:rounded-r-sm [&_blockquote]:border-l-2 [&_blockquote]:border-primary [&_blockquote]:bg-surface [&_blockquote]:px-3 [&_blockquote]:py-1.5 [&_blockquote]:text-text-secondary",
       "[&_code]:rounded [&_code]:bg-[var(--ws-color-surface-3)] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs [&_code]:text-[var(--ws-color-primary-active)]",
-      "[&_h1]:mb-2 [&_h1]:mt-3 [&_h1]:text-lg [&_h1]:font-semibold [&_h1]:leading-snug [&_h1:first-child]:mt-0",
-      "[&_h2]:mb-2 [&_h2]:mt-3 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:leading-snug [&_h2:first-child]:mt-0",
-      "[&_h3]:mb-1.5 [&_h3]:mt-2.5 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:leading-snug [&_h3:first-child]:mt-0",
-      "[&_h4]:mb-1.5 [&_h4]:mt-2 [&_h4]:text-base [&_h4]:font-semibold [&_h4]:leading-snug",
+      "[&_h1]:mb-2 [&_h1]:mt-3 [&_h1]:text-base [&_h1]:font-medium [&_h1]:leading-snug [&_h1:first-child]:mt-0",
+      "[&_h2]:mb-2 [&_h2]:mt-3 [&_h2]:text-base [&_h2]:font-medium [&_h2]:leading-snug [&_h2:first-child]:mt-0",
+      "[&_h3]:mb-1.5 [&_h3]:mt-2.5 [&_h3]:text-sm [&_h3]:font-medium [&_h3]:leading-snug [&_h3:first-child]:mt-0",
+      "[&_h4]:mb-1.5 [&_h4]:mt-2 [&_h4]:text-sm [&_h4]:font-medium [&_h4]:leading-snug",
       "[&_hr]:my-3 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-[var(--ws-color-border-secondary)]",
       "[&_li]:my-1 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5",
       "[&_p]:mb-2.5 [&_p:last-child]:mb-0",
       "[&_pre]:my-2.5 [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_pre]:rounded-[var(--ws-radius-sm)] [&_pre]:bg-[var(--ws-color-code-bg)] [&_pre]:px-3.5 [&_pre]:py-3 [&_pre]:font-mono [&_pre]:text-xs [&_pre]:leading-6 [&_pre]:text-[var(--ws-color-code-text)] [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-xs [&_pre_code]:text-inherit",
-      "[&_table]:my-2.5 [&_table]:w-full [&_table]:border-collapse [&_table]:text-xs [&_td]:border [&_td]:border-[var(--ws-color-border-secondary)] [&_td]:px-2.5 [&_td]:py-1.5 [&_th]:border [&_th]:border-[var(--ws-color-border-secondary)] [&_th]:bg-surface-2 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold",
+      "[&_table]:my-2.5 [&_table]:w-full [&_table]:border-collapse [&_table]:text-xs [&_td]:border [&_td]:border-[var(--ws-color-border-secondary)] [&_td]:px-2.5 [&_td]:py-1.5 [&_th]:border [&_th]:border-[var(--ws-color-border-secondary)] [&_th]:bg-surface-2 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-medium",
       "[&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5",
     ].join(" ")}
   >
@@ -189,7 +189,11 @@ const DetailModal: React.FC<DetailModalProps> = ({
   const user = record.user;
   const agent = record.moxing;
   const normalizedType = (agent?.agent_type || "").trim().toLowerCase();
-  const atConfig = normalizedType ? agentTypeConfig[normalizedType] : undefined;
+  const atConfig = normalizedType
+    ? normalizedType === "dify"
+      ? DIFY_TYPE_BADGE
+      : GENERAL_TYPE_BADGE
+    : undefined;
   const previewMessages = record.preview?.messages;
   const embeddedMessages = Array.isArray(previewMessages)
     ? previewMessages.filter(isConversationMessage)
@@ -221,7 +225,7 @@ const DetailModal: React.FC<DetailModalProps> = ({
       <DialogContent className="flex max-h-[88vh] min-h-[26rem] w-[calc(100%-1.5rem)] flex-col gap-0 overflow-hidden p-0 sm:w-full sm:max-w-4xl">
         <DialogHeader className="shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-surface px-6 py-4 pr-12 text-left">
           <div className="flex flex-wrap items-center gap-2">
-            <DialogTitle className="flex items-center gap-2 text-xl font-semibold leading-snug text-text-base">
+            <DialogTitle className="flex items-center gap-2 text-base font-medium leading-snug text-text-base">
               <Zap className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               智能体使用记录详情
             </DialogTitle>
@@ -248,7 +252,7 @@ const DetailModal: React.FC<DetailModalProps> = ({
         >
           <div className="grid gap-x-6 gap-y-3 md:grid-cols-2">
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-text-secondary">
                 <User className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                 学生信息
               </div>
@@ -285,7 +289,7 @@ const DetailModal: React.FC<DetailModalProps> = ({
             </div>
 
             <div className="min-w-0 border-t border-[var(--ws-color-border-secondary)] pt-3 md:border-l md:border-t-0 md:pl-6 md:pt-0">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-text-secondary">
                 <Bot
                   className="h-3.5 w-3.5 text-[var(--ws-color-indigo)]"
                   aria-hidden="true"
@@ -355,7 +359,7 @@ const DetailModal: React.FC<DetailModalProps> = ({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-surface px-6 py-5">
           <section className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-semibold text-text-base">
+              <div className="flex items-center gap-2 text-sm font-medium text-text-base">
                 <MessageSquare className="h-4 w-4 text-primary" aria-hidden="true" />
                 对话内容
               </div>

@@ -704,10 +704,10 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 神秘滤镜侦探赛）
               </span>
-              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+              <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                 左边是原图，右边是 AI「看一眼」后提取的特征图——猜出背后用了哪种 3×3 滤镜？
               </h2>
             </header>
@@ -745,7 +745,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
 
             <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-[var(--ws-color-text)]">
+                <span className="font-medium text-[var(--ws-color-text)]">
                   右侧高亮特征图由哪种 3×3 滤镜核提取？
                 </span>
                 <ConceptTipPopover label="看图破案技巧" title="怎么从特征图反推卷积核？" variant="tip" align="right">
@@ -776,7 +776,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                             : "border-[var(--ws-color-border-secondary)] hover:border-[var(--ws-color-primary)]",
                       )}
                     >
-                      <div className="font-semibold text-[var(--ws-color-text)]">{kp.name}</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">{kp.name}</div>
                       <div className="mt-0.5 text-[var(--ws-color-text-secondary)]">{kp.desc}</div>
                     </button>
                   );
@@ -790,7 +790,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
             </div>
 
             <div className="flex justify-end">
-              <Button type="button" onClick={() => goStep("explore")} className="h-9 gap-1.5 px-5 text-xs font-semibold">
+              <Button type="button" onClick={() => goStep("explore")} className="h-9 gap-1.5 px-5 text-xs font-medium">
                 <span>进入 ② 小组探究</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
@@ -803,14 +803,14 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   02 · 小组探究（约 8 分钟）
                 </span>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   移动 3×3 滑窗并改权重，观察特征图如何重绘
                 </h2>
               </div>
-              <Button type="button" size="sm" onClick={() => goStep("theory")} className="h-9 gap-1.5 px-4 text-xs font-semibold">
+              <Button type="button" size="sm" onClick={() => goStep("theory")} className="h-9 gap-1.5 px-4 text-xs font-medium">
                 <span>带着发现进 ③ 理论讲解</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
@@ -818,7 +818,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
 
             <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2">
-                <span className="font-semibold text-[var(--ws-color-text)]">卷积滑窗与超参控制台</span>
+                <span className="font-medium text-[var(--ws-color-text)]">卷积滑窗与超参控制台</span>
                 <ConceptTipPopover label="Padding / Stride 是什么？" title="卷积超参速查" align="right">
                   <p className="m-0">
                     <strong>Padding（补零）</strong>：在图像四周补 1 圈 0，让 3×3 滑窗能覆盖边角，输出尺寸保持 12×12。
@@ -931,7 +931,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
             />
 
             <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs space-y-1.5">
-              <div className="font-semibold text-[var(--ws-color-text)]">小组观察笔记</div>
+              <div className="font-medium text-[var(--ws-color-text)]">小组观察笔记</div>
               <textarea
                 rows={2}
                 value={state.exploreNote}
@@ -947,10 +947,10 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
         {step === "theory" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                 03 · 理论讲解（约 8 分钟 · 4 页核心视觉原理）
               </span>
-              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+              <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                 {slide.title}
               </h2>
             </header>
@@ -964,7 +964,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                   className={cn(
                     "rounded-lg border px-3 py-2.5 text-left text-xs transition-colors",
                     slideIdx === idx
-                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                   )}
                 >
@@ -1033,7 +1033,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               ) : (
-                <Button type="button" onClick={() => goStep("experiment")} className="h-9 gap-1.5 px-5 text-xs font-semibold">
+                <Button type="button" onClick={() => goStep("experiment")} className="h-9 gap-1.5 px-5 text-xs font-medium">
                   <span>进入 ④ 试验探究与手写 CNN 实验室</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -1048,14 +1048,14 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟）
                   </span>
-                  <h2 className={cn("mt-0.5 m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                  <h2 className={cn("mt-0.5 m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                     自造边缘核、挑战 3 像素对抗，并实测手写数字 CNN
                   </h2>
                 </div>
-                <Button type="button" size="sm" onClick={() => goStep("report")} className="h-9 gap-1.5 px-4 text-xs font-semibold">
+                <Button type="button" size="sm" onClick={() => goStep("report")} className="h-9 gap-1.5 px-4 text-xs font-medium">
                   <span>汇总成果进 ⑤ 小组汇报</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -1085,7 +1085,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                     >
                       <Icon className="h-4 w-4 shrink-0 text-[var(--ws-color-primary)]" />
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-[var(--ws-color-text)]">{t.title}</div>
+                        <div className="text-xs font-medium text-[var(--ws-color-text)]">{t.title}</div>
                         <div className="truncate text-xs text-[var(--ws-color-text-tertiary)]">{t.sub}</div>
                       </div>
                     </button>
@@ -1139,7 +1139,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                 {challengeTab === "kernel" ? (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-3 text-xs lg:col-span-5">
-                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                         设计 3×3 权重矩阵：让横线测试图强响应、纯竖线图近零响应
                       </h3>
                       <div className="grid max-w-xs grid-cols-3 gap-2">
@@ -1158,7 +1158,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                                   ),
                                 );
                               }}
-                              className="h-10 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-center font-mono text-sm font-bold"
+                              className="h-10 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-center font-mono text-sm font-medium"
                               ariaLabel={`自造核格子 ${kr},${kc}`}
                             />
                           )),
@@ -1185,13 +1185,13 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                       <div className="grid grid-cols-2 gap-3">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
                           <div className="text-[var(--ws-color-text-tertiary)]">横线测试图平均响应</div>
-                          <div className="mt-1 font-mono text-xl font-bold text-[var(--ws-color-primary)]">
+                          <div className="mt-1 font-mono text-xl font-medium text-[var(--ws-color-primary)]">
                             {kernelChallengeEval.horizScore.toFixed(2)}
                           </div>
                         </div>
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
                           <div className="text-[var(--ws-color-text-tertiary)]">竖线对照图平均响应</div>
-                          <div className="mt-1 font-mono text-xl font-bold text-[var(--ws-color-text)]">
+                          <div className="mt-1 font-mono text-xl font-medium text-[var(--ws-color-text)]">
                             {kernelChallengeEval.vertScore.toFixed(2)}
                           </div>
                         </div>
@@ -1207,7 +1207,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                         {kernelChallengeEval.passed ? (
                           <>
                             横线平均响应 {kernelChallengeEval.horizScore.toFixed(2)} 显著高于竖线 {kernelChallengeEval.vertScore.toFixed(2)}。
-                            <div className="mt-1 inline-flex items-center gap-1 font-bold">
+                            <div className="mt-1 inline-flex items-center gap-1 font-medium">
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               <span>卷积核设计通关！</span>
                             </div>
@@ -1224,7 +1224,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-3 text-xs lg:col-span-5">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-semibold text-[var(--ws-color-text)]">选择数字靶机：</span>
+                        <span className="font-medium text-[var(--ws-color-text)]">选择数字靶机：</span>
                         {[3, 5, 8, 9].map((d) => (
                           <button
                             key={d}
@@ -1234,7 +1234,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                               setAdvGrid(CNN_DIGIT_TEMPLATES[d].map((r) => [...r]));
                             }}
                             className={cn(
-                              "rounded border px-2.5 py-1 font-mono font-bold",
+                              "rounded border px-2.5 py-1 font-mono font-medium",
                               advDigit === d
                                 ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)]",
@@ -1253,13 +1253,13 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                       />
                     </div>
                     <div className="space-y-3 text-xs lg:col-span-7">
-                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                         任务目标：仅反转最多 3 个边缘像素点，让 CNN 对当前数字 {advDigit} 的置信度跌落 ≥ 12% 或直接误判成别的数字！
                       </h3>
                       <div className="grid grid-cols-2 gap-3">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
                           <div className="text-[var(--ws-color-text-tertiary)]">改前原数字 {advDigit} 信心</div>
-                          <div className="mt-1 font-mono text-xl font-bold text-[var(--ws-color-primary)]">
+                          <div className="mt-1 font-mono text-xl font-medium text-[var(--ws-color-primary)]">
                             {(advBasePred.confidence * 100).toFixed(1)}%
                           </div>
                         </div>
@@ -1267,7 +1267,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                           <div className="text-[var(--ws-color-text-tertiary)]">微扰后预测</div>
                           <div
                             className={cn(
-                              "mt-1 font-mono text-xl font-bold",
+                              "mt-1 font-mono text-xl font-medium",
                               advCurPred.predictedDigit !== advDigit
                                 ? "text-[var(--ws-color-error)]"
                                 : "text-[var(--ws-color-text)]",
@@ -1311,7 +1311,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
               <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs lg:col-span-5">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-[var(--ws-color-text)]">手写 0–9 画板或点击载入模板</span>
+                    <span className="font-medium text-[var(--ws-color-text)]">手写 0–9 画板或点击载入模板</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -1335,7 +1335,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                           setLabGrid(CNN_DIGIT_TEMPLATES[d].map((r) => [...r]));
                         }}
                         className={cn(
-                          "rounded border py-1 font-mono font-bold",
+                          "rounded border py-1 font-mono font-medium",
                           labDigitRef === d
                             ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)]",
@@ -1389,17 +1389,17 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                     <>
                       <div className="grid gap-3 sm:grid-cols-2">
                         <div className="rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-3.5">
-                          <div className="font-semibold text-[var(--ws-color-primary)]">轻量 4 通道 CNN 识别结果</div>
-                          <div className="mt-1 font-mono text-2xl font-bold text-[var(--ws-color-text)]">
+                          <div className="font-medium text-[var(--ws-color-primary)]">轻量 4 通道 CNN 识别结果</div>
+                          <div className="mt-1 font-mono text-xl font-medium text-[var(--ws-color-text)]">
                             数字 {labCnnPred.predictedDigit}{" "}
-                            <span className="text-sm font-semibold text-[var(--ws-color-primary)]">
+                            <span className="text-sm font-medium text-[var(--ws-color-primary)]">
                               ({(labCnnPred.confidence * 100).toFixed(1)}%)
                             </span>
                           </div>
                         </div>
                         <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5">
-                          <div className="font-semibold text-[var(--ws-color-text-secondary)]">无池化平铺像素基线对比</div>
-                          <div className="mt-1 font-mono text-2xl font-bold text-[var(--ws-color-text)]">
+                          <div className="font-medium text-[var(--ws-color-text-secondary)]">无池化平铺像素基线对比</div>
+                          <div className="mt-1 font-mono text-xl font-medium text-[var(--ws-color-text)]">
                             数字 {labFlatPred.predictedDigit}{" "}
                             <span className="text-sm font-normal text-[var(--ws-color-text-tertiary)]">
                               ({(labFlatPred.confidence * 100).toFixed(1)}%)
@@ -1409,11 +1409,11 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                       </div>
 
                       <div className="space-y-1.5">
-                        <div className="font-semibold text-[var(--ws-color-text)]">Top-3 类别概率分布</div>
+                        <div className="font-medium text-[var(--ws-color-text)]">Top-3 类别概率分布</div>
                         <div className="space-y-1.5">
                           {labCnnPred.top3.map((item) => (
                             <div key={item.digit} className="flex items-center gap-2 font-mono">
-                              <span className="w-10 font-bold">数字 {item.digit}</span>
+                              <span className="w-10 font-medium">数字 {item.digit}</span>
                               <div className="h-3 flex-1 overflow-hidden rounded bg-[var(--ws-color-surface-2)]">
                                 <div
                                   className="h-full bg-[var(--ws-color-primary)]"
@@ -1428,7 +1428,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
 
                       <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="font-semibold text-[var(--ws-color-text)]">实时提取的 4 通道边缘特征图 + 池化摘要</div>
+                        <div className="font-medium text-[var(--ws-color-text)]">实时提取的 4 通道边缘特征图 + 池化摘要</div>
                         <div className="flex items-center gap-2">
                           <MathFormula
                             tex={String.raw`12^2 \xrightarrow{3\times 3} 10^2 \xrightarrow{\text{Pool}} 5^2`}
@@ -1462,7 +1462,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                   />
                   {state.labLogs.length > 0 && (
                     <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-2.5">
-                      <div className="font-semibold text-[var(--ws-color-text)]">实验台账（{state.labLogs.length}）</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">实验台账（{state.labLogs.length}）</div>
                       <div className="max-h-32 space-y-1 overflow-y-auto">
                         {state.labLogs.map((l) => (
                           <div
@@ -1470,7 +1470,7 @@ export const CnnLesson: React.FC<CnnLessonProps> = ({
                             className="flex items-center justify-between gap-2 rounded bg-[var(--ws-color-surface-2)] px-2.5 py-1"
                           >
                             <span className="truncate text-[var(--ws-color-text-secondary)]">{l.summary}</span>
-                            <span className="flex shrink-0 items-center gap-1.5 font-mono font-bold text-[var(--ws-color-primary)]">
+                            <span className="flex shrink-0 items-center gap-1.5 font-mono font-medium text-[var(--ws-color-primary)]">
                               {l.cnnConf}%
                               <button
                                 type="button"

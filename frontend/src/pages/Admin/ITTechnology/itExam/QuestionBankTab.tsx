@@ -403,13 +403,13 @@ const QuestionBankTab: React.FC = () => {
       >
         <table className="w-full min-w-[54rem] border-collapse text-left text-sm">
           <thead className="sticky top-0 z-10 bg-[var(--ws-table-header-bg)]">
-            <tr className="border-y border-[var(--ws-color-border-secondary)] text-xs font-semibold text-text-secondary">
-              <th className="w-[4.5rem] px-3 py-2.5 font-semibold">ID</th>
-              <th className="w-[8.5rem] px-3 py-2.5 font-semibold">题型 / 分值</th>
-              <th className="px-3 py-2.5 font-semibold">标题与出处</th>
-              <th className="w-[15rem] px-3 py-2.5 font-semibold">常考知识点</th>
-              <th className="w-[5.5rem] px-3 py-2.5 font-semibold">真题频次</th>
-              <th className="w-[8.5rem] px-3 py-2.5 text-right font-semibold">操作</th>
+            <tr className="border-y border-[var(--ws-color-border-secondary)] text-xs font-medium text-text-secondary">
+              <th className="w-[4.5rem] px-3 py-2.5 font-medium">ID</th>
+              <th className="w-[8.5rem] px-3 py-2.5 font-medium">题型 / 分值</th>
+              <th className="px-3 py-2.5 font-medium">标题与出处</th>
+              <th className="w-[15rem] px-3 py-2.5 font-medium">常考知识点</th>
+              <th className="w-[5.5rem] px-3 py-2.5 font-medium">真题频次</th>
+              <th className="w-[8.5rem] px-3 py-2.5 text-right font-medium">操作</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--ws-color-border-secondary)]">
@@ -439,7 +439,7 @@ const QuestionBankTab: React.FC = () => {
                     </span>
                   </td>
                   <td className="px-3 py-2">
-                    <span className="inline-flex items-center rounded-full bg-primary-soft px-2 py-0.5 font-mono text-xs font-semibold text-primary tabular-nums">
+                    <span className="inline-flex items-center rounded-full bg-primary-soft px-2 py-0.5 font-mono text-xs font-medium text-primary tabular-nums">
                       ×{item.appear_count}
                     </span>
                   </td>
@@ -612,7 +612,7 @@ const QuestionBankTab: React.FC = () => {
           </DialogHeader>
           <div className="space-y-3 text-xs">
             <p className="text-text-secondary">
-              题目：<strong>{whitelistTarget?.title}</strong>。加入白名单后，后续学生提交相同写法将由规则引擎毫秒级直判满分，不再消耗 AI Token。
+              题目：<strong className="font-medium text-text-base">{whitelistTarget?.title}</strong>。加入白名单后，后续学生提交相同写法将由规则引擎毫秒级直判满分，不再消耗 AI Token。
             </p>
             <div className="grid grid-cols-2 gap-2">
               {whitelistTarget?.section_type === "comprehensive" && (

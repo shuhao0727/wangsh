@@ -82,7 +82,7 @@ const GamesPage: React.FC = () => {
               aria-hidden="true"
             />
             <div className="flex min-w-0 items-center gap-2">
-              <h1 className="m-0 truncate text-base font-semibold text-text-base">互动课程</h1>
+              <h1 className="m-0 truncate text-base font-medium text-text-base">互动课程</h1>
               <span
                 aria-live="polite"
                 className="shrink-0 rounded-full border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono text-xs font-medium text-text-secondary tabular-nums"
@@ -151,7 +151,7 @@ const GamesPage: React.FC = () => {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-base font-semibold text-text-base transition-colors group-hover:text-primary">
+                      <span className="truncate text-base font-medium text-text-base transition-colors group-hover:text-primary">
                         {game.title}
                       </span>
                     </div>

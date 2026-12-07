@@ -1097,10 +1097,10 @@ ${userCode}`;
             <div className="space-y-6">
               <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-5">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     01 · 情景引入（约 4 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     只看你的 5 个评分，AI 能猜出第 6 部作品打几分吗？
                   </h2>
                   <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1120,7 +1120,7 @@ ${userCode}`;
 
               <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
-                  <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                  <div className="text-xs font-medium text-[var(--ws-color-text)]">
                     你的已知评分（共 5 部）
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -1135,7 +1135,7 @@ ${userCode}`;
                             {REC_ITEMS[itemIndex].title}
                           </span>
                         </span>
-                        <span className="shrink-0 font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                        <span className="shrink-0 font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
                           {DEFAULT_CURRENT_RATINGS[itemIndex]} ★
                         </span>
                       </div>
@@ -1144,7 +1144,7 @@ ${userCode}`;
 
                   <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                      <span className="text-xs font-medium text-[var(--ws-color-text)]">
                         隐藏题：《{REC_ITEMS[INTRO_HIDDEN_ITEM_INDEX].title}》真实评分
                       </span>
                       <span className="font-mono text-xs text-[var(--ws-color-text-tertiary)]">
@@ -1157,17 +1157,17 @@ ${userCode}`;
                       <div className="mt-3 grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                         <div className="rounded bg-[var(--ws-color-surface)] p-2">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">你的猜测</div>
-                          <div className="mt-0.5 text-base font-bold">{persisted.introGuess} ★</div>
+                          <div className="mt-0.5 text-base font-medium">{persisted.introGuess} ★</div>
                         </div>
                         <div className="rounded bg-[var(--ws-color-surface)] p-2">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">AI 预测</div>
-                          <div className="mt-0.5 text-base font-bold text-[var(--ws-color-primary)]">
+                          <div className="mt-0.5 text-base font-medium text-[var(--ws-color-primary)]">
                             {introPrediction.predicted?.toFixed(2)} ★
                           </div>
                         </div>
                         <div className="rounded bg-[var(--ws-color-surface)] p-2">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">真实评分</div>
-                          <div className="mt-0.5 text-base font-bold text-[var(--ws-color-warning)]">
+                          <div className="mt-0.5 text-base font-medium text-[var(--ws-color-warning)]">
                             {INTRO_HIDDEN_TRUE_RATING} ★
                           </div>
                         </div>
@@ -1190,7 +1190,7 @@ ${userCode}`;
 
                 <div className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-                    <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                    <div className="text-xs font-medium text-[var(--ws-color-text)]">
                       你的猜测：AI 会给《舌尖上的中国》打几分？
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -1200,7 +1200,7 @@ ${userCode}`;
                           type="button"
                           onClick={() => handleIntroGuess(value)}
                           className={cn(
-                            "h-9 flex-1 rounded-md border text-sm font-semibold",
+                            "h-9 flex-1 rounded-md border text-sm font-medium",
                             persisted.introGuess === value
                               ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
@@ -1227,7 +1227,7 @@ ${userCode}`;
                   </div>
 
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ws-color-primary)]">
+                    <div className="flex items-center gap-2 text-xs font-medium text-[var(--ws-color-primary)]">
                       <Users className="h-4 w-4" />
                       <span>你的灵魂搭子 Top-3</span>
                     </div>
@@ -1238,11 +1238,11 @@ ${userCode}`;
                           className="flex items-center justify-between rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs"
                         >
                           <span className="flex min-w-0 items-center gap-2">
-                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--ws-color-primary)] text-xs font-bold text-white">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--ws-color-primary)] text-xs font-medium text-white">
                               {index + 1}
                             </span>
                             <span className="min-w-0">
-                              <span className="block truncate font-semibold text-[var(--ws-color-text)]">
+                              <span className="block truncate font-medium text-[var(--ws-color-text)]">
                                 {neighbor.user.name} · {neighbor.user.persona}
                               </span>
                               <span className="block text-[var(--ws-color-text-tertiary)]">
@@ -1250,7 +1250,7 @@ ${userCode}`;
                               </span>
                             </span>
                           </span>
-                          <span className="shrink-0 font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                          <span className="shrink-0 font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
                             {(neighbor.similarity * 100).toFixed(0)}%
                           </span>
                         </div>
@@ -1259,7 +1259,7 @@ ${userCode}`;
                   </div>
 
                   <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                    <div className="text-xs font-medium text-[var(--ws-color-text)]">
                       AI 猜你也会喜欢（Top-3）
                     </div>
                     {introResult.recommendations.slice(0, 3).map((prediction, index) => (
@@ -1278,7 +1278,7 @@ ${userCode}`;
                             {REC_ITEMS[prediction.itemIndex].title}
                           </span>
                         </span>
-                        <span className="shrink-0 font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                        <span className="shrink-0 font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
                           {prediction.predicted?.toFixed(1)} ★
                         </span>
                       </div>
@@ -1286,7 +1286,7 @@ ${userCode}`;
                   </div>
 
                   <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       热身直觉：AI 凭什么猜你的评分？
                     </div>
                     <div className="space-y-1.5">
@@ -1304,13 +1304,13 @@ ${userCode}`;
                             className={cn(
                               "flex w-full items-start gap-2 rounded-lg border px-3 py-2 text-left",
                               selected && option.key === "B"
-                                ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-semibold text-[var(--ws-color-text)]"
+                                ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-medium text-[var(--ws-color-text)]"
                                 : selected
                                   ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-text)]"
                                   : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)] hover:border-[var(--ws-color-primary)]",
                             )}
                           >
-                            <span className="font-mono font-bold">{option.key}.</span>
+                            <span className="font-mono font-medium">{option.key}.</span>
                             <span>{option.text}</span>
                           </button>
                         );
@@ -1338,10 +1338,10 @@ ${userCode}`;
             <div className="space-y-6">
               <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     02 · 小组探究（约 8 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     改一条评分，看灵魂搭子与推荐榜如何重新洗牌
                   </h2>
                 </div>
@@ -1380,7 +1380,7 @@ ${userCode}`;
               <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
                   <div className="space-y-2">
-                    <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                    <div className="text-xs font-medium text-[var(--ws-color-text)]">
                       1. 一键兴趣画像（会覆盖你的评分）：
                     </div>
                     <div className="grid grid-cols-2 gap-1.5 xl:grid-cols-3">
@@ -1392,7 +1392,7 @@ ${userCode}`;
                           className={cn(
                             "rounded-md border px-2 py-1.5 text-left text-xs font-medium",
                             presetKey === preset.key
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)] hover:border-[var(--ws-color-primary)]",
                           )}
                         >
@@ -1406,7 +1406,7 @@ ${userCode}`;
                   </div>
 
                   <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                    <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                    <div className="text-xs font-medium text-[var(--ws-color-text)]">
                       2. 手动给我的评分（点击同一星级可取消）：
                     </div>
                     <div className="space-y-1 pr-1">
@@ -1441,7 +1441,7 @@ ${userCode}`;
                                     onClick={() => handleSetRating(itemIndex, value)}
                                     aria-label={`给${item.title}打${value}分`}
                                     className={cn(
-                                      "flex h-7 w-7 items-center justify-center rounded text-xs font-semibold",
+                                      "flex h-7 w-7 items-center justify-center rounded text-xs font-medium",
                                       currentRatings[itemIndex] === value
                                         ? "bg-[var(--ws-color-primary)] text-white"
                                         : "bg-[var(--ws-color-surface)] text-[var(--ws-color-text-tertiary)] hover:bg-[var(--ws-color-primary-soft)] hover:text-[var(--ws-color-primary)]",
@@ -1461,7 +1461,7 @@ ${userCode}`;
                   <div className="grid gap-3 border-t border-[var(--ws-color-border-secondary)] pt-3 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="text-xs font-semibold text-[var(--ws-color-text)]">相似度度量</div>
+                        <div className="text-xs font-medium text-[var(--ws-color-text)]">相似度度量</div>
                         <ConceptTipPopover
                           label="术语速查"
                           title="度量 · 中心化 · 多样性重排"
@@ -1493,7 +1493,7 @@ ${userCode}`;
                             className={cn(
                               "rounded border px-2 py-1 text-xs font-medium",
                               metric === option.key
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -1504,8 +1504,8 @@ ${userCode}`;
                     </div>
                     <div className="space-y-1.5">
                       <div className="flex justify-between text-xs">
-                        <span className="font-semibold text-[var(--ws-color-text)]">邻居数 K</span>
-                        <span className="font-mono font-bold tabular-nums">{k}</span>
+                        <span className="font-medium text-[var(--ws-color-text)]">邻居数 K</span>
+                        <span className="font-mono font-medium tabular-nums">{k}</span>
                       </div>
                       <input
                         type="range"
@@ -1552,7 +1552,7 @@ ${userCode}`;
 
                 <div className="space-y-4 lg:col-span-5">
                   <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="flex items-center justify-between text-xs font-semibold text-[var(--ws-color-text)]">
+                    <div className="flex items-center justify-between text-xs font-medium text-[var(--ws-color-text)]">
                       <span>灵魂搭子 Top-3</span>
                       <span className="font-mono font-normal tabular-nums text-[var(--ws-color-text-tertiary)]">
                         {recResult.neighbors.length} 位候选
@@ -1569,11 +1569,11 @@ ${userCode}`;
                           className="flex items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs"
                         >
                           <span className="flex min-w-0 items-center gap-2">
-                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--ws-color-primary)] text-xs font-bold text-white">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--ws-color-primary)] text-xs font-medium text-white">
                               {index + 1}
                             </span>
                             <span className="min-w-0">
-                              <span className="block truncate font-semibold text-[var(--ws-color-text)]">
+                              <span className="block truncate font-medium text-[var(--ws-color-text)]">
                                 {neighbor.user.name} · {neighbor.user.persona}
                               </span>
                               <span className="block text-[var(--ws-color-text-tertiary)]">
@@ -1581,7 +1581,7 @@ ${userCode}`;
                               </span>
                             </span>
                           </span>
-                          <span className="shrink-0 font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                          <span className="shrink-0 font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
                             {(neighbor.similarity * 100).toFixed(0)}%
                           </span>
                         </div>
@@ -1590,7 +1590,7 @@ ${userCode}`;
                   </div>
 
                   <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="flex items-center justify-between text-xs font-semibold text-[var(--ws-color-text)]">
+                    <div className="flex items-center justify-between text-xs font-medium text-[var(--ws-color-text)]">
                       <span>为你推荐（未体验）</span>
                       <span className="font-mono font-normal tabular-nums text-[var(--ws-color-text-tertiary)]">
                         多样性 {recResult.diversityPct.toFixed(0)}%
@@ -1609,12 +1609,12 @@ ${userCode}`;
                           className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs"
                         >
                           <span className="flex min-w-0 items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-[var(--ws-color-text-tertiary)]">
+                            <span className="font-mono text-xs font-medium text-[var(--ws-color-text-tertiary)]">
                               {index + 1}
                             </span>
                             <span className="min-w-0">
                               <span className="flex items-center gap-1.5">
-                                <span className="truncate font-semibold text-[var(--ws-color-text)]">
+                                <span className="truncate font-medium text-[var(--ws-color-text)]">
                                   {item.title}
                                 </span>
                                 <CategoryTag category={item.category} />
@@ -1625,7 +1625,7 @@ ${userCode}`;
                             </span>
                           </span>
                           <span className="shrink-0 text-right">
-                            <span className="block font-mono text-base font-bold tabular-nums text-[var(--ws-color-primary)]">
+                            <span className="block font-mono text-base font-medium tabular-nums text-[var(--ws-color-primary)]">
                               {starText(prediction.predicted)}
                             </span>
                             <span className="block text-xs text-[var(--ws-color-text-tertiary)]">
@@ -1639,7 +1639,7 @@ ${userCode}`;
                   </div>
 
                   <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                    <div className="text-xs font-medium text-[var(--ws-color-text)]">
                       推荐洞察
                     </div>
                     <p className="m-0 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1648,7 +1648,7 @@ ${userCode}`;
                     <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded bg-[var(--ws-color-surface-2)] p-2">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">邻居平均相似度</div>
-                        <div className="mt-0.5 font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-0.5 font-medium text-[var(--ws-color-primary)]">
                           {recResult.neighbors.length > 0
                             ? `${(
                                 (recResult.neighbors.reduce(
@@ -1663,7 +1663,7 @@ ${userCode}`;
                       </div>
                       <div className="rounded bg-[var(--ws-color-surface-2)] p-2">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">全站均分兜底</div>
-                        <div className="mt-0.5 font-bold">{recResult.fallbackCount} 条</div>
+                        <div className="mt-0.5 font-medium">{recResult.fallbackCount} 条</div>
                       </div>
                     </div>
                   </div>
@@ -1672,12 +1672,12 @@ ${userCode}`;
 
               <div className="grid gap-5 lg:grid-cols-12">
                 <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 lg:col-span-7">
-                  <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                  <div className="text-xs font-medium text-[var(--ws-color-text)]">
                     全站热榜（未体验） vs 为你推荐
                   </div>
                   <div className="mt-2 grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1.5">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text-tertiary)]">全站热门</div>
+                      <div className="text-xs font-medium text-[var(--ws-color-text-tertiary)]">全站热门</div>
                       {recResult.popularUnrated.slice(0, 3).map((prediction, index) => (
                         <div
                           key={`pop-${prediction.itemIndex}`}
@@ -1693,7 +1693,7 @@ ${userCode}`;
                       ))}
                     </div>
                     <div className="space-y-1.5">
-                      <div className="text-xs font-semibold text-[var(--ws-color-primary)]">为你推荐</div>
+                      <div className="text-xs font-medium text-[var(--ws-color-primary)]">为你推荐</div>
                       {recResult.recommendations.slice(0, 3).map((prediction, index) => (
                         <div
                           key={`rec-${prediction.itemIndex}`}
@@ -1702,7 +1702,7 @@ ${userCode}`;
                           <span className="truncate font-medium">
                             {index + 1}. {REC_ITEMS[prediction.itemIndex].title}
                           </span>
-                          <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                          <span className="font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
                             {prediction.predicted?.toFixed(1)} ★
                           </span>
                         </div>
@@ -1715,7 +1715,7 @@ ${userCode}`;
                 </div>
 
                 <label className="block space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs lg:col-span-5">
-                  <span className="font-semibold text-[var(--ws-color-text)]">小组发现与猜想记录：</span>
+                  <span className="font-medium text-[var(--ws-color-text)]">小组发现与猜想记录：</span>
                   <textarea
                     rows={4}
                     value={persisted.exploreGuess}
@@ -1757,10 +1757,10 @@ ${userCode}`;
           {step === "theory" && (
             <div className="space-y-6">
               <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   03 · 理论讲解（约 8 分钟）
                 </span>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   4 页互动图解：向量夹角 → 加权预测 → 度量差异 → 冷启动与茧房
                 </h2>
               </header>
@@ -1779,7 +1779,7 @@ ${userCode}`;
                     className={cn(
                       "rounded-lg border px-3 py-2.5 text-left text-xs font-medium",
                       theoryTab === index
-                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                     )}
                   >
@@ -1825,7 +1825,7 @@ ${userCode}`;
                           className={cn(
                             "rounded border px-2 py-1 text-xs",
                             theoryUser === user.id
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1836,19 +1836,19 @@ ${userCode}`;
                     <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">余弦</div>
-                        <div className="mt-0.5 text-base font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-0.5 text-base font-medium text-[var(--ws-color-primary)]">
                           {theoryMetricPair?.cosine.toFixed(3)}
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">Pearson</div>
-                        <div className="mt-0.5 text-base font-bold text-[var(--ws-color-indigo)]">
+                        <div className="mt-0.5 text-base font-medium text-[var(--ws-color-indigo)]">
                           {theoryMetricPair?.pearson.toFixed(3)}
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">共同评分</div>
-                        <div className="mt-0.5 text-base font-bold">
+                        <div className="mt-0.5 text-base font-medium">
                           {theoryMetricPair?.sharedCount} 项
                         </div>
                       </div>
@@ -1887,7 +1887,7 @@ ${userCode}`;
                           className={cn(
                             "rounded border px-2 py-1 text-xs",
                             theoryItem === itemIndex
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1918,13 +1918,13 @@ ${userCode}`;
                     <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">加权预测</div>
-                        <div className="mt-0.5 text-lg font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-0.5 text-lg font-medium text-[var(--ws-color-primary)]">
                           {theoryPrediction.predicted?.toFixed(2) ?? "—"}
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">简单平均</div>
-                        <div className="mt-0.5 text-lg font-bold">
+                        <div className="mt-0.5 text-lg font-medium">
                           {theorySimpleAverage?.toFixed(2) ?? "—"}
                         </div>
                       </div>
@@ -1932,7 +1932,7 @@ ${userCode}`;
                     <div className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] p-3 text-xs">
                       <div className="flex justify-between">
                         <span>邻居数 K</span>
-                        <span className="font-mono font-bold tabular-nums">{theoryK}</span>
+                        <span className="font-mono font-medium tabular-nums">{theoryK}</span>
                       </div>
                       <input
                         type="range"
@@ -1959,7 +1959,7 @@ ${userCode}`;
                             className={cn(
                               "rounded border px-2 py-1 text-xs",
                               theoryMetric === option.key
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2071,7 +2071,7 @@ ${userCode}`;
                     <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">矩阵填充率</div>
-                        <div className="mt-0.5 text-base font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-0.5 text-base font-medium text-[var(--ws-color-primary)]">
                           {fillRate.toFixed(1)}%
                         </div>
                       </div>
@@ -2079,7 +2079,7 @@ ${userCode}`;
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           当前共同评分（{selectedMetricPair?.name ?? "—"}）
                         </div>
-                        <div className="mt-0.5 text-base font-bold">
+                        <div className="mt-0.5 text-base font-medium">
                           {selectedMetricPair?.sharedCount ?? "—"} 项
                         </div>
                       </div>
@@ -2103,7 +2103,7 @@ ${userCode}`;
                         className={cn(
                           "rounded-md border px-3 py-1.5 text-xs font-medium",
                           coldCase === item.key
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -2122,20 +2122,20 @@ ${userCode}`;
                         <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">可用邻居</div>
-                            <div className="mt-0.5 text-base font-bold text-[var(--ws-color-error)]">
+                            <div className="mt-0.5 text-base font-medium text-[var(--ws-color-error)]">
                               {coldStart.newUserNeighbors.length}
                             </div>
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">热榜兜底</div>
-                            <div className="mt-0.5 text-base font-bold">
+                            <div className="mt-0.5 text-base font-medium">
                               {coldStart.newUserFallbackCount} 条
                             </div>
                           </div>
                         </div>
                       </div>
                       <div className="space-y-2 lg:col-span-6">
-                        <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                        <div className="text-xs font-medium text-[var(--ws-color-text)]">
                           冷启动推荐（实际会退化成热榜）
                         </div>
                         {coldStart.newUserRecommendations.slice(0, 3).map((prediction, index) => (
@@ -2166,20 +2166,20 @@ ${userCode}`;
                         <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">评分数</div>
-                            <div className="mt-0.5 text-base font-bold text-[var(--ws-color-error)]">
+                            <div className="mt-0.5 text-base font-medium text-[var(--ws-color-error)]">
                               {coldStart.newItemCount}
                             </div>
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">可否协同推荐</div>
-                            <div className="mt-0.5 text-base font-bold">
+                            <div className="mt-0.5 text-base font-medium">
                               {coldStart.newItemRecommendable ? "可以" : "不可以"}
                             </div>
                           </div>
                         </div>
                       </div>
                       <div className="space-y-2 lg:col-span-6">
-                        <div className="text-xs font-semibold text-[var(--ws-color-text)]">破冰方案</div>
+                        <div className="text-xs font-medium text-[var(--ws-color-text)]">破冰方案</div>
                         {[
                           "内容标签：科幻 / 科普 / 夜间活动",
                           "专家或老师先给一个可信基准分",
@@ -2206,20 +2206,20 @@ ${userCode}`;
                         <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">默认多样性</div>
-                            <div className="mt-0.5 text-base font-bold text-[var(--ws-color-text)]">
+                            <div className="mt-0.5 text-base font-medium text-[var(--ws-color-text)]">
                               {normalResult.diversityPct.toFixed(0)}%
                             </div>
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-primary-soft)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">多样性重排</div>
-                            <div className="mt-0.5 text-base font-bold text-[var(--ws-color-primary)]">
+                            <div className="mt-0.5 text-base font-medium text-[var(--ws-color-primary)]">
                               {diverseResult.diversityPct.toFixed(0)}%
                             </div>
                           </div>
                         </div>
                       </div>
                       <div className="space-y-2 lg:col-span-6">
-                        <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                        <div className="text-xs font-medium text-[var(--ws-color-text)]">
                           重排后的 Top-5 类别
                         </div>
                         {diverseResult.recommendations.map((prediction) => (
@@ -2275,10 +2275,10 @@ ${userCode}`;
             <div className="space-y-5">
               <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     双关卡挑战 · 推荐系统评估台 · Python 接管
                   </h2>
                 </div>
@@ -2297,7 +2297,7 @@ ${userCode}`;
                         className={cn(
                           "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
                           expTab === tab.key
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -2316,7 +2316,7 @@ ${userCode}`;
                       type="button"
                       onClick={() => setGameLevel(1)}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         gameLevel === 1
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -2328,7 +2328,7 @@ ${userCode}`;
                       type="button"
                       onClick={() => setGameLevel(2)}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         gameLevel === 2
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -2356,14 +2356,14 @@ ${userCode}`;
                                 <CategoryTag category={REC_ITEMS[itemIndex].category} />
                                 {REC_ITEMS[itemIndex].title}
                               </span>
-                              <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                              <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                                 {REC_CHALLENGE.visibleRatings[itemIndex]} ★
                               </span>
                             </div>
                           ))}
                         </div>
                         <div className="space-y-2">
-                          <div className="text-xs font-semibold text-[var(--ws-color-text)]">隐藏评分预测</div>
+                          <div className="text-xs font-medium text-[var(--ws-color-text)]">隐藏评分预测</div>
                           {REC_CHALLENGE.hiddenItems.map((itemIndex, index) => {
                             const prediction = challengePredictions[index];
                             return (
@@ -2390,12 +2390,12 @@ ${userCode}`;
                         {challengeSubmitted && (
                           <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3 text-xs">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-semibold text-[var(--ws-color-text)]">
+                              <span className="font-medium text-[var(--ws-color-text)]">
                                 MAE = {challengeMae?.toFixed(2)} 分
                               </span>
                               <span
                                 className={cn(
-                                  "rounded px-2 py-0.5 font-semibold",
+                                  "rounded px-2 py-0.5 font-medium",
                                   (challengeMae ?? 99) <= 0.75
                                     ? "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                                     : "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
@@ -2422,7 +2422,7 @@ ${userCode}`;
                       </div>
                       <div className="space-y-3.5 lg:col-span-5">
                         <div className="space-y-1.5">
-                          <div className="text-xs font-semibold text-[var(--ws-color-text)]">相似度度量</div>
+                          <div className="text-xs font-medium text-[var(--ws-color-text)]">相似度度量</div>
                           <div className="flex flex-wrap gap-1.5">
                             {(
                               [
@@ -2438,7 +2438,7 @@ ${userCode}`;
                                 className={cn(
                                   "rounded border px-2 py-1 text-xs",
                                   challengeMetric === option.key
-                                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                     : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                                 )}
                               >
@@ -2450,7 +2450,7 @@ ${userCode}`;
                         <label className="block space-y-1 text-xs">
                           <div className="flex justify-between">
                             <span>邻居数 K</span>
-                            <span className="font-mono font-bold tabular-nums">{challengeK}</span>
+                            <span className="font-mono font-medium tabular-nums">{challengeK}</span>
                           </div>
                           <input
                             type="range"
@@ -2519,7 +2519,7 @@ ${userCode}`;
                               key={caseItem.id}
                               className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs"
                             >
-                              <div className="font-semibold text-[var(--ws-color-text)]">{caseItem.title}</div>
+                              <div className="font-medium text-[var(--ws-color-text)]">{caseItem.title}</div>
                               <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
                                 {caseItem.desc}
                               </p>
@@ -2532,13 +2532,13 @@ ${userCode}`;
                                     className={cn(
                                       "flex w-full items-start gap-2 rounded-md border px-2.5 py-2 text-left",
                                       chosen === option.key && correct
-                                        ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-semibold"
+                                        ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-medium"
                                         : chosen === option.key
                                           ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)]"
                                           : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)] hover:border-[var(--ws-color-primary)]",
                                     )}
                                   >
-                                    <span className="font-mono font-bold">{option.key}.</span>
+                                    <span className="font-mono font-medium">{option.key}.</span>
                                     <span>{option.text}</span>
                                   </button>
                                 ))}
@@ -2571,7 +2571,7 @@ ${userCode}`;
                           <span>提交三例会诊</span>
                         </Button>
                         {persisted.game2Won && (
-                          <span className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] px-3 py-2 text-xs font-semibold text-[var(--ws-color-text)]">
+                          <span className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] px-3 py-2 text-xs font-medium text-[var(--ws-color-text)]">
                             冷启动急诊室已通关 ✓
                           </span>
                         )}
@@ -2586,7 +2586,7 @@ ${userCode}`;
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-3 lg:col-span-7">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                        <div className="text-xs font-medium text-[var(--ws-color-text)]">
                           离线评估：留一法评分误差与 Top-1 命中
                         </div>
                         <ConceptTipPopover
@@ -2628,7 +2628,7 @@ ${userCode}`;
                                 className={cn(
                                   "border-b border-[var(--ws-color-border-secondary)] last:border-0",
                                   labRun.mode === row.mode
-                                    ? "bg-[var(--ws-color-primary-soft)] font-semibold"
+                                    ? "bg-[var(--ws-color-primary-soft)] font-medium"
                                     : "",
                                 )}
                               >
@@ -2656,23 +2656,23 @@ ${userCode}`;
                       <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">留一预测样本</div>
-                          <div className="mt-0.5 text-base font-bold">{labEvaluation.sampleCount}</div>
+                          <div className="mt-0.5 text-base font-medium">{labEvaluation.sampleCount}</div>
                         </div>
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">基线 RMSE</div>
-                          <div className="mt-0.5 text-base font-bold">
+                          <div className="mt-0.5 text-base font-medium">
                             {labEvaluation.baselineRmse}
                           </div>
                         </div>
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">当前模式</div>
-                          <div className="mt-0.5 text-base font-bold">
+                          <div className="mt-0.5 text-base font-medium">
                             {labRun.mode === "user" ? "用户CF" : "物品CF"}
                           </div>
                         </div>
                       </div>
                       <div className="space-y-2">
-                        <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                        <div className="text-xs font-medium text-[var(--ws-color-text)]">
                           {labRun.mode === "user" ? "用户CF" : "物品CF"} 给当前用户的 Top-3
                         </div>
                         {labRecommendations.recommendations.slice(0, 3).map((prediction, index) => (
@@ -2694,7 +2694,7 @@ ${userCode}`;
                     </div>
 
                     <div className="space-y-3 lg:col-span-5">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">实验参数</div>
+                      <div className="text-xs font-medium text-[var(--ws-color-text)]">实验参数</div>
                       <div className="grid grid-cols-2 gap-1.5">
                         {[
                           { key: "user" as const, label: "基于用户" },
@@ -2709,7 +2709,7 @@ ${userCode}`;
                             className={cn(
                               "rounded-md border px-2.5 py-2 text-left text-xs font-medium",
                               labDraft.mode === option.key
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2741,7 +2741,7 @@ ${userCode}`;
                               className={cn(
                                 "rounded border px-2 py-1 text-xs",
                                 labDraft.metric === option.key
-                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                   : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                                 labDraft.mode === "item" && "cursor-not-allowed opacity-50",
                               )}
@@ -2753,7 +2753,7 @@ ${userCode}`;
                         <label className="block space-y-1">
                           <div className="flex justify-between">
                             <span>邻居数 K</span>
-                            <span className="font-mono font-bold tabular-nums">{labDraft.k}</span>
+                            <span className="font-mono font-medium tabular-nums">{labDraft.k}</span>
                           </div>
                           <input
                             type="range"
@@ -2830,7 +2830,7 @@ ${userCode}`;
                       </div>
                       {persisted.labLogs.length > 0 && (
                         <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                          <div className="flex items-center justify-between text-xs font-semibold">
+                          <div className="flex items-center justify-between text-xs font-medium">
                             <span>推荐台账（{persisted.labLogs.length}）</span>
                             <button
                               type="button"

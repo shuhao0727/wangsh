@@ -1141,8 +1141,8 @@ const QuietTreePage: React.FC = () => {
         </div>
 
         <div className="qt-gauge-meta">
-          <span>均值 <strong>{hud.avgDb.toFixed(1)}</strong></span>
-          <span>峰值 <strong>{hud.maxDb.toFixed(1)}</strong></span>
+          <span>均值 <strong className="font-medium">{hud.avgDb.toFixed(1)}</strong></span>
+          <span>峰值 <strong className="font-medium">{hud.maxDb.toFixed(1)}</strong></span>
           <span>{formatDuration(hud.durationSec)}</span>
         </div>
       </section>
@@ -1331,7 +1331,7 @@ const QuietTreePage: React.FC = () => {
 
               <div className="qt-setting-row">
                 <span>安静生长上限</span>
-                <strong className="font-mono text-primary">{settings.quietThreshold} dB</strong>
+                <strong className="font-mono font-medium text-primary">{settings.quietThreshold} dB</strong>
               </div>
               <input
                 type="range"
@@ -1352,7 +1352,7 @@ const QuietTreePage: React.FC = () => {
 
               <div className="qt-setting-row">
                 <span>噪音警戒触发线</span>
-                <strong className="font-mono text-[var(--ws-color-terracotta)]">{settings.dangerThreshold} dB</strong>
+                <strong className="font-mono font-medium text-[var(--ws-color-terracotta)]">{settings.dangerThreshold} dB</strong>
               </div>
               <input
                 type="range"
@@ -1387,7 +1387,7 @@ const QuietTreePage: React.FC = () => {
               </div>
               <div className="qt-setting-row">
                 <span>持续噪音容忍</span>
-                <strong className="font-mono">{settings.dangerDuration} 秒</strong>
+                <strong className="font-mono font-medium">{settings.dangerDuration} 秒</strong>
               </div>
               <input
                 type="range"
@@ -1404,7 +1404,7 @@ const QuietTreePage: React.FC = () => {
               <div className="qt-section-title">麦克风分贝校准</div>
               <div className="qt-setting-row">
                 <span>灵敏度偏移</span>
-                <strong className="font-mono">{settings.calibrationOffset >= 0 ? `+${settings.calibrationOffset}` : settings.calibrationOffset} dB</strong>
+                <strong className="font-mono font-medium">{settings.calibrationOffset >= 0 ? `+${settings.calibrationOffset}` : settings.calibrationOffset} dB</strong>
               </div>
               <input
                 type="range"
@@ -1575,7 +1575,7 @@ const QuietTreePage: React.FC = () => {
       {saveModalOpen && (
         <div className="qt-modal-overlay" role="dialog" aria-modal="true" aria-label="保存本次班级成长记录">
           <div className="qt-modal-card">
-            <h2 className="text-base font-bold text-text-base">保存本次班级成长记录</h2>
+            <h2 className="text-base font-medium text-text-base">保存本次班级成长记录</h2>
             <div className="qt-stats-grid">
               <div className="qt-stat-tile">
                 <div className="qt-stat-num">{currentQuietScore}</div>

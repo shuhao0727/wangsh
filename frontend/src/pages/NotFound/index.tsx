@@ -24,9 +24,9 @@ const NotFoundPage: React.FC = () => {
     >
       <section
         aria-labelledby="not-found-title"
-        className="w-full max-w-md rounded-[var(--ws-radius-xl)] border border-[var(--ws-dawn-glass-border)] bg-[var(--ws-dawn-glass-strong)] px-8 py-10 text-center shadow-lg backdrop-blur-md"
+        className="w-full max-w-md rounded-[var(--ws-radius-xl)] border border-[var(--ws-dawn-glass-border)] bg-[var(--ws-dawn-glass-strong)] px-8 py-10 text-center shadow-md backdrop-blur-md"
       >
-        <div className="inline-flex items-center gap-2 text-sm font-semibold text-text-secondary">
+        <div className="inline-flex items-center gap-2 text-sm font-medium text-text-secondary">
           <span
             aria-hidden="true"
             className="grid h-7 w-7 place-content-center rounded-[var(--ws-radius-sm)] bg-primary text-xs font-bold text-primary-foreground"
@@ -40,7 +40,7 @@ const NotFoundPage: React.FC = () => {
           <LostFawnIllustration className="h-28 w-28" />
         </div>
 
-        <p className="mt-3 font-mono text-5xl font-semibold leading-none tracking-tight tabular-nums text-primary">
+        <p className="mt-3 font-mono text-4xl font-medium leading-none tracking-tight tabular-nums text-primary">
           404
         </p>
 
@@ -51,7 +51,7 @@ const NotFoundPage: React.FC = () => {
 
         <h1
           id="not-found-title"
-          className="text-xl font-semibold tracking-tight text-text-base"
+          className="text-lg font-medium tracking-tight text-text-base"
         >
           页面不存在
         </h1>

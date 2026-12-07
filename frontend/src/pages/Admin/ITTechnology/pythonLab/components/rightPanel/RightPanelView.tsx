@@ -342,7 +342,7 @@ export const RightPanel = React.memo(function RightPanel() {
           >
             <div className="flex min-w-0 items-center gap-2 overflow-hidden">
               <Code className="h-4 w-4 shrink-0 text-primary" />
-              <span className="shrink-0 text-sm font-semibold text-text-base">Python</span>
+              <span className="shrink-0 text-sm font-medium text-text-base">Python</span>
               <Badge
                 variant={isSyntaxOk ? "success" : "danger"}
                 className="m-0 h-5 shrink-0 px-2 text-xs font-medium leading-none"

@@ -43,7 +43,7 @@ export const CustomAttentionBenchCard: React.FC<CustomAttentionBenchCardProps> =
     <section className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
         <div className="space-y-0.5">
-          <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+          <div className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
             <Sparkles className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
             <span>自造句子注意力试验台（自由填词，实时测双向 vs 因果遮罩）</span>
           </div>
@@ -125,7 +125,7 @@ export const CustomAttentionBenchCard: React.FC<CustomAttentionBenchCardProps> =
                   )}
                 >
                   <div className="flex items-center justify-between font-mono">
-                    <span className="font-semibold text-[var(--ws-color-text)]">Key: {tok}</span>
+                    <span className="font-medium text-[var(--ws-color-text)]">Key: {tok}</span>
                     <span className="text-[var(--ws-color-primary)]">
                       {masked ? (
                         <span className="inline-flex items-center gap-0.5 font-sans">

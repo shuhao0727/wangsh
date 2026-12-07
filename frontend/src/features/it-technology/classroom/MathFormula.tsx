@@ -88,7 +88,7 @@ export const MathFormulaCard: React.FC<MathFormulaCardProps> = ({
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-[var(--ws-color-primary)]">{label}</span>
+        <span className="text-xs font-medium text-[var(--ws-color-primary)]">{label}</span>
         {hasHelp && (
           <ConceptTipPopover label="看不懂符号？点我" title={`${label} · 白话解读`} align="right">
             {plainExplain && <p className="m-0 font-medium">{plainExplain}</p>}
@@ -96,7 +96,7 @@ export const MathFormulaCard: React.FC<MathFormulaCardProps> = ({
               <ul className="m-0 list-none space-y-1.5 p-0">
                 {legend.map((item) => (
                   <li key={item.tex} className="flex items-baseline gap-1.5">
-                    <MathFormula tex={item.tex} className="font-semibold text-[var(--ws-color-primary)]" />
+                    <MathFormula tex={item.tex} className="font-medium text-[var(--ws-color-primary)]" />
                     <span>：{item.meaning}</span>
                   </li>
                 ))}

@@ -653,10 +653,10 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 特征工程师破防瞬间）
               </span>
-              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+              <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                 标准图能拿高分的人工规则，平移加噪后为什么瞬间失灵？
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
@@ -668,7 +668,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-[var(--ws-color-text)]">第 1 步：切换测试图片分布</span>
+                    <span className="font-medium text-[var(--ws-color-text)]">第 1 步：切换测试图片分布</span>
                     <ConceptTipPopover label="看不懂路线区别？点我" title="人工特征 ML vs 端到端 DL" align="right">
                       <p className="m-0">
                         <strong>路线 A</strong>：人先写「中心亮不亮、左右对不对称」等固定公式，再分类。
@@ -701,7 +701,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                 </div>
 
                 <div className="space-y-2">
-                  <div className="font-semibold text-[var(--ws-color-text)]">第 2 步：对比两种技术路线</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">第 2 步：对比两种技术路线</div>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -713,8 +713,8 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                           : "border-[var(--ws-color-border-secondary)]",
                       )}
                     >
-                      <div className="font-semibold">路线 A · 人工特征 ML</div>
-                      <div className="mt-1 font-mono text-2xl font-bold">{introHandRes.testAccuracy.toFixed(1)}%</div>
+                      <div className="font-medium">路线 A · 人工特征 ML</div>
+                      <div className="mt-1 font-mono text-xl font-medium">{introHandRes.testAccuracy.toFixed(1)}%</div>
                     </button>
                     <button
                       type="button"
@@ -729,8 +729,8 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                           : "border-[var(--ws-color-border-secondary)]",
                       )}
                     >
-                      <div className="font-semibold">路线 B · 端到端深度学习</div>
-                      <div className="mt-1 font-mono text-2xl font-bold">{introDlRes.finalTestAcc.toFixed(1)}%</div>
+                      <div className="font-medium">路线 B · 端到端深度学习</div>
+                      <div className="mt-1 font-mono text-xl font-medium">{introDlRes.finalTestAcc.toFixed(1)}%</div>
                     </button>
                   </div>
                 </div>
@@ -743,7 +743,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                     : `端到端命中 ${introDlRes.correctCount}/16！局部边缘扫描 + 隐层自动加权扛住了偏移与噪点。`}
                 </div>
 
-                <Button type="button" onClick={() => goStep("explore")} className="h-10 w-full gap-1.5 text-xs font-semibold">
+                <Button type="button" onClick={() => goStep("explore")} className="h-10 w-full gap-1.5 text-xs font-medium">
                   <span>带着疑问进入 ② 小组探究</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -751,10 +751,10 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
 
               <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[var(--ws-color-text)]">
+                  <span className="font-medium text-[var(--ws-color-text)]">
                     测试集真图 vs 判别结果（{introMode === "hand" ? "人工特征 ML" : "端到端深度学习"}）
                   </span>
-                  <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                  <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                     命中 {introMode === "hand" ? introHandRes.correctCount : introDlRes.correctCount} / 16
                   </span>
                 </div>
@@ -769,14 +769,14 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   02 · 小组探究（约 8 分钟 · 手工特征诊断台）
                 </span>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   勾选 6 项人工特征，定位平移加噪后最先失效的规则
                 </h2>
               </div>
-              <Button type="button" onClick={() => goStep("theory")} className="h-9 gap-1.5 text-xs font-semibold">
+              <Button type="button" onClick={() => goStep("theory")} className="h-9 gap-1.5 text-xs font-medium">
                 <span>总结规律进 ③ 理论讲解</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
@@ -785,7 +785,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12">
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                 <div className="space-y-1.5">
-                  <div className="font-semibold text-[var(--ws-color-text)]">选择要检验的数据集分布</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">选择要检验的数据集分布</div>
                   <div className="grid grid-cols-3 gap-1.5">
                     {(["clean", "shifted", "noisy"] as const).map((r) => (
                       <button
@@ -807,7 +807,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
 
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-[var(--ws-color-text)]">启用手工几何特征（已选 {enabledFeats.length} 个）</span>
+                    <span className="font-medium text-[var(--ws-color-text)]">启用手工几何特征（已选 {enabledFeats.length} 个）</span>
                     <div className="flex items-center gap-2">
                       <ConceptTipPopover label="诊断技巧" title="怎么找出最先失效的特征？" variant="tip" align="right">
                         <p className="m-0">
@@ -817,7 +817,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                           凡是死盯固定坐标（如正中心 2×2 或中轴镜像）的特征，平移 1 格就会立刻失效。
                         </p>
                       </ConceptTipPopover>
-                      <span className="font-mono text-base font-bold text-[var(--ws-color-primary)]">
+                      <span className="font-mono text-base font-medium text-[var(--ws-color-primary)]">
                         {exploreHandRes.testAccuracy.toFixed(1)}%
                       </span>
                     </div>
@@ -845,7 +845,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
                           )}
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-1 font-semibold text-[var(--ws-color-text)]">
+                          <div className="flex flex-wrap items-center justify-between gap-1 font-medium text-[var(--ws-color-text)]">
                             <span>{feat.label}</span>
                             <span className="font-mono text-[var(--ws-color-text-tertiary)]">{feat.formulaHint}</span>
                           </div>
@@ -855,7 +855,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                     })}
                   </div>
                   <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2.5">
-                    <div className="mb-1.5 font-semibold text-[var(--ws-color-text-secondary)]">
+                    <div className="mb-1.5 font-medium text-[var(--ws-color-text-secondary)]">
                       已启用手工特征的数学定义
                     </div>
                     <div className="flex flex-wrap gap-x-3 gap-y-1.5">
@@ -869,7 +869,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <div className="font-semibold text-[var(--ws-color-text)]">小组猜想笔记</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">小组猜想笔记</div>
                   <textarea
                     rows={2}
                     value={state.exploreNote}
@@ -882,10 +882,10 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
 
               <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[var(--ws-color-text)]">
+                  <span className="font-medium text-[var(--ws-color-text)]">
                     测试集 16 张图形逐一诊断（红框标出被人工特征误判的样本）
                   </span>
-                  <span className="font-mono font-bold">
+                  <span className="font-mono font-medium">
                     {exploreHandRes.correctCount} / {exploreHandRes.totalCount} 正确
                   </span>
                 </div>
@@ -900,10 +900,10 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   03 · 理论讲解（约 8 分钟 · 表示学习范式跃迁）
                 </span>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   从「人类手工写特征」到「网络端到端自己学特征」
                 </h2>
               </div>
@@ -914,7 +914,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                     type="button"
                     onClick={() => setSlideIdx(idx)}
                     className={cn(
-                      "rounded-md border px-2.5 py-1 font-mono text-xs font-semibold",
+                      "rounded-md border px-2.5 py-1 font-mono text-xs font-medium",
                       slideIdx === idx
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -929,7 +929,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
             <div className="grid gap-6 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6 lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     {THEORY_SLIDES[slideIdx].badge}
                   </span>
                   <ConceptTipPopover
@@ -940,7 +940,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                     <p className="m-0">{THEORY_SLIDES[slideIdx].tipBody}</p>
                   </ConceptTipPopover>
                 </div>
-                <h3 className="m-0 text-lg font-semibold leading-snug text-[var(--ws-color-text)]">
+                <h3 className="m-0 text-lg font-medium leading-snug text-[var(--ws-color-text)]">
                   {THEORY_SLIDES[slideIdx].title}
                 </h3>
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -961,7 +961,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                     type="button"
                     onClick={() => setTheoryMode("ml")}
                     className={cn(
-                      "rounded border py-2 font-semibold",
+                      "rounded border py-2 font-medium",
                       theoryMode === "ml"
                         ? "border-blue-500 bg-blue-50 text-blue-700"
                         : "border-[var(--ws-color-border-secondary)]",
@@ -973,7 +973,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                     type="button"
                     onClick={() => setTheoryMode("dl")}
                     className={cn(
-                      "rounded border py-2 font-semibold",
+                      "rounded border py-2 font-medium",
                       theoryMode === "dl"
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)]",
@@ -1011,7 +1011,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               ) : (
-                <Button type="button" size="sm" onClick={() => goStep("experiment")} className="h-9 gap-1 px-4 text-xs font-semibold">
+                <Button type="button" size="sm" onClick={() => goStep("experiment")} className="h-9 gap-1 px-4 text-xs font-medium">
                   <span>进入 ④ 试验探究与 Python 编码</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
@@ -1025,14 +1025,14 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   04 · 试验探究（约 12 分钟 · 精简特征 + 平移反超 + Python）
                 </span>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   双关实测人工特征与端到端上限，再手写核心 Python 函数
                 </h2>
               </div>
-              <Button type="button" onClick={() => goStep("report")} className="h-9 gap-1.5 text-xs font-semibold">
+              <Button type="button" onClick={() => goStep("report")} className="h-9 gap-1.5 text-xs font-medium">
                 <span>汇总成果进 ⑤ 小组汇报</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
@@ -1060,7 +1060,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                   >
                     <Icon className={cn("h-5 w-5 shrink-0", active ? "text-[var(--ws-color-primary)]" : "text-[var(--ws-color-text-tertiary)]")} />
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">{tab.title}</div>
+                      <div className="text-xs font-medium text-[var(--ws-color-text)]">{tab.title}</div>
                       <div className="truncate text-xs text-[var(--ws-color-text-tertiary)]">{tab.sub}</div>
                     </div>
                   </button>
@@ -1076,7 +1076,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                       type="button"
                       onClick={() => setChallengeTab("clean")}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         challengeTab === "clean"
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1088,7 +1088,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                       type="button"
                       onClick={() => setChallengeTab("shift")}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         challengeTab === "shift"
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1111,7 +1111,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                 {challengeTab === "clean" ? (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-3 text-xs lg:col-span-5">
-                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                         任务目标：仅用不超过 3 个手工特征，让标准集测试准确率 ≥ 85%
                       </h3>
                       <div className="space-y-1.5">
@@ -1129,7 +1129,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                               className={cn(
                                 "flex w-full items-center justify-between rounded border px-3 py-2 text-left",
                                 on
-                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                   : "border-[var(--ws-color-border-secondary)]",
                               )}
                             >
@@ -1164,7 +1164,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                 ) : (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
-                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                         任务目标：手写规则在平移+噪点集上只有 {c2HandShifted.testAccuracy.toFixed(1)}%，调好深度结构与训练轮数使其反超 ≥20%！
                       </h3>
                       <div className="grid grid-cols-2 gap-2">
@@ -1187,7 +1187,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                       <label className="block space-y-1">
                         <div className="flex justify-between">
                           <span>训练迭代轮数 Epochs</span>
-                          <span className="font-mono font-bold">{c2Epochs} 轮</span>
+                          <span className="font-mono font-medium">{c2Epochs} 轮</span>
                         </div>
                         <input
                           type="range"
@@ -1210,7 +1210,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                         端到端测试准确率：{c2DlShifted.finalTestAcc.toFixed(1)}%（领先手工基线{" "}
                         {(c2DlShifted.finalTestAcc - c2HandShifted.testAccuracy).toFixed(1)}%）
                         {c2CurrentPass ? (
-                          <div className="mt-1 inline-flex items-center gap-1 font-bold">
+                          <div className="mt-1 inline-flex items-center gap-1 font-medium">
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>通关！固定局部卷积基元 + 端到端自动加权分类层完胜平移噪声集！</span>
                           </div>
@@ -1238,7 +1238,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                 <div className="grid gap-5 lg:grid-cols-12">
                   <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-[var(--ws-color-text)]">选择数据与深度网络超参</span>
+                      <span className="font-medium text-[var(--ws-color-text)]">选择数据与深度网络超参</span>
                       <ConceptTipPopover label="看不懂隐层与轮数？" title="超参含义速查" align="right">
                         <p className="m-0">
                           <strong>18→12→8→4</strong> 表示输入 18 路局部边缘响应，经过 2 层隐藏表示，最后输出 4 个类别得分。
@@ -1285,7 +1285,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                     <label className="block space-y-1">
                       <div className="flex justify-between">
                         <span>训练轮数 Epochs</span>
-                        <span className="font-mono font-bold">{labEpochs}</span>
+                        <span className="font-mono font-medium">{labEpochs}</span>
                       </div>
                       <input
                         type="range"
@@ -1297,14 +1297,14 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                         className="w-full accent-[var(--ws-color-primary)]"
                       />
                     </label>
-                    <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-9 w-full gap-1.5 text-xs font-semibold">
+                    <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-9 w-full gap-1.5 text-xs font-medium">
                       <BookmarkPlus className="h-3.5 w-3.5" />
                       <span>保存本组对照结果到实验台账</span>
                     </Button>
 
                     {state.labLogs.length > 0 && (
                       <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-2">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">
                           实验台账（{state.labLogs.length}）
                         </div>
                         <div className="max-h-32 space-y-1 overflow-y-auto">
@@ -1314,7 +1314,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                               className="flex items-center justify-between gap-2 rounded bg-[var(--ws-color-surface-2)] px-2.5 py-1"
                             >
                               <span className="truncate text-[var(--ws-color-text-secondary)]">{l.summary}</span>
-                              <span className="flex shrink-0 items-center gap-1.5 font-mono font-bold text-[var(--ws-color-primary)]">
+                              <span className="flex shrink-0 items-center gap-1.5 font-mono font-medium text-[var(--ws-color-primary)]">
                                 ML {l.handAcc.toFixed(0)}% / DL {l.dlAcc.toFixed(0)}%
                                 <button
                                   type="button"
@@ -1343,7 +1343,7 @@ export const MlToDlLesson: React.FC<MlToDlLessonProps> = ({
                         端到端领先幅度{" "}
                         <MathFormula tex={String.raw`\Delta\text{Acc} = \text{Acc}_{\text{DL}} - \text{Acc}_{\text{ML}}`} />
                       </span>
-                      <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                      <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                         {labDlRes.finalTestAcc - labHandRes.testAccuracy >= 0 ? "+" : ""}
                         {(labDlRes.finalTestAcc - labHandRes.testAccuracy).toFixed(1)}%
                       </span>

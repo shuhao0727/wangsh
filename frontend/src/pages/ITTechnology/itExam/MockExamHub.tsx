@@ -94,7 +94,7 @@ const MockExamHub: React.FC<MockExamHubProps> = ({
       {activeMock && (
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-primary-soft)] px-6 py-4">
           <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-text-base">
+            <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-text-base">
               <span className="inline-flex items-center gap-1 rounded-sm border border-[color-mix(in_srgb,var(--ws-color-primary)_30%,transparent)] bg-surface px-2 py-0.5 text-xs font-medium text-primary">
                 <RotateCcw className="h-3 w-3" />
                 进行中
@@ -152,7 +152,7 @@ const MockExamHub: React.FC<MockExamHubProps> = ({
                   标准 100 分卷
                 </span>
               </div>
-              <h2 className="text-xl font-semibold tracking-tight text-text-base">
+              <h2 className="text-lg font-medium tracking-tight text-text-base">
                 全真随机模拟考试
               </h2>
               <p className="text-xs leading-relaxed text-text-secondary">
@@ -177,7 +177,7 @@ const MockExamHub: React.FC<MockExamHubProps> = ({
                   </div>
                   <div className="flex items-baseline justify-between gap-2 font-mono tabular-nums">
                     <span className="text-xs text-text-tertiary">{sec.formula}</span>
-                    <span className="text-sm font-semibold text-text-base">{sec.points}</span>
+                    <span className="text-sm font-medium text-text-base">{sec.points}</span>
                   </div>
                 </div>
               ))}
@@ -187,19 +187,19 @@ const MockExamHub: React.FC<MockExamHubProps> = ({
             <div className="grid grid-cols-3 divide-x divide-[var(--ws-color-border-secondary)] rounded-md border border-[var(--ws-color-border-secondary)] bg-surface">
               <div className="px-3.5 py-3">
                 <div className="text-xs text-text-tertiary">总题量</div>
-                <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-text-base">
+                <div className="mt-0.5 font-mono text-sm font-medium tabular-nums text-text-base">
                   29 题
                 </div>
               </div>
               <div className="px-3.5 py-3">
                 <div className="text-xs text-text-tertiary">试卷满分</div>
-                <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-primary">
+                <div className="mt-0.5 font-mono text-sm font-medium tabular-nums text-primary">
                   100 分
                 </div>
               </div>
               <div className="px-3.5 py-3">
                 <div className="text-xs text-text-tertiary">标准时长</div>
-                <div className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-text-base">
+                <div className="mt-0.5 font-mono text-sm font-medium tabular-nums text-text-base">
                   45 分钟
                 </div>
               </div>
@@ -229,7 +229,7 @@ const MockExamHub: React.FC<MockExamHubProps> = ({
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-base font-semibold text-text-base">
+                  <h2 className="text-base font-medium text-text-base">
                     历年真题与汇编套卷
                   </h2>
                   <span className="inline-flex items-center rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono text-xs tabular-nums text-text-secondary">
@@ -329,7 +329,7 @@ const MockExamHub: React.FC<MockExamHubProps> = ({
                       <div className="flex items-start gap-2">
                         <FileText className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                         <h3
-                          className="line-clamp-2 text-sm font-semibold leading-snug text-text-base"
+                          className="line-clamp-2 text-sm font-medium leading-snug text-text-base"
                           title={p.title}
                         >
                           {p.title}

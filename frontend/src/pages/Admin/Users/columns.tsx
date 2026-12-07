@@ -38,7 +38,7 @@ export const getUserColumns = (props: ColumnConfigProps): ColumnDef<User>[] => {
           <div className="flex min-w-0 items-center gap-3">
             <span
               className={cn(
-                "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold select-none",
+                "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-medium select-none",
                 roleMeta.avatarClassName,
                 !record.is_active && "opacity-60",
               )}
@@ -51,7 +51,7 @@ export const getUserColumns = (props: ColumnConfigProps): ColumnDef<User>[] => {
                 type="button"
                 onClick={() => handleView(record)}
                 title={displayName}
-                className="block max-w-full truncate bg-transparent p-0 text-left text-base font-medium leading-5 text-text-base transition-colors hover:text-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-color-primary-light)]"
+                className="block max-w-full truncate bg-transparent p-0 text-left text-sm font-medium leading-5 text-text-base transition-colors hover:text-primary focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-color-primary-light)]"
               >
                 {displayName}
               </button>

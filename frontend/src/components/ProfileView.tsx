@@ -49,7 +49,7 @@ const CircleProgress: React.FC<{
         y="50%"
         dominantBaseline="middle"
         textAnchor="middle"
-        className="fill-text font-mono text-xs font-semibold tabular-nums"
+        className="fill-text font-mono text-xs font-medium tabular-nums"
       >
         {clamped}%
       </text>
@@ -122,7 +122,7 @@ export const BasicProfileView: React.FC<BasicProfileViewProps> = ({ data }) => {
       <div className="flex items-center gap-4 mb-5 rounded-lg bg-surface-2 px-5 py-4">
         <CircleProgress percent={pct} size={64} color={pct >= 60 ? "var(--ws-color-success)" : "var(--ws-color-error)"} />
         <div className="flex-1 min-w-0">
-          <div className="font-mono text-xl font-semibold tabular-nums">
+          <div className="font-mono text-xl font-medium tabular-nums">
             {data.earned_score} <span className="text-sm text-text-tertiary font-normal">/ {data.total_score}</span>
           </div>
           <div className="mt-0.5 font-mono text-xs tabular-nums text-text-tertiary">{new Date(data.created_at).toLocaleString("zh-CN")}</div>
@@ -153,7 +153,7 @@ export const BasicProfileView: React.FC<BasicProfileViewProps> = ({ data }) => {
             </div>
           )}
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-semibold mb-2">
+            <div className="text-sm font-medium mb-2">
               <BookOpen className="h-4 w-4 mr-1 inline" />知识点得分
             </div>
             {kpDetails.map(kp => (
@@ -260,7 +260,7 @@ export const AdvancedProfileView: React.FC<AdvancedProfileViewProps> = ({ profil
             .advanced-profile-md h1, .advanced-profile-md h2, .advanced-profile-md h3,
             .advanced-profile-md h4, .advanced-profile-md h5, .advanced-profile-md h6 {
               font-size: var(--ws-text-sm);
-              font-weight: 600;
+              font-weight: 550;
               margin: 0.5rem 0 0.25rem;
               line-height: 1.5;
             }

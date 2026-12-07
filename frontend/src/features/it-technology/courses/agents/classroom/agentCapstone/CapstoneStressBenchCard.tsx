@@ -103,7 +103,7 @@ export const CapstoneStressBenchCard: React.FC<CapstoneStressBenchCardProps> = (
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+            <div className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
               <FlaskConical className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
               <span>自由压力测试考官台 + 3 套经典架构蓝图一键载入</span>
             </div>
@@ -214,7 +214,7 @@ export const CapstoneStressBenchCard: React.FC<CapstoneStressBenchCardProps> = (
               : "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
           )}
         >
-          <div className="flex items-center justify-between gap-2 font-semibold">
+          <div className="flex items-center justify-between gap-2 font-medium">
             <span className="inline-flex items-center gap-1.5">
               {verdict.passed ? (
                 <CheckCircle2 className="h-3.5 w-3.5 text-[var(--ws-color-success)]" />

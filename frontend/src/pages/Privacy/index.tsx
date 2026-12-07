@@ -29,7 +29,7 @@ const PrivacyPage: React.FC = () => {
               <div className="min-w-0">
                 <h1
                   id="privacy-page-title"
-                  className="m-0 text-xl font-semibold leading-[var(--ws-line-height-heading)] tracking-[var(--ws-letter-spacing-tight)] text-text-base"
+                  className="m-0 text-lg font-medium leading-[var(--ws-line-height-heading)] tracking-[var(--ws-letter-spacing-tight)] text-text-base"
                 >
                   隐私与同意
                 </h1>
@@ -67,7 +67,7 @@ const PrivacyPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] px-[var(--ws-space-4)] py-2.5 sm:px-7">
             <h2
               id="privacy-consent-section-title"
-              className="m-0 text-xs font-semibold tracking-wide text-text-secondary"
+              className="m-0 text-xs font-medium tracking-wide text-text-secondary"
             >
               数据处理授权项
             </h2>

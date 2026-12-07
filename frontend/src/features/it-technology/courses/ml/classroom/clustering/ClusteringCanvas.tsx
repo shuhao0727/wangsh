@@ -117,7 +117,7 @@ export const CampusPhotoQuantSvg: React.FC<CampusPhotoQuantSvgProps> = ({
         {/* 原图 */}
         <div className="space-y-1.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3">
           <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
-            <span className="truncate font-semibold text-[var(--ws-color-text)]">
+            <span className="truncate font-medium text-[var(--ws-color-text)]">
               原图：{scene.title}
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-[var(--ws-color-text-tertiary)] tabular-nums">
@@ -201,7 +201,7 @@ export const CampusPhotoQuantSvg: React.FC<CampusPhotoQuantSvgProps> = ({
                       y={cy + 4}
                       textAnchor="middle"
                       fontSize={12}
-                      fontWeight={700}
+                      fontWeight={550}
                       fill={textFill}
                     >
                       {idx + 1}
@@ -216,7 +216,7 @@ export const CampusPhotoQuantSvg: React.FC<CampusPhotoQuantSvgProps> = ({
         {/* K 色主题重绘图 */}
         <div className="space-y-1.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3">
           <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
-            <span className="whitespace-nowrap font-semibold text-[var(--ws-color-primary)]">
+            <span className="whitespace-nowrap font-medium text-[var(--ws-color-primary)]">
               {K} 色 K-Means++ 重绘图
             </span>
             <span className="shrink-0 whitespace-nowrap font-mono text-[var(--ws-color-text-secondary)] tabular-nums">
@@ -260,7 +260,7 @@ export const CampusPhotoQuantSvg: React.FC<CampusPhotoQuantSvgProps> = ({
       {/* 提取出的 K 色主题色卡 */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-[var(--ws-color-text)]">
+          <span className="font-medium text-[var(--ws-color-text)]">
             {K} 色主题色卡（点击或悬停定位原画与 3D 色云）
           </span>
           {highlightedIndex !== null && (
@@ -295,10 +295,10 @@ export const CampusPhotoQuantSvg: React.FC<CampusPhotoQuantSvgProps> = ({
                   style={{ backgroundColor: sw.css }}
                 />
                 <div className="flex items-center justify-between gap-1 text-xs">
-                  <span className="whitespace-nowrap font-semibold text-[var(--ws-color-text)]">
+                  <span className="whitespace-nowrap font-medium text-[var(--ws-color-text)]">
                     主色 {sw.index + 1}
                   </span>
-                  <span className="whitespace-nowrap font-mono font-semibold text-[var(--ws-color-primary)] tabular-nums">
+                  <span className="whitespace-nowrap font-mono font-medium text-[var(--ws-color-primary)] tabular-nums">
                     {sw.ratio}%
                   </span>
                 </div>
@@ -471,7 +471,7 @@ export const RgbColorCloud3DSvg: React.FC<RgbColorCloud3DSvgProps> = ({
   return (
     <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">
+        <span className="font-medium text-[var(--ws-color-text)]">
           3D RGB 颜色云空间投影（{result.scene.pixels.length} 点 →{" "}
           <MathFormula tex={String.raw`K = ${result.K}`} /> 质心）
         </span>
@@ -578,7 +578,7 @@ export const RgbColorCloud3DSvg: React.FC<RgbColorCloud3DSvgProps> = ({
             y={rLabelPos.ly}
             textAnchor="middle"
             fontSize={12}
-            fontWeight={700}
+            fontWeight={550}
             fill="var(--ws-color-error)"
             paintOrder="stroke"
             stroke="var(--ws-color-surface)"
@@ -591,7 +591,7 @@ export const RgbColorCloud3DSvg: React.FC<RgbColorCloud3DSvgProps> = ({
             y={gLabelPos.ly}
             textAnchor="middle"
             fontSize={12}
-            fontWeight={700}
+            fontWeight={550}
             fill="var(--ws-color-success)"
             paintOrder="stroke"
             stroke="var(--ws-color-surface)"
@@ -604,7 +604,7 @@ export const RgbColorCloud3DSvg: React.FC<RgbColorCloud3DSvgProps> = ({
             y={bLabelPos.ly}
             textAnchor="middle"
             fontSize={12}
-            fontWeight={700}
+            fontWeight={550}
             fill="var(--ws-color-info)"
             paintOrder="stroke"
             stroke="var(--ws-color-surface)"
@@ -679,7 +679,7 @@ export const RgbColorCloud3DSvg: React.FC<RgbColorCloud3DSvgProps> = ({
                   y={ly}
                   textAnchor="middle"
                   fontSize={12}
-                  fontWeight={700}
+                  fontWeight={550}
                   fill="var(--ws-color-text)"
                   paintOrder="stroke"
                   stroke="var(--ws-color-surface)"
@@ -697,7 +697,7 @@ export const RgbColorCloud3DSvg: React.FC<RgbColorCloud3DSvgProps> = ({
         <label className="block space-y-1">
           <div className="flex justify-between">
             <span>水平旋转 Yaw（可拖拽画布）</span>
-            <span className="font-mono font-semibold tabular-nums">{yawDeg}°</span>
+            <span className="font-mono font-medium tabular-nums">{yawDeg}°</span>
           </div>
           <input
             type="range"
@@ -713,7 +713,7 @@ export const RgbColorCloud3DSvg: React.FC<RgbColorCloud3DSvgProps> = ({
         <label className="block space-y-1">
           <div className="flex justify-between">
             <span>俯仰角度 Pitch</span>
-            <span className="font-mono font-semibold tabular-nums">{pitchDeg}°</span>
+            <span className="font-mono font-medium tabular-nums">{pitchDeg}°</span>
           </div>
           <input
             type="range"
@@ -908,7 +908,7 @@ export const ClusterScatterSvg: React.FC<ClusterScatterSvgProps> = ({
     <div className="space-y-2">
       {title && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-[var(--ws-color-text)]">{title}</span>
+          <span className="font-medium text-[var(--ws-color-text)]">{title}</span>
           {domain > 1 && (
             <span className="rounded bg-[var(--ws-color-warning-soft)] px-2 py-0.5 font-mono text-xs text-[var(--ws-color-warning)]">
               坐标系扩至 ±{domain}
@@ -1020,7 +1020,7 @@ export const ClusterScatterSvg: React.FC<ClusterScatterSvgProps> = ({
             y={SCATTER_H - 8}
             textAnchor="middle"
             fontSize={12}
-            fontWeight={600}
+            fontWeight={500}
             fill="var(--ws-color-text-secondary)"
           >
             特征 X
@@ -1030,7 +1030,7 @@ export const ClusterScatterSvg: React.FC<ClusterScatterSvgProps> = ({
             y={PAD_Y0 + PLOT_H / 2}
             textAnchor="middle"
             fontSize={12}
-            fontWeight={600}
+            fontWeight={500}
             fill="var(--ws-color-text-secondary)"
             transform={`rotate(-90 14 ${PAD_Y0 + PLOT_H / 2})`}
           >
@@ -1231,7 +1231,7 @@ export const ClusterScatterSvg: React.FC<ClusterScatterSvgProps> = ({
                     y={centroidLabelOffsets[k]?.[1] ?? Math.max(PAD_Y0 + 14, cy - 11)}
                     textAnchor="middle"
                     fontSize={12}
-                    fontWeight={700}
+                    fontWeight={550}
                     fill="var(--ws-color-text)"
                     paintOrder="stroke"
                     stroke="var(--ws-color-surface)"
@@ -1268,7 +1268,7 @@ export const ClusterScatterSvg: React.FC<ClusterScatterSvgProps> = ({
                 虚环点 = 边界点
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="font-mono font-bold text-[var(--ws-color-text-tertiary)]">
+                <span className="font-mono font-medium text-[var(--ws-color-text-tertiary)]">
                   ×
                 </span>
                 灰色叉 = 离群噪点
@@ -1344,7 +1344,7 @@ export const SseConvergenceCurveSvg: React.FC<SseConvergenceCurveSvgProps> = ({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">
+        <span className="font-medium text-[var(--ws-color-text)]">
           每半步单调下降曲线（Assign 圆点与 Update 菱形交替压缩{" "}
           <MathFormula tex={String.raw`\text{SSE}`} />）
         </span>
@@ -1470,7 +1470,7 @@ export const SseConvergenceCurveSvg: React.FC<SseConvergenceCurveSvgProps> = ({
                     y={CHART_H - 12}
                     textAnchor="middle"
                     fontSize={12}
-                    fontWeight={isActive ? 700 : 400}
+                    fontWeight={isActive ? 550 : 400}
                     fill={isActive ? "var(--ws-color-text)" : "var(--ws-color-text-tertiary)"}
                   >
                     {shortLabel}
@@ -1575,7 +1575,7 @@ export const KMeansPlusPlusBubbleSvg: React.FC<KMeansPlusPlusBubbleSvgProps> = (
                   y={py - 11}
                   textAnchor="middle"
                   fontSize={12}
-                  fontWeight={700}
+                  fontWeight={550}
                   fill="var(--ws-color-text)"
                   paintOrder="stroke"
                   stroke="var(--ws-color-surface)"
@@ -1592,7 +1592,7 @@ export const KMeansPlusPlusBubbleSvg: React.FC<KMeansPlusPlusBubbleSvgProps> = (
               x={PAD_X0 + 12}
               y={PAD_Y0 + 20}
               fontSize={12}
-              fontWeight={600}
+              fontWeight={500}
               fill="var(--ws-color-primary)"
               paintOrder="stroke"
               stroke="var(--ws-color-surface)"
@@ -1625,7 +1625,7 @@ export const InitStabilityChartSvg: React.FC<InitStabilityChartSvgProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">
+        <span className="font-medium text-[var(--ws-color-text)]">
           10 次独立试验 SSE 稳定性对比（纯随机初始化 vs K-Means++）
         </span>
         <span className="font-mono text-[var(--ws-color-text-secondary)] tabular-nums">
@@ -1647,7 +1647,7 @@ export const InitStabilityChartSvg: React.FC<InitStabilityChartSvgProps> = ({
             x={CH_PAD_X}
             y={18}
             fontSize={12}
-            fontWeight={600}
+            fontWeight={500}
             fill="var(--ws-color-error)"
           >
             红/橙柱 = 纯随机多次陷入高 SSE 局部陷阱
@@ -1657,7 +1657,7 @@ export const InitStabilityChartSvg: React.FC<InitStabilityChartSvgProps> = ({
             y={18}
             textAnchor="end"
             fontSize={12}
-            fontWeight={600}
+            fontWeight={500}
             fill="var(--ws-color-primary)"
           >
             青柱 = K-Means++ 10次全低误差
@@ -1772,7 +1772,7 @@ export const ElbowCurveSvg: React.FC<ElbowCurveSvgProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">
+        <span className="font-medium text-[var(--ws-color-text)]">
           肘部法则（Elbow Method）：<MathFormula tex={String.raw`\text{SSE}`} /> 随簇数{" "}
           <MathFormula tex={String.raw`K`} /> 的折线与拐点
         </span>
@@ -1862,7 +1862,7 @@ export const ElbowCurveSvg: React.FC<ElbowCurveSvgProps> = ({
                       y={y - 17}
                       textAnchor="middle"
                       fontSize={12}
-                      fontWeight={700}
+                      fontWeight={550}
                       fill="var(--ws-color-warning)"
                       paintOrder="stroke"
                       stroke="var(--ws-color-surface)"
@@ -1885,7 +1885,7 @@ export const ElbowCurveSvg: React.FC<ElbowCurveSvgProps> = ({
                   y={ELBOW_H - 12}
                   textAnchor="middle"
                   fontSize={12}
-                  fontWeight={isSelected ? 700 : 400}
+                  fontWeight={isSelected ? 550 : 400}
                   fill={
                     isSelected
                       ? "var(--ws-color-primary)"
@@ -1958,7 +1958,7 @@ export const SilhouetteKnifePlotSvg: React.FC<SilhouetteKnifePlotSvgProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">
+        <span className="font-medium text-[var(--ws-color-text)]">
           轮廓系数刀锋图（Silhouette · <MathFormula tex={String.raw`K = ${selectedK}`} />）
         </span>
         <span className="font-mono tabular-nums text-[var(--ws-color-text-secondary)]">
@@ -2039,7 +2039,7 @@ export const SilhouetteKnifePlotSvg: React.FC<SilhouetteKnifePlotSvgProps> = ({
                   y={midY + 4}
                   textAnchor="end"
                   fontSize={12}
-                  fontWeight={600}
+                  fontWeight={500}
                   fill={color}
                 >
                   {`簇${blade.clusterId + 1} (${blade.size})`}
@@ -2079,7 +2079,7 @@ export const SilhouetteKnifePlotSvg: React.FC<SilhouetteKnifePlotSvgProps> = ({
             y={KNIFE_PAD_T - 9}
             textAnchor={avgX > KNIFE_PAD_L + plotW * 0.78 ? "end" : "middle"}
             fontSize={12}
-            fontWeight={700}
+            fontWeight={550}
             fill="var(--ws-color-warning)"
             paintOrder="stroke"
             stroke="var(--ws-color-surface)"
@@ -2133,7 +2133,7 @@ export const KDistanceElbowSvg: React.FC<KDistanceElbowSvgProps> = ({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">
+        <span className="font-medium text-[var(--ws-color-text)]">
           排序 k-距离图（
           <MathFormula tex={String.raw`k = \text{MinPts} - 1 = ${result.k}`} />）科学定 ε 拐点
         </span>
@@ -2215,7 +2215,7 @@ export const KDistanceElbowSvg: React.FC<KDistanceElbowSvgProps> = ({
             x={CH_PAD_X + 10}
             y={Math.max(CH_PAD_Y + 16, Math.min(CH_PAD_Y + CH_PLOT_H - 8, epsY - 6))}
             fontSize={12}
-            fontWeight={700}
+            fontWeight={550}
             fill="var(--ws-color-warning)"
             paintOrder="stroke"
             stroke="var(--ws-color-surface)"

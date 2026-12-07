@@ -1460,10 +1460,10 @@ const ITExamPage: React.FC = () => {
 
   const timerTone =
     remainingSec <= 300
-      ? "border-[color-mix(in_srgb,var(--ws-color-error)_35%,transparent)] bg-[var(--ws-color-error-soft)] text-destructive font-bold"
+      ? "border-[color-mix(in_srgb,var(--ws-color-error)_35%,transparent)] bg-[var(--ws-color-error-soft)] text-destructive font-medium"
       : remainingSec <= 600
-        ? "border-[color-mix(in_srgb,var(--ws-color-warning)_35%,transparent)] bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)] font-semibold"
-        : "text-text-base font-semibold";
+        ? "border-[color-mix(in_srgb,var(--ws-color-warning)_35%,transparent)] bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)] font-medium"
+        : "text-text-base font-medium";
 
   const savedLabel = formatSavedTime(lastSavedAt || currentTabState?.savedAt || null);
 
@@ -1475,7 +1475,7 @@ const ITExamPage: React.FC = () => {
           {isMockInProgress && session ? (
             <>
               <div className="it-exam-topbar-brand min-w-0">
-                <span className="inline-flex h-[var(--ws-control-height-sm)] shrink-0 items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--ws-color-primary)_26%,transparent)] bg-[var(--ws-color-primary-soft)] px-2.5 text-xs font-semibold text-primary">
+                <span className="inline-flex h-[var(--ws-control-height-sm)] shrink-0 items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--ws-color-primary)_26%,transparent)] bg-[var(--ws-color-primary-soft)] px-2.5 text-xs font-medium text-primary">
                   <Clock className="h-3.5 w-3.5" />
                   模拟考场
                 </span>
@@ -1618,7 +1618,7 @@ const ITExamPage: React.FC = () => {
               {activeTab === "comprehensive" && (
                 <span className="inline-flex h-[var(--ws-control-height)] items-center text-text-secondary">
                   综合分析去重母题共{" "}
-                  <strong className="mx-1 font-mono tabular-nums text-text-base">
+                  <strong className="mx-1 font-mono font-medium tabular-nums text-text-base">
                     {overview?.bank_stats.comprehensive ?? 0}
                   </strong>{" "}
                   道 · 左材料右子题对照作答
@@ -1709,10 +1709,10 @@ const ITExamPage: React.FC = () => {
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-text-base">
+                  <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-text-base">
                     <Award className="h-4 w-4 text-primary" />
                     <span>{paperResult.title} · 得分</span>
-                    <span className="font-mono text-base font-bold tabular-nums text-primary">
+                    <span className="font-mono text-base font-medium tabular-nums text-primary">
                       <AnimatedNumber
                         value={paperResult.earned_score}
                         decimals={Number.isInteger(paperResult.earned_score) ? 0 : 1}
@@ -1851,7 +1851,7 @@ const ITExamPage: React.FC = () => {
           <div className="it-exam-scroll-body px-5 py-6">
             <div className="it-exam-question-shell-wide space-y-5">
               <div className="space-y-1.5">
-                <h2 className="text-base font-semibold text-text-base">
+                <h2 className="text-base font-medium text-text-base">
                   {activeTab === "choice"
                     ? "按 8 大理论模块精准刷题（共 " + (overview?.bank_stats.choice ?? 0) + " 道去重母题）"
                     : activeTab === "operation"
@@ -1881,7 +1881,7 @@ const ITExamPage: React.FC = () => {
                         }}
                         className={"it-exam-module-card group" + (isSelected ? " it-exam-module-card-active" : "")}
                       >
-                        <div className="line-clamp-2 text-sm font-semibold leading-snug text-text-base" title={kp.module_name}>
+                        <div className="line-clamp-2 text-sm font-medium leading-snug text-text-base" title={kp.module_name}>
                           {kp.module_name}
                         </div>
                         <div className="flex items-center justify-between gap-3 pt-1">
@@ -1932,7 +1932,7 @@ const ITExamPage: React.FC = () => {
                         className={"it-exam-module-card group" + (isSelected ? " it-exam-module-card-active" : "")}
                       >
                         <div className="space-y-1.5">
-                          <div className="text-sm font-semibold text-text-base">{item.title}</div>
+                          <div className="text-sm font-medium text-text-base">{item.title}</div>
                           <div className="text-xs leading-relaxed tabular-nums text-text-tertiary">{item.desc}</div>
                         </div>
                         <div className="flex items-center justify-between gap-3 pt-1 text-xs font-medium text-primary">
@@ -1948,7 +1948,7 @@ const ITExamPage: React.FC = () => {
               {activeTab === "comprehensive" && (
                 <div className="it-exam-soft-block flex flex-wrap items-center justify-between gap-4 px-4 py-4">
                   <div className="space-y-1">
-                    <div className="text-sm font-semibold text-text-base">
+                    <div className="text-sm font-medium text-text-base">
                       双栏对照实训 · 左侧吸顶情境材料 + 右侧分步子题作答
                     </div>
                     <p className="text-xs text-text-secondary">
@@ -1985,7 +1985,7 @@ const ITExamPage: React.FC = () => {
                 {/* 题头元信息与存疑 */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center rounded-sm border border-[color-mix(in_srgb,var(--ws-color-primary)_26%,transparent)] bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-primary">
+                    <span className="inline-flex items-center rounded-sm border border-[color-mix(in_srgb,var(--ws-color-primary)_26%,transparent)] bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-primary">
                       第 {currentIndex + 1} / {session.questions.length} 题
                     </span>
                     <span className="inline-flex items-center rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2 py-0.5 text-xs font-medium tabular-nums text-text-secondary">
@@ -2109,7 +2109,7 @@ const ITExamPage: React.FC = () => {
                         : "border-[color-mix(in_srgb,var(--ws-color-warning)_30%,transparent)] bg-[var(--ws-color-warning-soft)]")
                     }
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium">
                       <span
                         className={
                           "font-mono tabular-nums " +
@@ -2120,7 +2120,7 @@ const ITExamPage: React.FC = () => {
                       </span>
                       {currentGrade.correct_answer !== undefined && currentQuestion.section_type === "choice" && (
                         <span className="text-text-secondary">
-                          标准答案：<strong className="font-mono text-text-base">{String(currentGrade.correct_answer)}</strong>
+                          标准答案：<strong className="font-mono font-medium text-text-base">{String(currentGrade.correct_answer)}</strong>
                         </span>
                       )}
                     </div>

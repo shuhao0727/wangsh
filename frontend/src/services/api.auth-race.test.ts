@@ -598,3 +598,20 @@ it("logs method, safe path, status and server detail in the first error line", a
     },
   );
 });
+
+it("publishes valid UUID v4 cross-tab identity marker when HTTP hides crypto.randomUUID", async () => {
+  const originalCrypto = globalThis.crypto;
+  vi.stubGlobal("crypto", {
+    getRandomValues: originalCrypto.getRandomValues.bind(originalCrypto),
+  });
+  try {
+    await loginB();
+    const identity = JSON.parse(localStorage.getItem("ws_auth_identity") || "null");
+    expect(identity?.phase).toBe("settled");
+    expect(identity?.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

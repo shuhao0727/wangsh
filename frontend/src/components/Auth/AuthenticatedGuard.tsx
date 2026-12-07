@@ -31,7 +31,7 @@ const AuthenticatedGuard: React.FC<{ children: React.ReactNode }> = ({ children 
       <div className="flex min-h-screen items-center justify-center bg-[var(--ws-color-bg)] px-6">
         <div className="text-center">
           <ShieldX className="mx-auto mb-4 h-16 w-16 text-error" />
-          <div className="mb-2 text-2xl font-bold text-text-base">请登录正式账号</div>
+          <div className="mb-2 text-lg font-medium text-text-base">请登录正式账号</div>
           <div className="mb-6 text-base text-text-secondary">{guestMessage}</div>
           <div className="flex items-center justify-center gap-3">
             <Button variant="outline" onClick={() => void navigate("/home", { replace: true })}>

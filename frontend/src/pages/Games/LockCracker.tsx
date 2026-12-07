@@ -302,7 +302,7 @@ const LockCrackerPage: React.FC = () => {
               className="h-4 w-px shrink-0 bg-[var(--ws-color-border-secondary)]"
               aria-hidden="true"
             />
-            <h1 className="m-0 flex min-w-0 items-center gap-1.5 truncate text-base font-semibold text-text-base">
+            <h1 className="m-0 flex min-w-0 items-center gap-1.5 truncate text-base font-medium text-text-base">
               <Lock className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               <span className="truncate">密码锁破解</span>
             </h1>
@@ -382,7 +382,7 @@ const LockCrackerPage: React.FC = () => {
                 </span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-text-base">{config.name}</span>
+                    <span className="text-sm font-medium text-text-base">{config.name}</span>
                     <span className="text-xs text-text-secondary">{config.desc}</span>
                   </div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-text-tertiary">
@@ -397,7 +397,7 @@ const LockCrackerPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-text-secondary tabular-nums">
                 <span>
                   密码长度{" "}
-                  <strong className="font-semibold text-text-base">{password.length}</strong> 位
+                  <strong className="font-medium text-text-base">{password.length}</strong> 位
                 </span>
                 <span
                   className="hidden h-3.5 w-px bg-[var(--ws-color-border-secondary)] sm:inline-block"
@@ -405,7 +405,7 @@ const LockCrackerPage: React.FC = () => {
                 />
                 <span>
                   组合空间{" "}
-                  <strong className="font-semibold text-text-base">
+                  <strong className="font-medium text-text-base">
                     {formatKeyspace(config.alphabetSize, password.length)}
                   </strong>
                 </span>
@@ -425,7 +425,7 @@ const LockCrackerPage: React.FC = () => {
                 >
                   {unlocked ? <Unlock className="h-6 w-6" /> : <Lock className="h-6 w-6" />}
                 </div>
-                <div className="text-lg font-semibold text-text-base">
+                <div className="text-lg font-medium text-text-base">
                   {unlocked ? "已破解" : `${config.name} · 已锁定`}
                 </div>
                 <p className="mt-1 mb-0 text-xs text-text-secondary tabular-nums">
@@ -470,7 +470,7 @@ const LockCrackerPage: React.FC = () => {
                   return (
                     <span
                       key={idx}
-                      className={`flex h-12 w-11 items-center justify-center rounded-sm border font-mono text-xl font-semibold tabular-nums transition-colors ${slotClass}`}
+                      className={`flex h-12 w-11 items-center justify-center rounded-sm border font-mono text-xl font-medium tabular-nums transition-colors ${slotClass}`}
                     >
                       {displayChar}
                     </span>
@@ -604,7 +604,7 @@ const LockCrackerPage: React.FC = () => {
           >
             <div className="grid grid-cols-1 gap-3 text-xs leading-relaxed text-text-secondary sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-[var(--ws-color-border-secondary)]">
               <div className="sm:pr-4">
-                <div className="mb-1 font-semibold text-text-base">反馈色说明</div>
+                <div className="mb-1 font-medium text-text-base">反馈色说明</div>
                 <p className="m-0">
                   <span className="font-medium text-[var(--ws-color-success)]">绿色</span>
                   表示位置与字符均正确，
@@ -615,13 +615,13 @@ const LockCrackerPage: React.FC = () => {
                 </p>
               </div>
               <div className="sm:px-4">
-                <div className="mb-1 font-semibold text-text-base">枚举法要点</div>
+                <div className="mb-1 font-medium text-text-base">枚举法要点</div>
                 <p className="m-0">
                   按固定顺序系统测试候选组合，避免重复与遗漏；字符集扩大后，总组合空间呈指数级增长。
                 </p>
               </div>
               <div className="sm:pl-4">
-                <div className="mb-1 font-semibold text-text-base">操作提示</div>
+                <div className="mb-1 font-medium text-text-base">操作提示</div>
                 <p className="m-0">
                   支持按 <kbd className="rounded border border-[var(--ws-color-border)] bg-surface px-1 font-mono text-xs text-text-base">Enter</kbd> 快速提交，可使用「提示」逐步获取线索或随时切换难度。
                 </p>
@@ -636,7 +636,7 @@ const LockCrackerPage: React.FC = () => {
           className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-[var(--ws-color-border-secondary)] bg-surface"
         >
           <div className="flex items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-4 py-2.5">
-            <div className="flex items-center gap-2 text-sm font-semibold text-text-base">
+            <div className="flex items-center gap-2 text-sm font-medium text-text-base">
               <BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" />
               <span>尝试记录</span>
             </div>
@@ -698,7 +698,7 @@ const LockCrackerPage: React.FC = () => {
                       {a.chars.map((item, idx) => (
                         <span
                           key={idx}
-                          className={`inline-flex h-6 min-w-6 items-center justify-center rounded-sm border px-1 font-mono text-xs font-semibold tabular-nums ${CHAR_FEEDBACK_CLASS[item.status]}`}
+                          className={`inline-flex h-6 min-w-6 items-center justify-center rounded-sm border px-1 font-mono text-xs font-medium tabular-nums ${CHAR_FEEDBACK_CLASS[item.status]}`}
                         >
                           {item.char}
                         </span>
@@ -717,7 +717,7 @@ const LockCrackerPage: React.FC = () => {
                         <span
                           title="位置正确 / 位置偏移"
                           aria-label={`位置正确 ${a.exact} 位，位置偏移 ${a.present} 位`}
-                          className="inline-flex items-center gap-0.5 font-mono text-xs font-semibold tabular-nums"
+                          className="inline-flex items-center gap-0.5 font-mono text-xs font-medium tabular-nums"
                         >
                           <span className="text-[var(--ws-color-success)]">{a.exact}</span>
                           <span className="text-text-tertiary">/</span>
@@ -734,29 +734,29 @@ const LockCrackerPage: React.FC = () => {
 
           {/* Session Stats Footer */}
           <div className="shrink-0 border-t border-[var(--ws-color-border-secondary)] bg-[color-mix(in_srgb,var(--ws-color-surface-2)_70%,transparent)] px-4 py-3.5">
-            <div className="mb-2.5 text-xs font-semibold text-text-secondary">本局统计</div>
+            <div className="mb-2.5 text-xs font-medium text-text-secondary">本局统计</div>
             <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-text-tertiary">总尝试</span>
-                <span className="font-mono text-sm font-semibold text-text-base tabular-nums">
+                <span className="font-mono text-sm font-medium text-text-base tabular-nums">
                   {total}
                 </span>
               </div>
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-text-tertiary">成功</span>
-                <span className="font-mono text-sm font-semibold text-[var(--ws-color-success)] tabular-nums">
+                <span className="font-mono text-sm font-medium text-[var(--ws-color-success)] tabular-nums">
                   {successes}
                 </span>
               </div>
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-text-tertiary">成功率</span>
-                <span className="font-mono text-sm font-semibold text-[var(--ws-color-warning)] tabular-nums">
+                <span className="font-mono text-sm font-medium text-[var(--ws-color-warning)] tabular-nums">
                   {rate}%
                 </span>
               </div>
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-text-tertiary">耗时</span>
-                <span className="font-mono text-sm font-semibold text-text-base tabular-nums">
+                <span className="font-mono text-sm font-medium text-text-base tabular-nums">
                   {fmtTime(elapsed)}
                 </span>
               </div>

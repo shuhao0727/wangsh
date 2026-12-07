@@ -158,7 +158,7 @@ const MindmapPreview: React.FC = () => {
             >
               <GitBranch className="h-3.5 w-3.5" />
             </div>
-            <h1 className="text-sm font-semibold text-text-base truncate">
+            <h1 className="text-sm font-medium text-text-base truncate">
               {title || "思维导图预览"}
             </h1>
             <span className="shrink-0 text-xs text-text-secondary bg-surface-2 border border-border rounded-full px-2.5 py-0.5">
@@ -275,7 +275,7 @@ const MindmapPreview: React.FC = () => {
               >
                 <GitBranch className="h-6 w-6" />
               </div>
-              <h2 className="text-base font-semibold text-text-base">
+              <h2 className="text-base font-medium text-text-base">
                 暂无可预览的思维导图
               </h2>
               <p className="mt-1.5 text-xs leading-relaxed text-text-secondary">

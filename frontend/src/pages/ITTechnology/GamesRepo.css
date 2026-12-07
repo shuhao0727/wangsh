@@ -147,7 +147,7 @@
 .it-games-title {
   margin: 0;
   font-size: var(--ws-text-lg);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--ws-line-height-heading);
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);
@@ -326,14 +326,14 @@
   background: var(--ws-color-primary-soft);
   border-color: color-mix(in srgb, var(--ws-color-primary) 28%, var(--ws-color-border-secondary));
   color: var(--ws-color-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .it-game-cat-pill.it-game-tone.it-game-cat-pill--active {
   background: var(--game-soft);
   border-color: color-mix(in srgb, var(--game-accent) 30%, var(--ws-color-border-secondary));
   color: var(--game-ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .it-game-cat-dot {
@@ -565,7 +565,7 @@
   flex: 1 1 auto;
   padding-inline-end: calc(var(--ws-space-unit) * 1);
   font-size: var(--ws-text-md);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);
@@ -707,7 +707,7 @@
 
 .it-games-pagination-summary strong {
   font-family: var(--ws-font-mono);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-text-secondary);
 }
 
@@ -779,8 +779,8 @@
 
 .it-game-modal-title {
   margin: 0;
-  font-size: var(--ws-text-xl);
-  font-weight: 600;
+  font-size: var(--ws-text-lg);
+  font-weight: 500;
   line-height: var(--ws-line-height-heading);
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);
@@ -895,7 +895,7 @@
   min-width: 0;
   font-family: var(--ws-font-mono);
   font-size: var(--ws-text-sm);
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
   color: var(--ws-color-text);
@@ -1003,7 +1003,7 @@
 .it-game-auth-notice-title {
   margin: 0;
   font-size: var(--ws-text-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-text);
 }
 

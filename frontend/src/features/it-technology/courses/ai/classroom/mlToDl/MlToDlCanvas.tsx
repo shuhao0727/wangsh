@@ -26,11 +26,11 @@ export const ShapeSampleGridSvg: React.FC<{
           }`}
         >
           <div className="mb-1.5 flex items-center justify-between font-mono">
-            <span className="font-semibold text-[var(--ws-color-text)]">
+            <span className="font-medium text-[var(--ws-color-text)]">
               真:{SHAPE_LABELS[sample.label].name}
             </span>
             <span
-              className={`font-bold ${
+              className={`font-medium ${
                 correct ? "text-[var(--ws-color-success)]" : "text-red-600"
               }`}
             >
@@ -97,7 +97,7 @@ export const ParadigmPipelineSvg: React.FC<{
             stroke={mlActive ? "#2563EB" : "#CBD5E1"}
             strokeWidth={mlActive ? 2 : 1}
           />
-          <text x={30} y={40} fontSize={12} fontWeight={700} fill="#1E40AF">
+          <text x={30} y={40} fontSize={12} fontWeight={550} fill="#1E40AF">
             路线 A · 传统机器学习（人工特征工程 + 简单分类器）
           </text>
           {[
@@ -121,8 +121,8 @@ export const ParadigmPipelineSvg: React.FC<{
                 y={76}
                 textAnchor="middle"
                 fontSize={12}
-                fontWeight={600}
-                fill="#0F172A"
+                fontWeight={500}
+                fill="var(--ws-color-text)"
               >
                 {box.title}
               </text>
@@ -159,7 +159,7 @@ export const ParadigmPipelineSvg: React.FC<{
             stroke={!mlActive ? "#086F60" : "#CBD5E1"}
             strokeWidth={!mlActive ? 2 : 1}
           />
-          <text x={30} y={147} fontSize={12} fontWeight={700} fill="#086F60">
+          <text x={30} y={147} fontSize={12} fontWeight={550} fill="#086F60">
             路线 B · 固定多方向局部卷积基元 + 端到端自动加权分类层
           </text>
           {[
@@ -183,8 +183,8 @@ export const ParadigmPipelineSvg: React.FC<{
                 y={185}
                 textAnchor="middle"
                 fontSize={12}
-                fontWeight={600}
-                fill={box.white ? "#FFFFFF" : "#0F172A"}
+                fontWeight={500}
+                fill={box.white ? "#FFFFFF" : "var(--ws-color-text)"}
               >
                 {box.title}
               </text>
@@ -205,7 +205,7 @@ export const ParadigmPipelineSvg: React.FC<{
               key={m.detectorName}
               className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3 text-xs"
             >
-              <div className="font-semibold text-[var(--ws-color-primary)]">{m.detectorName}</div>
+              <div className="font-medium text-[var(--ws-color-primary)]">{m.detectorName}</div>
               <div className="mb-2 text-[var(--ws-color-text-tertiary)]">{m.stage}</div>
               <div className="grid grid-cols-6 gap-0.5 rounded bg-[var(--ws-color-surface-2)] p-1">
                 {m.sampleMap.flatMap((row, r) =>
@@ -264,7 +264,7 @@ export const MlVsDlCurveSvg: React.FC<{
       viewBox={`0 0 ${wSvg} ${hSvg}`}
       className="block h-auto w-full rounded-xl border border-[var(--ws-color-border-secondary)] bg-[#FAFCFC]"
     >
-      <text x={padL} y={18} fontSize={12} fontWeight={700} fill="#334155">
+      <text x={padL} y={18} fontSize={12} fontWeight={550} fill="var(--ws-color-text-secondary)">
         测试集准确率曲线（端到端训练 ↑ vs 人工固定特征基线）
       </text>
       <rect x={padL} y={padT} width={pW} height={pH} fill="#FFFFFF" stroke="#E2E8F0" />
@@ -292,7 +292,7 @@ export const MlVsDlCurveSvg: React.FC<{
         x={padL + 8}
         y={Math.max(padT + 14, handY - 6)}
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill="#B45309"
       >
         手工特征上限 {handAcc.toFixed(1)}%
@@ -304,7 +304,7 @@ export const MlVsDlCurveSvg: React.FC<{
           y={Math.max(padT + 14, padT + (1 - fin.accuracy / 100) * pH - 8)}
           textAnchor="end"
           fontSize={12}
-          fontWeight={700}
+          fontWeight={550}
           fill="#086F60"
         >
           端到端 {fin.accuracy.toFixed(1)}%

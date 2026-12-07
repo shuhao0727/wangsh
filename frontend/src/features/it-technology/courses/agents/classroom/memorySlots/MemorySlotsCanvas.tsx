@@ -41,7 +41,7 @@ export function ContextWindowTapeSvg({ sim }: { sim: MemorySimulationResult }) {
         x={38}
         y={44}
         fontSize={13}
-        fontWeight={700}
+        fontWeight={550}
         fill={sim.pinLongTermSlots ? "var(--ws-color-primary)" : "var(--ws-color-text-secondary)"}
       >
         {sim.pinLongTermSlots
@@ -64,7 +64,7 @@ export function ContextWindowTapeSvg({ sim }: { sim: MemorySimulationResult }) {
         x={24}
         y={112}
         fontSize={13}
-        fontWeight={700}
+        fontWeight={550}
         fill="var(--ws-color-text)"
       >
         对话时间轴 T1 → T10（短期滑窗 WINDOW_SIZE = {sim.windowTurns} 轮 · 保留 {sim.shortTermTokens} Tokens）
@@ -74,7 +74,7 @@ export function ContextWindowTapeSvg({ sim }: { sim: MemorySimulationResult }) {
         y={112}
         textAnchor="end"
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill={sim.allergyPreserved ? "var(--ws-color-primary)" : "var(--ws-color-error)"}
       >
         {sim.allergyPreserved ? "忌口记忆状态：安全留存 ✓" : "忌口记忆状态：已被遗忘 ✕"}
@@ -96,7 +96,7 @@ export function ContextWindowTapeSvg({ sim }: { sim: MemorySimulationResult }) {
         y={252}
         textAnchor="middle"
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill="var(--ws-color-indigo)"
       >
         短期滑窗可见区（最近 {sim.windowTurns} 轮）
@@ -135,7 +135,7 @@ export function ContextWindowTapeSvg({ sim }: { sim: MemorySimulationResult }) {
               y={y + 24}
               textAnchor="middle"
               fontSize={13}
-              fontWeight={700}
+              fontWeight={550}
               fill={
                 !inWindow && isCriticalTurn && !sim.pinLongTermSlots
                   ? "var(--ws-color-error)"
@@ -160,7 +160,7 @@ export function ContextWindowTapeSvg({ sim }: { sim: MemorySimulationResult }) {
               y={y + 68}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={600}
+              fontWeight={500}
               fill={
                 isCriticalTurn
                   ? inWindow || sim.pinLongTermSlots
@@ -241,7 +241,7 @@ export function TokenSafetyTradeoffSvg({
         fill="var(--ws-color-surface)"
         stroke="var(--ws-color-border-secondary)"
       />
-      <text x={24} y={32} fontSize={13} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={24} y={32} fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
         三种上下文策略对比：如何用更少 Token 换回 100% 安全记忆？
       </text>
 
@@ -250,7 +250,7 @@ export function TokenSafetyTradeoffSvg({
         const barW = Math.max(18, Math.round((row.tokens / maxTok) * maxBarW));
         return (
           <g key={row.label}>
-            <text x={24} y={y + 12} fontSize={12} fontWeight={600} fill="var(--ws-color-text-secondary)">
+            <text x={24} y={y + 12} fontSize={12} fontWeight={500} fill="var(--ws-color-text-secondary)">
               {row.label}
             </text>
             <rect
@@ -266,7 +266,7 @@ export function TokenSafetyTradeoffSvg({
               x={276}
               y={y + 33}
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill="var(--ws-color-text)"
             >
               {row.tokens} Tokens
@@ -275,7 +275,7 @@ export function TokenSafetyTradeoffSvg({
               x={386}
               y={y + 33}
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill={row.textFill}
             >
               {row.safeText}

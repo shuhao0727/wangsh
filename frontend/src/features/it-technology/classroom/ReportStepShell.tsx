@@ -85,10 +85,10 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
     <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-10">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-5">
         <div className="space-y-1">
-          <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+          <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
             05 · 小组汇报（约 8 分钟）
           </span>
-          <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+          <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
             整理本课实测数据，独立写出小组结论并上台汇报
           </h2>
         </div>
@@ -137,7 +137,7 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
             </div>
             <div
               className={cn(
-                "mt-1 font-mono text-xl font-bold tabular-nums",
+                "mt-1 font-mono text-xl font-medium tabular-nums",
                 card.highlight ? "text-[var(--ws-color-primary)]" : "text-[var(--ws-color-text)]",
               )}
             >
@@ -154,7 +154,7 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
       <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-0.5">
-            <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">小组汇报提纲</h3>
+            <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">小组汇报提纲</h3>
             <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
               引用本组实测数据，简明陈述发现与决策理由。
             </p>
@@ -221,7 +221,7 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
       {/* 直接完成实验打卡条（不再被 5 题微检验卡住） */}
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-4">
         <div className="space-y-0.5">
-          <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+          <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
             实验数据与结论整理完成后，可直接点亮本课进度
           </h3>
           <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
@@ -239,7 +239,7 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
               quizAnswers,
             })
           }
-          className="h-9 gap-1.5 px-4 text-xs font-semibold"
+          className="h-9 gap-1.5 px-4 text-xs font-medium"
         >
           {lessonCompleted ? (
             <>
@@ -258,7 +258,7 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
       {/* 可选拓展自测：默认收起，不干扰实验汇报，也不阻塞本课通关 */}
       {hasQuiz && (
         <details className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 py-3.5">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-medium text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]">
             <span>
               选做自测 · 当堂微检验（{quizQuestions.length} 题 · 已答对 {quizCorrect}/{quizQuestions.length}，默认折叠不计入通关门槛）
             </span>
@@ -274,7 +274,7 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
                   key={q.id}
                   className="space-y-2.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 text-xs"
                 >
-                  <div className="font-semibold leading-relaxed text-[var(--ws-color-text)]">
+                  <div className="font-medium leading-relaxed text-[var(--ws-color-text)]">
                     {idx + 1}. {q.prompt}
                   </div>
                   <div className="space-y-1.5">
@@ -293,13 +293,13 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
                           className={cn(
                             "flex w-full items-start gap-2 rounded-md border px-3 py-2 text-left transition-colors",
                             showRight
-                              ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-semibold text-[var(--ws-color-text)]"
+                              ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-medium text-[var(--ws-color-text)]"
                               : showWrong
                                 ? "border-red-400 bg-red-50 text-red-700"
                                 : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)] hover:border-[var(--ws-color-primary)]",
                           )}
                         >
-                          <span className="font-mono font-bold">{opt.key}.</span>
+                          <span className="font-mono font-medium">{opt.key}.</span>
                           <span>{opt.text}</span>
                         </button>
                       );
@@ -328,10 +328,10 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
         <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-4xl overflow-y-auto bg-[var(--ws-color-surface)] p-7">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-4 pr-8">
             <div>
-              <span className="text-xs font-semibold text-[var(--ws-color-primary)]">
+              <span className="text-xs font-medium text-[var(--ws-color-primary)]">
                 {courseBadge}
               </span>
-              <DialogTitle className="mt-1 text-2xl font-bold text-[var(--ws-color-text)]">
+              <DialogTitle className="mt-1 text-xl font-medium text-[var(--ws-color-text)]">
                 {draft.groupName || "探究小组"} · {lessonTitle}
               </DialogTitle>
             </div>
@@ -361,7 +361,7 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
                 </div>
                 <div
                   className={cn(
-                    "mt-1 font-mono text-2xl font-bold tabular-nums",
+                    "mt-1 font-mono text-xl font-medium tabular-nums",
                     c.highlight ? "text-[var(--ws-color-primary)]" : "text-[var(--ws-color-text)]",
                   )}
                 >
@@ -380,7 +380,7 @@ export const ReportStepShell: React.FC<ReportStepShellProps> = ({
               ] as const
             ).map((blk) => (
               <div key={blk.label} className="rounded-lg border border-[var(--ws-color-border-secondary)] p-4">
-                <div className="text-sm font-semibold text-[var(--ws-color-primary)]">{blk.label}</div>
+                <div className="text-sm font-medium text-[var(--ws-color-primary)]">{blk.label}</div>
                 <p className="mt-1.5 m-0 text-base leading-relaxed text-[var(--ws-color-text)]">
                   {blk.text || "（发言人现场口述补充）"}
                 </p>

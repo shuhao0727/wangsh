@@ -226,8 +226,8 @@ export const MlpCanvas: React.FC<MlpCanvasProps> = ({
           y={H - 8}
           textAnchor="middle"
           fontSize={fontSize}
-          fontWeight={600}
-          fill="#334155"
+          fontWeight={500}
+          fill="var(--ws-color-text-secondary)"
         >
           输入特征 x₁
         </text>
@@ -236,8 +236,8 @@ export const MlpCanvas: React.FC<MlpCanvasProps> = ({
           y={PAD_T + PH / 2}
           textAnchor="middle"
           fontSize={fontSize}
-          fontWeight={600}
-          fill="#334155"
+          fontWeight={500}
+          fill="var(--ws-color-text-secondary)"
           transform={`rotate(-90 16 ${PAD_T + PH / 2})`}
         >
           输入特征 x₂
@@ -250,7 +250,7 @@ export const MlpCanvas: React.FC<MlpCanvasProps> = ({
             y1={lineEndpoints.y1}
             x2={lineEndpoints.x2}
             y2={lineEndpoints.y2}
-            stroke="#0F172A"
+            stroke="var(--ws-color-text)"
             strokeWidth={2.6}
             strokeDasharray="6 4"
           />
@@ -367,7 +367,7 @@ export const MlpNetworkDiagram: React.FC<{
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs text-[var(--ws-color-text-secondary)]">
-        <span className="font-semibold text-[var(--ws-color-text)]">
+        <span className="font-medium text-[var(--ws-color-text)]">
           网络拓扑与实时权重（2 → {model.hiddenSize} → 1）
         </span>
         <span className="text-xs">
@@ -406,14 +406,14 @@ export const MlpNetworkDiagram: React.FC<{
         {/* 输入节点 */}
         {inYs.map((iy, idx) => (
           <g key={`in-${idx}`}>
-            <circle cx={xIn} cy={iy} r={16} fill="#FFFFFF" stroke="#0F172A" strokeWidth={1.8} />
+            <circle cx={xIn} cy={iy} r={16} fill="#FFFFFF" stroke="var(--ws-color-text)" strokeWidth={1.8} />
             <text
               x={xIn}
               y={iy + 4}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
-              fill="#0F172A"
+              fontWeight={550}
+              fill="var(--ws-color-text)"
               className="font-mono"
             >
               x{idx + 1}
@@ -439,8 +439,8 @@ export const MlpNetworkDiagram: React.FC<{
                 y={hy + 4}
                 textAnchor="middle"
                 fontSize={12}
-                fontWeight={600}
-                fill="#0F172A"
+                fontWeight={500}
+                fill="var(--ws-color-text)"
                 className="font-mono"
               >
                 h{h + 1}
@@ -464,7 +464,7 @@ export const MlpNetworkDiagram: React.FC<{
             y={outY + 4}
             textAnchor="middle"
             fontSize={12}
-            fontWeight={700}
+            fontWeight={550}
             fill="#FFFFFF"
             className="font-mono"
           >

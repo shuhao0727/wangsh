@@ -67,9 +67,9 @@ const ExamAnswerSheet: React.FC<ExamAnswerSheetProps> = ({
       {/* 标题与进度统计 */}
       <div className="space-y-2">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-sm font-semibold text-text-base">答题卡</span>
+          <span className="text-sm font-medium text-text-base">答题卡</span>
           <span className="font-mono text-xs tabular-nums text-text-secondary">
-            已答 <strong className="font-semibold text-primary">{stats.answered}</strong> / {stats.total}
+            已答 <strong className="font-medium text-primary">{stats.answered}</strong> / {stats.total}
           </span>
         </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--ws-color-surface-3)]">
@@ -104,7 +104,7 @@ const ExamAnswerSheet: React.FC<ExamAnswerSheetProps> = ({
               className={
                 "flex h-[var(--ws-control-height-sm)] items-center justify-center whitespace-nowrap rounded-sm border px-1.5 font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-color-focus-ring)] " +
                 (active
-                  ? "border-[var(--ws-color-border-secondary)] bg-surface font-semibold text-primary"
+                  ? "border-[var(--ws-color-border-secondary)] bg-surface font-medium text-primary"
                   : "border-transparent bg-transparent text-text-secondary hover:text-text-base")
               }
             >
@@ -133,11 +133,11 @@ const ExamAnswerSheet: React.FC<ExamAnswerSheetProps> = ({
                   "border-[var(--ws-color-border)] bg-surface text-text-secondary hover:border-[var(--ws-color-border-strong)] hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base";
                 if (grade && !isMockMode) {
                   cls = grade.is_correct
-                    ? "border-[color-mix(in_srgb,var(--ws-color-success)_36%,transparent)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)] font-semibold"
-                    : "border-[color-mix(in_srgb,var(--ws-color-error)_36%,transparent)] bg-[var(--ws-color-error-soft)] text-destructive font-semibold";
+                    ? "border-[color-mix(in_srgb,var(--ws-color-success)_36%,transparent)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)] font-medium"
+                    : "border-[color-mix(in_srgb,var(--ws-color-error)_36%,transparent)] bg-[var(--ws-color-error-soft)] text-destructive font-medium";
                 } else if (answered) {
                   cls =
-                    "border-[color-mix(in_srgb,var(--ws-color-primary)_32%,transparent)] bg-[var(--ws-color-primary-soft)] text-primary font-semibold";
+                    "border-[color-mix(in_srgb,var(--ws-color-primary)_32%,transparent)] bg-[var(--ws-color-primary-soft)] text-primary font-medium";
                 }
                 if (isCurrent) {
                   cls += " ring-2 ring-primary ring-offset-1 ring-offset-surface";

@@ -135,7 +135,7 @@
 .it-directory-sidebar h1 {
   margin: 0;
   font-size: var(--ws-text-md);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);
   line-height: var(--ws-line-height-heading);
@@ -220,7 +220,7 @@
   border-color: transparent;
   color: var(--ws-color-primary);
   box-shadow: var(--ws-dawn-pill-shadow);
-  font-weight: 620;
+  font-weight: 500;
   transform: translateX(0);
 }
 
@@ -289,7 +289,7 @@
   background: var(--ws-color-primary-soft);
   color: var(--ws-color-primary);
   box-shadow: none;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .it-directory-menu button[data-empty="true"]:not([aria-pressed="true"]) {
@@ -392,8 +392,8 @@
   margin: 0;
   flex: 0 1 auto;
   min-width: 0;
-  font-size: var(--ws-text-xl);
-  font-weight: 600;
+  font-size: var(--ws-text-lg);
+  font-weight: 500;
   line-height: var(--ws-line-height-heading);
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);
@@ -591,7 +591,7 @@
 .it-directory-section-head h3 {
   margin: 0;
   font-size: var(--ws-text-md);
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ws-color-text);
   line-height: 1.4;
 }
@@ -640,7 +640,7 @@
 
 .it-directory-entry:not(.it-entry-courses) strong {
   font-size: var(--ws-text-md);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.35;
 }
 
@@ -860,9 +860,9 @@
 }
 
 .it-book-cover strong {
-  font-size: var(--ws-text-xl);
-  font-weight: 680;
-  line-height: 1.28;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);
 }
@@ -954,7 +954,7 @@
 .it-progress-inline {
   font-family: var(--ws-font-mono);
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: 500;
   color: color-mix(in srgb, var(--it-cover-accent) 76%, var(--ws-color-text));
 }
 
@@ -1150,7 +1150,7 @@
   border-color: color-mix(in srgb, var(--ws-color-primary) 34%, transparent);
   background: var(--ws-color-primary-soft);
   color: var(--ws-color-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .it-lesson-cat-pill[data-empty="true"]:not([aria-pressed="true"]) {
@@ -1249,7 +1249,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--ws-text-md);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-text);
   transition: color 0.16s ease;
 }
@@ -1483,7 +1483,7 @@
   align-items: center;
   gap: calc(var(--ws-space-unit) * 1.75);
   font-size: var(--ws-text-md);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-text);
   white-space: nowrap;
 }
@@ -1611,8 +1611,8 @@
 .it-rollcall-state-title {
   margin-block: 0 calc(var(--ws-space-unit) * 2);
   margin-inline: 0;
-  font-size: var(--ws-text-xl);
-  font-weight: 650;
+  font-size: var(--ws-text-lg);
+  font-weight: 500;
   line-height: var(--ws-line-height-heading);
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);
@@ -1688,8 +1688,8 @@
 
 .it-rollcall-hero-title {
   margin: 0;
-  font-size: var(--ws-text-xl);
-  font-weight: 650;
+  font-size: var(--ws-text-lg);
+  font-weight: 500;
   line-height: var(--ws-line-height-heading);
   letter-spacing: -0.015em;
   color: var(--ws-color-text);
@@ -1745,7 +1745,7 @@
 
 .it-rollcall-hero-stat strong {
   font-size: var(--ws-text-md);
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ws-color-text);
 }
 
@@ -1801,7 +1801,7 @@
   align-items: center;
   gap: 0.5rem;
   font-size: var(--ws-text-md);
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ws-color-text);
   line-height: 1.4;
 }
@@ -1915,8 +1915,8 @@
 
 .it-class-card-name {
   display: block;
-  font-size: var(--ws-text-lg);
-  font-weight: 650;
+  font-size: var(--ws-text-md);
+  font-weight: 500;
   line-height: 1.3;
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);
@@ -1950,7 +1950,7 @@
   background: var(--it-card-soft);
   color: var(--it-card-accent);
   font-size: var(--ws-text-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.45;
   white-space: nowrap;
 }
@@ -1991,7 +1991,7 @@
   align-items: center;
   gap: calc(var(--ws-space-unit) * 1.25);
   font-size: var(--ws-text-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
   color: var(--ws-color-text-secondary);
   white-space: nowrap;
@@ -2186,12 +2186,12 @@
   background: var(--ws-color-primary-soft);
   color: var(--ws-color-primary);
   font-size: var(--ws-text-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
 }
 
 .it-player-info-class {
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ws-color-text);
 }
 
@@ -2216,7 +2216,7 @@
   backdrop-filter: var(--ws-glass-blur);
   -webkit-backdrop-filter: var(--ws-glass-blur);
   font-size: var(--ws-text-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-primary);
   white-space: nowrap;
 }
@@ -2300,7 +2300,7 @@
 .it-player-mode-btn.is-active {
   background: var(--ws-color-primary-muted);
   color: var(--ws-color-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .it-player-main {
@@ -2388,7 +2388,7 @@
   background: color-mix(in srgb, var(--ws-color-surface) 88%, var(--ws-color-surface-2));
   color: var(--ws-color-text-secondary);
   font-size: var(--ws-text-sm);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.35;
   letter-spacing: 0.02em;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
@@ -2474,7 +2474,7 @@
   margin: 0;
   max-width: 100%;
   font-size: calc(var(--ws-text-2xl) * 3.2);
-  font-weight: 800;
+  font-weight: 550;
   color: var(--ws-color-text);
   letter-spacing: -0.02em;
   text-align: center;
@@ -2496,7 +2496,7 @@
 
 .it-player-name--empty {
   font-size: calc(var(--ws-text-2xl) * 1.75);
-  font-weight: 650;
+  font-weight: 500;
   color: var(--ws-color-text-secondary);
 }
 
@@ -2548,7 +2548,7 @@
 .it-player-history-chip[data-latest="true"] {
   background: var(--ws-color-primary-soft);
   color: var(--ws-color-primary);
-  font-weight: 620;
+  font-weight: 500;
 }
 
 @keyframes it-status-pulse {
@@ -2603,7 +2603,7 @@
   min-width: 13.5rem;
   padding-inline: calc(var(--ws-space-unit) * 9);
   font-size: var(--ws-text-lg);
-  font-weight: 600;
+  font-weight: 500;
   border-radius: var(--ws-radius-pill);
   color: var(--ws-color-surface);
   border: 0;
@@ -2663,7 +2663,7 @@
   background: var(--ws-color-surface);
   font-family: var(--ws-font-mono);
   font-size: var(--ws-text-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.3;
   letter-spacing: 0.02em;
   color: var(--ws-color-text-secondary);

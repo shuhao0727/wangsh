@@ -110,7 +110,7 @@ const UserForm: React.FC<UserFormProps> = ({
             className="space-y-5"
           >
             <div className="space-y-3.5">
-              <div className="text-xs font-semibold tracking-wide text-[var(--ws-color-text-tertiary)]">
+              <div className="text-xs font-medium tracking-wide text-[var(--ws-color-text-tertiary)]">
                 账号身份
               </div>
 
@@ -209,7 +209,7 @@ const UserForm: React.FC<UserFormProps> = ({
             </div>
 
             <div className="space-y-3.5 border-t border-[var(--ws-color-border-secondary)] pt-4">
-              <div className="text-xs font-semibold tracking-wide text-[var(--ws-color-text-tertiary)]">
+              <div className="text-xs font-medium tracking-wide text-[var(--ws-color-text-tertiary)]">
                 班级与状态
               </div>
 

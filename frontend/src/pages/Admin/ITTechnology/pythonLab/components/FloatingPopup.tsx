@@ -166,7 +166,7 @@ export function FloatingPopup(props: {
           touchAction: "none",
         }}
       >
-        <span className="text-sm font-semibold text-text-base">{title}</span>
+        <span className="text-sm font-medium text-text-base">{title}</span>
         <Button
           variant="ghost"
           size="sm"

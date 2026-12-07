@@ -936,7 +936,7 @@ const QuestionsPage: React.FC = () => {
               返回列表
             </Button>
             <span className="h-4 w-px bg-border-secondary" aria-hidden="true" />
-            <h1 className="m-0 truncate text-lg font-semibold text-text-base">
+            <h1 className="m-0 truncate text-base font-medium text-text-base">
               {configDraft.title || "测评管理"}
             </h1>
             {configDraft.grade ? (
@@ -962,21 +962,21 @@ const QuestionsPage: React.FC = () => {
           <span className="inline-flex items-center gap-2 text-text-secondary">
             <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
             <span>目标总分</span>
-            <strong className="font-mono font-semibold tabular-nums text-primary">
+            <strong className="font-mono font-medium tabular-nums text-primary">
               {configDraft.total_score}
             </strong>
           </span>
           <span className="inline-flex items-center gap-2 text-text-secondary">
             <span className="h-1.5 w-1.5 rounded-full bg-[var(--ws-color-indigo)]" aria-hidden="true" />
             <span>固定题</span>
-            <strong className="font-mono font-semibold tabular-nums text-text-base">
+            <strong className="font-mono font-medium tabular-nums text-text-base">
               {items.length}
             </strong>
           </span>
           <span className="inline-flex items-center gap-2 text-text-secondary">
             <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
             <span>自适应知识点</span>
-            <strong className="font-mono font-semibold tabular-nums text-text-base">
+            <strong className="font-mono font-medium tabular-nums text-text-base">
               {adaptiveKPs.length}
             </strong>
           </span>
@@ -995,7 +995,7 @@ const QuestionsPage: React.FC = () => {
             <span>已配分值</span>
             <strong
               className={cn(
-                "font-mono font-semibold tabular-nums",
+                "font-mono font-medium tabular-nums",
                 configuredScore > configDraft.total_score
                   ? "text-warning"
                   : configuredScore === configDraft.total_score && configuredScore > 0
@@ -1012,7 +1012,7 @@ const QuestionsPage: React.FC = () => {
       <section className="border-b border-border-secondary pb-6">
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <h2 className="m-0 text-base font-semibold text-text-base">基本设置</h2>
+            <h2 className="m-0 text-base font-medium text-text-base">基本设置</h2>
             {isConfigDirty ? (
               <Badge variant="warning">未保存修改</Badge>
             ) : null}
@@ -1185,7 +1185,7 @@ const QuestionsPage: React.FC = () => {
       <section className="border-b border-border-secondary pb-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
-            <h2 className="m-0 text-base font-semibold text-text-base">固定题</h2>
+            <h2 className="m-0 text-base font-medium text-text-base">固定题</h2>
             <span className="font-mono text-sm tabular-nums text-text-tertiary">
               {items.length}
             </span>
@@ -1373,7 +1373,7 @@ const QuestionsPage: React.FC = () => {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="m-0 text-base font-semibold text-text-base">自适应知识点题</h2>
+              <h2 className="m-0 text-base font-medium text-text-base">自适应知识点题</h2>
               <span className="font-mono text-sm tabular-nums text-text-tertiary">{adaptiveKPs.length}</span>
             </div>
             <div className="mt-0.5 text-xs text-text-tertiary">
@@ -1410,7 +1410,7 @@ const QuestionsPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto border-t border-border-secondary">
             <div className="min-w-[56rem]">
-              <div className="grid grid-cols-[2rem_minmax(9rem,1fr)_minmax(14rem,2fr)_7.5rem_5.5rem_5.5rem_5.5rem_2.5rem] gap-2 border-b border-border-secondary bg-[var(--ws-color-surface-2)] px-3 py-2.5 text-xs font-semibold text-text-secondary">
+              <div className="grid grid-cols-[2rem_minmax(9rem,1fr)_minmax(14rem,2fr)_7.5rem_5.5rem_5.5rem_5.5rem_2.5rem] gap-2 border-b border-border-secondary bg-[var(--ws-color-surface-2)] px-3 py-2.5 text-xs font-medium text-text-secondary">
                 <span>#</span>
                 <span>知识点</span>
                 <span>考察内容</span>
@@ -1530,7 +1530,7 @@ const QuestionsPage: React.FC = () => {
       >
         <DialogContent className="flex max-h-[88vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
           <DialogHeader className="border-b border-border-secondary px-6 py-4 text-left">
-            <DialogTitle className="text-base font-semibold text-text-base">
+            <DialogTitle className="text-base font-medium text-text-base">
               {editingQ ? "编辑题目" : "添加题目"}
             </DialogTitle>
             <DialogDescription className="text-xs text-text-tertiary">
@@ -1739,7 +1739,7 @@ const QuestionsPage: React.FC = () => {
       >
         <DialogContent className="flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
           <DialogHeader className="border-b border-border-secondary px-6 py-4 text-left">
-            <DialogTitle className="text-base font-semibold text-text-base">题目预览</DialogTitle>
+            <DialogTitle className="text-base font-medium text-text-base">题目预览</DialogTitle>
             {previewQ ? (
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
                 <Badge variant={TYPE_MAP[previewQ.question_type]?.variant || "neutral"}>
@@ -1798,7 +1798,7 @@ const QuestionsPage: React.FC = () => {
                         >
                           <span
                             className={cn(
-                              "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold",
+                              "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-xs font-medium",
                               isCorrect
                                 ? "bg-success text-white"
                                 : "border border-border-secondary bg-surface text-text-secondary",
@@ -1861,7 +1861,7 @@ const QuestionsPage: React.FC = () => {
       >
         <DialogContent className="flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
           <DialogHeader className="border-b border-border-secondary px-6 py-4 text-left">
-            <DialogTitle className="flex items-center gap-2 text-base font-semibold text-text-base">
+            <DialogTitle className="flex items-center gap-2 text-base font-medium text-text-base">
               <Sparkles className="h-4 w-4 text-primary" />
               AI 生成题目
             </DialogTitle>

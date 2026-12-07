@@ -90,7 +90,7 @@
   background: var(--ws-color-primary-soft);
   border-color: color-mix(in srgb, var(--ws-color-primary) 34%, transparent);
   color: var(--ws-color-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .ai-dock-chip--discussion svg {
@@ -247,7 +247,7 @@
 .markdown-body h3,
 .markdown-body h4 {
   color: var(--ws-color-text);
-  font-weight: 650;
+  font-weight: 550;
   line-height: var(--ws-line-height-heading);
   letter-spacing: var(--ws-letter-spacing-tight);
   margin: 1rem 0 0.5rem;
@@ -264,6 +264,12 @@
 
 .markdown-body h4 {
   font-size: var(--ws-text-md);
+}
+
+.markdown-body strong,
+.markdown-body b {
+  font-weight: 550;
+  color: var(--ws-color-text);
 }
 
 .markdown-body ul,
@@ -308,7 +314,7 @@
 .markdown-body th {
   background: var(--ws-color-surface-2);
   color: var(--ws-color-text-secondary);
-  font-weight: 600;
+  font-weight: 500;
   text-align: left;
   padding: 0.5rem 0.75rem;
   border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
@@ -503,7 +509,7 @@
 
 .ai-prompt-title {
   font-size: var(--ws-text-sm);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
   text-wrap: balance;
   color: var(--ws-color-text);

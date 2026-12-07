@@ -87,7 +87,7 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
                 {template.courseTitle} · 第 {template.lessonNumber} 课 · 学生学习任务单（A4 可打印 / WPS 直接填写）
               </span>
             </div>
-            <DialogTitle className="mt-1 text-lg font-bold text-[var(--ws-color-text)]">
+            <DialogTitle className="mt-1 text-lg font-medium text-[var(--ws-color-text)]">
               {template.lessonTitle}
             </DialogTitle>
           </div>
@@ -106,7 +106,7 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
                   className={cn(
                     "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                     mode === "blank"
-                      ? "bg-[var(--ws-color-surface)] font-semibold text-[var(--ws-color-primary)] shadow-sm"
+                      ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] shadow-sm"
                       : "text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]",
                   )}
                 >
@@ -119,7 +119,7 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
                   className={cn(
                     "inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                     mode === "filled"
-                      ? "bg-[var(--ws-color-surface)] font-semibold text-[var(--ws-color-primary)] shadow-sm"
+                      ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] shadow-sm"
                       : "text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]",
                   )}
                 >
@@ -138,7 +138,7 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
               size="sm"
               disabled={downloading}
               onClick={() => void handleDownloadDocx()}
-              className="h-9 gap-1.5 px-4 text-xs font-semibold"
+              className="h-9 gap-1.5 px-4 text-xs font-medium"
             >
               {downloading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -156,14 +156,14 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
             {/* 文档头 */}
             <div className="space-y-2 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ws-color-primary)]">
-                <span className="font-mono font-semibold">
+                <span className="font-mono font-medium">
                   {template.courseTitle} · 第 {template.lessonNumber} 课（{template.durationMinutes} 分钟）
                 </span>
-                <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-semibold">
+                <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-medium">
                   {mode === "filled" ? "本堂实验记录版" : "空白任务单"}
                 </span>
               </div>
-              <h2 className="m-0 text-xl font-bold text-[var(--ws-color-text)]">
+              <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                 学生学习任务单：{template.lessonTitle}
               </h2>
             </div>
@@ -171,25 +171,25 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
             {/* 班级小组信息表 */}
             <div className="overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] text-xs">
               <div className="grid grid-cols-2 sm:grid-cols-4">
-                <div className="border-b border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 font-semibold text-[var(--ws-color-text-secondary)]">
+                <div className="border-b border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 font-medium text-[var(--ws-color-text-secondary)]">
                   班 级
                 </div>
                 <div className="border-b border-[var(--ws-color-border-secondary)] px-3 py-2 text-[var(--ws-color-text)] sm:border-r">
                   {" "}
                 </div>
-                <div className="border-b border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 font-semibold text-[var(--ws-color-text-secondary)]">
+                <div className="border-b border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 font-medium text-[var(--ws-color-text-secondary)]">
                   小组名称
                 </div>
                 <div className="border-b border-[var(--ws-color-border-secondary)] px-3 py-2 font-medium text-[var(--ws-color-text)]">
                   {mode === "filled" ? liveData?.draft.groupName.trim() || "" : ""}
                 </div>
-                <div className="border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 font-semibold text-[var(--ws-color-text-secondary)]">
+                <div className="border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 font-medium text-[var(--ws-color-text-secondary)]">
                   小组成员
                 </div>
                 <div className="border-[var(--ws-color-border-secondary)] px-3 py-2 text-[var(--ws-color-text)] sm:border-r">
                   {mode === "filled" ? liveData?.draft.members.trim() || "" : ""}
                 </div>
-                <div className="border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 font-semibold text-[var(--ws-color-text-secondary)]">
+                <div className="border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 font-medium text-[var(--ws-color-text-secondary)]">
                   日 期
                 </div>
                 <div className="px-3 py-2 font-mono text-[var(--ws-color-text)]">{todayDisplay}</div>
@@ -198,13 +198,13 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
 
             {/* 学习目标 */}
             <div className="rounded-md border border-[var(--ws-color-border-secondary)] border-l-4 border-l-[var(--ws-color-primary)] bg-[var(--ws-color-surface-2)] px-4 py-3 text-xs leading-relaxed text-[var(--ws-color-text)]">
-              <span className="font-semibold text-[var(--ws-color-primary)]">本课核心认知目标：</span>
+              <span className="font-medium text-[var(--ws-color-primary)]">本课核心认知目标：</span>
               {template.coreGoal}
             </div>
 
             {/* 任务一 */}
             <section className="space-y-2">
-              <h3 className="m-0 border-b border-[var(--ws-color-primary)] pb-1 text-sm font-bold text-[var(--ws-color-primary)]">
+              <h3 className="m-0 border-b border-[var(--ws-color-primary)] pb-1 text-sm font-medium text-[var(--ws-color-primary)]">
                 任务一 · {template.step1Intro.title}
               </h3>
               <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text)]">
@@ -220,13 +220,13 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
 
             {/* 任务二 */}
             <section className="space-y-2.5">
-              <h3 className="m-0 border-b border-[var(--ws-color-primary)] pb-1 text-sm font-bold text-[var(--ws-color-primary)]">
+              <h3 className="m-0 border-b border-[var(--ws-color-primary)] pb-1 text-sm font-medium text-[var(--ws-color-primary)]">
                 任务二 · {template.step2Explore.title}
               </h3>
               <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text)]">
                 {template.step2Explore.guide}
               </p>
-              <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+              <div className="text-xs font-medium text-[var(--ws-color-text)]">
                 表 1：{template.step2Explore.table.title}
               </div>
               <div className="overflow-x-auto rounded-md border border-[var(--ws-color-border-secondary)]">
@@ -236,7 +236,7 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
                       {template.step2Explore.table.columns.map((col) => (
                         <th
                           key={col}
-                          className="border-b border-r border-[var(--ws-color-border-secondary)] px-3 py-2 font-semibold last:border-r-0"
+                          className="border-b border-r border-[var(--ws-color-border-secondary)] px-3 py-2 font-medium last:border-r-0"
                         >
                           {col}
                         </th>
@@ -273,12 +273,12 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
 
             {/* 任务三 */}
             <section className="space-y-3">
-              <h3 className="m-0 border-b border-[var(--ws-color-primary)] pb-1 text-sm font-bold text-[var(--ws-color-primary)]">
+              <h3 className="m-0 border-b border-[var(--ws-color-primary)] pb-1 text-sm font-medium text-[var(--ws-color-primary)]">
                 任务三 · {template.step3Theory.title}
               </h3>
               {template.step3Theory.prompts.map((item, idx) => (
                 <div key={item.label} className="space-y-1.5 text-xs">
-                  <div className="font-semibold text-[var(--ws-color-text)]">
+                  <div className="font-medium text-[var(--ws-color-text)]">
                     {idx + 1}. {item.label}
                   </div>
                   {item.hint && (
@@ -291,7 +291,7 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
 
             {/* 任务四 */}
             <section className="space-y-3">
-              <h3 className="m-0 border-b border-[var(--ws-color-primary)] pb-1 text-sm font-bold text-[var(--ws-color-primary)]">
+              <h3 className="m-0 border-b border-[var(--ws-color-primary)] pb-1 text-sm font-medium text-[var(--ws-color-primary)]">
                 任务四 · {template.step4Experiment.title}
               </h3>
               <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text)]">
@@ -300,7 +300,7 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
 
               {template.step4Experiment.table && (
                 <div className="space-y-1.5">
-                  <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                  <div className="text-xs font-medium text-[var(--ws-color-text)]">
                     表 2：{template.step4Experiment.table.title}
                   </div>
                   <div className="overflow-x-auto rounded-md border border-[var(--ws-color-border-secondary)]">
@@ -310,7 +310,7 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
                           {template.step4Experiment.table.columns.map((col) => (
                             <th
                               key={col}
-                              className="border-b border-r border-[var(--ws-color-border-secondary)] px-3 py-2 font-semibold last:border-r-0"
+                              className="border-b border-r border-[var(--ws-color-border-secondary)] px-3 py-2 font-medium last:border-r-0"
                             >
                               {col}
                             </th>
@@ -345,27 +345,27 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
               )}
 
               <div className="space-y-1 text-xs">
-                <div className="font-semibold text-[var(--ws-color-text)]">
+                <div className="font-medium text-[var(--ws-color-text)]">
                   实验关键发现：{template.step4Experiment.discoveryPrompt}
                 </div>
                 <div className="min-h-14 rounded-md border border-dashed border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-bg)] px-3 py-2" />
               </div>
 
               <div className="space-y-1.5">
-                <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                <div className="text-xs font-medium text-[var(--ws-color-text)]">
                   Python 真代码接管通关记录：
                 </div>
                 <div className="overflow-x-auto rounded-md border border-[var(--ws-color-border-secondary)]">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
                       <tr className="bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]">
-                        <th className="border-b border-r border-[var(--ws-color-border-secondary)] px-3 py-2 font-semibold">
+                        <th className="border-b border-r border-[var(--ws-color-border-secondary)] px-3 py-2 font-medium">
                           关卡
                         </th>
-                        <th className="border-b border-r border-[var(--ws-color-border-secondary)] px-3 py-2 font-semibold">
+                        <th className="border-b border-r border-[var(--ws-color-border-secondary)] px-3 py-2 font-medium">
                           纯 Python 核心任务
                         </th>
-                        <th className="border-b border-[var(--ws-color-border-secondary)] px-3 py-2 font-semibold">
+                        <th className="border-b border-[var(--ws-color-border-secondary)] px-3 py-2 font-medium">
                           完成状态
                         </th>
                       </tr>
@@ -378,7 +378,7 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
                             key={lv.level}
                             className="border-b border-[var(--ws-color-border-secondary)] last:border-b-0"
                           >
-                            <td className="border-r border-[var(--ws-color-border-secondary)] px-3 py-2 font-mono font-semibold text-[var(--ws-color-text)]">
+                            <td className="border-r border-[var(--ws-color-border-secondary)] px-3 py-2 font-mono font-medium text-[var(--ws-color-text)]">
                               第 {lv.level} 关
                             </td>
                             <td className="border-r border-[var(--ws-color-border-secondary)] px-3 py-2 text-[var(--ws-color-text-secondary)]">
@@ -415,7 +415,7 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
               </div>
 
               <div className="space-y-1 text-xs">
-                <div className="font-semibold text-[var(--ws-color-text)]">
+                <div className="font-medium text-[var(--ws-color-text)]">
                   沙盒自主改参实验：{template.step4Experiment.sandboxPrompt}
                 </div>
                 <div className="min-h-12 rounded-md border border-dashed border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-bg)] px-3 py-2" />
@@ -424,13 +424,13 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
 
             {/* 任务五 */}
             <section className="space-y-3">
-              <h3 className="m-0 border-b border-[var(--ws-color-primary)] pb-1 text-sm font-bold text-[var(--ws-color-primary)]">
+              <h3 className="m-0 border-b border-[var(--ws-color-primary)] pb-1 text-sm font-medium text-[var(--ws-color-primary)]">
                 任务五 · {template.step5Report.title}
               </h3>
 
               {mode === "filled" && liveData && liveData.cards.length > 0 && (
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <div className="text-xs font-medium text-[var(--ws-color-primary)]">
                     系统自动带入的本堂实验战绩摘要：
                   </div>
                   <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -445,7 +445,7 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
                         )}
                       >
                         <div className="text-[var(--ws-color-text-secondary)]">{card.label}</div>
-                        <div className="mt-1 font-mono text-sm font-bold tabular-nums text-[var(--ws-color-text)]">
+                        <div className="mt-1 font-mono text-sm font-medium tabular-nums text-[var(--ws-color-text)]">
                           {card.value}
                         </div>
                         <div className="mt-0.5 truncate text-[var(--ws-color-text-secondary)]">
@@ -464,7 +464,7 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
               )}
 
               <div className="space-y-1.5">
-                <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                <div className="text-xs font-medium text-[var(--ws-color-text)]">
                   小组汇报发言提纲：
                 </div>
                 <div className="overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] text-xs">
@@ -473,7 +473,7 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
                       key={label}
                       className="grid border-b border-[var(--ws-color-border-secondary)] last:border-b-0 sm:grid-cols-3"
                     >
-                      <div className="border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2.5 font-semibold text-[var(--ws-color-text)] sm:border-b-0 sm:border-r">
+                      <div className="border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2.5 font-medium text-[var(--ws-color-text)] sm:border-b-0 sm:border-r">
                         {idx + 1}. {label}
                       </div>
                       <div className="min-h-14 whitespace-pre-wrap px-3 py-2.5 leading-relaxed text-[var(--ws-color-text-secondary)] sm:col-span-2">
@@ -491,7 +491,7 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
               <div className="overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] text-xs">
                 {quizTotal > 0 && (
                   <div className="grid border-b border-[var(--ws-color-border-secondary)] sm:grid-cols-3">
-                    <div className="bg-[var(--ws-color-surface-2)] px-3 py-2 font-semibold text-[var(--ws-color-text)] sm:border-r sm:border-[var(--ws-color-border-secondary)]">
+                    <div className="bg-[var(--ws-color-surface-2)] px-3 py-2 font-medium text-[var(--ws-color-text)] sm:border-r sm:border-[var(--ws-color-border-secondary)]">
                       当堂微检验战绩
                     </div>
                     <div className="px-3 py-2 font-medium text-[var(--ws-color-text)] sm:col-span-2">
@@ -502,7 +502,7 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
                   </div>
                 )}
                 <div className="grid border-b border-[var(--ws-color-border-secondary)] sm:grid-cols-3">
-                  <div className="bg-[var(--ws-color-surface-2)] px-3 py-2 font-semibold text-[var(--ws-color-text)] sm:border-r sm:border-[var(--ws-color-border-secondary)]">
+                  <div className="bg-[var(--ws-color-surface-2)] px-3 py-2 font-medium text-[var(--ws-color-text)] sm:border-r sm:border-[var(--ws-color-border-secondary)]">
                     课堂收获与疑问
                   </div>
                   <div className="min-h-12 px-3 py-2 text-[var(--ws-color-text-secondary)] sm:col-span-2">
@@ -510,7 +510,7 @@ export const WorksheetPreviewDialog: React.FC<WorksheetPreviewDialogProps> = ({
                   </div>
                 </div>
                 <div className="grid sm:grid-cols-3">
-                  <div className="bg-[var(--ws-color-surface-2)] px-3 py-2 font-semibold text-[var(--ws-color-text)] sm:border-r sm:border-[var(--ws-color-border-secondary)]">
+                  <div className="bg-[var(--ws-color-surface-2)] px-3 py-2 font-medium text-[var(--ws-color-text)] sm:border-r sm:border-[var(--ws-color-border-secondary)]">
                     组内分工与星级互评
                   </div>
                   <div className="px-3 py-2 text-[var(--ws-color-text-secondary)] sm:col-span-2">

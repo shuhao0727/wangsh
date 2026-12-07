@@ -47,7 +47,7 @@ const StatCard: React.FC<{ title: string; value: number; valueClassName?: string
 }) => (
   <div className="flex items-center justify-between rounded-md border border-[var(--ws-color-border-secondary)] bg-surface-2 px-3 py-2">
     <div className="text-sm text-text-secondary">{title}</div>
-    <div className={`font-mono tabular-nums text-xl font-semibold leading-none ${valueClassName || "text-text-base"}`}>{value}</div>
+    <div className={`font-mono tabular-nums text-xl font-medium leading-none ${valueClassName || "text-text-base"}`}>{value}</div>
   </div>
 );
 
@@ -336,11 +336,11 @@ export const XbkAnalysisModal: React.FC<XbkAnalysisModalProps> = ({ open, onCanc
               >
                 <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 overflow-hidden md:grid-cols-2">
                   <div className="flex min-h-0 flex-1 flex-col space-y-2 overflow-hidden">
-                    <div className="ws-section-title shrink-0 font-semibold">课程统计（按课程代码）</div>
+                    <div className="ws-section-title shrink-0 font-medium">课程统计（按课程代码）</div>
                     <CourseTable data={courseStats} className="min-h-0 flex-1" />
                   </div>
                   <div className="flex min-h-0 flex-1 flex-col space-y-2 overflow-hidden">
-                    <div className="ws-section-title shrink-0 font-semibold">班级统计</div>
+                    <div className="ws-section-title shrink-0 font-medium">班级统计</div>
                     <ClassTable data={classStats} className="min-h-0 flex-1" />
                   </div>
                 </div>

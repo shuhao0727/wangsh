@@ -45,7 +45,7 @@ export const DiffusionCinemaCard: React.FC<DiffusionCinemaCardProps> = ({
     <section className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
         <div className="space-y-0.5">
-          <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+          <div className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
             <Film className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
             <span>逐帧去噪放映机 + 趣味风格与随机种子摇号</span>
           </div>
@@ -119,7 +119,7 @@ export const DiffusionCinemaCard: React.FC<DiffusionCinemaCardProps> = ({
               "rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2.5 text-left transition-colors hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)]",
             )}
           >
-            <div className="flex items-center justify-between gap-1 font-semibold text-[var(--ws-color-text)]">
+            <div className="flex items-center justify-between gap-1 font-medium text-[var(--ws-color-text)]">
               <span>{st.label}</span>
               <span className="rounded bg-[var(--ws-color-surface)] px-1.5 py-0.5 font-mono text-xs text-[var(--ws-color-primary)]">
                 {st.tag}

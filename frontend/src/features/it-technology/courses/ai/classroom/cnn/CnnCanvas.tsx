@@ -110,7 +110,7 @@ function cellColor(val: number, maxAbs: number): { bg: string; fg: string } {
     const alpha = (0.14 + ratio * 0.72).toFixed(2);
     return {
       bg: `rgba(8, 111, 96, ${alpha})`,
-      fg: ratio > 0.55 ? "#FFFFFF" : "#0F172A",
+      fg: ratio > 0.55 ? "#FFFFFF" : "var(--ws-color-text)",
     };
   }
   const alpha = (0.14 + ratio * 0.68).toFixed(2);
@@ -168,7 +168,7 @@ export const ConvSlidingDemoSvg: React.FC<{
         {/* 左：12×12 原图 + 3×3 蓝色扫描窗 */}
         <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 lg:col-span-5">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[var(--ws-color-text)]">
+            <span className="font-medium text-[var(--ws-color-text)]">
               输入图像（{IMG_SIZE}×{IMG_SIZE} · 点击切换 3×3 滑窗）
             </span>
             <span className="font-mono text-[var(--ws-color-text-tertiary)]">
@@ -204,7 +204,7 @@ export const ConvSlidingDemoSvg: React.FC<{
 
         {/* 中：3×3 卷积核（盲猜模式遮蔽，探究模式可点击调整） */}
         <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 lg:col-span-3">
-          <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+          <div className="text-xs font-medium text-[var(--ws-color-text)]">
             {hideKernel ? "3×3 神秘滤镜核（待揭晓）" : "3×3 卷积核权重"}
           </div>
           {hideKernel ? (
@@ -213,7 +213,7 @@ export const ConvSlidingDemoSvg: React.FC<{
                 {Array.from({ length: 9 }, (_, idx) => (
                   <div
                     key={idx}
-                    className="flex h-9 items-center justify-center rounded-md border border-dashed border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-mono text-sm font-bold text-[var(--ws-color-text-tertiary)]"
+                    className="flex h-9 items-center justify-center rounded-md border border-dashed border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-mono text-sm font-medium text-[var(--ws-color-text-tertiary)]"
                   >
                     ?
                   </div>
@@ -242,11 +242,11 @@ export const ConvSlidingDemoSvg: React.FC<{
                             max={8}
                             step={0.5}
                             onCommit={(nextVal) => onChangeKernelCell(kr, kc, nextVal)}
-                            className="w-full bg-transparent text-center font-mono text-xs font-bold focus:outline-none"
+                            className="w-full bg-transparent text-center font-mono text-xs font-medium focus:outline-none"
                             ariaLabel={`卷积核权重 ${kr},${kc}`}
                           />
                         ) : (
-                          <span className="font-mono text-xs font-bold">{w.toFixed(1)}</span>
+                          <span className="font-mono text-xs font-medium">{w.toFixed(1)}</span>
                         )}
                       </div>
                     );
@@ -263,7 +263,7 @@ export const ConvSlidingDemoSvg: React.FC<{
         {/* 右：输出特征图 / MaxPool 降维热力图 */}
         <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 lg:col-span-4">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[var(--ws-color-text)]">
+            <span className="font-medium text-[var(--ws-color-text)]">
               {showPooled ? "2×2 最大池化输出" : useRelu ? "ReLU 卷积特征图" : "原始卷积打分"}（
               {shownMap.length}×{shownMap[0]?.length ?? 0}）
             </span>
@@ -305,7 +305,7 @@ export const ConvSlidingDemoSvg: React.FC<{
       <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
         {hideKernel ? (
           <div className="flex flex-wrap items-center justify-between gap-2 text-[var(--ws-color-text-secondary)]">
-            <span className="font-semibold text-[var(--ws-color-text)]">
+            <span className="font-medium text-[var(--ws-color-text)]">
               滑窗 ({safeR}, {safeC}) 点积公式已隐藏（防剧透）
             </span>
             <span>提交猜测后立即揭晓 3×3 滤镜核与 9 项乘加拆解！</span>
@@ -313,10 +313,10 @@ export const ConvSlidingDemoSvg: React.FC<{
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold text-[var(--ws-color-text)]">
+              <span className="font-medium text-[var(--ws-color-text)]">
                 滑窗 ({safeR}, {safeC}) 实算拆解：9 项「像素 × 核权重」相加
               </span>
-              <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+              <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                 原始总和 = {detail.sum.toFixed(2)} ｜ ReLU 后 = {detail.reluVal.toFixed(2)}
               </span>
             </div>
@@ -338,7 +338,7 @@ export const ConvSlidingDemoSvg: React.FC<{
                     {t.pixel.toFixed(0)}×{t.weight.toFixed(1)}
                   </div>
                   <div
-                    className={`font-bold ${
+                    className={`font-medium ${
                       t.product > 0
                         ? "text-[var(--ws-color-primary)]"
                         : t.product < 0
@@ -413,7 +413,7 @@ export const DigitDrawPad: React.FC<{
           </div>
         ) : (
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-red-700">
+            <span className="font-medium text-red-700">
               3 像素对抗修改额度：已改 {advChangedKeys.length} / 3 格
             </span>
             {onResetAdv && (
@@ -592,8 +592,8 @@ export const CnnPipelineFlowSvg: React.FC<{
               y={54}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
-              fill="#0F172A"
+              fontWeight={550}
+              fill="var(--ws-color-text)"
             >
               {blk.title}
             </text>
@@ -613,7 +613,7 @@ export const CnnPipelineFlowSvg: React.FC<{
                 y={64}
                 textAnchor="middle"
                 fontSize={14}
-                fontWeight={700}
+                fontWeight={550}
                 fill="#086F60"
               >
                 →
@@ -622,7 +622,7 @@ export const CnnPipelineFlowSvg: React.FC<{
           </g>
         ))}
 
-        <text x={300} y={120} textAnchor="middle" fontSize={12} fontWeight={600} fill="#086F60">
+        <text x={300} y={120} textAnchor="middle" fontSize={12} fontWeight={500} fill="#086F60">
           参数对比：全连接第一层需 {cmp.mlpFirstLayerParams.toLocaleString()} 个参数 vs CNN 总参数 {cmp.totalCnnParams.toLocaleString()} 个（压缩约 {cmp.reductionRatio} 倍）
         </text>
       </svg>

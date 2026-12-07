@@ -46,7 +46,7 @@ const ITExamManager: React.FC<ITExamManagerProps> = ({
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
-            <h2 className="text-sm font-semibold text-text-base">信息技术会考 · 教研与阅卷管理中心</h2>
+            <h2 className="text-sm font-medium text-text-base">信息技术会考 · 教研与阅卷管理中心</h2>
           </div>
         ) : null}
 
@@ -70,7 +70,7 @@ const ITExamManager: React.FC<ITExamManagerProps> = ({
                 className={
                   "relative -mb-px inline-flex h-10 items-center gap-1.5 border-b-2 text-sm font-medium transition-colors " +
                   (active
-                    ? "border-primary font-semibold text-primary"
+                    ? "border-primary font-medium text-primary"
                     : "border-transparent text-text-secondary hover:text-text-base")
                 }
               >

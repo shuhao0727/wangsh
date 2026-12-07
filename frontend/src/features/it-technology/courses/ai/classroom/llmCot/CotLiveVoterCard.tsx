@@ -61,7 +61,7 @@ export const CotLiveVoterCard: React.FC = () => {
     <section className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
         <div className="space-y-0.5">
-          <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+          <div className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
             <ListChecks className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
             <span>自己出题 + 5 路自洽投票实时开票器</span>
           </div>
@@ -139,7 +139,7 @@ export const CotLiveVoterCard: React.FC = () => {
         <div className="space-y-2.5 md:col-span-7">
           <div className="space-y-1.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold text-[var(--ws-color-text)]">CoT 思维链外部草稿纸</span>
+              <span className="font-medium text-[var(--ws-color-text)]">CoT 思维链外部草稿纸</span>
               <MathFormula
                 tex={String.raw`x + (x + ${diffYuan}) = ${totalYuan} \implies x = \frac{${totalYuan} - ${diffYuan}}{2} = ${exactBall}`}
                 className="text-xs text-[var(--ws-color-primary)]"
@@ -154,7 +154,7 @@ export const CotLiveVoterCard: React.FC = () => {
 
           {ballots.length > 0 && winner && (
             <div className="space-y-2 rounded-lg border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[var(--ws-color-primary)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 font-medium text-[var(--ws-color-primary)]">
                 <span className="inline-flex items-center gap-1">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   <span>
@@ -175,7 +175,7 @@ export const CotLiveVoterCard: React.FC = () => {
                     title={b.reasoning}
                   >
                     <div className="text-[var(--ws-color-text-tertiary)]">路径 #{b.pathId}</div>
-                    <div className="font-bold">{b.answer} 元</div>
+                    <div className="font-medium">{b.answer} 元</div>
                   </div>
                 ))}
               </div>

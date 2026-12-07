@@ -66,7 +66,7 @@ export const SamplingDiceRollerCard: React.FC<SamplingDiceRollerCardProps> = ({
     <section className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
         <div className="space-y-0.5">
-          <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+          <div className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
             <Dices className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
             <span>蒙特卡洛摇骰子采样器（按当前 T={temperature.toFixed(1)} / K={topK} / P={topP.toFixed(2)} 真实抽词）</span>
           </div>
@@ -101,7 +101,7 @@ export const SamplingDiceRollerCard: React.FC<SamplingDiceRollerCardProps> = ({
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center gap-3 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 font-mono">
             <span>累计抽样：{stats.total} 次</span>
-            <span className="font-semibold text-[var(--ws-color-primary)]">
+            <span className="font-medium text-[var(--ws-color-primary)]">
               出现不同词：{stats.uniqueCount} 种（多样性 {Math.round((stats.uniqueCount / stats.total) * 100)}%）
             </span>
             {stats.sorted[0] && (
@@ -118,7 +118,7 @@ export const SamplingDiceRollerCard: React.FC<SamplingDiceRollerCardProps> = ({
                 className={cn(
                   "rounded-md border px-2 py-1 font-mono text-xs",
                   i === 0
-                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                     : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)]",
                 )}
               >

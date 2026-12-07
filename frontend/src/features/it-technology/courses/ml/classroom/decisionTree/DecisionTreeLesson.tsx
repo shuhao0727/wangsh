@@ -881,10 +881,10 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
           {step === "intro" && (
             <div className="space-y-6">
               <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   01 · 情景引入（约 4 分钟）
                 </span>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   挑一颗好西瓜：人机盲测挑瓜 &amp; 单树为何翻车
                 </h2>
                 <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
@@ -895,7 +895,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
               <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
                   <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ws-color-primary)]">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ws-color-primary)]">
                       <Swords className="h-4 w-4" />
                       瓜摊手感盲测（第 {Math.min(pkIdx + 1, MELON_PK_ROUNDS.length)} /{" "}
                       {MELON_PK_ROUNDS.length} 颗）
@@ -919,7 +919,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                     <div className="space-y-4">
                       <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4">
                         <div className="flex items-center justify-between">
-                          <h3 className="m-0 text-base font-bold text-[var(--ws-color-text)]">
+                          <h3 className="m-0 text-base font-medium text-[var(--ws-color-text)]">
                             {currentPk.name}
                           </h3>
                           <span className="font-mono text-xs text-[var(--ws-color-primary)] tabular-nums">
@@ -959,7 +959,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                         <Button
                           type="button"
                           onClick={() => handlePkChoice(1)}
-                          className="h-10 text-xs font-semibold"
+                          className="h-10 text-xs font-medium"
                         >
                           抱走！是熟透甜瓜（好瓜）
                         </Button>
@@ -967,7 +967,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                           type="button"
                           variant="outline"
                           onClick={() => handlePkChoice(0)}
-                          className="h-10 text-xs font-semibold"
+                          className="h-10 text-xs font-medium"
                         >
                           放下！是生瓜/空心瓜（次瓜）
                         </Button>
@@ -980,7 +980,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                           <div className="font-sans text-xs text-[var(--ws-color-text-tertiary)]">
                             你的挑瓜战绩
                           </div>
-                          <div className="mt-1 text-2xl font-bold text-[var(--ws-color-text)]">
+                          <div className="mt-1 text-xl font-medium text-[var(--ws-color-text)]">
                             {persisted.pkHumanCorrect} / 6
                           </div>
                         </div>
@@ -988,7 +988,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                           <div className="font-sans text-xs text-[var(--ws-color-text-tertiary)]">
                             3 刀剪枝决策树
                           </div>
-                          <div className="mt-1 text-2xl font-bold text-[var(--ws-color-primary)]">
+                          <div className="mt-1 text-xl font-medium text-[var(--ws-color-primary)]">
                             {persisted.pkAiCorrect} / 6
                           </div>
                         </div>
@@ -1021,7 +1021,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
 
                 {/* 右侧：单树翻车 vs 森林接力对照 */}
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-5">
-                  <div className="text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <div className="text-xs font-medium text-[var(--ws-color-primary)]">
                     含噪瓜园实测对照（60 训 · 30 新摊测 · 含 6 颗噪点瓜）
                   </div>
 
@@ -1084,7 +1084,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                       },
                     ].map((row) => (
                       <div key={row.id} className={cn("rounded-lg border p-3", row.tone)}>
-                        <div className="font-semibold text-[var(--ws-color-text)]">{row.label}</div>
+                        <div className="font-medium text-[var(--ws-color-text)]">{row.label}</div>
                         <div className="mt-1 flex items-center justify-between font-mono tabular-nums text-[var(--ws-color-text-secondary)]">
                           <span>训练摊：{row.train}%</span>
                           <strong className="text-[var(--ws-color-text)]">
@@ -1115,10 +1115,10 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
             <div className="space-y-6">
               <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     02 · 小组探究（约 8 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     动态瓜园工作台：亲手加瓜切树，悬停西瓜实时追踪树路径
                   </h2>
                   <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
@@ -1170,7 +1170,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                         className={cn(
                           "rounded px-2 py-1 font-medium",
                           addActual === 1
-                            ? "bg-[var(--ws-color-success-soft)] font-semibold text-[var(--ws-color-success)]"
+                            ? "bg-[var(--ws-color-success-soft)] font-medium text-[var(--ws-color-success)]"
                             : "text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1182,7 +1182,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                         className={cn(
                           "rounded px-2 py-1 font-medium",
                           addActual === 0
-                            ? "bg-[var(--ws-color-error-soft)] font-semibold text-[var(--ws-color-error)]"
+                            ? "bg-[var(--ws-color-error-soft)] font-medium text-[var(--ws-color-error)]"
                             : "text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1232,7 +1232,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
 
                 <div className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                    <div className="text-xs font-medium text-[var(--ws-color-text)]">
                       一键切换 4 档典型对比状态：
                     </div>
                     <div className="grid grid-cols-2 gap-2">
@@ -1260,7 +1260,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                             className={cn(
                               "rounded-lg border px-2.5 py-2 text-left text-xs font-medium",
                               active
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -1277,7 +1277,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                             <span>
                               最大深度 <MathFormula tex={String.raw`d_{\max}`} />
                             </span>
-                            <span className="font-mono font-bold tabular-nums">{exploreDepth}</span>
+                            <span className="font-mono font-medium tabular-nums">{exploreDepth}</span>
                           </div>
                           <input
                             type="range"
@@ -1294,7 +1294,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                             <span>
                               叶子最小瓜数 <MathFormula tex={String.raw`n_{\min}`} />
                             </span>
-                            <span className="font-mono font-bold tabular-nums">{exploreLeaf}</span>
+                            <span className="font-mono font-medium tabular-nums">{exploreLeaf}</span>
                           </div>
                           <input
                             type="range"
@@ -1312,13 +1312,13 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                     <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">训练摊</div>
-                        <div className="mt-0.5 text-base font-bold text-[var(--ws-color-text)]">
+                        <div className="mt-0.5 text-base font-medium text-[var(--ws-color-text)]">
                           {exploreEval.trainAcc}%
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">新瓜摊测</div>
-                        <div className="mt-0.5 text-base font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-0.5 text-base font-medium text-[var(--ws-color-primary)]">
                           {exploreEval.testAcc}%
                         </div>
                       </div>
@@ -1328,7 +1328,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                         </div>
                         <div
                           className={cn(
-                            "mt-0.5 text-base font-bold",
+                            "mt-0.5 text-base font-medium",
                             exploreEval.overfitGap > 10
                               ? "text-[var(--ws-color-error)]"
                               : "text-[var(--ws-color-success)]",
@@ -1365,7 +1365,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                   )}
 
                   <label className="block space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
-                    <span className="font-semibold text-[var(--ws-color-text)]">
+                    <span className="font-medium text-[var(--ws-color-text)]">
                       小组观察与猜想（深度拉大为何伤泛化？森林投票改变了什么？）：
                     </span>
                     <textarea
@@ -1407,10 +1407,10 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
           {step === "theory" && (
             <div className="space-y-6">
               <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   03 · 理论讲解（约 8 分钟）
                 </span>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   4 页互动图解：基尼切分 → 深度与剪枝 → 随机森林 → 残差接力
                 </h2>
                 <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
@@ -1432,7 +1432,7 @@ export const DecisionTreeLesson: React.FC<DecisionTreeLessonProps> = ({
                     className={cn(
                       "rounded-lg border px-3 py-2.5 text-left text-xs font-medium",
                       theorySlide === idx
-                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                     )}
                   >
@@ -1524,7 +1524,7 @@ H(D) &= -\sum_{k=1}^{K} p_k \log_2 p_k \\
                         className={cn(
                           "flex-1 rounded-md border py-2 font-medium",
                           manualFeature === "density"
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1536,7 +1536,7 @@ H(D) &= -\sum_{k=1}^{K} p_k \log_2 p_k \\
                         className={cn(
                           "flex-1 rounded-md border py-2 font-medium",
                           manualFeature === "knockSound"
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1550,7 +1550,7 @@ H(D) &= -\sum_{k=1}^{K} p_k \log_2 p_k \\
                           切分阈值（<MathFormula tex={String.raw`\le \theta`} /> 进左篮 /{" "}
                           <MathFormula tex={String.raw`> \theta`} /> 进右篮）
                         </span>
-                        <span className="font-mono font-bold text-[var(--ws-color-warning)] tabular-nums">
+                        <span className="font-mono font-medium text-[var(--ws-color-warning)] tabular-nums">
                           {manualFeature === "density" ? "密度" : "清脆"}{" "}
                           <MathFormula tex={String.raw`\le ${manualThreshold}`} />
                         </span>
@@ -1571,7 +1571,7 @@ H(D) &= -\sum_{k=1}^{K} p_k \log_2 p_k \\
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           左篮（<MathFormula tex={String.raw`\le \theta`} />）
                         </div>
-                        <div className="mt-1 font-bold text-[var(--ws-color-text)]">
+                        <div className="mt-1 font-medium text-[var(--ws-color-text)]">
                           好 {manualSplitEval.leftPos} / 次 {manualSplitEval.leftNeg}
                         </div>
                       </div>
@@ -1579,7 +1579,7 @@ H(D) &= -\sum_{k=1}^{K} p_k \log_2 p_k \\
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           右篮（<MathFormula tex={String.raw`> \theta`} />）
                         </div>
-                        <div className="mt-1 font-bold text-[var(--ws-color-text)]">
+                        <div className="mt-1 font-medium text-[var(--ws-color-text)]">
                           好 {manualSplitEval.rightPos} / 次 {manualSplitEval.rightNeg}
                         </div>
                       </div>
@@ -1697,7 +1697,7 @@ H(D) &= -\sum_{k=1}^{K} p_k \log_2 p_k \\
                         <span>
                           树最大深度 <MathFormula tex={String.raw`d_{\max}`} />
                         </span>
-                        <span className="font-mono font-bold tabular-nums">{theoryDepth}</span>
+                        <span className="font-mono font-medium tabular-nums">{theoryDepth}</span>
                       </div>
                       <input
                         type="range"
@@ -1715,7 +1715,7 @@ H(D) &= -\sum_{k=1}^{K} p_k \log_2 p_k \\
                         <span>
                           叶子最小瓜数 <MathFormula tex={String.raw`n_{\min}`} />
                         </span>
-                        <span className="font-mono font-bold tabular-nums">{theoryLeaf}</span>
+                        <span className="font-mono font-medium tabular-nums">{theoryLeaf}</span>
                       </div>
                       <input
                         type="range"
@@ -1731,11 +1731,11 @@ H(D) &= -\sum_{k=1}^{K} p_k \log_2 p_k \\
                     <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">训练集</div>
-                        <div className="mt-1 text-base font-bold">{theoryTreeEval.trainAcc}%</div>
+                        <div className="mt-1 text-base font-medium">{theoryTreeEval.trainAcc}%</div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-primary-soft)] p-3">
                         <div className="font-sans text-[var(--ws-color-primary)]">新瓜摊测</div>
-                        <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-1 text-base font-medium text-[var(--ws-color-primary)]">
                           {theoryTreeEval.testAcc}%
                         </div>
                       </div>
@@ -1745,7 +1745,7 @@ H(D) &= -\sum_{k=1}^{K} p_k \log_2 p_k \\
                         </div>
                         <div
                           className={cn(
-                            "mt-1 text-base font-bold",
+                            "mt-1 text-base font-medium",
                             theoryTreeEval.overfitGap > 10
                               ? "text-[var(--ws-color-error)]"
                               : "text-[var(--ws-color-success)]",
@@ -1826,7 +1826,7 @@ H(D) &= -\sum_{k=1}^{K} p_k \log_2 p_k \\
                         <span>
                           森林中树的棵数 <MathFormula tex={String.raw`T`} />
                         </span>
-                        <span className="font-mono font-bold text-[var(--ws-color-primary)] tabular-nums">
+                        <span className="font-mono font-medium text-[var(--ws-color-primary)] tabular-nums">
                           {theoryNTrees} 棵树
                         </span>
                       </div>
@@ -1864,7 +1864,7 @@ H(D) &= -\sum_{k=1}^{K} p_k \log_2 p_k \\
                 <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                   <div className="space-y-4 lg:col-span-7">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                      <span className="text-xs font-medium text-[var(--ws-color-text)]">
                         错题残差接力（橙色光环越大 = 上一轮猜得越偏，下一棵树重点修补）
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -1972,13 +1972,13 @@ F_m(x) &= F_{m-1}(x) + \eta\, h_m(x)
                         <div className="font-sans text-[var(--ws-color-warning)]">
                           平均残差 <MathFormula tex={String.raw`|y - p|`} />
                         </div>
-                        <div className="mt-1 text-lg font-bold text-[var(--ws-color-text)]">
+                        <div className="mt-1 text-lg font-medium text-[var(--ws-color-text)]">
                           {activeBoostSnap?.avgAbsResidual ?? 0}
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-primary-soft)] p-3">
                         <div className="font-sans text-[var(--ws-color-primary)]">新瓜摊测试率</div>
-                        <div className="mt-1 text-lg font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-1 text-lg font-medium text-[var(--ws-color-primary)]">
                           {activeBoostSnap?.testAcc ?? 0}%
                         </div>
                       </div>
@@ -2014,10 +2014,10 @@ F_m(x) &= F_{m-1}(x) + \eta\, h_m(x)
             <div className="space-y-5">
               <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     剪枝与集成双关卡 · 瓜园对照实验室 · 浏览器 Python 接管
                   </h2>
                   <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
@@ -2064,7 +2064,7 @@ F_m(x) &= F_{m-1}(x) + \eta\, h_m(x)
                           className={cn(
                             "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
                             expTab === tab.key
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -2084,7 +2084,7 @@ F_m(x) &= F_{m-1}(x) + \eta\, h_m(x)
                       type="button"
                       onClick={() => setGameLevel(1)}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         gameLevel === 1
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -2096,7 +2096,7 @@ F_m(x) &= F_{m-1}(x) + \eta\, h_m(x)
                       type="button"
                       onClick={() => setGameLevel(2)}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         gameLevel === 2
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -2132,11 +2132,11 @@ F_m(x) &= F_{m-1}(x) + \eta\, h_m(x)
                         <div className="grid grid-cols-3 gap-2 text-center font-mono text-xs tabular-nums">
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">训练摊</div>
-                            <div className="mt-1 text-base font-bold">{g1Eval.trainAcc}%</div>
+                            <div className="mt-1 text-base font-medium">{g1Eval.trainAcc}%</div>
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">测试率</div>
-                            <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
+                            <div className="mt-1 text-base font-medium text-[var(--ws-color-primary)]">
                               {g1Eval.testAcc}%
                             </div>
                           </div>
@@ -2144,7 +2144,7 @@ F_m(x) &= F_{m-1}(x) + \eta\, h_m(x)
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                               落差 <MathFormula tex={String.raw`\Delta_{\text{gap}}`} />
                             </div>
-                            <div className="mt-1 text-base font-bold text-[var(--ws-color-warning)]">
+                            <div className="mt-1 text-base font-medium text-[var(--ws-color-warning)]">
                               {g1Eval.overfitGap}%
                             </div>
                           </div>
@@ -2240,7 +2240,7 @@ F_m(x) &= F_{m-1}(x) + \eta\, h_m(x)
                             className={cn(
                               "flex-1 rounded-md border py-2 font-medium",
                               g2Type === "forest"
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2252,7 +2252,7 @@ F_m(x) &= F_{m-1}(x) + \eta\, h_m(x)
                             className={cn(
                               "flex-1 rounded-md border py-2 font-medium",
                               g2Type === "gbdt"
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2274,13 +2274,13 @@ F_m(x) &= F_{m-1}(x) + \eta\, h_m(x)
                         <div className="grid grid-cols-2 gap-3 text-center font-mono text-xs tabular-nums">
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">集成测试率</div>
-                            <div className="mt-1 text-lg font-bold text-[var(--ws-color-primary)]">
+                            <div className="mt-1 text-lg font-medium text-[var(--ws-color-primary)]">
                               {g2Eval.testAcc}%
                             </div>
                           </div>
                           <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">反超深树</div>
-                            <div className="mt-1 text-lg font-bold text-[var(--ws-color-success)]">
+                            <div className="mt-1 text-lg font-medium text-[var(--ws-color-success)]">
                               +{(g2Eval.testAcc - deepEval.testAcc).toFixed(1)}%
                             </div>
                           </div>
@@ -2372,7 +2372,7 @@ F_m(x) &= F_{m-1}(x) + \eta\, h_m(x)
                             className={cn(
                               "rounded-md border px-2.5 py-1 text-xs font-medium",
                               labPreset === key
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2394,7 +2394,7 @@ F_m(x) &= F_{m-1}(x) + \eta\, h_m(x)
                             className={cn(
                               "rounded-md border py-1.5 font-medium",
                               labModelType === m.key
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2504,11 +2504,11 @@ F_m(x) &= F_{m-1}(x) + \eta\, h_m(x)
                       <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">训练率</div>
-                          <div className="mt-1 text-base font-bold">{labEval.trainAcc}%</div>
+                          <div className="mt-1 text-base font-medium">{labEval.trainAcc}%</div>
                         </div>
                         <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">测试率</div>
-                          <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
+                          <div className="mt-1 text-base font-medium text-[var(--ws-color-primary)]">
                             {labEval.testAcc}%
                           </div>
                         </div>
@@ -2516,7 +2516,7 @@ F_m(x) &= F_{m-1}(x) + \eta\, h_m(x)
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                             落差 <MathFormula tex={String.raw`\Delta_{\text{gap}}`} />
                           </div>
-                          <div className="mt-1 text-base font-bold">{labEval.overfitGap}%</div>
+                          <div className="mt-1 text-base font-medium">{labEval.overfitGap}%</div>
                         </div>
                       </div>
 
@@ -2535,7 +2535,7 @@ F_m(x) &= F_{m-1}(x) + \eta\, h_m(x)
 
                     {persisted.labLogs.length > 0 && (
                       <div className="space-y-2">
-                        <div className="flex items-center justify-between text-xs font-semibold">
+                        <div className="flex items-center justify-between text-xs font-medium">
                           <span>挑瓜对照台账（{persisted.labLogs.length}）</span>
                           <button
                             type="button"

@@ -28,7 +28,7 @@ export function PlanningBranchFlowSvg({ sim }: { sim: PlanningSimulationResult }
         stroke="var(--ws-color-border-secondary)"
       />
 
-      <text x={24} y={32} fontSize={13} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={24} y={32} fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
         规划决策流水线（模式：{isReact ? "ReAct 边想边查" : "静态一次剧本"} · 实耗 {sim.stepsUsed} 步 / 上限 {sim.maxSteps}）
       </text>
 
@@ -43,7 +43,7 @@ export function PlanningBranchFlowSvg({ sim }: { sim: PlanningSimulationResult }
         stroke="var(--ws-color-primary)"
         strokeWidth={1.6}
       />
-      <text x={93} y={84} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--ws-color-primary)">
+      <text x={93} y={84} textAnchor="middle" fontSize={12} fontWeight={550} fill="var(--ws-color-primary)">
         1. 任务起点
       </text>
       <text x={93} y={106} textAnchor="middle" fontSize={12} fill="var(--ws-color-text-secondary)">
@@ -70,7 +70,7 @@ export function PlanningBranchFlowSvg({ sim }: { sim: PlanningSimulationResult }
         stroke={isReact ? "var(--ws-color-indigo)" : "var(--ws-color-border)"}
         strokeWidth={1.6}
       />
-      <text x={275} y={78} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={275} y={78} textAnchor="middle" fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         {isReact ? "2. 查天气工具" : "跳过天气观测"}
       </text>
       <text
@@ -78,7 +78,7 @@ export function PlanningBranchFlowSvg({ sim }: { sim: PlanningSimulationResult }
         y={98}
         textAnchor="middle"
         fontSize={12}
-        fontWeight={600}
+        fontWeight={500}
         fill={sim.weather === "sunny" ? "var(--ws-color-primary)" : "var(--ws-color-text)"}
       >
         {isReact ? `观测：${weatherLabel}` : "盲猜照常户外"}
@@ -107,7 +107,7 @@ export function PlanningBranchFlowSvg({ sim }: { sim: PlanningSimulationResult }
         stroke={sim.weather === "sunny" || !isReact ? "var(--ws-color-border)" : "var(--ws-color-primary)"}
         strokeWidth={1.5}
       />
-      <text x={461} y={78} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={461} y={78} textAnchor="middle" fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         {!isReact
           ? "3. 原路硬上"
           : sim.weather === "sunny"
@@ -148,7 +148,7 @@ export function PlanningBranchFlowSvg({ sim }: { sim: PlanningSimulationResult }
         y={82}
         textAnchor="middle"
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill={sim.planSafe ? "var(--ws-color-primary)" : "var(--ws-color-error)"}
       >
         {sim.planSafe ? "安全落地 ✓" : sim.guardTriggered ? "护栏止损!" : "行程翻车 ✕"}
@@ -181,7 +181,7 @@ export function PlanningBranchFlowSvg({ sim }: { sim: PlanningSimulationResult }
         fill="var(--ws-color-surface-2)"
         stroke="var(--ws-color-border-secondary)"
       />
-      <text x={42} y={180} fontSize={13} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={42} y={180} fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
         最终定案地点：{sim.finalVenue}
       </text>
       <text x={42} y={204} fontSize={12} fill="var(--ws-color-text-secondary)">
@@ -227,7 +227,7 @@ export function StepBudgetBarSvg({
         fill="var(--ws-color-surface)"
         stroke="var(--ws-color-border-secondary)"
       />
-      <text x={24} y={30} fontSize={13} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={24} y={30} fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
         步数保险丝刻度条（已用 {stepsUsed} 步 · 允许上限 MAX_STEPS = {maxSteps}）
       </text>
 
@@ -237,7 +237,7 @@ export function StepBudgetBarSvg({
         y={58}
         textAnchor="middle"
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill="var(--ws-color-error)"
       >
         护栏上限 MAX_STEPS={maxSteps}
@@ -277,7 +277,7 @@ export function StepBudgetBarSvg({
         return (
           <g key={sNo}>
             <rect x={x} y={y} width={slotW} height={66} rx={10} fill={fill} stroke={stroke} strokeWidth={1.6} />
-            <text x={x + slotW / 2} y={y + 26} textAnchor="middle" fontSize={13} fontWeight={700} fill="var(--ws-color-text)">
+            <text x={x + slotW / 2} y={y + 26} textAnchor="middle" fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
               Step {sNo}
             </text>
             <text
@@ -285,7 +285,7 @@ export function StepBudgetBarSvg({
               y={y + 48}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={600}
+              fontWeight={500}
               fill={
                 isStopBoundary
                   ? "var(--ws-color-error)"

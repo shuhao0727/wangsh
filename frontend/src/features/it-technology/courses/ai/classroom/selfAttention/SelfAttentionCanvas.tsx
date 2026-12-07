@@ -24,7 +24,7 @@ export const AttentionArcDiagramSvg: React.FC<{
       viewBox={`0 0 ${wSvg} ${hSvg}`}
       className="block h-auto w-full rounded-xl border border-[var(--ws-color-border-secondary)] bg-[#FAFCFC]"
     >
-      <text x={20} y={22} fontSize={12} fontWeight={700} fill="#334155">
+      <text x={20} y={22} fontSize={12} fontWeight={550} fill="var(--ws-color-text-secondary)">
         点击词元作 Query：弧线越粗表示「{activeRow.queryToken}」对其依赖越强
       </text>
 
@@ -89,8 +89,8 @@ export const AttentionArcDiagramSvg: React.FC<{
               y={rowY + 3}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
-              fill={isQ ? "#FFFFFF" : kInfo.masked ? "#94A3B8" : "#0F172A"}
+              fontWeight={550}
+              fill={isQ ? "#FFFFFF" : kInfo.masked ? "#94A3B8" : "var(--ws-color-text)"}
             >
               {tok}
             </text>
@@ -99,7 +99,7 @@ export const AttentionArcDiagramSvg: React.FC<{
               y={rowY + 32}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill={kInfo.masked ? "#94A3B8" : kInfo.weight >= 0.25 ? "#086F60" : "#64748B"}
               className="font-mono"
             >
@@ -125,7 +125,7 @@ export const AttentionHeatmapSvg: React.FC<{
   return (
     <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold text-[var(--ws-color-text)]">
+        <span className="font-medium text-[var(--ws-color-text)]">
           自注意力概率权重矩阵（行 = Query，列 = Key · 每行总和 = 100%）
         </span>
         <span className="font-mono text-[var(--ws-color-text-secondary)]">
@@ -141,7 +141,7 @@ export const AttentionHeatmapSvg: React.FC<{
                 Q \ K
               </th>
               {tokens.map((tok, j) => (
-                <th key={`h-${j}`} className="p-1.5 text-xs font-semibold text-[var(--ws-color-text)]">
+                <th key={`h-${j}`} className="p-1.5 text-xs font-medium text-[var(--ws-color-text)]">
                   {tok}
                 </th>
               ))}
@@ -165,7 +165,7 @@ export const AttentionHeatmapSvg: React.FC<{
                     isFocus ? "ring-1 ring-[var(--ws-color-primary)]" : ""
                   }`}
                 >
-                  <td className="p-1.5 text-left text-xs font-bold text-[var(--ws-color-text)]">
+                  <td className="p-1.5 text-left text-xs font-medium text-[var(--ws-color-text)]">
                     {row.queryToken}
                   </td>
                   {row.keys.map((cell) => {
@@ -177,11 +177,11 @@ export const AttentionHeatmapSvg: React.FC<{
                       ? "#94A3B8"
                       : cell.weight > 0.45
                         ? "#FFFFFF"
-                        : "#0F172A";
+                        : "var(--ws-color-text)";
                     return (
                       <td
                         key={`c-${row.queryIdx}-${cell.keyIdx}`}
-                        className="border border-white p-2 text-xs font-bold"
+                        className="border border-white p-2 text-xs font-medium"
                         style={{ backgroundColor: bg, color: fg }}
                       >
                         {cell.masked ? "—" : `${pct}%`}
@@ -226,7 +226,7 @@ export const ScalingEntropySvg: React.FC<{
       viewBox={`0 0 ${wSvg} ${hSvg}`}
       className="block h-auto w-full rounded-xl border border-[var(--ws-color-border-secondary)] bg-[#FAFCFC]"
     >
-      <text x={padL} y={19} fontSize={12} fontWeight={700} fill={collapsed ? "#DC2626" : "#086F60"}>
+      <text x={padL} y={19} fontSize={12} fontWeight={550} fill={collapsed ? "#DC2626" : "#086F60"}>
         d_k={dimSize} · {useScaling ? "已除以 √d_k" : "未缩放"} · 分布熵={entropy.toFixed(2)}
         {collapsed ? "（⚠ 分布崩塌成单峰）" : "（健康分布）"}
       </text>
@@ -253,8 +253,8 @@ export const ScalingEntropySvg: React.FC<{
               y={y - 5}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
-              fill={isCollapsedBar ? "#DC2626" : "#334155"}
+              fontWeight={550}
+              fill={isCollapsedBar ? "#DC2626" : "var(--ws-color-text-secondary)"}
               className="font-mono"
             >
               {(wVal * 100).toFixed(0)}%

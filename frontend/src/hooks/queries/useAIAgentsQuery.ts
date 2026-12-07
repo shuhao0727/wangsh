@@ -11,6 +11,7 @@ export function useAgentsList(params: {
   pageSize: number;
   search?: string;
   agentType?: string;
+  isActive?: boolean;
 }) {
   return useQuery({
     queryKey: queryKeys.aiAgents.list(params),
@@ -20,6 +21,7 @@ export function useAgentsList(params: {
         limit: params.pageSize,
         search: params.search,
         agent_type: params.agentType,
+        is_active: params.isActive,
       });
       return response.data;
     },

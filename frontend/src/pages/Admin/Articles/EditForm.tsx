@@ -345,7 +345,7 @@ const ArticleEditForm: React.FC<ArticleEditFormProps> = ({
               >
                 <div className={`article-edit-side-toggle ${sideCollapsed ? "collapsed" : ""}`}>
                   {!sideCollapsed ? (
-                    <span className="text-xs font-semibold text-text-base">文章设置</span>
+                    <span className="text-xs font-medium text-text-base">文章设置</span>
                   ) : null}
                   <Tooltip>
                     <TooltipTrigger asChild>

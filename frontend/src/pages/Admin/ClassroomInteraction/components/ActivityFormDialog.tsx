@@ -318,7 +318,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="gap-4 sm:max-w-2xl">
         <DialogHeader className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-3.5">
-          <DialogTitle className="text-xl font-semibold text-text-base">
+          <DialogTitle className="text-base font-medium text-text-base">
             {editingId ? "编辑活动" : "创建活动"}
           </DialogTitle>
           <DialogDescription className="text-sm text-text-secondary">
@@ -348,7 +348,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                       className={cn(
                         "flex w-full items-center justify-center gap-1.5 rounded-sm px-2 py-1.5 text-xs transition-colors",
                         isCurrent
-                          ? "bg-primary-soft font-semibold text-primary"
+                          ? "bg-primary-soft font-medium text-primary"
                           : isCompleted
                             ? "cursor-pointer font-medium text-text-base hover:bg-[var(--ws-color-surface-2)]"
                             : "cursor-default text-text-tertiary",
@@ -360,7 +360,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                           isCompleted
                             ? "bg-success-soft text-success"
                             : isCurrent
-                              ? "bg-primary font-semibold text-primary-foreground"
+                              ? "bg-primary font-medium text-primary-foreground"
                               : "bg-[var(--ws-color-surface-2)] text-text-tertiary",
                         )}
                         aria-hidden="true"
@@ -402,7 +402,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                                 className={cn(
                                   "h-full rounded-sm px-3.5 text-sm transition-colors",
                                   field.value === item.value
-                                    ? "bg-surface font-semibold text-primary ring-1 ring-inset ring-[var(--ws-color-border-secondary)]"
+                                    ? "bg-surface font-medium text-primary ring-1 ring-inset ring-[var(--ws-color-border-secondary)]"
                                     : "text-text-secondary hover:text-text-base",
                                 )}
                                 onClick={() => {
@@ -491,7 +491,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                         {(formValues.options || []).map((option, idx) => (
                           <div key={idx} className="flex items-start gap-2">
                             <span
-                              className="grid h-[var(--ws-control-height)] w-9 shrink-0 place-content-center rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-mono text-xs font-semibold text-text-secondary"
+                              className="grid h-[var(--ws-control-height)] w-9 shrink-0 place-content-center rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-mono text-xs font-medium text-text-secondary"
                               aria-hidden="true"
                             >
                               {option.key}
@@ -715,7 +715,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                             className={cn(
                               "h-[var(--ws-control-height-sm)] px-3 font-mono text-xs tabular-nums",
                               isSelected &&
-                                "border-primary bg-primary-soft font-semibold text-primary hover:bg-primary-soft hover:text-primary",
+                                "border-primary bg-primary-soft font-medium text-primary hover:bg-primary-soft hover:text-primary",
                             )}
                             onClick={() =>
                               form.setValue("time_limit", v, {

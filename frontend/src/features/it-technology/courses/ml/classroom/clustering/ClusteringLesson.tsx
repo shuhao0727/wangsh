@@ -958,10 +958,10 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
           {step === "intro" && (
             <div className="space-y-6">
               <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   01 · 情景引入（约 4 分钟）
                 </span>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   校园风景照里没有「标签」，机器怎么自己抽出 5 色主题色卡？
                 </h2>
                 <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
@@ -986,7 +986,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           className={cn(
                             "rounded-md border px-3 py-1.5 text-xs font-medium",
                             introSceneKey === key
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1012,7 +1012,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           className={cn(
                             "rounded-md border px-2.5 py-1.5 font-mono text-xs tabular-nums",
                             introK === item.k
-                              ? "border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] font-semibold text-[var(--ws-color-indigo)]"
+                              ? "border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] font-medium text-[var(--ws-color-indigo)]"
                               : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1029,7 +1029,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                         type="button"
                         onClick={() => setSeedPickMode((v) => !v)}
                         className={cn(
-                          "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-semibold",
+                          "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-medium",
                           seedPickMode
                             ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text)]",
@@ -1072,7 +1072,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                   {manualSeedPk && (
                     <div className="space-y-2.5 rounded-lg border border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] p-3.5 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-[var(--ws-color-text)]">
+                        <span className="font-medium text-[var(--ws-color-text)]">
                           手选 {pickedPixelIndices.length} 颗种子 vs K-Means++ 重建误差 PK
                         </span>
                         <div className="flex items-center gap-1.5">
@@ -1099,7 +1099,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                             你选的颜色直接作色卡 <MathFormula tex={String.raw`\text{MSE}`} />
                           </div>
-                          <div className="mt-1 text-base font-bold text-[var(--ws-color-error)]">
+                          <div className="mt-1 text-base font-medium text-[var(--ws-color-error)]">
                             {manualSeedPk.directResult.mse}
                           </div>
                         </div>
@@ -1107,7 +1107,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                             从你选的起点迭代收敛后 <MathFormula tex={String.raw`\text{MSE}`} />
                           </div>
-                          <div className="mt-1 text-base font-bold text-[var(--ws-color-warning)]">
+                          <div className="mt-1 text-base font-medium text-[var(--ws-color-warning)]">
                             {manualSeedPk.convergedResult.mse}
                           </div>
                         </div>
@@ -1116,7 +1116,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                             K-Means++ ({pickedPixelIndices.length} 色){" "}
                             <MathFormula tex={String.raw`\text{MSE}`} />
                           </div>
-                          <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
+                          <div className="mt-1 text-base font-medium text-[var(--ws-color-primary)]">
                             {manualSeedPk.kmeansPpResult.mse}
                           </div>
                         </div>
@@ -1134,7 +1134,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
 
                 {/* 右侧：存储压缩数学 + 无监督直觉抢答 */}
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-5">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--ws-color-primary)]">
                     <Palette className="h-4 w-4" />
                     <span>为什么只用 {introK} 个色块就能认出整座校园？</span>
                   </div>
@@ -1143,7 +1143,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                       <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                         色卡压缩比
                       </div>
-                      <div className="mt-1 text-lg font-bold text-[var(--ws-color-primary)]">
+                      <div className="mt-1 text-lg font-medium text-[var(--ws-color-primary)]">
                         {introScene.pixels.length}→{introK} 色
                       </div>
                     </div>
@@ -1151,7 +1151,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                       <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                         像素均方误差 <MathFormula tex={String.raw`\text{MSE}`} />
                       </div>
-                      <div className="mt-1 text-lg font-bold text-[var(--ws-color-text)]">
+                      <div className="mt-1 text-lg font-medium text-[var(--ws-color-text)]">
                         {introQuant.mse}
                       </div>
                     </div>
@@ -1159,7 +1159,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
 
                   {/* 精确存储压缩计算卡片 */}
                   <div className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3 text-xs">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       精确存储空间账单（24-bit 原图 vs 索引色卡）
                     </div>
                     <div className="space-y-1 font-mono text-xs tabular-nums text-[var(--ws-color-text-secondary)]">
@@ -1186,7 +1186,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                         <span>{introCompression.indexBytes} B</span>
                       </div>
                       <div className="flex justify-between border-t border-[var(--ws-color-border-secondary)] pt-1 text-[var(--ws-color-primary)]">
-                        <span className="font-sans font-semibold">压缩后合计:</span>
+                        <span className="font-sans font-medium">压缩后合计:</span>
                         <strong>
                           {introCompression.compressedBytes} B（省 {introCompression.savingsPercent}% ·{" "}
                           {introCompression.compressionRatio}×）
@@ -1196,7 +1196,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                   </div>
 
                   <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                    <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                    <div className="text-xs font-medium text-[var(--ws-color-text)]">
                       热身思考：没有老师标注像素标签，机器怎么选出这 {introK} 种代表色？
                     </div>
                     {[
@@ -1221,7 +1221,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           "w-full rounded-lg border p-2.5 text-left text-xs leading-relaxed transition-colors",
                           persisted.pkChoice === opt.key
                             ? opt.key === "kmeans_center"
-                              ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-semibold text-[var(--ws-color-text)]"
+                              ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-medium text-[var(--ws-color-text)]"
                               : "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] text-[var(--ws-color-text)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                         )}
@@ -1259,10 +1259,10 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
             <div className="space-y-6">
               <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     02 · 小组探究（约 8 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     动态无监督聚类工作台：坏初始点卡死 &amp; 月牙 / 变密度大考验
                   </h2>
                   <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
@@ -1291,7 +1291,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                         className={cn(
                           "h-8 text-xs",
                           isActive
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1338,7 +1338,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
 
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-5">
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs font-semibold">
+                    <div className="flex items-center justify-between text-xs font-medium">
                       <span>数据集与聚类算法切换</span>
                       <button
                         type="button"
@@ -1363,7 +1363,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           className={cn(
                             "rounded-md border px-2 py-1.5 text-left text-xs font-medium",
                             explorePreset === key
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1377,7 +1377,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                       type="button"
                       onClick={handleToggleExtremeOutlier}
                       className={cn(
-                        "flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
+                        "flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors",
                         hasExtremeOutlier
                           ? "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]"
                           : "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-text)]",
@@ -1430,7 +1430,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           className={cn(
                             "rounded-md border py-1.5 font-medium",
                             exploreAlgo === a.key
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1447,7 +1447,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           <span>
                             簇数量 <MathFormula tex={String.raw`K`} />
                           </span>
-                          <span className="font-mono font-bold tabular-nums">{exploreK}</span>
+                          <span className="font-mono font-medium tabular-nums">{exploreK}</span>
                         </div>
                         <input
                           type="range"
@@ -1488,7 +1488,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           <span>
                             邻域搜索半径 <MathFormula tex={String.raw`\varepsilon`} />
                           </span>
-                          <span className="font-mono font-bold tabular-nums">{exploreEps}</span>
+                          <span className="font-mono font-medium tabular-nums">{exploreEps}</span>
                         </div>
                         <input
                           type="range"
@@ -1505,7 +1505,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           <span>
                             核心点最少邻居数 <MathFormula tex={String.raw`\text{MinPts}`} />
                           </span>
-                          <span className="font-mono font-bold tabular-nums">{exploreMinPts}</span>
+                          <span className="font-mono font-medium tabular-nums">{exploreMinPts}</span>
                         </div>
                         <input
                           type="range"
@@ -1523,7 +1523,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                   <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                     <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                       <div className="font-sans text-[var(--ws-color-text-tertiary)]">发现簇数</div>
-                      <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
+                      <div className="mt-1 text-base font-medium text-[var(--ws-color-primary)]">
                         {exploreAlgo === "kmeans" ? exploreK : exploreDbscan.clusterCount}
                       </div>
                     </div>
@@ -1537,7 +1537,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           "识别噪点"
                         )}
                       </div>
-                      <div className="mt-1 text-base font-bold text-[var(--ws-color-text)]">
+                      <div className="mt-1 text-base font-medium text-[var(--ws-color-text)]">
                         {exploreAlgo === "kmeans"
                           ? exploreKMeans.finalSse.toFixed(2)
                           : `${exploreDbscan.noiseCount} 个`}
@@ -1547,14 +1547,14 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                       <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                         真实匹配 <MathFormula tex={String.raw`\text{ARI}`} />
                       </div>
-                      <div className="mt-1 text-base font-bold text-[var(--ws-color-indigo)]">
+                      <div className="mt-1 text-base font-medium text-[var(--ws-color-indigo)]">
                         {exploreAlgo === "kmeans" ? exploreKMeans.ari : exploreDbscan.ari}
                       </div>
                     </div>
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-xs font-semibold text-[var(--ws-color-text)]">
+                    <label className="block text-xs font-medium text-[var(--ws-color-text)]">
                       小组观察与猜想记录（自动同步至汇报单）
                     </label>
                     <textarea
@@ -1597,10 +1597,10 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
             <div className="space-y-6">
               <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     03 · 理论讲解（约 8 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     4 页互动图解：两步迭代 · K-Means++ 选种 · 肘部与轮廓刀锋 · k-距离与 DBSCAN
                   </h2>
                   <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
@@ -1626,7 +1626,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                       className={cn(
                         "rounded-md border px-3 py-1.5 text-xs font-medium",
                         theorySlide === idx
-                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                       )}
                     >
@@ -1702,7 +1702,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
 
                     <div className="rounded-lg border border-[var(--ws-color-border-secondary)] p-3 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono font-semibold text-[var(--ws-color-primary)]">
+                        <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono font-medium text-[var(--ws-color-primary)]">
                           {activeTraceFrame.phase === "init"
                             ? "初始化 Init"
                             : activeTraceFrame.phase === "assign"
@@ -1885,7 +1885,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                   <div className="grid gap-5 border-t border-[var(--ws-color-border-secondary)] pt-5 lg:grid-cols-2">
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-[var(--ws-color-text)]">
+                        <span className="font-medium text-[var(--ws-color-text)]">
                           K-Means++ D(x)² 选种概率气泡演化
                         </span>
                         <div className="flex gap-1">
@@ -1897,7 +1897,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                               className={cn(
                                 "rounded border px-2 py-0.5 font-mono text-xs",
                                 kppStepIdx === idx
-                                  ? "border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] font-semibold text-[var(--ws-color-indigo)]"
+                                  ? "border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] font-medium text-[var(--ws-color-indigo)]"
                                   : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                               )}
                             >
@@ -1944,7 +1944,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                   <div className="space-y-4 lg:col-span-6">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-semibold text-[var(--ws-color-text)]">
+                        <span className="font-medium text-[var(--ws-color-text)]">
                           快速对照 <MathFormula tex={String.raw`K = 3 / 4 / 5`} />：
                         </span>
                         {[
@@ -1959,7 +1959,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                             className={cn(
                               "rounded-md border px-2.5 py-1 font-mono text-xs font-medium",
                               elbowSelectedK === btn.k
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2142,7 +2142,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                   <div className="space-y-4 lg:col-span-5">
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-[var(--ws-color-text)]">
+                        <span className="font-medium text-[var(--ws-color-text)]">
                           切换检验数据集（体验固定 <MathFormula tex={String.raw`\varepsilon`} /> 盲区）：
                         </span>
                         <ConceptTipPopover
@@ -2187,7 +2187,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                             className={cn(
                               "rounded-md border px-2.5 py-1 text-xs font-medium",
                               theoryDbDataset === ds.key
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2253,7 +2253,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           setTheoryMinPts(4);
                           setBfsFrameIdx(999);
                         }}
-                        className="rounded-md border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ws-color-primary)]"
+                        className="rounded-md border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] px-2.5 py-1.5 text-xs font-medium text-[var(--ws-color-primary)]"
                       >
                         ε=0.26 黄金密度
                       </button>
@@ -2276,7 +2276,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           <span>
                             邻域半径 <MathFormula tex={String.raw`\varepsilon`} />
                           </span>
-                          <span className="font-mono font-bold tabular-nums">{theoryEps}</span>
+                          <span className="font-mono font-medium tabular-nums">{theoryEps}</span>
                         </div>
                         <input
                           type="range"
@@ -2297,7 +2297,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           <span>
                             核心点阈值 <MathFormula tex={String.raw`\text{MinPts}`} />
                           </span>
-                          <span className="font-mono font-bold tabular-nums">{theoryMinPts}</span>
+                          <span className="font-mono font-medium tabular-nums">{theoryMinPts}</span>
                         </div>
                         <input
                           type="range"
@@ -2330,19 +2330,19 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                     <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">簇数</div>
-                        <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-1 text-base font-medium text-[var(--ws-color-primary)]">
                           {slide3DbTrace.clusterCount}
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">噪点</div>
-                        <div className="mt-1 text-base font-bold">{slide3DbTrace.noiseCount}</div>
+                        <div className="mt-1 text-base font-medium">{slide3DbTrace.noiseCount}</div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           <MathFormula tex={String.raw`\text{ARI}`} />
                         </div>
-                        <div className="mt-1 text-base font-bold text-[var(--ws-color-success)]">
+                        <div className="mt-1 text-base font-medium text-[var(--ws-color-success)]">
                           {slide3DbTrace.ari}
                         </div>
                       </div>
@@ -2378,10 +2378,10 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
             <div className="space-y-5">
               <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     色卡与月牙双关卡 · 聚类算法对照实验室 · Python 接管
                   </h2>
                   <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
@@ -2404,7 +2404,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                         className={cn(
                           "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
                           expTab === tab.key
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -2423,7 +2423,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                       type="button"
                       onClick={() => setGameLevel(1)}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         gameLevel === 1
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -2435,7 +2435,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                       type="button"
                       onClick={() => setGameLevel(2)}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         gameLevel === 2
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -2472,7 +2472,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                               主题色卡数 <MathFormula tex={String.raw`K`} />
                             </div>
-                            <div className="mt-1 text-lg font-bold text-[var(--ws-color-primary)]">
+                            <div className="mt-1 text-lg font-medium text-[var(--ws-color-primary)]">
                               {g1Quant.K} 色
                             </div>
                           </div>
@@ -2480,7 +2480,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                               重建误差 <MathFormula tex={String.raw`\text{MSE}`} />
                             </div>
-                            <div className="mt-1 text-lg font-bold text-[var(--ws-color-text)]">
+                            <div className="mt-1 text-lg font-medium text-[var(--ws-color-text)]">
                               {g1Quant.mse}
                             </div>
                           </div>
@@ -2495,7 +2495,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                             <span>
                               主题色卡数量 <MathFormula tex={String.raw`K`} />
                             </span>
-                            <span className="font-mono font-bold tabular-nums">{g1K}</span>
+                            <span className="font-mono font-medium tabular-nums">{g1K}</span>
                           </div>
                           <input
                             type="range"
@@ -2589,7 +2589,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                             className={cn(
                               "rounded-md border py-2 font-medium",
                               g2Algo === "kmeans"
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2601,7 +2601,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                             className={cn(
                               "rounded-md border py-2 font-medium",
                               g2Algo === "dbscan"
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2616,7 +2616,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                                 <span>
                                   邻域半径 <MathFormula tex={String.raw`\varepsilon`} />
                                 </span>
-                                <span className="font-mono font-bold tabular-nums">{g2Eps}</span>
+                                <span className="font-mono font-medium tabular-nums">{g2Eps}</span>
                               </div>
                               <input
                                 type="range"
@@ -2633,7 +2633,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                                 <span>
                                   最小邻居数 <MathFormula tex={String.raw`\text{MinPts}`} />
                                 </span>
-                                <span className="font-mono font-bold tabular-nums">
+                                <span className="font-mono font-medium tabular-nums">
                                   {g2MinPts}
                                 </span>
                               </div>
@@ -2655,7 +2655,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                               发现簇数
                             </div>
-                            <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
+                            <div className="mt-1 text-base font-medium text-[var(--ws-color-primary)]">
                               {g2Algo === "kmeans" ? 2 : g2DbModel.clusterCount}
                             </div>
                           </div>
@@ -2663,7 +2663,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                               噪点数
                             </div>
-                            <div className="mt-1 text-base font-bold">
+                            <div className="mt-1 text-base font-medium">
                               {g2Algo === "kmeans" ? 0 : g2DbModel.noiseCount}
                             </div>
                           </div>
@@ -2671,7 +2671,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                               <MathFormula tex={String.raw`\text{ARI}`} /> 匹配
                             </div>
-                            <div className="mt-1 text-base font-bold text-[var(--ws-color-success)]">
+                            <div className="mt-1 text-base font-medium text-[var(--ws-color-success)]">
                               {g2Algo === "kmeans" ? g2KmModel.ari : g2DbModel.ari}
                             </div>
                           </div>
@@ -2770,7 +2770,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           className={cn(
                             "rounded-md border px-2 py-1.5 text-left text-xs font-medium",
                             labPreset === key
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -2791,7 +2791,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                           className={cn(
                             "rounded-md border py-1.5 font-medium",
                             labAlgo === k.key
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -2894,7 +2894,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                     <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">簇数</div>
-                        <div className="mt-1 text-base font-bold">
+                        <div className="mt-1 text-base font-medium">
                           {labAlgo === "kmeans" ? labK : labDbModel.clusterCount}
                         </div>
                       </div>
@@ -2902,7 +2902,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           <MathFormula tex={String.raw`\text{ARI}`} />
                         </div>
-                        <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-1 text-base font-medium text-[var(--ws-color-primary)]">
                           {labAlgo === "kmeans" ? labKmModel.ari : labDbModel.ari}
                         </div>
                       </div>
@@ -2910,7 +2910,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           轮廓系数 <MathFormula tex={String.raw`\bar{s}`} />
                         </div>
-                        <div className="mt-1 text-base font-bold">
+                        <div className="mt-1 text-base font-medium">
                           {labAlgo === "kmeans" ? labKmModel.silhouette : labDbModel.silhouette}
                         </div>
                       </div>
@@ -2923,7 +2923,7 @@ export const ClusteringLesson: React.FC<ClusteringLessonProps> = ({
 
                     {persisted.labLogs.length > 0 && (
                       <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                        <div className="flex items-center justify-between text-xs font-semibold">
+                        <div className="flex items-center justify-between text-xs font-medium">
                           <span>聚类对照台账（{persisted.labLogs.length}）</span>
                           <button
                             type="button"

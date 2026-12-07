@@ -590,10 +590,10 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1.5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   01 · 情景引入（自由聊天 vs 严格 JSON 解析对比）
                 </span>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   切换左侧输出模式并点击解析 → 对比为何散文让卡片崩溃、JSON 却能秒入库
                 </h2>
               </div>
@@ -613,13 +613,13 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
 
             <div className="grid gap-6 lg:grid-cols-12 text-xs">
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-6">
-                <div className="font-semibold text-[var(--ws-color-text)]">收到的社团混乱微信通知：</div>
+                <div className="font-medium text-[var(--ws-color-text)]">收到的社团混乱微信通知：</div>
                 <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5 leading-relaxed text-[var(--ws-color-text)]">
                   {introNotice.rawNotice}
                 </div>
 
                 <div className="space-y-2">
-                  <div className="font-semibold text-[var(--ws-color-text)]">1. 切换大模型输出方式：</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">1. 切换大模型输出方式：</div>
                   <div className="grid grid-cols-2 gap-2">
                     <Button
                       type="button"
@@ -644,14 +644,14 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                   {introEval.firstRawText}
                 </pre>
 
-                <Button type="button" onClick={handleRunIntroParse} className="h-9 w-full text-xs font-semibold">
+                <Button type="button" onClick={handleRunIntroParse} className="h-9 w-full text-xs font-medium">
                   把这段输出喂给 UI 日程卡片解析器（JSON.parse）
                 </Button>
               </div>
 
               <div className="flex flex-col justify-between space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-6">
                 <div className="space-y-3">
-                  <div className="font-semibold text-[var(--ws-color-text)]">2. 下游 UI 日程卡片组件渲染结果：</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">2. 下游 UI 日程卡片组件渲染结果：</div>
                   {!introParsedOnce ? (
                     <div className="flex min-h-48 items-center justify-center rounded-xl border border-dashed border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-6 text-center text-[var(--ws-color-text-tertiary)]">
                       点击左侧按钮执行 <code className="mx-1 font-mono">JSON.parse(reply)</code>，看前端组件能否正常显示日程卡片！
@@ -659,15 +659,15 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                   ) : introEval.finalCard ? (
                     <div className="space-y-3 rounded-xl border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-4">
                       <div className="flex items-center justify-between">
-                        <span className="font-semibold text-[var(--ws-color-success)]">
+                        <span className="font-medium text-[var(--ws-color-success)]">
                           解析成功 · 校园日程卡片已自动入库
                         </span>
-                        <span className="rounded bg-[var(--ws-color-primary)] px-2 py-0.5 font-mono text-xs font-semibold text-white">
+                        <span className="rounded bg-[var(--ws-color-primary)] px-2 py-0.5 font-mono text-xs font-medium text-white">
                           优先级：{introEval.finalCard.priority}
                         </span>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface)] p-4 space-y-2 border border-[var(--ws-color-border-secondary)]">
-                        <div className="text-sm font-bold text-[var(--ws-color-text)]">
+                        <div className="text-sm font-medium text-[var(--ws-color-text)]">
                           {introEval.finalCard.title}
                         </div>
                         <div className="flex flex-wrap gap-3 text-xs text-[var(--ws-color-text-secondary)]">
@@ -688,7 +688,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                     </div>
                   ) : (
                     <div className="space-y-3 rounded-xl border border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)] p-4">
-                      <div className="flex items-center gap-1.5 font-semibold text-[var(--ws-color-error-dark)]">
+                      <div className="flex items-center gap-1.5 font-medium text-[var(--ws-color-error-dark)]">
                         <AlertTriangle className="h-4 w-4" />
                         <span>SyntaxError: JSON.parse 解析崩溃！</span>
                       </div>
@@ -699,7 +699,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                   )}
                 </div>
 
-                <Button type="button" onClick={() => goStep("explore")} className="h-9 w-full gap-1.5 text-xs font-semibold">
+                <Button type="button" onClick={() => goStep("explore")} className="h-9 w-full gap-1.5 text-xs font-medium">
                   进入 ② 小组探究 · 给小智拼装人设积木
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -713,10 +713,10 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1.5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   02 · 小组探究（四块 System Prompt 积木拼装台）
                 </span>
-                <h2 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   逐块勾选左侧系统指令积木 → 观察右侧流水线与 JSON 输出如何收敛达标
                 </h2>
               </div>
@@ -738,7 +738,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12 text-xs">
               <div className="space-y-4 lg:col-span-5">
                 <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">1. 选择校园通知样本</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">1. 选择校园通知样本</div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {MESSY_CAMPUS_NOTICES.map((n) => (
                       <button
@@ -762,7 +762,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                 </div>
 
                 <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">2. 勾选系统提示词（System Prompt）积木</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">2. 勾选系统提示词（System Prompt）积木</div>
                   <div className="space-y-2">
                     {PROMPT_BLOCKS.map((blk) => {
                       const active = exploreBlocks.includes(blk.id);
@@ -778,7 +778,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
                           )}
                         >
-                          <div className="flex items-center justify-between font-semibold">
+                          <div className="flex items-center justify-between font-medium">
                             <span className={active ? "text-[var(--ws-color-primary)]" : "text-[var(--ws-color-text)]"}>
                               {blk.label}
                             </span>
@@ -801,13 +801,13 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
 
                 <div className="grid gap-3 md:grid-cols-2">
                   <div className="space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-indigo)]">组装后的 System Prompt</div>
+                    <div className="font-medium text-[var(--ws-color-indigo)]">组装后的 System Prompt</div>
                     <pre className="m-0 whitespace-pre-wrap rounded bg-[var(--ws-color-surface-2)] p-2.5 font-mono text-xs leading-relaxed text-[var(--ws-color-text)]">
                       {assembledPromptText}
                     </pre>
                   </div>
                   <div className="space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="flex items-center justify-between font-semibold">
+                    <div className="flex items-center justify-between font-medium">
                       <span className="text-[var(--ws-color-text)]">模型输出与 Schema 状态</span>
                       <span className={exploreEval.finalValid ? "text-[var(--ws-color-success)]" : "text-[var(--ws-color-error)]"}>
                         {exploreEval.finalValid ? "5 字段达标 ✓" : exploreEval.firstParseOk ? "缺必填键" : "无法解析 JSON"}
@@ -820,7 +820,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                 </div>
 
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">小组探究笔记</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">小组探究笔记</div>
                   <textarea
                     rows={2}
                     value={state.exploreNote}
@@ -830,7 +830,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                   />
                 </div>
 
-                <Button type="button" onClick={() => goStep("theory")} className="h-9 w-full gap-1.5 text-xs font-semibold">
+                <Button type="button" onClick={() => goStep("theory")} className="h-9 w-full gap-1.5 text-xs font-medium">
                   <span>带着规律进 ③ 理论讲解</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -844,7 +844,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   03 · 理论讲解（人设权威、JSON Schema 契约与自愈重试）
                 </span>
                 <ConceptTipPopover
@@ -882,7 +882,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                     )}
                   >
-                    <span className="font-mono font-bold">{s.num}</span>
+                    <span className="font-mono font-medium">{s.num}</span>
                     <span>{s.title}</span>
                   </button>
                 ))}
@@ -892,13 +892,13 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
             {slideIdx === 0 && (
               <div className="grid gap-4 md:grid-cols-2 text-xs">
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-                  <div className="font-semibold text-[var(--ws-color-indigo)]">System Prompt（系统指令层）</div>
+                  <div className="font-medium text-[var(--ws-color-indigo)]">System Prompt（系统指令层）</div>
                   <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
                     由程序开发者预设，放在对话最顶端，定义智能体的角色、任务目标、禁用话术与严格输出格式契约。
                   </p>
                 </div>
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-5">
-                  <div className="font-semibold text-[var(--ws-color-primary)]">User Prompt（用户输入层）</div>
+                  <div className="font-medium text-[var(--ws-color-primary)]">User Prompt（用户输入层）</div>
                   <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
                     来自外界或班群的原始混乱通知文本。有了 System Prompt 定规矩，不管通知口吻多随意，输出都能保持统一结构。
                   </p>
@@ -919,7 +919,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                   ]}
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                  <div className="text-sm font-medium text-[var(--ws-color-text)]">
                     对比切开关：缺 Schema 键名漂移 vs 全积木 5 键锁定
                   </div>
                   <div className="flex gap-1.5">
@@ -953,7 +953,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                 >
                   <div
                     className={cn(
-                      "font-semibold",
+                      "font-medium",
                       theorySchemaOn ? "text-[var(--ws-color-primary)]" : "text-[var(--ws-color-error-dark)]",
                     )}
                   >
@@ -985,7 +985,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                     { tex: String.raw`R_{\max}`, meaning: "最大允许自愈重试次数（超过即拒绝入库）" },
                   ]}
                 />
-                <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                <div className="text-sm font-medium text-[var(--ws-color-text)]">
                   Validate & Retry 三步自愈闭环
                 </div>
                 <ol className="m-0 space-y-1.5 pl-5 text-[var(--ws-color-text-secondary)] leading-relaxed">
@@ -1009,7 +1009,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                 />
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="rounded-xl border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-4 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       高温风险（<MathFormula tex={String.raw`T > 0.7`} />）
                     </div>
                     <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1017,7 +1017,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                     </p>
                   </div>
                   <div className="rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-4 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-primary)]">
+                    <div className="font-medium text-[var(--ws-color-primary)]">
                       黄金组合（<MathFormula tex={String.raw`T \le 0.3`} /> + 契约 + 重试）
                     </div>
                     <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
@@ -1043,7 +1043,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                 type="button"
                 size="sm"
                 onClick={() => (slideIdx < 3 ? setSlideIdx(slideIdx + 1) : goStep("experiment"))}
-                className="h-9 gap-1.5 text-xs font-semibold"
+                className="h-9 gap-1.5 text-xs font-medium"
               >
                 {slideIdx < 3 ? "下一页原理" : "进入 ④ 试验探究与 Python 接管"}
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -1057,7 +1057,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   04 · 试验探究（双关卡 + 结构化稳定性实验室 + 浏览器 Python 接管）
                 </span>
                 <div className="flex items-center gap-2">
@@ -1077,7 +1077,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                       <strong>C 编程</strong>：用浏览器 Python 手写校验器、JSON 边界提取与重试循环。
                     </p>
                   </ConceptTipPopover>
-                  <Button type="button" size="sm" onClick={() => goStep("report")} className="h-8 gap-1.5 text-xs font-semibold">
+                  <Button type="button" size="sm" onClick={() => goStep("report")} className="h-8 gap-1.5 text-xs font-medium">
                     汇总成果进 ⑤ 小组汇报
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
@@ -1114,7 +1114,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-[var(--ws-color-text)]">{m.label}</span>
+                        <span className="block truncate text-sm font-medium text-[var(--ws-color-text)]">{m.label}</span>
                         <span className="block truncate text-xs text-[var(--ws-color-text-secondary)]">
                           {m.sub}
                         </span>
@@ -1157,7 +1157,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                 {challengeTab === "contract" ? (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         任务目标：组装提示词积木并控制合理采样温度，使 4 份校园通知全部首次 5 字段达标！
                       </div>
                       <div className="space-y-1.5">
@@ -1188,7 +1188,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                       <div className="space-y-1 pt-2">
                         <div className="flex justify-between">
                           <span>采样温度 Temperature</span>
-                          <span className="font-mono font-bold text-[var(--ws-color-primary)]">{c1Temp.toFixed(1)}</span>
+                          <span className="font-mono font-medium text-[var(--ws-color-primary)]">{c1Temp.toFixed(1)}</span>
                         </div>
                         <input
                           type="range"
@@ -1203,7 +1203,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                       </div>
 
                       {c1LiveWin ? (
-                        <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-3 font-semibold text-[var(--ws-color-primary)]">
+                        <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-3 font-medium text-[var(--ws-color-primary)]">
                           挑战 1 通关！JSON 解析与 Schema 完整度均为 100%！
                         </div>
                       ) : (
@@ -1224,7 +1224,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                 ) : (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         任务目标：模拟大模型首轮偶发遗漏 location 字段，开启代码级「校验报错自动重试」挽回 100% 入库！
                       </div>
                       <label className="flex items-center justify-between rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2.5">
@@ -1247,7 +1247,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                       </label>
 
                       {c2LiveWin ? (
-                        <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-3 font-semibold text-[var(--ws-color-success)]">
+                        <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-3 font-medium text-[var(--ws-color-success)]">
                           挑战 2 通关！首轮漏项被校验器及时拦截，已通过自动重试 100% 补全入库！
                         </div>
                       ) : (
@@ -1266,7 +1266,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                         retryUsed={c2Batch.results[0].retryTriggered}
                       />
                       <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3 space-y-1">
-                        <div className="font-semibold text-[var(--ws-color-text)]">系统校验日志（第 1 条通知示例）</div>
+                        <div className="font-medium text-[var(--ws-color-text)]">系统校验日志（第 1 条通知示例）</div>
                         {c2Batch.results[0].retryTrace.map((line, i) => (
                           <div key={i} className="font-mono text-xs text-[var(--ws-color-text-secondary)]">
                             {line}
@@ -1284,7 +1284,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                 <div className="grid gap-6 lg:grid-cols-12">
                   <aside className="space-y-4 lg:col-span-4">
                     <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                      <div className="font-semibold text-[var(--ws-color-text)]">自由组合约束条件与重试参数</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">自由组合约束条件与重试参数</div>
                       <div className="space-y-1.5">
                         {PROMPT_BLOCKS.map((blk) => {
                           const on = labBlocks.includes(blk.id);
@@ -1296,7 +1296,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                               className={cn(
                                 "flex w-full items-center justify-between rounded-md border px-2.5 py-1.5 text-left",
                                 on
-                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                   : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
                               )}
                             >
@@ -1310,7 +1310,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                       <div className="space-y-1 border-t border-[var(--ws-color-border-secondary)] pt-2">
                         <div className="flex justify-between">
                           <span>Temperature</span>
-                          <span className="font-mono font-bold text-[var(--ws-color-primary)]">{labTemp.toFixed(1)}</span>
+                          <span className="font-mono font-medium text-[var(--ws-color-primary)]">{labTemp.toFixed(1)}</span>
                         </div>
                         <input
                           type="range"
@@ -1343,7 +1343,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                         />
                       </label>
 
-                      <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-8 w-full gap-1.5 text-xs font-semibold">
+                      <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-8 w-full gap-1.5 text-xs font-medium">
                         <BookmarkPlus className="h-3.5 w-3.5" />
                         记台账（入库成功率 {labBatch.finalSuccessPct}%）
                       </Button>
@@ -1351,12 +1351,12 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
 
                     {state.labLogs.length > 0 && (
                       <div className="space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                        <div className="font-semibold">实验台账（{state.labLogs.length}）</div>
+                        <div className="font-medium">实验台账（{state.labLogs.length}）</div>
                         <div className="space-y-1">
                           {state.labLogs.map((l) => (
                             <div key={l.id} className="flex items-center justify-between rounded bg-[var(--ws-color-surface-2)] px-2 py-1">
                               <span className="truncate">{l.summary}</span>
-                              <span className="font-mono font-bold text-[var(--ws-color-primary)]">{l.finalSuccessPct}%</span>
+                              <span className="font-mono font-medium text-[var(--ws-color-primary)]">{l.finalSuccessPct}%</span>
                             </div>
                           ))}
                         </div>
@@ -1372,7 +1372,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
                     />
 
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-2 text-xs">
-                      <span className="font-semibold text-[var(--ws-color-text-secondary)]">实时契约通过率核算</span>
+                      <span className="font-medium text-[var(--ws-color-text-secondary)]">实时契约通过率核算</span>
                       <MathFormula
                         tex={String.raw`\mathrm{Parse}=${labBatch.parsePassPct}\%,\;\mathrm{Schema}=${labBatch.schemaValidPct}\%,\;\mathrm{Final}=${labBatch.finalSuccessPct}\%\;(T=${labTemp.toFixed(1)})`}
                       />
@@ -1380,7 +1380,7 @@ export const PersonaJsonLesson: React.FC<PersonaJsonLessonProps> = ({
 
                     <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-[var(--ws-color-text)]">查看单条通知执行明细：</span>
+                        <span className="font-medium text-[var(--ws-color-text)]">查看单条通知执行明细：</span>
                         <div className="flex flex-wrap gap-1.5">
                           {MESSY_CAMPUS_NOTICES.map((n) => (
                             <button

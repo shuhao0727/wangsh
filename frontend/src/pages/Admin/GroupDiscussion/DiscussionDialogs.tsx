@@ -89,7 +89,7 @@ export const CompareAnalysisDialog: React.FC<CompareAnalysisDialogProps> = ({
     <DialogContent className="flex h-[90vh] w-[92vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
       <DialogHeader className="border-b border-[var(--ws-color-border-secondary)] bg-surface-2 px-6 py-4">
         <div className="flex flex-wrap items-center gap-2.5 pr-6">
-          <DialogTitle className="text-xl font-semibold text-text-base">深度分析</DialogTitle>
+          <DialogTitle className="text-base font-medium text-text-base">深度分析</DialogTitle>
           <Badge
             variant={compareForm.analysisType === "cross_system" ? "violet" : "indigo"}
             className="font-mono tabular-nums"
@@ -262,7 +262,7 @@ export const CompareAnalysisDialog: React.FC<CompareAnalysisDialogProps> = ({
 
           <div className="pt-5">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h4 className="m-0 text-sm font-semibold text-text-base">分析结果</h4>
+              <h4 className="m-0 text-sm font-medium text-text-base">分析结果</h4>
               <Button
                 type="button"
                 size="sm"
@@ -337,7 +337,7 @@ export const MuteMemberDialog: React.FC<MuteMemberDialogProps> = ({
         <div className="flex items-center gap-3 rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3.5 py-2.5">
           <span
             className={cn(
-              "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold select-none",
+              "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-medium select-none",
               getAvatarTone(muteState.target.user_id),
             )}
             aria-hidden="true"
@@ -345,7 +345,7 @@ export const MuteMemberDialog: React.FC<MuteMemberDialogProps> = ({
             {getInitial(muteState.target.full_name || muteState.target.username)}
           </span>
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-text-base">
+            <div className="truncate text-sm font-medium text-text-base">
               {muteState.target.full_name || muteState.target.username || "未知成员"}
             </div>
             <div className="mt-0.5 truncate font-mono text-xs tabular-nums text-text-tertiary">
@@ -544,7 +544,7 @@ export const AddMemberDialog: React.FC<AddMemberDialogProps> = ({
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span
                         className={cn(
-                          "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold select-none",
+                          "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium select-none",
                           getAvatarTone(user.id),
                         )}
                         aria-hidden="true"

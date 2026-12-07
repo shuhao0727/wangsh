@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { showMessage } from "@/lib/toast";
+import { copyTextSafe } from "@/lib/clipboard";
 import { openLessonsApi } from "@/services/it/openLessons";
 
 interface TutorMessage {
@@ -82,13 +84,13 @@ export const OpenLessonTutorDrawer: React.FC<OpenLessonTutorDrawerProps> = ({
   };
 
   const handleCopy = async (id: string, content: string) => {
-    try {
-      await navigator.clipboard.writeText(content);
-      setCopiedId(id);
-      window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1500);
-    } catch {
-      // ignore clipboard error
+    const ok = await copyTextSafe(content);
+    if (!ok) {
+      showMessage.error("复制失败");
+      return;
     }
+    setCopiedId(id);
+    window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1500);
   };
 
   const handleSend = async () => {
@@ -181,7 +183,7 @@ export const OpenLessonTutorDrawer: React.FC<OpenLessonTutorDrawerProps> = ({
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-[var(--ws-color-text)]">
+            <div className="truncate text-sm font-medium text-[var(--ws-color-text)]">
               {agentName}
             </div>
             <div className="truncate text-xs text-[var(--ws-color-text-tertiary)]">
@@ -247,7 +249,7 @@ export const OpenLessonTutorDrawer: React.FC<OpenLessonTutorDrawerProps> = ({
                 {msg.role === "user" ? (
                   msg.content
                 ) : (
-                  <div className="prose prose-sm max-w-none break-words text-[var(--ws-color-text)]">
+                  <div className="max-w-none break-words text-sm leading-relaxed text-[var(--ws-color-text)] [&_p]:my-1.5 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-4 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-[var(--ws-radius-sm)] [&_pre]:bg-[var(--ws-color-code-bg)] [&_pre]:p-2.5 [&_pre]:font-mono [&_pre]:text-xs [&_pre]:text-[var(--ws-color-code-text)] [&_code]:rounded [&_code]:bg-[var(--ws-color-surface-3)] [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs [&_pre_code]:bg-transparent [&_pre_code]:p-0">
                     {msg.content ? (
                       <ReactMarkdown
                         remarkPlugins={[remarkGfm, remarkMath]}

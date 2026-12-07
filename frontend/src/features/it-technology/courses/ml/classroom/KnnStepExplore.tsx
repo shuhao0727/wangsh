@@ -196,12 +196,12 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
   return (
     <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-10 pb-10">
       <header className="space-y-2 border-b border-[var(--ws-color-border-secondary)] pb-5">
-        <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+        <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
           02 · 小组探究（约 8 分钟）
         </span>
         <h2
-          className={`m-0 font-semibold text-[var(--ws-color-text)] ${
-            projectorMode ? "text-3xl" : "text-2xl"
+          className={`m-0 font-medium text-[var(--ws-color-text)] ${
+            projectorMode ? "text-2xl" : "text-xl"
           }`}
         >
           排查异常样本、切换特征轴，观察各类同学在坐标系中如何分群
@@ -215,7 +215,7 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
       <section className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <h3 className="m-0 text-base font-semibold text-[var(--ws-color-text)]">
+            <h3 className="m-0 text-base font-medium text-[var(--ws-color-text)]">
               探究 2.1 · 班级档案工作台（支持增删改与异常标疑）
             </h3>
             <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
@@ -251,7 +251,7 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
         {/* 新增同学动态表单 */}
         {addingRow && (
           <div className="space-y-3 rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-4 text-xs">
-            <div className="font-semibold text-[var(--ws-color-primary)]">
+            <div className="font-medium text-[var(--ws-color-primary)]">
               动态录入新同学（可填你自己或故意造一条极端测试数据加入班级！）
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-8">
@@ -346,10 +346,10 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
           <table className="w-full border-collapse text-left text-xs">
             <thead className="sticky top-0 z-10 bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]">
               <tr className="border-b border-[var(--ws-color-border-secondary)]">
-                <th className="px-3 py-2.5 font-semibold">同学</th>
-                <th className="px-3 py-2.5 font-semibold">类别（可改）</th>
+                <th className="px-3 py-2.5 font-medium">同学</th>
+                <th className="px-3 py-2.5 font-medium">类别（可改）</th>
                 {DIMENSION_META.map((d) => (
-                  <th key={d.index} className="px-2 py-2.5 text-center font-semibold">
+                  <th key={d.index} className="px-2 py-2.5 text-center font-medium">
                     <button
                       type="button"
                       onClick={() => setSortDim(d.index)}
@@ -362,7 +362,7 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
                     </button>
                   </th>
                 ))}
-                <th className="px-3 py-2.5 text-right font-semibold">操作</th>
+                <th className="px-3 py-2.5 text-right font-medium">操作</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--ws-color-border-secondary)] font-mono tabular-nums">
@@ -411,7 +411,7 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
                           className={cn(
                             "h-7 w-12 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-center font-mono text-xs transition-colors hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)] focus:border-[var(--ws-color-primary)] focus:bg-[var(--ws-color-surface)] focus:outline-none",
                             v >= 6
-                              ? "font-bold text-[var(--ws-color-primary)]"
+                              ? "font-medium text-[var(--ws-color-primary)]"
                               : "text-[var(--ws-color-text)]",
                           )}
                         />
@@ -457,7 +457,7 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
       {/* ── 2.2 动态分布探索台（把「我自己」放进全班分布图！） ── */}
       <section className="space-y-4 border-t border-[var(--ws-color-border-secondary)] pt-8">
         <div className="space-y-1">
-          <h3 className="m-0 text-base font-semibold text-[var(--ws-color-text)]">
+          <h3 className="m-0 text-base font-medium text-[var(--ws-color-text)]">
             探究 2.2 · 把「你自己」或转学生放进二维图，比比哪对特征轴分得最开
           </h3>
           <p className="m-0 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -468,7 +468,7 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
         {/* 切换定位对象 + X/Y 轴 + 清晰度评分 */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-3 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-semibold text-[var(--ws-color-text-secondary)]">图上星标：</span>
+            <span className="font-medium text-[var(--ws-color-text-secondary)]">图上星标：</span>
             {(
               [
                 { k: "me", l: "★ 我自己（可调）" },
@@ -545,10 +545,10 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
         {/* 实时特征清晰度评分条 */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-4 py-2.5 text-xs">
           <div className="flex items-center gap-3">
-            <span className="font-semibold text-[var(--ws-color-text)]">
+            <span className="font-medium text-[var(--ws-color-text)]">
               视角「{currentAxisPairName}」分群清晰度：
             </span>
-            <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono text-sm font-bold tabular-nums text-[var(--ws-color-primary)]">
+            <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono text-sm font-medium tabular-nums text-[var(--ws-color-primary)]">
               {axisClarityScore} 分
             </span>
             <span className="text-[var(--ws-color-text-secondary)]">
@@ -584,7 +584,7 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
 
           {/* 右侧：动态输入「我自己」6 维天数 + 实时最近 5 邻居明细 */}
           <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs lg:col-span-4">
-            <div className="font-semibold text-[var(--ws-color-text)]">
+            <div className="font-medium text-[var(--ws-color-text)]">
               {targetMode === "me"
                 ? "输入你自己的 7 天运动记录（实时定位）"
                 : `正在查看：${activeQueryName} 的 6 项记录`}
@@ -596,7 +596,7 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
                   <div key={d.index} className="space-y-1">
                     <div className="flex justify-between">
                       <span className="text-[var(--ws-color-text-secondary)]">{d.name}</span>
-                      <span className="font-mono font-bold tabular-nums text-[var(--ws-color-text)]">
+                      <span className="font-mono font-medium tabular-nums text-[var(--ws-color-text)]">
                         {val} 天
                       </span>
                     </div>
@@ -621,7 +621,7 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
 
             {rulerPrediction && (
               <div className="border-t border-[var(--ws-color-border-secondary)] pt-3">
-                <div className="mb-1.5 font-semibold text-[var(--ws-color-text)]">
+                <div className="mb-1.5 font-medium text-[var(--ws-color-text)]">
                   当前视角下离「{activeQueryName}」最近的 5 位同学：
                 </div>
                 <div className="space-y-1">
@@ -669,8 +669,8 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
             <div className="grid gap-3 border-t border-[var(--ws-color-border-secondary)] p-4 md:grid-cols-3">
               {EXPLORE_HINT_CARDS.map((card) => (
                 <div key={card.id} className="rounded-md bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed">
-                  <div className="font-semibold text-[var(--ws-color-primary)]">{card.tag}</div>
-                  <div className="mt-1 font-semibold text-[var(--ws-color-text)]">{card.title}</div>
+                  <div className="font-medium text-[var(--ws-color-primary)]">{card.tag}</div>
+                  <div className="mt-1 font-medium text-[var(--ws-color-text)]">{card.title}</div>
                   <p className="mt-1.5 m-0 text-[var(--ws-color-text-secondary)]">{card.body}</p>
                 </div>
               ))}
@@ -682,7 +682,7 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
       {/* ── 2.3 开放式小组记录（可自由输入，不再锁死下拉框） ── */}
       <section className="space-y-5 border-t border-[var(--ws-color-border-secondary)] pt-8">
         <div className="space-y-1">
-          <h3 className="m-0 text-base font-semibold text-[var(--ws-color-text)]">
+          <h3 className="m-0 text-base font-medium text-[var(--ws-color-text)]">
             探究 2.3 · 写下小组自己的判断规则与疑问
           </h3>
           <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
@@ -701,7 +701,7 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
                 className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4"
               >
                 <div className="mb-2 flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[var(--ws-color-text)]">
+                  <span className="font-medium text-[var(--ws-color-text)]">
                     {m.code} · {m.name.replace("转学生 · ", "")}
                   </span>
                   {isRight && (
@@ -786,7 +786,7 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
         {/* 开放式自由输入（带灵感胶囊） */}
         <div className="grid gap-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 md:grid-cols-2">
           <div className="space-y-2 text-xs">
-            <label className="font-semibold text-[var(--ws-color-text)]">
+            <label className="font-medium text-[var(--ws-color-text)]">
               小组发明的判断方法（自由输入，或点下方胶囊参考）
             </label>
             <textarea
@@ -811,7 +811,7 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
           </div>
 
           <div className="space-y-2 text-xs">
-            <label className="font-semibold text-[var(--ws-color-text)]">
+            <label className="font-medium text-[var(--ws-color-text)]">
               探索中遇到最想解决的疑问（自由输入，带进理论讲解）
             </label>
             <textarea
@@ -841,7 +841,7 @@ export const KnnStepExplore: React.FC<KnnStepExploreProps> = ({
         </div>
 
         <div className="flex justify-end">
-          <Button type="button" onClick={onNext} className="h-10 gap-1.5 px-5 text-sm font-semibold">
+          <Button type="button" onClick={onNext} className="h-10 gap-1.5 px-5 text-sm font-medium">
             <span>带着小组发现与疑问，进入 ③ 理论讲解</span>
             <ArrowRight className="h-4 w-4" />
           </Button>

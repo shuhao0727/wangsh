@@ -70,7 +70,7 @@ export const StudentAnswerDetailDialog: React.FC<StudentAnswerDetailDialogProps>
     <DialogContent className="flex max-h-[86vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
       <DialogHeader className="shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-6 py-4 pr-12 text-left">
         <div className="flex flex-wrap items-center gap-2">
-          <DialogTitle className="text-base font-semibold text-text-base">
+          <DialogTitle className="text-base font-medium text-text-base">
             答题详情
           </DialogTitle>
           {studentMeta?.userName ? (
@@ -110,7 +110,7 @@ export const StudentAnswerDetailDialog: React.FC<StudentAnswerDetailDialogProps>
               <dl className="grid grid-cols-2 gap-px bg-[var(--ws-color-border-secondary)] sm:grid-cols-4">
                 <div className="bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
                   <dt className="text-xs text-text-tertiary">作答得分</dt>
-                  <dd className="mt-1 font-mono text-base font-semibold tabular-nums text-text-base">
+                  <dd className="mt-1 font-mono text-base font-medium tabular-nums text-text-base">
                     {data.earned_score ?? "—"}
                     <span className="text-xs font-normal text-text-tertiary">
                       {" "}
@@ -121,11 +121,11 @@ export const StudentAnswerDetailDialog: React.FC<StudentAnswerDetailDialogProps>
                 <div className="bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
                   <dt className="text-xs text-text-tertiary">对错统计</dt>
                   <dd className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 font-mono text-xs tabular-nums">
-                    <span className="whitespace-nowrap font-semibold text-success">
+                    <span className="whitespace-nowrap font-medium text-success">
                       对 {detailCorrectCount}
                     </span>
                     <span className="text-text-tertiary">/</span>
-                    <span className="whitespace-nowrap font-semibold text-destructive">
+                    <span className="whitespace-nowrap font-medium text-destructive">
                       错 {detailWrongCount}
                     </span>
                     <span className="whitespace-nowrap text-text-tertiary">
@@ -153,7 +153,7 @@ export const StudentAnswerDetailDialog: React.FC<StudentAnswerDetailDialogProps>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-text-secondary">
+                <span className="text-xs font-medium text-text-secondary">
                   作答明细
                 </span>
                 {detailWrongCount > 0 ? (
@@ -211,7 +211,7 @@ export const StudentAnswerDetailDialog: React.FC<StudentAnswerDetailDialogProps>
                         className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--ws-color-hover-bg)]"
                       >
                         <div className="flex min-w-0 flex-1 items-center gap-2">
-                          <span className="shrink-0 font-mono text-sm font-semibold tabular-nums text-text-base">
+                          <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-text-base">
                             第 {originalIndex + 1} 题
                           </span>
                           <Badge variant="neutral" className="shrink-0 font-normal">
@@ -275,7 +275,7 @@ export const StudentAnswerDetailDialog: React.FC<StudentAnswerDetailDialogProps>
                                       className="flex items-start gap-2 rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 py-1.5 text-xs leading-relaxed text-text-secondary"
                                     >
                                       {opt.key ? (
-                                        <span className="shrink-0 font-mono font-semibold text-text-base">
+                                        <span className="shrink-0 font-mono font-medium text-text-base">
                                           {opt.key}.
                                         </span>
                                       ) : null}
@@ -323,7 +323,7 @@ export const StudentAnswerDetailDialog: React.FC<StudentAnswerDetailDialogProps>
 
                           {answer.explanation ? (
                             <div className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs leading-relaxed text-text-secondary">
-                              <span className="font-semibold text-text-base">题目解析：</span>
+                              <span className="font-medium text-text-base">题目解析：</span>
                               <span className="whitespace-pre-wrap break-words">
                                 {answer.explanation}
                               </span>
@@ -332,7 +332,7 @@ export const StudentAnswerDetailDialog: React.FC<StudentAnswerDetailDialogProps>
 
                           {answer.ai_feedback ? (
                             <div className="rounded-[var(--ws-radius-sm)] border-l-2 border-l-primary bg-primary-soft px-3 py-2 text-xs leading-relaxed text-text-base">
-                              <span className="font-semibold text-primary">AI 批改反馈：</span>
+                              <span className="font-medium text-primary">AI 批改反馈：</span>
                               <span className="whitespace-pre-wrap break-words">
                                 {answer.ai_feedback}
                               </span>

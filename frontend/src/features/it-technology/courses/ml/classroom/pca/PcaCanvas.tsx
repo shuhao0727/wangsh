@@ -374,8 +374,8 @@ export const CameraProjection2DSvg: React.FC<CameraProjection2DSvgProps> = ({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">{title}</span>
-        <span className="font-mono font-semibold tabular-nums text-[var(--ws-color-primary)]">
+        <span className="font-medium text-[var(--ws-color-text)]">{title}</span>
+        <span className="font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
           当前 <MathFormula tex={`\\theta = ${projection.thetaDeg.toFixed(0)}^\\circ`} /> · 保留{" "}
           {retainedPct.toFixed(1)}%
         </span>
@@ -530,7 +530,7 @@ export const CameraProjection2DSvg: React.FC<CameraProjection2DSvgProps> = ({
               y={mapCamY(cy, bounds) - 16}
               textAnchor="end"
               fontSize={12}
-              fontWeight={600}
+              fontWeight={500}
               fill="var(--ws-color-text)"
               stroke="var(--ws-color-surface)"
               strokeWidth={3.5}
@@ -574,7 +574,7 @@ export const CameraProjection2DSvg: React.FC<CameraProjection2DSvgProps> = ({
                       y={py - 8}
                       textAnchor={pt.id === "T-A" ? "end" : "start"}
                       fontSize={12}
-                      fontWeight={700}
+                      fontWeight={550}
                       fill="var(--ws-color-text)"
                       stroke="var(--ws-color-surface)"
                       strokeWidth={3.5}
@@ -612,7 +612,7 @@ export const CameraProjection2DSvg: React.FC<CameraProjection2DSvgProps> = ({
                 x={STRIP_PAD_L}
                 y={17}
                 fontSize={12}
-                fontWeight={600}
+                fontWeight={500}
                 fill="var(--ws-color-text-secondary)"
               >
                 降维成 1D 后的影子排布（
@@ -690,7 +690,7 @@ export const CameraProjection2DSvg: React.FC<CameraProjection2DSvgProps> = ({
                         }
                         textAnchor="middle"
                         fontSize={12}
-                        fontWeight={700}
+                        fontWeight={550}
                         fill="var(--ws-color-text)"
                         stroke="var(--ws-color-surface-2)"
                         strokeWidth={3.5}
@@ -712,10 +712,10 @@ export const CameraProjection2DSvg: React.FC<CameraProjection2DSvgProps> = ({
       {showEnergyBar && (
         <div className="space-y-1.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 font-mono tabular-nums">
-            <span className="font-semibold text-[var(--ws-color-primary)]">
+            <span className="font-medium text-[var(--ws-color-primary)]">
               保留方差：{retainedPct.toFixed(1)}%（{projection.projectedVar.toFixed(1)}）
             </span>
-            <span className="font-semibold text-[var(--ws-color-error)]">
+            <span className="font-medium text-[var(--ws-color-error)]">
               垂线丢失：{errorPct.toFixed(1)}%（{projection.orthoError.toFixed(1)}）
             </span>
           </div>
@@ -1034,8 +1034,8 @@ export const ClassStarMapBiplotSvg: React.FC<ClassStarMapBiplotSvgProps> = ({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">{title}</span>
-        <span className="font-mono font-semibold tabular-nums text-[var(--ws-color-primary)]">
+        <span className="font-medium text-[var(--ws-color-text)]">{title}</span>
+        <span className="font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
           {mode === "raw2d"
             ? `硬选前 2 维 · 仅保留 ${retainedShowPct.toFixed(1)}%`
             : `PCA 2D · 保留 ${retainedShowPct.toFixed(1)}% (${result.students.length} 人)`}
@@ -1224,7 +1224,7 @@ export const ClassStarMapBiplotSvg: React.FC<ClassStarMapBiplotSvgProps> = ({
                 y={arr.labelY}
                 textAnchor="middle"
                 fontSize={12}
-                fontWeight={600}
+                fontWeight={500}
                 fill="var(--ws-color-error-dark)"
                 stroke="var(--ws-color-surface)"
                 strokeWidth={3.5}
@@ -1245,7 +1245,7 @@ export const ClassStarMapBiplotSvg: React.FC<ClassStarMapBiplotSvgProps> = ({
               y={labelY}
               textAnchor={anchor}
               fontSize={12}
-              fontWeight={600}
+              fontWeight={500}
               fill={student.isOutlier ? "var(--ws-color-error-dark)" : "var(--ws-color-text)"}
               stroke="var(--ws-color-surface)"
               strokeWidth={3.5}
@@ -1294,7 +1294,7 @@ export const ClassStarMapBiplotSvg: React.FC<ClassStarMapBiplotSvgProps> = ({
                   {inspected.name} · {inspected.label}
                 </strong>
                 {inspected.isOutlier && (
-                  <span className="rounded bg-[var(--ws-color-error-soft)] px-2 py-0.5 font-semibold text-[var(--ws-color-error-dark)]">
+                  <span className="rounded bg-[var(--ws-color-error-soft)] px-2 py-0.5 font-medium text-[var(--ws-color-error-dark)]">
                     异常样本：{inspected.note || "疑似错填问卷"}
                   </span>
                 )}
@@ -1313,7 +1313,7 @@ export const ClassStarMapBiplotSvg: React.FC<ClassStarMapBiplotSvgProps> = ({
                   <div className="truncate font-sans text-xs text-[var(--ws-color-text-tertiary)]">
                     {fname}
                   </div>
-                  <div className="mt-0.5 whitespace-nowrap text-xs font-semibold text-[var(--ws-color-text)]">
+                  <div className="mt-0.5 whitespace-nowrap text-xs font-medium text-[var(--ws-color-text)]">
                     原{inspected.transformedFeatures[j].toFixed(0)}→
                     <span className="text-[var(--ws-color-primary)]">
                       {inspected.reconstructed2DRaw[j].toFixed(1)}
@@ -1371,8 +1371,8 @@ export const ScreeCovarianceSvg: React.FC<ScreeCovarianceSvgProps> = ({
   const screeBlock = (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">{screeTitle}</span>
-        <span className="font-mono font-semibold tabular-nums text-[var(--ws-color-primary)]">
+        <span className="font-medium text-[var(--ws-color-text)]">{screeTitle}</span>
+        <span className="font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
           <MathFormula tex={`k = ${selectedK}`} /> 累计保留 {activeCumPct.toFixed(1)}%
         </span>
       </div>
@@ -1439,7 +1439,7 @@ export const ScreeCovarianceSvg: React.FC<ScreeCovarianceSvgProps> = ({
                   y={idx === 0 ? Math.max(16, barTop - 15) : Math.max(16, barTop - 8)}
                   textAnchor="middle"
                   fontSize={12}
-                  fontWeight={kept ? 700 : 400}
+                  fontWeight={kept ? 550 : 400}
                   fill={kept ? "var(--ws-color-primary)" : "var(--ws-color-text-tertiary)"}
                   stroke="var(--ws-color-surface)"
                   strokeWidth={3.5}
@@ -1453,7 +1453,7 @@ export const ScreeCovarianceSvg: React.FC<ScreeCovarianceSvgProps> = ({
                   y={SCREE_H - SCREE_PAD_B + 17}
                   textAnchor="middle"
                   fontSize={12}
-                  fontWeight={k === selectedK ? 700 : 400}
+                  fontWeight={k === selectedK ? 550 : 400}
                   fill={k === selectedK ? "var(--ws-color-indigo)" : "var(--ws-color-text-secondary)"}
                 >
                   PC{k}
@@ -1496,7 +1496,7 @@ export const ScreeCovarianceSvg: React.FC<ScreeCovarianceSvgProps> = ({
                     y={Math.max(16, cy - 11)}
                     textAnchor="middle"
                     fontSize={12}
-                    fontWeight={isSel ? 700 : 500}
+                    fontWeight={isSel ? 550 : 500}
                     fill="var(--ws-color-indigo)"
                     stroke="var(--ws-color-surface)"
                     strokeWidth={3.5}
@@ -1532,7 +1532,7 @@ export const ScreeCovarianceSvg: React.FC<ScreeCovarianceSvgProps> = ({
   const heatmapBlock = (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">{heatmapTitle}</span>
+        <span className="font-medium text-[var(--ws-color-text)]">{heatmapTitle}</span>
         <span className="font-mono text-xs text-[var(--ws-color-text-secondary)]">
           绿=正相关 · 红=负相关
         </span>
@@ -1581,7 +1581,7 @@ export const ScreeCovarianceSvg: React.FC<ScreeCovarianceSvgProps> = ({
                       y={y + cellH / 2 + 4}
                       textAnchor="middle"
                       fontSize={12}
-                      fontWeight={isHigh ? 700 : 500}
+                      fontWeight={isHigh ? 550 : 500}
                       fill={isHigh ? "var(--ws-color-surface)" : "var(--ws-color-text)"}
                     >
                       {val.toFixed(2)}
@@ -1679,8 +1679,8 @@ export const NonlinearRingsPcaSvg: React.FC<NonlinearRingsPcaSvgProps> = ({
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">{title}</span>
-        <span className="font-mono font-semibold tabular-nums text-[var(--ws-color-error)]">
+        <span className="font-medium text-[var(--ws-color-text)]">{title}</span>
+        <span className="font-mono font-medium tabular-nums text-[var(--ws-color-error)]">
           当前 {thetaDeg.toFixed(0)}° 最佳 1D 切分仅 {projected.bestLinearSepPct.toFixed(1)}%
         </span>
       </div>

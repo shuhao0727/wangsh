@@ -92,7 +92,7 @@ export const RatingMatrixHeatmapSvg: React.FC<RatingMatrixHeatmapSvgProps> = ({
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-sm font-semibold text-[var(--ws-color-text)]">{title}</div>
+          <div className="text-sm font-medium text-[var(--ws-color-text)]">{title}</div>
           <p className="m-0 mt-0.5 text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
             {subtitle}
           </p>
@@ -176,7 +176,7 @@ export const RatingMatrixHeatmapSvg: React.FC<RatingMatrixHeatmapSvgProps> = ({
                 y={y + MATRIX_ROW_H / 2 + 4}
                 textAnchor="end"
                 fontSize={12}
-                fontWeight={highlighted ? 700 : 500}
+                fontWeight={highlighted ? 550 : 500}
                 fill={
                   highlighted
                     ? "var(--ws-color-primary)"
@@ -245,7 +245,7 @@ export const RatingMatrixHeatmapSvg: React.FC<RatingMatrixHeatmapSvgProps> = ({
                       y={y + MATRIX_ROW_H / 2 + 4}
                       textAnchor="middle"
                       fontSize={12}
-                      fontWeight={rating !== null && rating >= 4 ? 700 : 500}
+                      fontWeight={rating !== null && rating >= 4 ? 550 : 500}
                       fill={
                         rating === null
                           ? "var(--ws-color-text-tertiary)"
@@ -353,7 +353,7 @@ export const TasteVectorAngleSvg: React.FC<TasteVectorAngleSvgProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="text-xs font-semibold text-[var(--ws-color-text)]">{title}</div>
+        <div className="text-xs font-medium text-[var(--ws-color-text)]">{title}</div>
         <div className="font-mono text-xs tabular-nums text-[var(--ws-color-text-secondary)]">
           2D 切片 <MathFormula tex={`\\cos\\theta = ${cosine2d.toFixed(3)}`} /> · 夹角 {angle.toFixed(1)}°
         </div>
@@ -460,7 +460,7 @@ export const TasteVectorAngleSvg: React.FC<TasteVectorAngleSvgProps> = ({
           y={cY - 8}
           textAnchor={currentNearRight ? "end" : "start"}
           fontSize={12}
-          fontWeight={700}
+          fontWeight={550}
           fill={current.color}
           stroke="var(--ws-color-surface)"
           strokeWidth={3.5}
@@ -485,7 +485,7 @@ export const TasteVectorAngleSvg: React.FC<TasteVectorAngleSvgProps> = ({
           y={endpointsClose && Math.abs(cY - nY) < 20 ? nY + 16 : nY - 8}
           textAnchor={neighborNearRight ? "end" : "start"}
           fontSize={12}
-          fontWeight={700}
+          fontWeight={550}
           fill={neighbor.color}
           stroke="var(--ws-color-surface)"
           strokeWidth={3.5}
@@ -566,7 +566,7 @@ export const NeighborContributionSvg: React.FC<NeighborContributionSvgProps> = (
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+        <div className="text-xs font-medium text-[var(--ws-color-text)]">
           {title} · 《{itemTitle}》
         </div>
         <div className="font-mono text-xs tabular-nums text-[var(--ws-color-primary)]">
@@ -697,7 +697,7 @@ export const NeighborContributionSvg: React.FC<NeighborContributionSvgProps> = (
               x={predictionX + 6}
               y={CONTRIB_TOP - 20}
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill="var(--ws-color-indigo)"
             >
               预测 {prediction.predicted?.toFixed(2)}
@@ -754,7 +754,7 @@ export const MetricComparisonSvg: React.FC<MetricComparisonSvgProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+        <div className="text-xs font-medium text-[var(--ws-color-text)]">
           同一批共同评分，三种度量给出的相似度
         </div>
         <div className="flex flex-wrap gap-2 text-xs text-[var(--ws-color-text-tertiary)]">
@@ -864,7 +864,7 @@ export const MetricComparisonSvg: React.FC<MetricComparisonSvgProps> = ({
                 y={METRIC_H - 16}
                 textAnchor="middle"
                 fontSize={12}
-                fontWeight={selected ? 700 : 500}
+                fontWeight={selected ? 550 : 500}
                 fill={
                   selected
                     ? "var(--ws-color-primary)"
@@ -894,7 +894,7 @@ export const MetricComparisonSvg: React.FC<MetricComparisonSvgProps> = ({
             className={cn(
               "rounded px-2 py-1 text-center",
               pair.userId === selectedUserId
-                ? "bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-text)]"
+                ? "bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-text)]"
                 : "bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
             )}
           >

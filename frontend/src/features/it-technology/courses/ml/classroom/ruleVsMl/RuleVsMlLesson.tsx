@@ -666,7 +666,7 @@ ${userCode}
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   01 · 情景引入（约 5 分钟）
                 </span>
                 <ConceptTipPopover label="先怎么玩？点我" title="3 秒看懂规则为什么翻车" variant="tip" align="right">
@@ -680,8 +680,8 @@ ${userCode}
               </div>
               <h2
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-3xl" : "text-2xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
                 你随手画一颗爱心，为什么 20 行 if-else 规则当场翻车？
@@ -705,7 +705,7 @@ ${userCode}
                 />
 
                 <div className="w-full space-y-1.5">
-                  <div className="text-xs font-semibold text-[var(--ws-color-text-secondary)]">
+                  <div className="text-xs font-medium text-[var(--ws-color-text-secondary)]">
                     一键踢馆测试（试着点第 2 个，把规则逼疯！）：
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -735,13 +735,13 @@ ${userCode}
               <div className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ws-color-text)]">
+                    <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--ws-color-text)]">
                       <Code2 className="h-4 w-4 text-[var(--ws-color-warning)]" />
                       传统规则程序（人类程序员手写 if-elif 判定现场）
                     </div>
                     <span
                       className={cn(
-                        "rounded-full px-3 py-1 font-mono text-xs font-semibold",
+                        "rounded-full px-3 py-1 font-mono text-xs font-medium",
                         introRuleRes.predicted === "unknown"
                           ? "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]"
                           : "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]",
@@ -765,7 +765,7 @@ ${userCode}
                   </div>
 
                   <div className="space-y-2">
-                    <div className="text-xs font-semibold text-[var(--ws-color-text-secondary)]">
+                    <div className="text-xs font-medium text-[var(--ws-color-text-secondary)]">
                       规则代码逐行执行追踪：
                     </div>
                     {introRuleRes.steps.map((st, idx) => (
@@ -778,7 +778,7 @@ ${userCode}
                           <span className="text-[var(--ws-color-text-tertiary)]">{st.detail}</span>
                           <span
                             className={cn(
-                              "rounded px-1.5 py-0.5 font-semibold",
+                              "rounded px-1.5 py-0.5 font-medium",
                               st.passed
                                 ? "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                                 : "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
@@ -800,7 +800,7 @@ ${userCode}
                     type="button"
                     size="sm"
                     onClick={() => handleSelectStep("explore")}
-                    className="h-9 gap-1.5 px-4 text-xs font-semibold"
+                    className="h-9 gap-1.5 px-4 text-xs font-medium"
                   >
                     <span>进入 ② 30 秒亲手驯出你的 AI</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -812,7 +812,7 @@ ${userCode}
             {/* 精简版技术选型分诊台 */}
             <section className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ws-color-text)]">
+                <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--ws-color-text)]">
                   <Compass className="h-4 w-4 text-[var(--ws-color-primary)]" />
                   思考热身 · 不是万物皆 AI：哪 3 件事反而该用传统规则编程？
                 </div>
@@ -839,7 +839,7 @@ ${userCode}
                       )}
                     >
                       <div>
-                        <div className="font-semibold text-[var(--ws-color-text)]">{item.title}</div>
+                        <div className="font-medium text-[var(--ws-color-text)]">{item.title}</div>
                         <p className="mt-1 m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
                           {item.desc}
                         </p>
@@ -892,13 +892,13 @@ ${userCode}
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   02 · 小组探究（约 10 分钟）
                 </span>
                 <h2
                   className={cn(
-                    "m-0 font-semibold text-[var(--ws-color-text)]",
-                    projectorMode ? "text-3xl" : "text-2xl",
+                    "m-0 font-medium text-[var(--ws-color-text)]",
+                    projectorMode ? "text-2xl" : "text-xl",
                   )}
                 >
                   不用写规则：投喂手绘样本、实时测试并定位样本盲区
@@ -945,7 +945,7 @@ ${userCode}
 
                 {exploreMode === "teach" ? (
                   <div className="w-full space-y-2">
-                    <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                    <div className="text-xs font-medium text-[var(--ws-color-text)]">
                       把当前涂鸦贴上标签喂给 AI：
                     </div>
                     <div className="grid grid-cols-3 gap-2">
@@ -956,7 +956,7 @@ ${userCode}
                           size="sm"
                           variant="outline"
                           onClick={() => handleFeedSample(c.id)}
-                          className="h-9 gap-1 text-xs font-semibold hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)] hover:text-[var(--ws-color-primary)]"
+                          className="h-9 gap-1 text-xs font-medium hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)] hover:text-[var(--ws-color-primary)]"
                         >
                           <span>{c.emoji}</span>
                           <span className="truncate">喂给{c.name}</span>
@@ -966,10 +966,10 @@ ${userCode}
                   </div>
                 ) : (
                   <div className="w-full space-y-2.5 rounded-lg border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-4">
-                    <div className="flex items-center justify-between text-xs font-semibold">
+                    <div className="flex items-center justify-between text-xs font-medium">
                       <span className="text-[var(--ws-color-primary)]">AI 实时识别结果</span>
                       {countInk(exploreGrid) >= 3 ? (
-                        <span className="font-mono text-sm font-bold text-[var(--ws-color-text)]">
+                        <span className="font-mono text-sm font-medium text-[var(--ws-color-text)]">
                           {getCls(explorePred.predicted).emoji} {getCls(explorePred.predicted).name}（
                           {explorePred.confidence.toFixed(0)}%）
                         </span>
@@ -987,7 +987,7 @@ ${userCode}
                               <span className="font-sans font-medium text-[var(--ws-color-text)]">
                                 {c.emoji} {c.name}
                               </span>
-                              <span className={top ? "font-bold text-[var(--ws-color-primary)]" : ""}>
+                              <span className={top ? "font-medium text-[var(--ws-color-primary)]" : ""}>
                                 {pct.toFixed(1)}%
                               </span>
                             </div>
@@ -1010,7 +1010,7 @@ ${userCode}
                 {/* 灵魂反转实验卡片 */}
                 <div className="w-full space-y-2 rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-3.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-[var(--ws-color-text)]">
+                    <span className="font-medium text-[var(--ws-color-text)]">
                       灵魂拷问：AI 真的「看懂」爱心了吗？
                     </span>
                     <ConceptTipPopover label="为何换位置就错？" title="像素位置依赖与数据覆盖" align="right">
@@ -1048,7 +1048,7 @@ ${userCode}
               <div className="flex flex-col justify-between gap-4 lg:col-span-7">
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                    <div className="text-sm font-medium text-[var(--ws-color-text)]">
                       你的 AI 记忆库（共 {samples.length} 张样本 · 可直接修改类别名称创造专属暗号！）
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -1096,7 +1096,7 @@ ${userCode}
                                   ),
                                 )
                               }
-                              className="h-7 min-w-0 flex-1 rounded border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-2 text-xs font-semibold text-[var(--ws-color-text)] focus:border-[var(--ws-color-primary)] focus:outline-none"
+                              className="h-7 min-w-0 flex-1 rounded border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-2 text-xs font-medium text-[var(--ws-color-text)] focus:border-[var(--ws-color-primary)] focus:outline-none"
                             />
                             <span className="font-mono text-xs tabular-nums text-[var(--ws-color-text-tertiary)]">
                               {clsSamples.length}张
@@ -1147,7 +1147,7 @@ ${userCode}
 
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
                   <label className="block space-y-1.5 text-xs">
-                    <span className="font-semibold text-[var(--ws-color-text)]">
+                    <span className="font-medium text-[var(--ws-color-text)]">
                       小组探究发现：刚亲手驯完 AI 并测完左上角盲区后，你觉得 AI 认图到底靠的是什么？
                     </span>
                     <textarea
@@ -1161,7 +1161,7 @@ ${userCode}
                   <Button
                     type="button"
                     onClick={() => handleSelectStep("theory")}
-                    className="h-9 w-full gap-1.5 text-xs font-semibold"
+                    className="h-9 w-full gap-1.5 text-xs font-medium"
                   >
                     <span>带着你刚画的图，进入 ③ 拆开 AI 黑盒！</span>
                     <ArrowRight className="h-4 w-4" />
@@ -1176,7 +1176,7 @@ ${userCode}
         {step === "theory" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                 03 · 理论讲解（约 8 分钟）
               </span>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -1197,7 +1197,7 @@ ${userCode}
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                     )}
                   >
-                    <span className="font-mono font-bold">{s.num}</span>
+                    <span className="font-mono font-medium">{s.num}</span>
                     <span>{s.title}</span>
                   </button>
                 ))}
@@ -1233,7 +1233,7 @@ ${userCode}
 
                 <div className="flex flex-col justify-center gap-3.5 lg:col-span-7">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
+                    <h3 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                       真相一：电脑眼里根本没有「图画」，只有 256 个数字特征！
                     </h3>
                     <ConceptTipPopover label="为何穷举写不完？" title="组合爆炸：为什么 if-else 会崩溃" align="right">
@@ -1274,11 +1274,11 @@ ${userCode}
               <section className="space-y-5">
                 <div className="grid gap-4 md:grid-cols-2 text-xs">
                   <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-                    <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ws-color-warning)]">
+                    <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--ws-color-warning)]">
                       <Code2 className="h-4 w-4" />
                       传统规则编程：人想规律，机器照做
                     </div>
-                    <div className="rounded-md bg-[var(--ws-color-surface-2)] p-3 font-mono font-semibold text-[var(--ws-color-text)]">
+                    <div className="rounded-md bg-[var(--ws-color-surface-2)] p-3 font-mono font-medium text-[var(--ws-color-text)]">
                       输入数据 + 人类手写规则（if-else） ──▶ 输出答案
                     </div>
                     <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1286,11 +1286,11 @@ ${userCode}
                     </p>
                   </div>
                   <div className="space-y-2 rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-5">
-                    <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ws-color-primary)]">
+                    <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--ws-color-primary)]">
                       <Cpu className="h-4 w-4" />
                       机器学习：人喂样本，机器自己总结规律
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-[var(--ws-color-surface)] p-3 font-mono font-semibold text-[var(--ws-color-primary)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-[var(--ws-color-surface)] p-3 font-mono font-medium text-[var(--ws-color-primary)]">
                       <span>历史样本 + 标注答案 ──▶ 自动学出模型 ──▶ 预测新图</span>
                       <MathFormula tex={String.raw`\hat{y} = f_\theta(\mathbf{x})`} />
                     </div>
@@ -1302,7 +1302,7 @@ ${userCode}
 
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ws-color-primary)]">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ws-color-primary)]">
                       <Database className="h-4 w-4" />
                       把你刚才驯 AI 的动作翻译成 6 个机器学习专业术语（点击切换）：
                     </div>
@@ -1334,7 +1334,7 @@ ${userCode}
                         <div className="font-mono text-xs text-[var(--ws-color-text-tertiary)]">
                           0{idx + 1} · {c.en}
                         </div>
-                        <div className="mt-0.5 text-sm font-semibold text-[var(--ws-color-text)]">
+                        <div className="mt-0.5 text-sm font-medium text-[var(--ws-color-text)]">
                           {c.term}
                         </div>
                       </button>
@@ -1342,7 +1342,7 @@ ${userCode}
                   </div>
                   <div className="grid gap-4 rounded-lg bg-[var(--ws-color-surface-2)] p-4 text-xs md:grid-cols-2">
                     <div>
-                      <div className="font-semibold text-[var(--ws-color-primary)]">
+                      <div className="font-medium text-[var(--ws-color-primary)]">
                         {activeConcept.term}（{activeConcept.en}）一句话定义
                       </div>
                       <p className="mt-1 m-0 text-sm text-[var(--ws-color-text)]">
@@ -1350,7 +1350,7 @@ ${userCode}
                       </p>
                     </div>
                     <div className="rounded-md bg-[var(--ws-color-surface)] p-3">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         对应你刚才的画板操作：
                       </div>
                       <p className="mt-1 m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1365,7 +1365,7 @@ ${userCode}
             {/* 03 三大范式与 12 课地图 */}
             {slideIdx === 2 && (
               <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ws-color-primary)]">
+                <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ws-color-primary)]">
                   <Layers className="h-4 w-4" />
                   本学期 12 课探索版图 · 点击切换机器学习三大范式
                 </div>
@@ -1383,7 +1383,7 @@ ${userCode}
                       )}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-base font-semibold text-[var(--ws-color-text)]">
+                        <span className="text-base font-medium text-[var(--ws-color-text)]">
                           {p.name}
                         </span>
                         <span className="rounded bg-[var(--ws-color-surface)] px-2 py-0.5 font-mono text-xs text-[var(--ws-color-primary)]">
@@ -1402,7 +1402,7 @@ ${userCode}
 
                 <div className="grid gap-4 rounded-lg bg-[var(--ws-color-surface-2)] p-4 text-xs md:grid-cols-2">
                   <div>
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       如果用「全班画画」来类比 {activeParadigm.name}：
                     </div>
                     <p className="mt-1 m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1410,7 +1410,7 @@ ${userCode}
                     </p>
                   </div>
                   <div className="rounded-md bg-[var(--ws-color-surface)] p-3">
-                    <div className="font-semibold text-[var(--ws-color-primary)]">
+                    <div className="font-medium text-[var(--ws-color-primary)]">
                       我们接下来要征服的课时：
                     </div>
                     <p className="mt-1 m-0 font-mono leading-relaxed text-[var(--ws-color-text)]">
@@ -1427,7 +1427,7 @@ ${userCode}
                 <div className="grid gap-5 md:grid-cols-2">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-warning)] bg-[var(--ws-color-surface)] p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="inline-flex items-center gap-1.5 text-base font-semibold text-[var(--ws-color-warning)]">
+                      <div className="inline-flex items-center gap-1.5 text-base font-medium text-[var(--ws-color-warning)]">
                         <AlertTriangle className="h-4 w-4" />
                         启示一：AI 极擅长「偷懒走捷径」（狼 vs 哈士奇）
                       </div>
@@ -1447,7 +1447,7 @@ ${userCode}
 
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-surface)] p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="inline-flex items-center gap-1.5 text-base font-semibold text-[var(--ws-color-primary)]">
+                      <div className="inline-flex items-center gap-1.5 text-base font-medium text-[var(--ws-color-primary)]">
                         <Scale className="h-4 w-4" />
                         启示二：偏食数据会造出「带偏见的 AI」
                       </div>
@@ -1505,7 +1505,7 @@ ${userCode}
                 <Button
                   type="button"
                   onClick={() => handleSelectStep("experiment")}
-                  className="h-9 gap-1.5 px-5 text-xs font-semibold"
+                  className="h-9 gap-1.5 px-5 text-xs font-medium"
                 >
                   <span>进入 ④ 试验探究：抓包捷径 · 破偏见 · 真 Python</span>
                   <ArrowRight className="h-4 w-4" />
@@ -1521,13 +1521,13 @@ ${userCode}
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟）
                   </span>
                   <h2
                     className={cn(
-                      "mt-0.5 m-0 font-semibold text-[var(--ws-color-text)]",
-                      projectorMode ? "text-3xl" : "text-2xl",
+                      "mt-0.5 m-0 font-medium text-[var(--ws-color-text)]",
+                      projectorMode ? "text-2xl" : "text-xl",
                     )}
                   >
                     验证水印捷径与偏食数据影响，并用 Python 接管涂鸦识别
@@ -1549,7 +1549,7 @@ ${userCode}
                     type="button"
                     size="sm"
                     onClick={() => handleSelectStep("report")}
-                    className="h-9 gap-1.5 px-4 text-xs font-semibold"
+                    className="h-9 gap-1.5 px-4 text-xs font-medium"
                   >
                     <span>汇总成果进 ⑤ 小组汇报</span>
                     <ArrowRight className="h-4 w-4" />
@@ -1597,7 +1597,7 @@ ${userCode}
                     >
                       <Icon className="h-5 w-5 shrink-0 text-[var(--ws-color-primary)]" />
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-center justify-between gap-1 text-sm font-semibold text-[var(--ws-color-text)]">
+                        <span className="flex items-center justify-between gap-1 text-sm font-medium text-[var(--ws-color-text)]">
                           <span className="truncate">{m.label}</span>
                           {m.done && (
                             <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ws-color-success)]" />
@@ -1639,7 +1639,7 @@ ${userCode}
               <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-3">
                   <div className="space-y-0.5">
-                    <div className="font-semibold text-sm text-[var(--ws-color-text)]">
+                    <div className="font-medium text-sm text-[var(--ws-color-text)]">
                       数据治理与泛化对照实验台账（已记录 {state.labLogs.length} 组）
                     </div>
                     <p className="m-0 text-xs text-[var(--ws-color-text-secondary)]">
@@ -1663,7 +1663,7 @@ ${userCode}
                       type="button"
                       size="sm"
                       onClick={handleRecordLabLog}
-                      className="h-8 gap-1.5 px-3.5 text-xs font-semibold"
+                      className="h-8 gap-1.5 px-3.5 text-xs font-medium"
                     >
                       <BookmarkPlus className="h-3.5 w-3.5" />
                       <span>记录本次对照实验</span>
@@ -1689,7 +1689,7 @@ ${userCode}
                           className={cn(
                             "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                             labDataMode === opt.key
-                              ? "bg-[var(--ws-color-primary)] font-semibold text-white"
+                              ? "bg-[var(--ws-color-primary)] font-medium text-white"
                               : "text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]",
                           )}
                         >
@@ -1704,7 +1704,7 @@ ${userCode}
                       className={cn(
                         "rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
                         labNormalize
-                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                       )}
                     >
@@ -1717,7 +1717,7 @@ ${userCode}
                       className={cn(
                         "rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
                         labStampCleaned
-                          ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-semibold text-[var(--ws-color-success)]"
+                          ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-medium text-[var(--ws-color-success)]"
                           : "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-text)]",
                       )}
                     >
@@ -1728,19 +1728,19 @@ ${userCode}
                   <div className="grid grid-cols-4 gap-2 font-mono tabular-nums lg:col-span-5">
                     <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-2.5 py-2">
                       <div className="font-sans text-[var(--ws-color-text-tertiary)]">总泛化</div>
-                      <div className="mt-0.5 text-sm font-bold text-[var(--ws-color-primary)]">
+                      <div className="mt-0.5 text-sm font-medium text-[var(--ws-color-primary)]">
                         {labFairnessEval.overallAcc}%
                       </div>
                     </div>
                     <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-2.5 py-2">
                       <div className="font-sans text-[var(--ws-color-text-tertiary)]">少数派</div>
-                      <div className="mt-0.5 text-sm font-bold text-[var(--ws-color-text)]">
+                      <div className="mt-0.5 text-sm font-medium text-[var(--ws-color-text)]">
                         {labFairnessEval.minorityAcc}%
                       </div>
                     </div>
                     <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-2.5 py-2">
                       <div className="font-sans text-[var(--ws-color-text-tertiary)]">公平差距</div>
-                      <div className="mt-0.5 text-sm font-bold text-[var(--ws-color-text)]">
+                      <div className="mt-0.5 text-sm font-medium text-[var(--ws-color-text)]">
                         {labFairnessEval.fairnessGap}%
                       </div>
                     </div>
@@ -1748,7 +1748,7 @@ ${userCode}
                       <div className="font-sans text-[var(--ws-color-text-tertiary)]">防骗测试</div>
                       <div
                         className={cn(
-                          "mt-0.5 text-sm font-bold",
+                          "mt-0.5 text-sm font-medium",
                           labShortcutEval.passed
                             ? "text-[var(--ws-color-success)]"
                             : "text-[var(--ws-color-error)]",
@@ -1770,13 +1770,13 @@ ${userCode}
                     <table className="w-full border-collapse text-left text-xs">
                       <thead className="bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]">
                         <tr className="border-b border-[var(--ws-color-border-secondary)]">
-                          <th className="px-3 py-2 font-semibold">#</th>
-                          <th className="px-3 py-2 font-semibold">实验条件（数据 / 归一化 / 水印）</th>
-                          <th className="px-3 py-2 font-semibold">总泛化</th>
-                          <th className="px-3 py-2 font-semibold">少数派</th>
-                          <th className="px-3 py-2 font-semibold">公平差距</th>
-                          <th className="px-3 py-2 font-semibold">防骗真类置信</th>
-                          <th className="px-3 py-2 text-right font-semibold">操作</th>
+                          <th className="px-3 py-2 font-medium">#</th>
+                          <th className="px-3 py-2 font-medium">实验条件（数据 / 归一化 / 水印）</th>
+                          <th className="px-3 py-2 font-medium">总泛化</th>
+                          <th className="px-3 py-2 font-medium">少数派</th>
+                          <th className="px-3 py-2 font-medium">公平差距</th>
+                          <th className="px-3 py-2 font-medium">防骗真类置信</th>
+                          <th className="px-3 py-2 text-right font-medium">操作</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--ws-color-border-secondary)] font-mono tabular-nums">
@@ -1788,7 +1788,7 @@ ${userCode}
                             <td className="px-3 py-2 font-sans font-medium text-[var(--ws-color-text)]">
                               {log.conditionLabel}
                             </td>
-                            <td className="px-3 py-2 font-semibold text-[var(--ws-color-primary)]">
+                            <td className="px-3 py-2 font-medium text-[var(--ws-color-primary)]">
                               {log.overallAcc.toFixed(1)}%
                             </td>
                             <td className="px-3 py-2">{log.minorityAcc.toFixed(1)}%</td>
@@ -1796,7 +1796,7 @@ ${userCode}
                             <td className="px-3 py-2">
                               <span
                                 className={cn(
-                                  "rounded px-1.5 py-0.5 font-semibold",
+                                  "rounded px-1.5 py-0.5 font-medium",
                                   log.shortcutPassed
                                     ? "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                                     : "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]",
@@ -1867,7 +1867,7 @@ ${userCode}
             {/* 本组亲手驯出的 AI 样本墙 */}
             <section className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
                   <Brain className="h-4 w-4 text-[var(--ws-color-primary)]" />
                   本组亲手训练的 AI 样本墙（共 {samples.length} 张 · 自定义类别：
                   {classes.map((c) => `${c.emoji}${c.name}`).join(" / ")}）

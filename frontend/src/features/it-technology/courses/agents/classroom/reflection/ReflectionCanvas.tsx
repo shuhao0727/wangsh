@@ -30,7 +30,7 @@ export function ReflectionLoopSvg({
         fill="var(--ws-color-surface)"
         stroke="var(--ws-color-border-secondary)"
       />
-      <text x={24} y={32} fontSize={13} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={24} y={32} fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
         Actor-Critic 闭环精修流程（已执行 {executedRounds} 轮反思 · {stoppedEarly ? "触发达标早停 ✓" : "按指定轮次运行"}）
       </text>
 
@@ -45,7 +45,7 @@ export function ReflectionLoopSvg({
         stroke="var(--ws-color-border)"
         strokeWidth={1.5}
       />
-      <text x={92} y={84} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={92} y={84} textAnchor="middle" fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         1. Actor 生成器
       </text>
       <text x={92} y={108} textAnchor="middle" fontSize={12} fill="var(--ws-color-text-secondary)">
@@ -65,7 +65,7 @@ export function ReflectionLoopSvg({
         stroke="var(--ws-color-indigo)"
         strokeWidth={1.6}
       />
-      <text x={268} y={84} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--ws-color-indigo)">
+      <text x={268} y={84} textAnchor="middle" fontSize={12} fontWeight={550} fill="var(--ws-color-indigo)">
         2. Critic 审稿人
       </text>
       <text x={268} y={108} textAnchor="middle" fontSize={12} fill="var(--ws-color-text-secondary)">
@@ -85,7 +85,7 @@ export function ReflectionLoopSvg({
         stroke="var(--ws-color-primary)"
         strokeWidth={1.6}
       />
-      <text x={447} y={84} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--ws-color-primary)">
+      <text x={447} y={84} textAnchor="middle" fontSize={12} fontWeight={550} fill="var(--ws-color-primary)">
         3. Revisor 重写
       </text>
       <text x={447} y={108} textAnchor="middle" fontSize={12} fill="var(--ws-color-text-secondary)">
@@ -105,10 +105,10 @@ export function ReflectionLoopSvg({
         stroke={stoppedEarly ? "var(--ws-color-primary)" : "var(--ws-color-border)"}
         strokeWidth={1.6}
       />
-      <text x={603} y={84} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={603} y={84} textAnchor="middle" fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         4. 门控交卷
       </text>
-      <text x={603} y={108} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--ws-color-primary)">
+      <text x={603} y={108} textAnchor="middle" fontSize={12} fontWeight={500} fill="var(--ws-color-primary)">
         {stoppedEarly ? "达标早停!" : "按序输出"}
       </text>
 
@@ -120,7 +120,7 @@ export function ReflectionLoopSvg({
         strokeWidth={1.8}
         strokeDasharray="5 4"
       />
-      <text x={358} y={188} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--ws-color-text)">
+      <text x={358} y={188} textAnchor="middle" fontSize={12} fontWeight={500} fill="var(--ws-color-text)">
         未达门槛则打回 Critic 再检一轮（最多 2～3 轮收敛）
       </text>
     </svg>
@@ -178,7 +178,7 @@ export function ReflectionScoreCurveSvg({
         fill="var(--ws-color-surface)"
         stroke="var(--ws-color-border-secondary)"
       />
-      <text x={24} y={30} fontSize={13} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={24} y={30} fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
         反思提分曲线（初稿 {sim.initialScore} 分 → 当前 {sim.finalScore} 分 · 总消耗 {sim.totalTokenCost} Tokens）
       </text>
 
@@ -216,7 +216,7 @@ export function ReflectionScoreCurveSvg({
         x={504}
         y={thresholdY + 4}
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill="var(--ws-color-indigo)"
       >
         门槛 {stopThreshold} 分
@@ -252,7 +252,7 @@ export function ReflectionScoreCurveSvg({
               y={labelY}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill={active ? "var(--ws-color-primary)" : "var(--ws-color-text-tertiary)"}
               paintOrder="stroke"
               stroke="var(--ws-color-surface)"
@@ -265,7 +265,7 @@ export function ReflectionScoreCurveSvg({
               y={224}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={600}
+              fontWeight={500}
               fill="var(--ws-color-text-secondary)"
             >
               {pt.round === 0 ? "初稿" : `第${pt.round}轮`}

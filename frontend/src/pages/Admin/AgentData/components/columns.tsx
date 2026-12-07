@@ -31,61 +31,22 @@ const formatQuestion = (question: string, maxLength: number = 50) => {
   return `${question.substring(0, maxLength)}...`;
 };
 
-// 智能体类型语义点配置（与 /admin/ai-agents 色系严格对齐）
-const agentTypeConfig: Record<
-  string,
-  {
-    text: string;
-    dotClassName: string;
-    textClassName: string;
-  }
-> = {
-  general: {
-    text: "通用",
-    dotClassName: "bg-[var(--ws-color-info)]",
-    textClassName: "text-[var(--ws-color-info)]",
-  },
-  openai: {
-    text: "OpenAI",
-    dotClassName: "bg-[var(--ws-color-indigo)]",
-    textClassName: "text-[var(--ws-color-indigo)]",
-  },
-  dify: {
-    text: "Dify",
-    dotClassName: "bg-[var(--ws-color-violet)]",
-    textClassName: "text-[var(--ws-color-violet)]",
-  },
-  anthropic: {
-    text: "Anthropic",
-    dotClassName: "bg-warning",
-    textClassName: "text-warning",
-  },
-  custom: {
-    text: "自定义",
-    dotClassName: "bg-success",
-    textClassName: "text-success",
-  },
-  azure: {
-    text: "Azure",
-    dotClassName: "bg-[var(--ws-color-info)]",
-    textClassName: "text-[var(--ws-color-info)]",
-  },
-  system: {
-    text: "系统",
-    dotClassName: "bg-text-tertiary opacity-65",
-    textClassName: "text-text-tertiary",
-  },
+// 智能体类型语义点配置（统一收敛为通用与 Dify 两类，与 /admin/ai-agents 色系严格对齐）
+const GENERAL_AGENT_TYPE = {
+  text: "通用",
+  dotClassName: "bg-[var(--ws-color-info)]",
+  textClassName: "text-[var(--ws-color-info)]",
+};
+
+const DIFY_AGENT_TYPE = {
+  text: "Dify",
+  dotClassName: "bg-[var(--ws-color-violet)]",
+  textClassName: "text-[var(--ws-color-violet)]",
 };
 
 const getAgentTypeConfig = (agentType?: string) => {
   const key = (agentType || "").trim().toLowerCase();
-  return (
-    agentTypeConfig[key] || {
-      text: agentType?.trim() || "其他",
-      dotClassName: "bg-text-tertiary opacity-65",
-      textClassName: "text-text-tertiary",
-    }
-  );
+  return key === "dify" ? DIFY_AGENT_TYPE : GENERAL_AGENT_TYPE;
 };
 
 // 表格列配置函数

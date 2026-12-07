@@ -214,7 +214,7 @@ const SortableItem: React.FC<{
       >
         <GripVertical className="h-4 w-4" />
       </button>
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-2 font-mono text-xs font-semibold tabular-nums text-text-secondary">
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-2 font-mono text-xs font-medium tabular-nums text-text-secondary">
         {formatStepIndex(index)}
       </span>
       <ActivityTypeTag type={act?.activity_type} />
@@ -382,7 +382,7 @@ const PlanFormPanel: React.FC<PlanFormPanelProps> = ({
         <div className="flex min-h-0 flex-col overflow-hidden">
           <div className="shrink-0 space-y-2.5 border-b border-[var(--ws-color-border-secondary)] px-5 py-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-text-base">选择活动</h3>
+              <h3 className="text-sm font-medium text-text-base">选择活动</h3>
               <span className="font-mono text-xs tabular-nums text-text-tertiary">
                 共 {filtered.length} 项 · 点击勾选
               </span>
@@ -523,7 +523,7 @@ const PlanFormPanel: React.FC<PlanFormPanelProps> = ({
 
         <div className="flex min-h-0 flex-col overflow-hidden">
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] px-5 py-3">
-            <h3 className="text-sm font-semibold text-text-base">已选步骤</h3>
+            <h3 className="text-sm font-medium text-text-base">已选步骤</h3>
             <span className="font-mono text-xs tabular-nums text-text-tertiary">
               拖动排序 · 共 {selectedIds.length} 项
             </span>
@@ -558,7 +558,7 @@ const PlanFormPanel: React.FC<PlanFormPanelProps> = ({
       <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--ws-color-border-secondary)] bg-surface px-5 py-3">
         <span className="text-xs text-text-tertiary">
           已编排{" "}
-          <strong className="font-mono font-semibold tabular-nums text-text-secondary">
+          <strong className="font-mono font-medium tabular-nums text-text-secondary">
             {selectedIds.length}
           </strong>{" "}
           个步骤
@@ -724,7 +724,7 @@ const PlanConsolePanel: React.FC<ConsolePanelProps> = ({
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[var(--ws-color-border-secondary)] bg-surface px-5 py-2">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <h2 className="truncate text-lg font-semibold text-text-base">{plan.title}</h2>
+          <h2 className="truncate text-base font-medium text-text-base">{plan.title}</h2>
           <StatusBadge status={plan.status} />
         </div>
 
@@ -870,7 +870,7 @@ const PlanConsolePanel: React.FC<ConsolePanelProps> = ({
           </div>
           <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
             <dt className="text-xs text-text-tertiary">步骤</dt>
-            <dd className="m-0 font-mono text-sm font-semibold tabular-nums text-text-base">
+            <dd className="m-0 font-mono text-sm font-medium tabular-nums text-text-base">
               {items.length}
             </dd>
           </div>
@@ -879,7 +879,7 @@ const PlanConsolePanel: React.FC<ConsolePanelProps> = ({
             <dt className="text-xs text-text-tertiary">进行中</dt>
             <dd
               className={cn(
-                "m-0 font-mono text-sm font-semibold tabular-nums",
+                "m-0 font-mono text-sm font-medium tabular-nums",
                 activeCount > 0 ? "text-success" : "text-text-tertiary",
               )}
             >
@@ -895,7 +895,7 @@ const PlanConsolePanel: React.FC<ConsolePanelProps> = ({
               aria-hidden="true"
             />
             <dt className="text-xs text-text-tertiary">已完成</dt>
-            <dd className="m-0 font-mono text-sm font-semibold tabular-nums text-text-base">
+            <dd className="m-0 font-mono text-sm font-medium tabular-nums text-text-base">
               {endedCount} / {items.length}
             </dd>
           </div>
@@ -953,7 +953,7 @@ const PlanConsolePanel: React.FC<ConsolePanelProps> = ({
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                       <span
                         className={cn(
-                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold tabular-nums",
+                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-medium tabular-nums",
                           isActive
                             ? "bg-primary text-primary-foreground"
                             : isEnded
@@ -969,8 +969,8 @@ const PlanConsolePanel: React.FC<ConsolePanelProps> = ({
                           <ActivityTypeTag type={item.activity?.activity_type} />
                           <span
                             className={cn(
-                              "min-w-0 truncate text-base leading-snug",
-                              isActive ? "font-semibold text-primary" : "font-medium text-text-base",
+                              "min-w-0 truncate text-sm leading-snug",
+                              isActive ? "font-medium text-primary" : "font-normal text-text-base",
                             )}
                           >
                             {itemTitle}
@@ -1514,7 +1514,7 @@ const ClassroomPlanPage: React.FC = () => {
         >
           <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] px-4">
             <div className="flex min-w-0 items-center gap-2">
-              <h2 className="truncate text-base font-semibold text-text-base">计划列表</h2>
+              <h2 className="truncate text-sm font-medium text-text-base">计划列表</h2>
               {total > 0 ? (
                 <span className="font-mono text-xs tabular-nums text-text-tertiary">
                   {total}
@@ -1538,8 +1538,14 @@ const ClassroomPlanPage: React.FC = () => {
               >
                 <RefreshCw className={cn("h-4 w-4", (listRefreshing || listFetching) && "animate-spin")} />
               </Button>
-              <Button type="button" onClick={openCreate}>
-                <Plus className="h-4 w-4" />
+              <Button
+                type="button"
+                size="sm"
+                variant={rightView.type === "none" ? "default" : "outline"}
+                className={rightView.type === "none" ? undefined : "bg-surface"}
+                onClick={openCreate}
+              >
+                <Plus className="h-3.5 w-3.5" />
                 新建
               </Button>
             </div>
@@ -1611,7 +1617,7 @@ const ClassroomPlanPage: React.FC = () => {
                           <span
                             className={cn(
                               "min-w-0 flex-1 truncate text-sm leading-snug",
-                              selected ? "font-semibold text-primary" : "font-medium text-text-base",
+                              selected ? "font-medium text-primary" : "font-normal text-text-base",
                             )}
                           >
                             {plan.title}
@@ -1682,7 +1688,7 @@ const ClassroomPlanPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className="whitespace-nowrap text-text-tertiary">
                   共{" "}
-                  <strong className="font-mono font-semibold tabular-nums text-text-secondary">
+                  <strong className="font-mono font-medium tabular-nums text-text-secondary">
                     {total}
                   </strong>{" "}
                   条
@@ -1765,12 +1771,12 @@ const ClassroomPlanPage: React.FC = () => {
                 <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-[var(--ws-radius-md)] bg-primary-soft text-primary">
                   <ListOrdered className="h-6 w-6" aria-hidden="true" />
                 </div>
-                <h3 className="m-0 text-lg font-semibold text-text-base">选择或新建课堂计划</h3>
-                <p className="mt-1.5 mb-0 max-w-sm text-sm leading-relaxed text-text-secondary">
+                <h3 className="m-0 text-sm font-medium text-text-base">选择或新建课堂计划</h3>
+                <p className="mt-1.5 mb-0 max-w-sm text-xs leading-relaxed text-text-tertiary">
                   从左侧列表选择一个计划进入实时推进控制台，或新建计划编排课堂互动步骤。
                 </p>
-                <Button type="button" className="mt-5" onClick={openCreate}>
-                  <Plus className="h-4 w-4" />
+                <Button type="button" variant="outline" size="sm" className="mt-4" onClick={openCreate}>
+                  <Plus className="h-3.5 w-3.5" />
                   新建计划
                 </Button>
               </div>
@@ -1781,7 +1787,7 @@ const ClassroomPlanPage: React.FC = () => {
             <>
               <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] px-5">
                 <div className="flex min-w-0 items-center gap-2">
-                  <h2 className="truncate text-lg font-semibold text-text-base">{formTitle}</h2>
+                  <h2 className="truncate text-sm font-medium text-text-base">{formTitle}</h2>
                 </div>
                 <Button
                   type="button"

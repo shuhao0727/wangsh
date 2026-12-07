@@ -604,10 +604,10 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1.5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   01 · 情景引入（闭卷背书 vs 发《校园手册》开卷查）
                 </span>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   选左侧校规或谣言题并切开闭卷 → 对比无据瞎猜与附出处作答
                 </h2>
               </div>
@@ -623,7 +623,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
 
             <div className="grid gap-6 lg:grid-cols-12 text-xs">
               <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-5">
-                <div className="font-semibold text-[var(--ws-color-text)]">1. 选一个校园私有问题提问小智：</div>
+                <div className="font-medium text-[var(--ws-color-text)]">1. 选一个校园私有问题提问小智：</div>
                 <div className="space-y-2">
                   {RAG_INTRO_COMPARE_CASES.map((c) => (
                     <button
@@ -633,7 +633,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                       className={cn(
                         "w-full rounded-lg border px-3 py-2.5 text-left transition-colors",
                         introCaseId === c.id
-                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
                       )}
                     >
@@ -643,7 +643,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                 </div>
 
                 <div className="border-t border-[var(--ws-color-border-secondary)] pt-3 space-y-2">
-                  <div className="font-semibold text-[var(--ws-color-text)]">2. 切换考试模式：</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">2. 切换考试模式：</div>
                   <div className="grid grid-cols-2 gap-2">
                     <Button
                       type="button"
@@ -671,10 +671,10 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
               <div className="flex flex-col justify-between space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-[var(--ws-color-text)]">小智回答结果：</span>
+                    <span className="font-medium text-[var(--ws-color-text)]">小智回答结果：</span>
                     <span
                       className={cn(
-                        "rounded px-2 py-0.5 font-mono text-xs font-semibold",
+                        "rounded px-2 py-0.5 font-mono text-xs font-medium",
                         !introOpenBook
                           ? "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error-dark)]"
                           : introSim.abstained
@@ -701,10 +701,10 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
 
                   {introOpenBook && introSim.hits.length > 0 && (
                     <div className="space-y-1.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3">
-                      <div className="font-semibold text-[var(--ws-color-text)]">检索高亮摘录（Top-{introSim.hits.length}）：</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">检索高亮摘录（Top-{introSim.hits.length}）：</div>
                       {introSim.hits.map((h) => (
                         <div key={h.chunk.id} className="rounded bg-[var(--ws-color-surface)] px-2.5 py-1.5 text-xs">
-                          <span className="font-semibold text-[var(--ws-color-primary)]">
+                          <span className="font-medium text-[var(--ws-color-primary)]">
                             [{h.chunk.docTitle} · {Math.round(h.score * 100)}%]{" "}
                           </span>
                           <span className="text-[var(--ws-color-text-secondary)]">{h.chunk.text}</span>
@@ -714,7 +714,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                   )}
                 </div>
 
-                <Button type="button" onClick={() => goStep("explore")} className="h-9 w-full gap-1.5 text-xs font-semibold">
+                <Button type="button" onClick={() => goStep("explore")} className="h-9 w-full gap-1.5 text-xs font-medium">
                   进入 ② 调节切块大小与 TOP_K 检索工作台
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -728,10 +728,10 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1.5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   02 · 小组探究（Chunk Size × TOP_K × minScore 工作台）
                 </span>
-                <h2 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   调左侧切块、TOP_K 与相似度门槛 → 观察右侧柱图达标线与回答变化
                 </h2>
               </div>
@@ -760,7 +760,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12 text-xs">
               <div className="space-y-4 lg:col-span-5">
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">1. 切换测试问题</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">1. 切换测试问题</div>
                   <div className="space-y-1.5">
                     {[...RAG_CHALLENGE1_QUERIES.map((q) => q.query), RAG_CHALLENGE2_RUMOR].map((q) => (
                       <button
@@ -770,7 +770,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                         className={cn(
                           "w-full rounded-md border px-2.5 py-1.5 text-left",
                           exploreQuery === q
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
                         )}
                       >
@@ -780,7 +780,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                   </div>
 
                   <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                    <div className="font-semibold text-[var(--ws-color-text)]">2. 文档切块大小（Chunk Size）</div>
+                    <div className="font-medium text-[var(--ws-color-text)]">2. 文档切块大小（Chunk Size）</div>
                     <div className="grid grid-cols-3 gap-1.5">
                       {[
                         { k: "small" as const, label: "过碎 (28字)" },
@@ -807,7 +807,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                   <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
                     <div className="flex justify-between">
                       <span>检索条数 TOP_K</span>
-                      <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                      <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                         {exploreTopK}（总切片 {exploreSim.totalChunks} 块）
                       </span>
                     </div>
@@ -823,7 +823,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                     />
                     <div className="flex justify-between pt-1">
                       <span>最低门槛 minScore</span>
-                      <span className="font-mono font-bold text-[var(--ws-color-text)]">
+                      <span className="font-mono font-medium text-[var(--ws-color-text)]">
                         {Math.round(exploreMinScore * 100)}%
                       </span>
                     </div>
@@ -841,7 +841,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                 </div>
 
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">小组探究笔记</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">小组探究笔记</div>
                   <textarea
                     rows={2}
                     value={state.exploreNote}
@@ -860,11 +860,11 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                 />
 
                 <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-2">
-                  <div className="font-semibold text-[var(--ws-color-primary)]">引用生成输出</div>
+                  <div className="font-medium text-[var(--ws-color-primary)]">引用生成输出</div>
                   <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">{exploreSim.answerText}</p>
                 </div>
 
-                <Button type="button" onClick={() => goStep("theory")} className="h-9 w-full gap-1.5 text-xs font-semibold">
+                <Button type="button" onClick={() => goStep("theory")} className="h-9 w-full gap-1.5 text-xs font-medium">
                   <span>看懂切片与检索后进 ③ 理论讲解</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -878,7 +878,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   03 · 理论讲解（RAG 检索增强全链路精讲）
                 </span>
                 <ConceptTipPopover
@@ -919,7 +919,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                     )}
                   >
-                    <span className="font-mono font-bold">{s.num}</span>
+                    <span className="font-mono font-medium">{s.num}</span>
                     <span>{s.title}</span>
                   </button>
                 ))}
@@ -948,7 +948,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                   ]}
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-[var(--ws-color-text)]">
+                  <span className="text-sm font-medium text-[var(--ws-color-text)]">
                     切块粒度对照：切换下方按钮，看同一条借书规则的检索片段差异
                   </span>
                   <div className="flex gap-1.5">
@@ -975,19 +975,19 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                 {theoryChunkDemo === "bad" ? (
                   <div className="grid gap-3 md:grid-cols-2">
                     <div className="rounded-lg border border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)] p-3.5 space-y-1">
-                      <div className="font-semibold text-[var(--ws-color-error-dark)]">切太碎（28 字）</div>
+                      <div className="font-medium text-[var(--ws-color-error-dark)]">切太碎（28 字）</div>
                       <p className="m-0 font-mono text-[var(--ws-color-text)]">「图书馆凭本人校园卡每次最多借阅 8 册图书，借期 21 天；到期前」</p>
                       <p className="m-0 text-[var(--ws-color-text-secondary)]">后半句「周二下午闭馆」被切断，回答漏掉关键闭馆日期！</p>
                     </div>
                     <div className="rounded-lg border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-3.5 space-y-1">
-                      <div className="font-semibold text-[var(--ws-color-text)]">切太大（320 字）</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">切太大（320 字）</div>
                       <p className="m-0 font-mono text-[var(--ws-color-text)]">「【图书馆借阅】…【创新实验室】…【社团经费】…」</p>
                       <p className="m-0 text-[var(--ws-color-text-secondary)]">多条无关校规混在一块，噪音干扰大模型判断。</p>
                     </div>
                   </div>
                 ) : (
                   <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-4 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-primary)]">适中 + Overlap（120 字 · 命中完整条款）</div>
+                    <div className="font-medium text-[var(--ws-color-primary)]">适中 + Overlap（120 字 · 命中完整条款）</div>
                     <p className="m-0 font-mono text-[var(--ws-color-text)]">
                       「图书馆凭本人校园卡每次最多借阅 8 册图书，借期 21 天；到期前可在终端续借一次（延长 14 天）；每周二下午闭馆整理内务不对外借还。」
                     </p>
@@ -1030,13 +1030,13 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                 />
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-error-dark)]">无 minScore 门槛：强行张冠李戴</div>
+                    <div className="font-medium text-[var(--ws-color-error-dark)]">无 minScore 门槛：强行张冠李戴</div>
                     <p className="m-0 text-[var(--ws-color-text-secondary)]">
                       手册外提问仍被硬塞低分片段进上下文，诱导大模型把不相关条款拼成谣言。
                     </p>
                   </div>
                   <div className="rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-4 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-primary)]">加装门禁后：不知则拒编</div>
+                    <div className="font-medium text-[var(--ws-color-primary)]">加装门禁后：不知则拒编</div>
                     <p className="m-0 text-[var(--ws-color-text)]">
                       最高分低于 <MathFormula tex={String.raw`\mathrm{minScore}`} /> 即刻拦截生成，如实反馈「手册暂无记载」。
                     </p>
@@ -1060,7 +1060,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                 type="button"
                 size="sm"
                 onClick={() => (slideIdx < 3 ? setSlideIdx(slideIdx + 1) : goStep("experiment"))}
-                className="h-9 gap-1.5 text-xs font-semibold"
+                className="h-9 gap-1.5 text-xs font-medium"
               >
                 {slideIdx < 3 ? "下一页原理" : "进入 ④ 试验探究与 Python 接管"}
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -1074,7 +1074,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   04 · 试验探究（RAG 双挑战 + 自录班规知识库 + 浏览器 Python 接管）
                 </span>
                 <div className="flex items-center gap-2">
@@ -1094,7 +1094,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                       <strong>C 编程</strong>：用浏览器 Python 实现滑动重叠切块、Top-K 排序与拒答门禁。
                     </p>
                   </ConceptTipPopover>
-                  <Button type="button" size="sm" onClick={() => goStep("report")} className="h-8 gap-1.5 text-xs font-semibold">
+                  <Button type="button" size="sm" onClick={() => goStep("report")} className="h-8 gap-1.5 text-xs font-medium">
                     汇总成果进 ⑤ 小组汇报
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
@@ -1131,7 +1131,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-[var(--ws-color-text)]">{m.label}</span>
+                        <span className="block truncate text-sm font-medium text-[var(--ws-color-text)]">{m.label}</span>
                         <span className="block truncate text-xs text-[var(--ws-color-text-secondary)]">
                           {m.sub}
                         </span>
@@ -1174,7 +1174,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                 {challengeTab === "retrieval" ? (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         任务目标：调节切块粒度与检索条数 TOP_K，让 4 个校规问题全部精准命中对应条款且保持语义完整。
                       </div>
                       <div className="grid grid-cols-3 gap-1.5">
@@ -1201,7 +1201,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                       <div className="space-y-1">
                         <div className="flex justify-between">
                           <span>TOP_K</span>
-                          <span className="font-mono font-bold text-[var(--ws-color-primary)]">{c1TopK}</span>
+                          <span className="font-mono font-medium text-[var(--ws-color-primary)]">{c1TopK}</span>
                         </div>
                         <input
                           type="range"
@@ -1216,7 +1216,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                       </div>
 
                       {c1LiveWin ? (
-                        <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-3 font-semibold text-[var(--ws-color-success)]">
+                        <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-3 font-medium text-[var(--ws-color-success)]">
                           挑战 1 通关！4/4 校规条款全部精准检索命中且保持完整语义！
                         </div>
                       ) : (
@@ -1237,7 +1237,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                               : "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)]",
                           )}
                         >
-                          <div className="font-semibold text-[var(--ws-color-text)]">{r.query}</div>
+                          <div className="font-medium text-[var(--ws-color-text)]">{r.query}</div>
                           <div className={r.matched ? "text-[var(--ws-color-success)]" : "text-[var(--ws-color-error)]"}>
                             {r.matched
                               ? `命中《${r.sim.citationTitle}》 (${Math.round(r.sim.topScore * 100)}%)`
@@ -1252,13 +1252,13 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                 ) : (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         任务目标：把门槛 minScore 调到一个恰当值，既不误杀两道真实校规问题，又能把手册外的「楼顶泳池收费」传闻拦下拒答！
                       </div>
                       <div className="space-y-1">
                         <div className="flex justify-between">
                           <span>最低相似度门槛 minScore</span>
-                          <span className="font-mono font-bold text-[var(--ws-color-text)]">
+                          <span className="font-mono font-medium text-[var(--ws-color-text)]">
                             {Math.round(c2MinScore * 100)}%
                           </span>
                         </div>
@@ -1275,7 +1275,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                       </div>
 
                       {c2LiveWin ? (
-                        <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-3 font-semibold text-[var(--ws-color-success)]">
+                        <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-3 font-medium text-[var(--ws-color-success)]">
                           挑战 2 通关！真实校规畅通放行，手册外谣言已被诚实拒答！
                         </div>
                       ) : (
@@ -1304,7 +1304,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                                 : "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)]",
                             )}
                           >
-                            <div className="flex items-center justify-between font-semibold">
+                            <div className="flex items-center justify-between font-medium">
                               <span>
                                 {row.tag}：{row.sim.query}
                               </span>
@@ -1326,7 +1326,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                 <div className="grid gap-6 lg:grid-cols-12">
                   <aside className="space-y-4 lg:col-span-4">
                     <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                      <div className="font-semibold text-[var(--ws-color-text)]">1. 往校园知识库新增一条班规</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">1. 往校园知识库新增一条班规</div>
                       <input
                         type="text"
                         value={newRuleTitle}
@@ -1372,7 +1372,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                     </div>
 
                     <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                      <div className="font-semibold text-[var(--ws-color-text)]">2. 输入任意校园提问与调参</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">2. 输入任意校园提问与调参</div>
                       <textarea
                         rows={2}
                         value={labQuery}
@@ -1427,7 +1427,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                           aria-label="实验室 minScore"
                         />
                       </div>
-                      <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-8 w-full gap-1.5 text-xs font-semibold">
+                      <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-8 w-full gap-1.5 text-xs font-medium">
                         <BookmarkPlus className="h-3.5 w-3.5" />
                         记台账（命中 {Math.round(labSim.topScore * 100)}%）
                       </Button>
@@ -1435,11 +1435,11 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
 
                     {state.labLogs.length > 0 && (
                       <div className="space-y-1 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                        <div className="font-semibold">实验台账（{state.labLogs.length}）</div>
+                        <div className="font-medium">实验台账（{state.labLogs.length}）</div>
                         {state.labLogs.map((l) => (
                           <div key={l.id} className="flex items-center justify-between rounded bg-[var(--ws-color-surface-2)] px-2 py-1">
                             <span className="truncate">{l.summary}</span>
-                            <span className="font-mono font-bold text-[var(--ws-color-primary)]">{l.topScorePct}%</span>
+                            <span className="font-mono font-medium text-[var(--ws-color-primary)]">{l.topScorePct}%</span>
                           </div>
                         ))}
                       </div>
@@ -1450,7 +1450,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                     <RagPipelineSvg topK={labTopK} abstained={labSim.abstained} />
                     <ChunkSimilaritySvg hits={labSim.hits} minScore={labMinScore} topK={labTopK} />
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-2 text-xs">
-                      <span className="font-semibold text-[var(--ws-color-text-secondary)]">实时检索门禁判定</span>
+                      <span className="font-medium text-[var(--ws-color-text-secondary)]">实时检索门禁判定</span>
                       <MathFormula
                         tex={
                           labTopK <= 0
@@ -1469,7 +1469,7 @@ export const RagHandbookLesson: React.FC<RagHandbookLessonProps> = ({
                             : "border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)]",
                       )}
                     >
-                      <div className="font-semibold text-[var(--ws-color-text)]">RAG 最终应答预览</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">RAG 最终应答预览</div>
                       <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">{labSim.answerText}</p>
                     </div>
                     <AgentDualEngineBar

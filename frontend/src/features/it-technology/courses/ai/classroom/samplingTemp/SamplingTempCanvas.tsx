@@ -44,7 +44,7 @@ export const LogitProbBarSvg: React.FC<{
     >
       <rect x={0} y={0} width={svgW} height={svgH} rx={12} fill="var(--ws-color-surface)" />
 
-      <text x={18} y={24} fontSize={12} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={18} y={24} fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         候选词概率分布（T={result.temperature.toFixed(1)} · K={result.topK} · P={result.topP.toFixed(2)}）
       </text>
       <text
@@ -52,7 +52,7 @@ export const LogitProbBarSvg: React.FC<{
         y={24}
         textAnchor="end"
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill="var(--ws-color-primary)"
         className="font-mono"
       >
@@ -113,7 +113,7 @@ export const LogitProbBarSvg: React.FC<{
               x={18}
               y={barCenterY}
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill={item.kept ? "var(--ws-color-text)" : "var(--ws-color-text-tertiary)"}
               className="font-mono"
             >
@@ -123,7 +123,7 @@ export const LogitProbBarSvg: React.FC<{
               x={44}
               y={barCenterY}
               fontSize={12}
-              fontWeight={item.rank === 0 ? 700 : 600}
+              fontWeight={item.rank === 0 ? 550 : 500}
               fill={
                 !item.kept
                   ? "var(--ws-color-text-tertiary)"
@@ -187,7 +187,7 @@ export const LogitProbBarSvg: React.FC<{
               x={padL + trackW + 10}
               y={barCenterY}
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill={item.kept ? "var(--ws-color-text)" : "var(--ws-color-text-tertiary)"}
               className="font-mono"
             >
@@ -199,7 +199,7 @@ export const LogitProbBarSvg: React.FC<{
               y={barCenterY}
               textAnchor="end"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill={statusColor}
             >
               {formatCutBadge(item)}
@@ -236,7 +236,7 @@ export const LogitProbBarSvg: React.FC<{
               y={cutY + 4}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill="var(--ws-color-error)"
             >
               截断淘汰阈值线
@@ -310,15 +310,15 @@ export const TempEntropyCurveSvg: React.FC<{
     >
       <rect x={0} y={0} width={svgW} height={svgH} rx={12} fill="var(--ws-color-surface)" />
 
-      <text x={18} y={22} fontSize={12} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={18} y={22} fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         温度 T 对分布锐度与熵的影响曲线
       </text>
       <circle cx={344} cy={18} r={5} fill="var(--ws-color-primary)" />
-      <text x={354} y={22} fontSize={12} fontWeight={600} fill="var(--ws-color-primary)">
+      <text x={354} y={22} fontSize={12} fontWeight={500} fill="var(--ws-color-primary)">
         Top-1 最高概率
       </text>
       <circle cx={466} cy={18} r={5} fill="var(--ws-color-indigo)" />
-      <text x={476} y={22} fontSize={12} fontWeight={600} fill="var(--ws-color-indigo)">
+      <text x={476} y={22} fontSize={12} fontWeight={500} fill="var(--ws-color-indigo)">
         归一化熵 H
       </text>
 
@@ -328,13 +328,13 @@ export const TempEntropyCurveSvg: React.FC<{
       <rect x={toX(0.6)} y={padT} width={toX(1.1) - toX(0.6)} height={plotH} fill="var(--ws-color-primary-soft)" />
       <rect x={toX(1.8)} y={padT} width={toX(2.5) - toX(1.8)} height={plotH} fill="var(--ws-color-error-soft)" />
 
-      <text x={toX(0.22)} y={padT - 7} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--ws-color-info)">
+      <text x={toX(0.22)} y={padT - 7} textAnchor="middle" fontSize={12} fontWeight={500} fill="var(--ws-color-info)">
         稳健区
       </text>
-      <text x={toX(0.85)} y={padT - 7} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--ws-color-primary)">
+      <text x={toX(0.85)} y={padT - 7} textAnchor="middle" fontSize={12} fontWeight={500} fill="var(--ws-color-primary)">
         灵动黄金区
       </text>
-      <text x={toX(2.15)} y={padT - 7} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--ws-color-error)">
+      <text x={toX(2.15)} y={padT - 7} textAnchor="middle" fontSize={12} fontWeight={500} fill="var(--ws-color-error)">
         发散高噪区
       </text>
 
@@ -387,7 +387,7 @@ export const TempEntropyCurveSvg: React.FC<{
               y={padT + plotH + 20}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={Math.abs(xt - temperature) < 0.08 ? 700 : 500}
+              fontWeight={Math.abs(xt - temperature) < 0.08 ? 550 : 500}
               fill={
                 Math.abs(xt - temperature) < 0.08
                   ? "var(--ws-color-primary)"
@@ -427,7 +427,7 @@ export const TempEntropyCurveSvg: React.FC<{
         y={Math.max(padT + 14, top1LabelY)}
         textAnchor={anchorRight ? "end" : "start"}
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill="var(--ws-color-primary)"
         stroke="var(--ws-color-surface)"
         strokeWidth={4}
@@ -441,7 +441,7 @@ export const TempEntropyCurveSvg: React.FC<{
         y={Math.min(padT + plotH - 8, entLabelY)}
         textAnchor={anchorRight ? "end" : "start"}
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill="var(--ws-color-indigo)"
         stroke="var(--ws-color-surface)"
         strokeWidth={4}
@@ -504,10 +504,10 @@ export const GreedyVsSampleTreeSvg: React.FC<{
     >
       <rect x={0} y={0} width={svgW} height={svgH} rx={12} fill="var(--ws-color-surface)" />
 
-      <text x={18} y={24} fontSize={12} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={18} y={24} fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         4 步文字接龙抽签轨迹（T={continuation.temperature.toFixed(1)} · Seed #{continuation.seed}）
       </text>
-      <text x={svgW - 18} y={24} textAnchor="end" fontSize={12} fontWeight={700} fill={badgeColor}>
+      <text x={svgW - 18} y={24} textAnchor="end" fontSize={12} fontWeight={550} fill={badgeColor}>
         {badgeText}
       </text>
 
@@ -544,7 +544,7 @@ export const GreedyVsSampleTreeSvg: React.FC<{
               y={50}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill="var(--ws-color-text-secondary)"
             >
               第 {st.stepIndex} 步抽签
@@ -556,7 +556,7 @@ export const GreedyVsSampleTreeSvg: React.FC<{
               y={84}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill="var(--ws-color-surface)"
             >
               {displayToken}
@@ -567,7 +567,7 @@ export const GreedyVsSampleTreeSvg: React.FC<{
               y={116}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={600}
+              fontWeight={500}
               fill="var(--ws-color-text-secondary)"
               className="font-mono"
             >
@@ -596,7 +596,7 @@ export const GreedyVsSampleTreeSvg: React.FC<{
                     x={colX + 12}
                     y={rowY + 17}
                     fontSize={12}
-                    fontWeight={isPicked ? 700 : 500}
+                    fontWeight={isPicked ? 550 : 500}
                     fill={isPicked ? "var(--ws-color-primary)" : "var(--ws-color-text-secondary)"}
                   >
                     {isPicked ? "★ " : ""}
@@ -697,7 +697,7 @@ export const NucleusCompareSvg: React.FC<{
               x={sc.startX + 14}
               y={36}
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill="var(--ws-color-text)"
             >
               {sc.title}
@@ -706,7 +706,7 @@ export const NucleusCompareSvg: React.FC<{
               x={sc.startX + 14}
               y={54}
               fontSize={12}
-              fontWeight={600}
+              fontWeight={500}
               fill="var(--ws-color-primary)"
               className="font-mono"
             >
@@ -736,7 +736,7 @@ export const NucleusCompareSvg: React.FC<{
                     y={by - 5}
                     textAnchor="middle"
                     fontSize={12}
-                    fontWeight={700}
+                    fontWeight={550}
                     fill="var(--ws-color-text-secondary)"
                     className="font-mono"
                   >

@@ -54,7 +54,7 @@ const UserDetailModal: React.FC<UserDetailModalProps> = ({
           <div className="flex min-w-0 items-center gap-3">
             <span
               className={cn(
-                "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold select-none",
+                "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-medium select-none",
                 roleMeta.avatarClassName,
                 !currentUser.is_active && "opacity-60",
               )}
@@ -63,7 +63,7 @@ const UserDetailModal: React.FC<UserDetailModalProps> = ({
               {initial}
             </span>
             <div className="min-w-0">
-              <div className="truncate text-base font-semibold text-text-base" title={displayName}>
+              <div className="truncate text-sm font-medium text-text-base" title={displayName}>
                 {displayName}
               </div>
               <div
@@ -103,7 +103,7 @@ const UserDetailModal: React.FC<UserDetailModalProps> = ({
             aria-label="账号与班级信息"
             className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] p-4"
           >
-            <h3 className="m-0 mb-3 text-xs font-semibold tracking-wide text-[var(--ws-color-text-tertiary)]">
+            <h3 className="m-0 mb-3 text-xs font-medium tracking-wide text-[var(--ws-color-text-tertiary)]">
               账号与班级信息
             </h3>
             <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-3.5 sm:grid-cols-2">

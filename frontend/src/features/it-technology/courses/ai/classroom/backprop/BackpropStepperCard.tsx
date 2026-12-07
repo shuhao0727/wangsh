@@ -77,7 +77,7 @@ export const BackpropStepperCard: React.FC = () => {
     <section className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
         <div className="space-y-0.5">
-          <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+          <div className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
             <Sliders className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
             <span>慢动作单步反向传播沙盒（手调输入与激活，逐轮追责更新权重）</span>
           </div>
@@ -139,21 +139,21 @@ export const BackpropStepperCard: React.FC = () => {
       <div className="grid gap-2 sm:grid-cols-4 font-mono">
         <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2">
           <div className="text-[var(--ws-color-text-tertiary)]">当前预测 ŷ</div>
-          <div className="mt-0.5 text-sm font-bold text-[var(--ws-color-text)]">{nowOut.y.toFixed(4)}</div>
+          <div className="mt-0.5 text-sm font-medium text-[var(--ws-color-text)]">{nowOut.y.toFixed(4)}</div>
         </div>
         <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2">
           <div className="text-[var(--ws-color-text-tertiary)]">当前 Loss</div>
-          <div className="mt-0.5 text-sm font-bold text-[var(--ws-color-primary)]">{nowLoss.toFixed(4)}</div>
+          <div className="mt-0.5 text-sm font-medium text-[var(--ws-color-primary)]">{nowLoss.toFixed(4)}</div>
         </div>
         <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2">
           <div className="font-sans text-[var(--ws-color-text-tertiary)]">
             局部导数 <MathFormula tex="f'(z)" />
           </div>
-          <div className="mt-0.5 text-sm font-bold text-[var(--ws-color-text)]">{nowOut.dy.toFixed(4)}</div>
+          <div className="mt-0.5 text-sm font-medium text-[var(--ws-color-text)]">{nowOut.dy.toFixed(4)}</div>
         </div>
         <div className="rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2">
           <div className="text-[var(--ws-color-text-tertiary)]">当前权重 (w1, w2)</div>
-          <div className="mt-0.5 text-sm font-bold text-[var(--ws-color-text)]">
+          <div className="mt-0.5 text-sm font-medium text-[var(--ws-color-text)]">
             ({weights.w1.toFixed(2)}, {weights.w2.toFixed(2)})
           </div>
         </div>
@@ -179,7 +179,7 @@ export const BackpropStepperCard: React.FC = () => {
                 <tr key={r.step} className="border-t border-[var(--ws-color-border-secondary)]">
                   <td className="px-2.5 py-1">#{r.step}</td>
                   <td className="px-2.5 py-1">{r.yHat.toFixed(4)}</td>
-                  <td className="px-2.5 py-1 font-semibold text-[var(--ws-color-primary)]">{r.loss.toFixed(4)}</td>
+                  <td className="px-2.5 py-1 font-medium text-[var(--ws-color-primary)]">{r.loss.toFixed(4)}</td>
                   <td className="px-2.5 py-1">{r.gradW1.toFixed(4)}</td>
                   <td className="px-2.5 py-1">{r.w1.toFixed(3)}</td>
                   <td className="px-2.5 py-1">{r.w2.toFixed(3)}</td>

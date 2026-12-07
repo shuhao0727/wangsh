@@ -69,7 +69,7 @@ const PlannedLessonView: React.FC<{
     <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-6">
       <div className="space-y-2 border-b border-[var(--ws-color-border-secondary)] pb-6">
         <div className="flex items-center gap-2 text-xs">
-          <span className="rounded bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono font-semibold text-[var(--ws-color-text-secondary)]">
+          <span className="rounded bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono font-medium text-[var(--ws-color-text-secondary)]">
             第 {lesson.number} 课
           </span>
           <span className="text-[var(--ws-color-text-tertiary)]">{lesson.scenarioTag}</span>
@@ -78,14 +78,14 @@ const PlannedLessonView: React.FC<{
             {lesson.durationMinutes} 分钟
           </span>
         </div>
-        <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">{lesson.title}</h2>
+        <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">{lesson.title}</h2>
         <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
           {lesson.subtitle}
         </p>
       </div>
 
       <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-        <div className="text-xs font-semibold text-[var(--ws-color-primary)]">本课核心认知目标</div>
+        <div className="text-xs font-medium text-[var(--ws-color-primary)]">本课核心认知目标</div>
         <p className="mt-1.5 m-0 text-sm leading-relaxed text-[var(--ws-color-text)]">
           {lesson.coreIdea}
         </p>
@@ -102,7 +102,7 @@ const PlannedLessonView: React.FC<{
       </div>
 
       <div className="rounded-lg border border-dashed border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-        <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+        <div className="text-xs font-medium text-[var(--ws-color-text)]">
           将按本课程已定稿的五步动态课堂结构建设
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[var(--ws-color-text-secondary)]">
@@ -320,7 +320,7 @@ export const CourseClassroomLayout: React.FC<CourseClassroomLayoutProps> = ({
             {courseIcon}
           </span>
           <div className="min-w-0">
-            <h1 className="m-0 truncate text-sm font-semibold text-[var(--ws-color-text)]">
+            <h1 className="m-0 truncate text-sm font-medium text-[var(--ws-color-text)]">
               {courseTitle}
             </h1>
             <div className="text-xs text-[var(--ws-color-text-secondary)]">
@@ -350,7 +350,7 @@ export const CourseClassroomLayout: React.FC<CourseClassroomLayoutProps> = ({
           if (groupLessons.length === 0) return null;
           return (
             <div key={groupName}>
-              <div className="mb-1.5 flex items-center justify-between px-2 text-xs font-semibold text-[var(--ws-color-text-secondary)]">
+              <div className="mb-1.5 flex items-center justify-between px-2 text-xs font-medium text-[var(--ws-color-text-secondary)]">
                 <span>{groupName}</span>
                 <span className="font-mono text-xs font-normal tabular-nums opacity-80">
                   {groupLessons.length}
@@ -375,7 +375,7 @@ export const CourseClassroomLayout: React.FC<CourseClassroomLayoutProps> = ({
                       >
                         <span
                           className={cn(
-                            "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded font-mono text-xs font-semibold tabular-nums",
+                            "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded font-mono text-xs font-medium tabular-nums",
                             selected
                               ? "bg-[var(--ws-color-primary)] text-white"
                               : isReady
@@ -389,7 +389,7 @@ export const CourseClassroomLayout: React.FC<CourseClassroomLayoutProps> = ({
                           <div
                             className={cn(
                               "truncate text-xs leading-snug",
-                              selected ? "font-semibold" : "font-medium",
+                              selected ? "font-medium" : "font-medium",
                             )}
                           >
                             {lesson.shortTitle}

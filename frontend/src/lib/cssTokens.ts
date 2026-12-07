@@ -35,9 +35,9 @@ export const COLOR_TOKEN_FALLBACKS = Object.freeze({
   "--ws-color-border-strong": "rgba(15, 23, 42, 0.22)",
 
   /* 文字 */
-  "--ws-color-text": "#142B27",
-  "--ws-color-text-secondary": "#475A57",
-  "--ws-color-text-tertiary": "#6C7F7B",
+  "--ws-color-text": "#1E322E",
+  "--ws-color-text-secondary": "#4E615E",
+  "--ws-color-text-tertiary": "#738682",
 
   /* 主色 */
   "--ws-color-primary": "#086F60",

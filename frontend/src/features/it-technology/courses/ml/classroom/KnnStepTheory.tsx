@@ -109,7 +109,7 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
       <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+            <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
               03 · 理论讲解（约 8 分钟 · 可交互动态图解）
             </span>
             <ConceptTipPopover label="术语速查" title="KNN 三大核心术语" variant="tip">
@@ -190,7 +190,7 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
                     : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)] hover:bg-[var(--ws-color-surface-2)]",
                 )}
               >
-                <span className="font-mono font-bold tabular-nums">{item.num}</span>
+                <span className="font-mono font-medium tabular-nums">{item.num}</span>
                 <span>{item.short}</span>
               </button>
             );
@@ -200,8 +200,8 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
 
       <section className="space-y-2">
         <h2
-          className={`m-0 font-semibold text-[var(--ws-color-text)] ${
-            projectorMode ? "text-3xl" : "text-2xl"
+          className={`m-0 font-medium text-[var(--ws-color-text)] ${
+            projectorMode ? "text-2xl" : "text-xl"
           }`}
         >
           {slide.num} · {slide.title}
@@ -248,7 +248,7 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
                   ]}
                 />
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[var(--ws-color-text)]">
+                  <span className="font-medium text-[var(--ws-color-text)]">
                     问卷数据 → 空间坐标映射卡
                   </span>
                   <span className="text-xs text-[var(--ws-color-text-tertiary)]">
@@ -259,17 +259,17 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
                   <div className="space-y-3">
                     <div className="space-y-1.5 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm font-bold text-[var(--ws-color-text)]">
+                        <span className="text-sm font-medium text-[var(--ws-color-text)]">
                           {focusedSample.name}
                         </span>
                         <span
-                          className="rounded px-2 py-0.5 text-xs font-semibold text-white"
+                          className="rounded px-2 py-0.5 text-xs font-medium text-white"
                           style={{ backgroundColor: LABEL_META[focusedSample.label].color }}
                         >
                           标签：{focusedSample.label}
                         </span>
                       </div>
-                      <div className="font-mono text-xs font-semibold tabular-nums text-[var(--ws-color-primary)]">
+                      <div className="font-mono text-xs font-medium tabular-nums text-[var(--ws-color-primary)]">
                         当前 2D 投影 = ({focusedSample.features[xIndex]}, {focusedSample.features[yIndex]})
                       </div>
                     </div>
@@ -287,14 +287,14 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
                               <span
                                 className={cn(
                                   isAxis
-                                    ? "font-semibold text-[var(--ws-color-primary)]"
+                                    ? "font-medium text-[var(--ws-color-primary)]"
                                     : "text-[var(--ws-color-text-secondary)]",
                                 )}
                               >
                                 {dim.name}
                                 {dim.index === xIndex ? " (X)" : dim.index === yIndex ? " (Y)" : ""}
                               </span>
-                              <span className="font-mono font-semibold tabular-nums">
+                              <span className="font-mono font-medium tabular-nums">
                                 {val} 天
                               </span>
                             </div>
@@ -320,7 +320,7 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
 
             {slideIdx === 1 && nearest && (
               <div className="space-y-3">
-                <div className="font-semibold text-[var(--ws-color-text)]">切换距离尺子对比</div>
+                <div className="font-medium text-[var(--ws-color-text)]">切换距离尺子对比</div>
                 <div className="grid grid-cols-2 gap-2">
                   {(
                     [
@@ -361,7 +361,7 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
                   ]}
                 />
                 <div className="space-y-1.5 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 font-mono tabular-nums">
-                  <div className="font-sans font-semibold text-[var(--ws-color-text)]">
+                  <div className="font-sans font-medium text-[var(--ws-color-text)]">
                     到最近同学 {nearest.sample.name} 的实时算式：
                   </div>
                   <div className="text-[var(--ws-color-text-secondary)]">
@@ -374,7 +374,7 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
                       tex={String.raw`\Delta y = |${queryPoint[1].toFixed(1)} - ${nearest.sample.features[yIndex]}| = ${Math.abs(queryPoint[1] - nearest.sample.features[yIndex]).toFixed(1)}`}
                     />
                   </div>
-                  <div className="border-t border-[var(--ws-color-border-secondary)] pt-2 text-sm font-bold text-[var(--ws-color-primary)]">
+                  <div className="border-t border-[var(--ws-color-border-secondary)] pt-2 text-sm font-medium text-[var(--ws-color-primary)]">
                     <MathFormula
                       tex={
                         demoMetric === "euclidean"
@@ -394,21 +394,21 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
                   const linf = Math.max(dx, dy);
                   return (
                     <div className="space-y-1.5 rounded-lg border border-[var(--ws-color-border-secondary)] p-3">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text-secondary)]">
+                      <div className="text-xs font-medium text-[var(--ws-color-text-secondary)]">
                         同一对点的 3 把距离尺子实时对照
                       </div>
                       <div className="grid grid-cols-3 gap-2 pt-1 font-mono tabular-nums">
                         <div className="rounded bg-[var(--ws-color-surface-2)] p-2 text-center">
                           <div className="font-sans text-xs text-[var(--ws-color-text-tertiary)]">欧氏 L2</div>
-                          <div className="mt-0.5 text-sm font-bold text-[var(--ws-color-primary)]">{l2.toFixed(2)}</div>
+                          <div className="mt-0.5 text-sm font-medium text-[var(--ws-color-primary)]">{l2.toFixed(2)}</div>
                         </div>
                         <div className="rounded bg-[var(--ws-color-surface-2)] p-2 text-center">
                           <div className="font-sans text-xs text-[var(--ws-color-text-tertiary)]">曼哈顿 L1</div>
-                          <div className="mt-0.5 text-sm font-bold text-indigo-600">{l1.toFixed(2)}</div>
+                          <div className="mt-0.5 text-sm font-medium text-indigo-600">{l1.toFixed(2)}</div>
                         </div>
                         <div className="rounded bg-[var(--ws-color-surface-2)] p-2 text-center">
                           <div className="font-sans text-xs text-[var(--ws-color-text-tertiary)]">切比雪夫</div>
-                          <div className="mt-0.5 text-sm font-bold text-amber-700">{linf.toFixed(2)}</div>
+                          <div className="mt-0.5 text-sm font-medium text-amber-700">{linf.toFixed(2)}</div>
                         </div>
                       </div>
                       <p className="m-0 pt-1 text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
@@ -424,7 +424,7 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
 
             {slideIdx === 2 && (
               <div className="space-y-3">
-                <div className="flex items-center justify-between font-semibold text-[var(--ws-color-text)]">
+                <div className="flex items-center justify-between font-medium text-[var(--ws-color-text)]">
                   <span>实时调 K 与投票方式</span>
                   <span
                     className="rounded px-2 py-0.5 text-white"
@@ -440,7 +440,7 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
                       type="button"
                       onClick={() => setDemoK(kv)}
                       className={cn(
-                        "rounded border px-2.5 py-1 font-mono font-semibold tabular-nums",
+                        "rounded border px-2.5 py-1 font-mono font-medium tabular-nums",
                         demoK === kv
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary)] text-white"
                           : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
@@ -499,7 +499,7 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
                 )}
 
                 <div className="space-y-1 border-t border-[var(--ws-color-border-secondary)] pt-2">
-                  <div className="font-semibold text-[var(--ws-color-text-secondary)]">
+                  <div className="font-medium text-[var(--ws-color-text-secondary)]">
                     逐位邻居投票明细：
                   </div>
                   {prediction.neighbors.map((n) => (
@@ -551,10 +551,10 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
               key={item.no}
               className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5"
             >
-              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                 {item.no}
               </span>
-              <h3 className="mt-1 m-0 text-base font-semibold text-[var(--ws-color-text)]">
+              <h3 className="mt-1 m-0 text-base font-medium text-[var(--ws-color-text)]">
                 {item.title}
               </h3>
               <p className="mt-1.5 m-0 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -589,7 +589,7 @@ export const KnnStepTheory: React.FC<KnnStepTheoryProps> = ({
             <ArrowRight className="h-3.5 w-3.5" />
           </Button>
         ) : (
-          <Button type="button" onClick={onNext} className="h-9 gap-1.5 px-5 text-xs font-semibold">
+          <Button type="button" onClick={onNext} className="h-9 gap-1.5 px-5 text-xs font-medium">
             <span>进入 ④ 试验探究平台</span>
             <ArrowRight className="h-4 w-4" />
           </Button>

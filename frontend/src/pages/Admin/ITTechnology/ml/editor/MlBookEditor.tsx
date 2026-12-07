@@ -364,7 +364,7 @@ const MlBookEditor: React.FC<Props> = ({ onBack }) => {
           <span aria-hidden="true" className="h-4 w-px shrink-0 bg-[var(--ws-color-border-secondary)]" />
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <BookOpen className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <h1 className="truncate text-sm font-semibold text-text-base">ML 学习书编辑器</h1>
+            <h1 className="truncate text-sm font-medium text-text-base">ML 学习书编辑器</h1>
             <span className="ws-editor-detail hidden truncate text-xs text-text-tertiary sm:inline tabular-nums">
               {bookTitle} · {chapters.length} 章 · {enabledCount} 启用
             </span>

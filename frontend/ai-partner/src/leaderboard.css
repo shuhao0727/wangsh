@@ -14,15 +14,19 @@
 .partner-floating button:disabled, .partner-auth button:disabled { opacity: .6; cursor: not-allowed; }
 .partner-floating .partner-launcher {
   position: fixed; left: max(20px, env(safe-area-inset-left)); top: max(20px, env(safe-area-inset-top));
-  z-index: 1100; background: var(--ws-color-primary); color: var(--ws-color-surface);
-  font-weight: 700; padding: 11px 18px;
+  z-index: 1100; background: var(--ws-color-surface); color: var(--ws-color-primary-active);
+  border-color: color-mix(in srgb, var(--ws-color-primary) 35%, transparent);
+  box-shadow: var(--ws-shadow-sm); font-weight: 550; padding: 9px 16px;
+}
+.partner-floating .partner-launcher:hover:not(:disabled) {
+  background: var(--ws-color-primary-soft);
 }
 .partner-panel {
   position: fixed; z-index: 1101; left: max(20px, env(safe-area-inset-left)); top: max(82px, calc(env(safe-area-inset-top) + 62px));
   width: min(440px, calc(100vw - 32px)); max-height: min(70dvh, 600px); overflow: auto;
   box-sizing: border-box; padding: 18px; background: var(--ws-color-surface);
   border: var(--ws-border-width) solid var(--ws-color-border); border-radius: var(--ws-radius-lg);
-  box-shadow: var(--ws-shadow-lg);
+  box-shadow: var(--ws-shadow-sm);
 }
 .partner-panel header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .partner-panel h2 { margin: 0; font-size: 18px; }
@@ -35,7 +39,7 @@
 .partner-panel th, .partner-panel td { border-bottom: 1px solid var(--ws-color-border); text-align: left; padding: 9px 6px; overflow-wrap: anywhere; }
 .partner-panel th { background: var(--ws-color-surface-2); font-size: 12px; }
 .partner-panel th:first-child, .partner-panel th:last-child { width: 44px; }
-.partner-panel .partner-me { background: var(--ws-color-primary-muted); font-weight: 700; }
+.partner-panel .partner-me { background: var(--ws-color-primary-muted); font-weight: 550; }
 .partner-auth { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; font-size: 12px; }
 .partner-auth span { flex: 1 0 100%; overflow-wrap: anywhere; }
 

@@ -36,13 +36,13 @@ export default function ImportResultDialog({ result, onClose }: {
         <dl className="m-0 grid grid-cols-3 gap-2.5" aria-label="导入统计">
           <div className="rounded-[var(--ws-radius-sm)] bg-success-soft px-3.5 py-2.5">
             <dt className="text-xs text-text-secondary">新增</dt>
-            <dd className="m-0 mt-1 font-mono text-lg font-semibold tabular-nums text-success">
+            <dd className="m-0 mt-1 font-mono text-base font-medium tabular-nums text-success">
               {result.imported_count}
             </dd>
           </div>
           <div className="rounded-[var(--ws-radius-sm)] bg-primary-soft px-3.5 py-2.5">
             <dt className="text-xs text-text-secondary">更新</dt>
-            <dd className="m-0 mt-1 font-mono text-lg font-semibold tabular-nums text-primary">
+            <dd className="m-0 mt-1 font-mono text-base font-medium tabular-nums text-primary">
               {result.updated_count}
             </dd>
           </div>
@@ -55,7 +55,7 @@ export default function ImportResultDialog({ result, onClose }: {
             <dt className="text-xs text-text-secondary">失败</dt>
             <dd
               className={cn(
-                "m-0 mt-1 font-mono text-lg font-semibold tabular-nums",
+                "m-0 mt-1 font-mono text-base font-medium tabular-nums",
                 result.error_count > 0 ? "text-error" : "text-[var(--ws-color-text-tertiary)]",
               )}
             >

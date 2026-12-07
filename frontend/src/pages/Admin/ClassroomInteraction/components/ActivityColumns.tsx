@@ -375,7 +375,7 @@ export const getActivityColumns = (
           <span
             className={cn(
               "whitespace-nowrap font-mono text-sm tabular-nums",
-              count > 0 ? "font-semibold text-primary" : "text-text-tertiary",
+              count > 0 ? "font-medium text-primary" : "text-text-tertiary",
             )}
           >
             {count.toLocaleString("zh-CN")}

@@ -36,6 +36,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { showMessage } from "@/lib/toast";
+import { copyTextSafe } from "@/lib/clipboard";
 import useAuth from "@hooks/useAuth";
 import { useITGameDownload } from "@hooks/queries/useITGamesQuery";
 import { gamesApi } from "@services/it/games";
@@ -207,31 +208,20 @@ export const GameDetailModal: React.FC<Props> = ({ open, onClose, game }) => {
 
   const handleCopySha = async () => {
     if (!localGame.file_sha256) return;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(localGame.file_sha256);
-      } else {
-        const textarea = document.createElement("textarea");
-        textarea.value = localGame.file_sha256;
-        textarea.setAttribute("readonly", "true");
-        textarea.className = "sr-only";
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand("copy");
-        textarea.remove();
-      }
-      setCopiedSha(true);
-      showMessage.success("已复制 SHA-256 校验码");
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = window.setTimeout(() => {
-        setCopiedSha(false);
-        copyTimerRef.current = null;
-      }, 2000);
-    } catch {
+    const ok = await copyTextSafe(localGame.file_sha256);
+    if (!ok) {
       showMessage.error("复制失败，请手动复制");
+      return;
     }
+    setCopiedSha(true);
+    showMessage.success("已复制 SHA-256 校验码");
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedSha(false);
+      copyTimerRef.current = null;
+    }, 2000);
   };
 
   return (

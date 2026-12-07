@@ -124,7 +124,7 @@ const CircleProgress = ({
           strokeDashoffset={dashOffset}
         />
       </svg>
-      <span className="absolute text-xs font-semibold text-text-secondary">
+      <span className="absolute text-xs font-medium text-text-secondary">
         {Math.round(safePercent)}%
       </span>
     </div>
@@ -567,7 +567,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
           const sortedItems = [...activePlan.items].sort((a, b) => a.order_index - b.order_index);
           return (
             <div className="border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-[var(--ws-space-3)] pt-[var(--ws-space-2)] pb-[var(--ws-space-2)]">
-              <div className="mb-1.5 text-xs font-semibold tracking-wide text-[var(--ws-color-purple)]">{activePlan.title}</div>
+              <div className="mb-1.5 text-xs font-medium tracking-wide text-[var(--ws-color-purple)]">{activePlan.title}</div>
               {/* 横排题号进度 */}
               <div className="flex flex-wrap gap-1.5">
                 {sortedItems.map((item, idx) => {
@@ -606,7 +606,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                           outlineOffset: 1,
                           opacity: isPending ? 0.5 : 1,
                         }}
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-all ${isPending ? "cursor-not-allowed" : "cursor-pointer"}`}
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums transition-all ${isPending ? "cursor-not-allowed" : "cursor-pointer"}`}
                       >
                         {idx + 1}
                       </div>
@@ -625,7 +625,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
             <div className="mb-3 flex justify-center">
               <Badge
                 variant={remaining <= 10 ? "danger" : remaining <= 30 ? "warning" : "info"}
-                className="inline-flex items-center gap-1.5 px-3 py-1 text-sm font-semibold tabular-nums"
+                className="inline-flex items-center gap-1.5 px-3 py-1 text-sm font-medium tabular-nums"
               >
                 <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 {formatTime(remaining)}
@@ -656,7 +656,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
           {/* VOTE */}
           {view === "vote" && activity && (
             <div>
-              <div className="mb-4 text-base font-semibold leading-relaxed text-text-base">{activity.title}</div>
+              <div className="mb-4 text-base font-medium leading-relaxed text-text-base">{activity.title}</div>
               {activity.allow_multiple ? (
                 <div className="flex flex-col gap-2">
                   {(activity.options || []).map((opt) => {
@@ -748,7 +748,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
             };
             return (
               <div>
-                <div className="mb-3 text-base font-semibold leading-relaxed text-text-base">{activity.title}</div>
+                <div className="mb-3 text-base font-medium leading-relaxed text-text-base">{activity.title}</div>
                 {codeTemplate && (
                   <pre className="mb-4 overflow-auto break-all whitespace-pre-wrap rounded-md bg-code-bg px-[var(--ws-space-2)] py-[var(--ws-space-2)] font-mono text-sm leading-[1.6] text-code-text">
                     {renderCodeWithBlanks(codeTemplate)}
@@ -774,7 +774,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                 <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]">
                   <CircleCheck className="h-6 w-6" />
                 </div>
-                <div className="mb-2 text-base font-semibold text-text-base">已提交</div>
+                <div className="mb-2 text-base font-medium text-text-base">已提交</div>
                 <div className="mb-3 rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 text-left text-xs leading-relaxed text-text-secondary">
                   {activity.title}
                 </div>
@@ -789,7 +789,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
           {/* RESULT */}
           {view === "result" && activity && (
             <div>
-              <div className="mb-3 text-base font-semibold leading-relaxed text-text-base">{activity.title}</div>
+              <div className="mb-3 text-base font-medium leading-relaxed text-text-base">{activity.title}</div>
               <div
                 className={cn(
                   "mb-4 rounded-md border px-4 py-3",
@@ -803,7 +803,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                 <div className="mb-1 text-xs text-text-tertiary">我的答案</div>
                 <div
                   className={cn(
-                    "text-base font-bold",
+                    "text-base font-medium",
                     isCorrect === true
                       ? "text-[var(--ws-color-success)]"
                       : isCorrect === false
@@ -819,7 +819,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
               </div>
               {stats && activity.activity_type === "vote" && Array.isArray(activity.options) && (
                 <div>
-                  <div className="mb-2.5 text-sm font-semibold text-text-secondary">班级投票结果 <span className="text-xs font-normal text-text-tertiary tabular-nums">· {stats.total_responses} 人参与</span></div>
+                  <div className="mb-2.5 text-sm font-medium text-text-secondary">班级投票结果 <span className="text-xs font-normal text-text-tertiary tabular-nums">· {stats.total_responses} 人参与</span></div>
                   {(activity.options as OptionItem[]).map((opt) => {
                     const count = stats.option_counts?.[opt.key] || 0;
                     const pct = stats.total_responses > 0 ? Math.round(count / stats.total_responses * 100) : 0;
@@ -828,7 +828,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                     return (
                       <div key={opt.key} className="mb-2.5">
                         <div className="mb-1 flex items-center justify-between text-sm">
-                          <span className={cn(isCorrectOpt ? "font-semibold text-[var(--ws-color-success)]" : "text-text-base")}>
+                          <span className={cn(isCorrectOpt ? "font-medium text-[var(--ws-color-success)]" : "text-text-base")}>
                             {opt.key}. {opt.text}
                             {isMyAnswer && (
                               <Badge variant="purple" className="ml-[var(--ws-space-1)] px-[var(--ws-space-1)] py-0 text-xs">
@@ -875,7 +875,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                     关闭
                   </Button>
                 </div>
-                <div className="mb-3.5 text-base font-semibold leading-relaxed text-text-base">{reviewActivity.title}</div>
+                <div className="mb-3.5 text-base font-medium leading-relaxed text-text-base">{reviewActivity.title}</div>
                 <div
                   className={cn(
                     "mb-3.5 rounded-md border px-3.5 py-2.5",
@@ -889,7 +889,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                   <div className="mb-0.5 text-xs text-text-tertiary">我的答案</div>
                   <div
                     className={cn(
-                      "text-sm font-bold",
+                      "text-sm font-medium",
                       ans?.is_correct === true
                         ? "text-[var(--ws-color-success)]"
                         : ans?.is_correct === false
@@ -906,7 +906,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                 </div>
                 {reviewActivity.activity_type === "vote" && Array.isArray(reviewActivity.options) && (
                   <div className="mb-3.5">
-                    <div className="mb-2 text-sm font-semibold text-text-secondary">班级投票结果
+                    <div className="mb-2 text-sm font-medium text-text-secondary">班级投票结果
                       {reviewStats && <span className="text-xs font-normal text-text-tertiary tabular-nums"> · {reviewStats.total_responses} 人参与</span>}
                     </div>
                     {(reviewActivity.options as OptionItem[]).map((opt) => {
@@ -917,7 +917,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
                       return (
                         <div key={opt.key} className="mb-2.5">
                           <div className="mb-0.5 flex items-center justify-between text-sm">
-                            <span className={cn(isCorrectOpt ? "font-semibold text-[var(--ws-color-success)]" : "text-text-base")}>
+                            <span className={cn(isCorrectOpt ? "font-medium text-[var(--ws-color-success)]" : "text-text-base")}>
                               {opt.key}. {opt.text}
                               {isMyAns && (
                                 <Badge variant="purple" className="ml-[var(--ws-space-1)] px-[var(--ws-space-1)] py-0 text-xs">

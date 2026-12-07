@@ -44,7 +44,7 @@ const SimpleMarkdown: React.FC<{ text: string }> = ({ text }) => {
             {para.split(/(\*\*[^*]+\*\*|`[^`]+`)/).map((part, j) => {
               if (part.startsWith("**") && part.endsWith("**")) {
                 return (
-                  <strong key={j} className="font-semibold text-text-base">
+                  <strong key={j} className="font-medium text-text-base">
                     {part.slice(2, -2)}
                   </strong>
                 );
@@ -109,7 +109,7 @@ const CircleProgress: React.FC<{ percent: number; size?: number; color?: string;
           dominantBaseline="middle"
           textAnchor="middle"
           fill="var(--ws-color-text)"
-          className="font-mono text-lg font-semibold tabular-nums"
+          className="font-mono text-lg font-medium tabular-nums"
         >
           {clamped}%
         </text>
@@ -199,7 +199,7 @@ export const ActivityDetailContent: React.FC<{ activity: Activity; stats: Activi
                       : "bg-transparent text-text-base",
                   )}
                 >
-                  <span className={cn("mr-1.5 font-mono font-semibold", !isCorrect && "text-text-secondary")}>
+                  <span className={cn("mr-1.5 font-mono font-medium", !isCorrect && "text-text-secondary")}>
                     {opt.key}.
                   </span>
                   <span className={cn(isCorrect && "font-medium")}>{opt.text}</span>
@@ -230,7 +230,7 @@ export const ActivityDetailContent: React.FC<{ activity: Activity; stats: Activi
         <div>
           <Separator className="my-3.5" />
           <div className="mb-3 flex items-baseline justify-between gap-2">
-            <span className="text-base font-semibold text-text-base">答题统计</span>
+            <span className="text-base font-medium text-text-base">答题统计</span>
             <span className="font-mono text-xs tabular-nums text-text-tertiary">
               {stats.total_responses.toLocaleString("zh-CN")} 人参与
             </span>
@@ -244,7 +244,7 @@ export const ActivityDetailContent: React.FC<{ activity: Activity; stats: Activi
               return (
                 <div key={opt.key} className="mb-3 last:mb-0">
                   <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
-                    <span className={cn("min-w-0 truncate", isCorrect ? "font-semibold text-[var(--ws-color-success)]" : "text-text-base")}>
+                    <span className={cn("min-w-0 truncate", isCorrect ? "font-medium text-[var(--ws-color-success)]" : "text-text-base")}>
                       <span className="mr-1 font-mono">{opt.key}.</span>
                       {opt.text}
                     </span>
@@ -309,7 +309,7 @@ export const ActivityDetailContent: React.FC<{ activity: Activity; stats: Activi
         <div>
           <Separator className="my-3.5" />
           <div className="mb-2.5 flex items-center gap-2">
-            <span className="text-base font-semibold text-text-base">AI 分析</span>
+            <span className="text-base font-medium text-text-base">AI 分析</span>
             <Badge variant={analysisStatus.variant}>{analysisStatus.text}</Badge>
           </div>
           {activity.analysis_status === "success" && activity.analysis_result && (
@@ -375,7 +375,7 @@ export const ActivityDetailDrawer: React.FC<Props> = ({
     <SheetContent side="right" className="flex w-[min(92vw,42rem)] flex-col gap-0 p-0 sm:max-w-[42rem]">
       <SheetHeader className="shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-[image:var(--ws-chat-side-bg)] px-6 py-4 pr-12 text-left">
         <div className="flex items-center gap-2">
-          <SheetTitle className="truncate text-lg font-semibold leading-snug text-text-base">
+          <SheetTitle className="truncate text-base font-medium leading-snug text-text-base">
             {activity?.title || "活动详情"}
           </SheetTitle>
           {loading ? (

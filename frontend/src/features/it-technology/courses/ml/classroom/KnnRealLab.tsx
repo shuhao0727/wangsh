@@ -77,7 +77,7 @@ const DualKScanChart: React.FC<{
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-[var(--ws-color-text)]">
+        <span className="font-medium text-[var(--ws-color-text)]">
           K=1～19 全程留一法扫描（点击圆点可直接切到该 K 值）
         </span>
         <div className="flex items-center gap-4">
@@ -173,7 +173,7 @@ const DualKScanChart: React.FC<{
                   textAnchor="middle"
                   fontSize={12}
                   fill={isCur ? "#086F60" : "#64748B"}
-                  fontWeight={isCur ? 700 : 400}
+                  fontWeight={isCur ? 550 : 400}
                   className="font-mono"
                 >
                   {d.k}
@@ -388,7 +388,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
         >
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
-            <span className="font-semibold text-[var(--ws-color-text)]">
+            <span className="font-medium text-[var(--ws-color-text)]">
               实时在线预测台
             </span>
             <span className="hidden font-mono text-xs tabular-nums text-[var(--ws-color-text-tertiary)] sm:inline">
@@ -398,7 +398,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
           <div className="flex items-center gap-2">
             <span className="text-xs text-[var(--ws-color-text-secondary)]">当前模型预测：</span>
             <span
-              className="rounded px-2 py-0.5 text-xs font-semibold text-white"
+              className="rounded px-2 py-0.5 text-xs font-medium text-white"
               style={{ backgroundColor: LABEL_META[myPrediction.predictedLabel].color }}
             >
               {myPrediction.predictedLabel}
@@ -420,7 +420,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
                 <div key={dim.index} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-[var(--ws-color-text-secondary)]">{dim.name}</span>
-                    <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                    <span className="font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
                       {myProfile[dim.index]} 天
                     </span>
                   </div>
@@ -521,7 +521,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
                     <p className="m-0">不偷看自己的答案，才能测出真实泛化能力。</p>
                   </ConceptTipPopover>
                 </div>
-                <div className="mt-0.5 font-mono text-3xl font-bold tabular-nums text-[var(--ws-color-primary)]">
+                <div className="mt-0.5 font-mono text-xl font-medium tabular-nums text-[var(--ws-color-primary)]">
                   {loocv.accuracy.toFixed(1)}%
                 </div>
               </div>
@@ -558,8 +558,8 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
             {/* K 滑块 */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-[var(--ws-color-text)]">邻居数 K</span>
-                <span className="font-mono text-sm font-bold tabular-nums text-[var(--ws-color-primary)]">
+                <span className="font-medium text-[var(--ws-color-text)]">邻居数 K</span>
+                <span className="font-mono text-sm font-medium tabular-nums text-[var(--ws-color-primary)]">
                   K = {config.k}
                 </span>
               </div>
@@ -576,7 +576,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
 
             {/* 特征维度 */}
             <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-              <div className="font-semibold text-[var(--ws-color-text)]">参与计算的特征维度</div>
+              <div className="font-medium text-[var(--ws-color-text)]">参与计算的特征维度</div>
               <div className="grid grid-cols-3 gap-1.5">
                 {(
                   [
@@ -628,7 +628,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
 
             {/* 距离度量 + 投票 */}
             <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-              <div className="font-semibold text-[var(--ws-color-text)]">距离公式与投票权重</div>
+              <div className="font-medium text-[var(--ws-color-text)]">距离公式与投票权重</div>
               <div className="grid grid-cols-3 gap-1.5">
                 {(
                   [
@@ -696,7 +696,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
 
             {/* 数据预处理：量纲陷阱 + 缩放 + 去异常 */}
             <div className="space-y-2.5 border-t border-[var(--ws-color-border-secondary)] pt-3">
-              <div className="font-semibold text-[var(--ws-color-text)]">数据预处理与清洗</div>
+              <div className="font-medium text-[var(--ws-color-text)]">数据预处理与清洗</div>
               <div className="grid grid-cols-3 gap-1.5">
                 {(
                   [
@@ -835,7 +835,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
                   type="button"
                   onClick={() => setDiagTab(t.key)}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
+                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
                     active
                       ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary)] text-white"
                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]",
@@ -934,17 +934,17 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3.5 text-xs">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-[var(--ws-color-text)]">
+                      <span className="font-medium text-[var(--ws-color-text)]">
                         {selectedSample.name}
                       </span>
                       <span
-                        className="rounded px-2 py-0.5 text-xs font-semibold text-white"
+                        className="rounded px-2 py-0.5 text-xs font-medium text-white"
                         style={{ backgroundColor: LABEL_META[selectedSample.label].color }}
                       >
                         真实：{selectedSample.label}
                       </span>
                       {misIds.includes(selectedSample.id) && (
-                        <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
+                        <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
                           当前配置下被错判
                         </span>
                       )}
@@ -977,7 +977,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
             <div className="space-y-4">
               <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-[var(--ws-color-text)]">
+                  <span className="font-medium text-[var(--ws-color-text)]">
                     4×4 混淆矩阵（行 = 真实类别，列 = AI 预测；点击非对角格子可筛选对应错判）
                   </span>
                   {selectedCell && (
@@ -1001,7 +1001,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
                         {LABELS.map((l) => (
                           <th
                             key={l}
-                            className="border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2 font-semibold"
+                            className="border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2 font-medium"
                             style={{ color: LABEL_META[l].color }}
                           >
                             {LABEL_META[l].shortName}
@@ -1013,7 +1013,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
                       {LABELS.map((rowLabel, rIdx) => (
                         <tr key={rowLabel}>
                           <td
-                            className="border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 py-2 text-left font-semibold"
+                            className="border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 py-2 text-left font-medium"
                             style={{ color: LABEL_META[rowLabel].color }}
                           >
                             {LABEL_META[rowLabel].shortName}
@@ -1034,7 +1034,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
                                   }
                                 }}
                                 className={cn(
-                                  "border border-[var(--ws-color-border-secondary)] p-2.5 font-mono text-sm font-bold tabular-nums transition-colors",
+                                  "border border-[var(--ws-color-border-secondary)] p-2.5 font-mono text-sm font-medium tabular-nums transition-colors",
                                   isDiag
                                     ? "bg-emerald-50/70 text-[var(--ws-color-success)]"
                                     : val > 0
@@ -1057,7 +1057,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
               {/* 错判样本解剖 */}
               <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-3">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[var(--ws-color-text)]">
+                  <span className="font-medium text-[var(--ws-color-text)]">
                     错判样本解剖（共 {filteredMisclassified.length} 人）
                   </span>
                   <span className="text-[var(--ws-color-text-tertiary)]">
@@ -1079,11 +1079,11 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
                       >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-semibold text-[var(--ws-color-text)]">
+                            <span className="font-medium text-[var(--ws-color-text)]">
                               {m.sample.name}
                             </span>
                             {m.sample.isOutlier && (
-                              <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">
+                              <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800">
                                 <AlertTriangle className="h-3 w-3" />
                                 标注异常
                               </span>
@@ -1131,7 +1131,7 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
               <div className="grid gap-3 sm:grid-cols-3 text-xs">
                 <div className="rounded-lg bg-[var(--ws-color-primary-soft)] p-3">
                   <div className="text-[var(--ws-color-primary)]">当前最优甜点</div>
-                  <div className="mt-1 font-mono text-base font-bold tabular-nums text-[var(--ws-color-primary)]">
+                  <div className="mt-1 font-mono text-base font-medium tabular-nums text-[var(--ws-color-primary)]">
                     K={bestKInfo.k} ({bestKInfo.mode}) · {bestKInfo.acc.toFixed(1)}%
                   </div>
                 </div>
@@ -1155,11 +1155,11 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
           {diagTab === "logs" && (
             <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-[var(--ws-color-text)]">
+                <span className="font-medium text-[var(--ws-color-text)]">
                   小组科学实验记录台账（点「加载」可瞬间回放任意一组参数）
                 </span>
                 {progress.bestLabAcc !== undefined && (
-                  <span className="font-mono font-semibold tabular-nums text-[var(--ws-color-primary)]">
+                  <span className="font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
                     历史最高：{progress.bestLabAcc.toFixed(1)}%
                   </span>
                 )}
@@ -1194,13 +1194,13 @@ export const KnnRealLab: React.FC<KnnRealLabProps> = ({
                           </div>
 
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-base font-bold tabular-nums text-[var(--ws-color-primary)]">
+                            <span className="font-mono text-base font-medium tabular-nums text-[var(--ws-color-primary)]">
                               {log.accuracy.toFixed(1)}%
                             </span>
                             {delta !== null && Math.abs(delta) >= 0.05 && (
                               <span
                                 className={cn(
-                                  "rounded px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums",
+                                  "rounded px-1.5 py-0.5 font-mono text-xs font-medium tabular-nums",
                                   delta > 0
                                     ? "bg-emerald-100 text-emerald-700"
                                     : "bg-red-100 text-red-700",

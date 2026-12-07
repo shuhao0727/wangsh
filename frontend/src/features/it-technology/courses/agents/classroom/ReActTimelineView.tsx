@@ -88,7 +88,7 @@ export const ReActTimelineView: React.FC<ReActTimelineViewProps> = ({ result }) 
             <div className="text-xs text-[var(--ws-color-text-secondary)]">{m.label}</div>
             <div
               className={cn(
-                "mt-0.5 font-mono text-lg font-bold tabular-nums",
+                "mt-0.5 font-mono text-lg font-medium tabular-nums",
                 m.primary
                   ? "text-[var(--ws-color-primary)]"
                   : m.val < 60
@@ -104,7 +104,7 @@ export const ReActTimelineView: React.FC<ReActTimelineViewProps> = ({ result }) 
 
       <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-[var(--ws-color-text)]">
+          <span className="font-medium text-[var(--ws-color-text)]">
             ReAct 执行轨迹（共 {result.steps.length} 步 · 调用工具 {result.toolsCalled.length} 次）
           </span>
           <span className="font-mono text-xs text-[var(--ws-color-text-tertiary)]">
@@ -125,7 +125,7 @@ export const ReActTimelineView: React.FC<ReActTimelineViewProps> = ({ result }) 
                   )}
                 />
                 <div className={cn("rounded-lg border p-3 space-y-1.5", meta.badge)}>
-                  <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
                     <span className="inline-flex items-center gap-1.5">
                       <Icon className="h-3.5 w-3.5 shrink-0" />
                       <span>{s.title}</span>

@@ -264,7 +264,7 @@ const TypstMetricsPanel: React.FC<TypstMetricsPanelProps> = ({
                 <div className="flex items-center justify-between border-b border-[var(--ws-color-border-secondary)] pb-2.5">
                   <div className="flex items-center gap-2">
                     <Activity className="h-4 w-4 text-primary" aria-hidden="true" />
-                    <h2 className="text-sm font-semibold text-text-base">计数与命中率</h2>
+                    <h2 className="text-sm font-medium text-text-base">计数与命中率</h2>
                   </div>
                   <span className="text-xs text-text-tertiary">累计统计</span>
                 </div>
@@ -272,14 +272,14 @@ const TypstMetricsPanel: React.FC<TypstMetricsPanelProps> = ({
                 <div className="grid min-h-[4.375rem] grid-cols-1 gap-4 border-b border-[var(--ws-color-border-secondary)] pb-3.5 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-[var(--ws-color-border-secondary)]">
                   <div className="sm:pr-4">
                     <div className="text-xs text-text-tertiary">总编译次数</div>
-                    <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-text-base">
+                    <div className="mt-1 font-mono text-xl font-medium tabular-nums text-text-base">
                       {fmtCount(counts?.total)}
                     </div>
                   </div>
                   <div className="sm:pl-4">
                     <div className="text-xs text-text-tertiary">近期命中率</div>
                     <div className="mt-1 flex items-center gap-3">
-                      <span className="font-mono text-2xl font-semibold tabular-nums text-primary">
+                      <span className="font-mono text-xl font-medium tabular-nums text-primary">
                         {hitRatePct !== null ? `${hitRatePct}%` : "—"}
                       </span>
                       <div
@@ -329,7 +329,7 @@ const TypstMetricsPanel: React.FC<TypstMetricsPanelProps> = ({
                 <div className="flex items-center justify-between border-b border-[var(--ws-color-border-secondary)] pb-2.5">
                   <div className="flex items-center gap-2">
                     <Timer className="h-4 w-4 text-[var(--ws-color-info)]" aria-hidden="true" />
-                    <h2 className="text-sm font-semibold text-text-base">耗时分布</h2>
+                    <h2 className="text-sm font-medium text-text-base">耗时分布</h2>
                   </div>
                   <span className="font-mono text-xs text-text-tertiary tabular-nums">
                     样本 {fmtCount(dur?.n)} · 单位 ms
@@ -339,13 +339,13 @@ const TypstMetricsPanel: React.FC<TypstMetricsPanelProps> = ({
                 <div className="grid min-h-[4.375rem] grid-cols-2 divide-x divide-[var(--ws-color-border-secondary)] border-b border-[var(--ws-color-border-secondary)] pb-3.5">
                   <div className="pr-4">
                     <div className="text-xs text-text-tertiary">编译 P95 (ms)</div>
-                    <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-primary">
+                    <div className="mt-1 font-mono text-xl font-medium tabular-nums text-primary">
                       {fmtMs(dur?.p95)}
                     </div>
                   </div>
                   <div className="pl-4">
                     <div className="text-xs text-text-tertiary">等待 P95 (ms)</div>
-                    <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-text-base">
+                    <div className="mt-1 font-mono text-xl font-medium tabular-nums text-text-base">
                       {fmtMs(waited?.p95)}
                     </div>
                   </div>

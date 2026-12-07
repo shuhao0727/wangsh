@@ -172,7 +172,7 @@ export const AgentDualEngineBar: React.FC<AgentDualEngineBarProps> = ({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-md bg-[var(--ws-color-primary-soft)] px-2 py-1 font-semibold text-[var(--ws-color-primary)]">
+          <span className="inline-flex items-center gap-1 rounded-md bg-[var(--ws-color-primary-soft)] px-2 py-1 font-medium text-[var(--ws-color-primary)]">
             {engineMode === "live" ? <Wifi className="h-3.5 w-3.5" /> : <CloudOff className="h-3.5 w-3.5" />}
             <span>{lessonLabel} · 双引擎模式</span>
           </span>
@@ -303,7 +303,7 @@ export const AgentDualEngineBar: React.FC<AgentDualEngineBarProps> = ({
 
           <div className="grid gap-3 md:grid-cols-2">
             <div className="space-y-1.5 rounded-lg border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-3">
-              <div className="flex items-center gap-1 font-semibold text-[var(--ws-color-primary)]">
+              <div className="flex items-center gap-1 font-medium text-[var(--ws-color-primary)]">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>离线确定性引擎输出</span>
               </div>
@@ -311,7 +311,7 @@ export const AgentDualEngineBar: React.FC<AgentDualEngineBarProps> = ({
             </div>
 
             <div className="space-y-1.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3">
-              <div className="flex items-center gap-1 font-semibold text-[var(--ws-color-indigo)]">
+              <div className="flex items-center gap-1 font-medium text-[var(--ws-color-indigo)]">
                 <Bot className="h-3.5 w-3.5" />
                 <span>站内真实大模型输出 {liveStreaming ? "（生成中...）" : ""}</span>
               </div>

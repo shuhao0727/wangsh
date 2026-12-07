@@ -400,12 +400,12 @@ const TaskAnalysisComparePage: React.FC = () => {
                   .map((item) => {
                     const count = Number(item.value || 0);
                     const pct = total > 0 ? `（${Math.round((count / total) * 100)}%）` : "";
-                    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:0.2rem;"><span>${item.marker || ""}${escapeHtml(item.seriesName || "")}</span><strong style="font-variant-numeric:tabular-nums;">${count} 条${pct}</strong></div>`;
+                    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:0.2rem;"><span>${item.marker || ""}${escapeHtml(item.seriesName || "")}</span><strong style="font-weight:500;font-variant-numeric:tabular-nums;">${count} 条${pct}</strong></div>`;
                   })
                   .join("")
               : `<div style="margin-top:0.25rem;color:${theme.textMuted};">暂无 Bloom 层级统计</div>`;
           return [
-            `<div style="max-width:18rem;white-space:normal;line-height:1.45;font-weight:600;color:${theme.textBase};">${fullTitle}</div>`,
+            `<div style="max-width:18rem;white-space:normal;line-height:1.45;font-weight:500;color:${theme.textBase};">${fullTitle}</div>`,
             dateLabel
               ? `<div style="margin-top:0.15rem;color:${theme.textMuted};font-variant-numeric:tabular-nums;">${escapeHtml(dateLabel)} · 合计 ${total} 条</div>`
               : `<div style="margin-top:0.15rem;color:${theme.textMuted};font-variant-numeric:tabular-nums;">合计 ${total} 条</div>`,
@@ -533,11 +533,11 @@ const TaskAnalysisComparePage: React.FC = () => {
                 ? `<span style="margin-left:0.35rem;color:${theme.textMuted};font-variant-numeric:tabular-nums;">${escapeHtml(meta.dateLabel)}</span>`
                 : "";
               const count = Array.isArray(item.value) ? item.value[1] : 0;
-              return `<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-top:0.3rem;"><div style="max-width:15rem;white-space:normal;line-height:1.45;">${item.marker || ""}<span>${title}</span>${datePart}</div><strong style="flex-shrink:0;white-space:nowrap;font-variant-numeric:tabular-nums;">${count} 条</strong></div>`;
+              return `<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-top:0.3rem;"><div style="max-width:15rem;white-space:normal;line-height:1.45;">${item.marker || ""}<span>${title}</span>${datePart}</div><strong style="flex-shrink:0;white-space:nowrap;font-weight:500;font-variant-numeric:tabular-nums;">${count} 条</strong></div>`;
             })
             .join("");
           return [
-            `<div style="font-weight:600;color:${theme.textBase};font-variant-numeric:tabular-nums;">${escapeHtml(minuteHeader)}</div>`,
+            `<div style="font-weight:500;color:${theme.textBase};font-variant-numeric:tabular-nums;">${escapeHtml(minuteHeader)}</div>`,
             `<div style="margin-top:0.3rem;border-top:var(--ws-border-width) solid ${theme.border};padding-top:0.2rem;">${rows}</div>`,
           ].join("");
         },
@@ -672,7 +672,7 @@ const TaskAnalysisComparePage: React.FC = () => {
           </Button>
           <div className="h-4 w-px shrink-0 bg-[var(--ws-color-border)]" aria-hidden="true" />
           <div className="flex min-w-0 items-center gap-2">
-            <h1 className="truncate text-[length:var(--ws-text-md)] font-semibold leading-tight tracking-tight text-text-base">
+            <h1 className="truncate text-[length:var(--ws-text-md)] font-medium leading-tight tracking-tight text-text-base">
               多课时对比分析
             </h1>
             <span className="inline-flex shrink-0 items-center rounded-full bg-primary-soft px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums text-primary">
@@ -691,7 +691,7 @@ const TaskAnalysisComparePage: React.FC = () => {
           <section className="overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-surface">
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] px-5 py-4">
               <div>
-                <h2 className="text-base font-semibold text-text-base">对比概览</h2>
+                <h2 className="text-base font-medium text-text-base">对比概览</h2>
                 <p className="mt-0.5 text-xs text-text-tertiary">
                   横向对照各课时的提问规模、任务单外生发问题、爆发点与主问题链推进阶段
                 </p>
@@ -751,7 +751,7 @@ const TaskAnalysisComparePage: React.FC = () => {
                       const total = getTotalQuestions(record);
                       return (
                         <td key={record.compareKey} className="px-5 py-3.5 align-middle">
-                          <span className="font-mono text-base font-semibold tabular-nums text-text-base">
+                          <span className="font-mono text-base font-medium tabular-nums text-text-base">
                             {total}
                           </span>
                           <span className="ml-1 text-xs text-text-tertiary">条</span>
@@ -771,7 +771,7 @@ const TaskAnalysisComparePage: React.FC = () => {
                       return (
                         <td key={record.compareKey} className="px-5 py-3.5 align-middle">
                           <span
-                            className={`font-mono text-base font-semibold tabular-nums ${count > 0 ? "text-warning" : "text-text-tertiary"}`}
+                            className={`font-mono text-base font-medium tabular-nums ${count > 0 ? "text-warning" : "text-text-tertiary"}`}
                           >
                             {count}
                           </span>
@@ -792,7 +792,7 @@ const TaskAnalysisComparePage: React.FC = () => {
                       return (
                         <td key={record.compareKey} className="px-5 py-3.5 align-middle">
                           <span
-                            className={`font-mono text-base font-semibold tabular-nums ${count > 0 ? "text-destructive" : "text-text-tertiary"}`}
+                            className={`font-mono text-base font-medium tabular-nums ${count > 0 ? "text-destructive" : "text-text-tertiary"}`}
                           >
                             {count}
                           </span>
@@ -813,7 +813,7 @@ const TaskAnalysisComparePage: React.FC = () => {
                       return (
                         <td key={record.compareKey} className="px-5 py-3.5 align-middle">
                           <span
-                            className={`font-mono text-base font-semibold tabular-nums ${count > 0 ? "text-[var(--ws-color-indigo)]" : "text-text-tertiary"}`}
+                            className={`font-mono text-base font-medium tabular-nums ${count > 0 ? "text-[var(--ws-color-indigo)]" : "text-text-tertiary"}`}
                           >
                             {count}
                           </span>
@@ -830,7 +830,7 @@ const TaskAnalysisComparePage: React.FC = () => {
           {/* ② Bloom 认知层级对比 */}
           <section className="ws-task-analysis-section">
             <div className="mb-4">
-              <h2 className="text-base font-semibold text-text-base">Bloom 认知层级对比</h2>
+              <h2 className="text-base font-medium text-text-base">Bloom 认知层级对比</h2>
               <p className="mt-0.5 text-xs text-text-tertiary">
                 观察不同课时学生提问在六个认知层级上的结构分布，悬停柱体可查看完整课时标题与各层级占比
               </p>
@@ -850,7 +850,7 @@ const TaskAnalysisComparePage: React.FC = () => {
           {/* ③ 时序提问量对比 */}
           <section className="ws-task-analysis-section">
             <div className="mb-4">
-              <h2 className="text-base font-semibold text-text-base">时序提问量对比</h2>
+              <h2 className="text-base font-medium text-text-base">时序提问量对比</h2>
               <p className="mt-0.5 text-xs text-text-tertiary">
                 X 轴按所选记录的最早时段对齐为课堂相对分钟数，便于比较各课时提问波峰的先后与密度
               </p>
@@ -871,7 +871,7 @@ const TaskAnalysisComparePage: React.FC = () => {
           <section className="ws-task-analysis-section">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold text-text-base">生发问题对比</h2>
+                <h2 className="text-base font-medium text-text-base">生发问题对比</h2>
                 <p className="mt-0.5 text-xs text-text-tertiary">
                   跨课时重复出现的生发问题反映任务单中的系统性盲区，单课时问题可作为课堂即时回应素材
                 </p>
@@ -889,7 +889,7 @@ const TaskAnalysisComparePage: React.FC = () => {
                 <div className="flex items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-error-soft px-4 py-3">
                   <div className="flex min-w-0 items-center gap-2">
                     <AlertCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
-                    <span className="truncate text-sm font-semibold text-destructive">
+                    <span className="truncate text-sm font-medium text-destructive">
                       系统性盲区
                     </span>
                     <span className="hidden text-xs text-text-secondary sm:inline">
@@ -908,7 +908,7 @@ const TaskAnalysisComparePage: React.FC = () => {
                         className="flex items-start justify-between gap-3 py-3 text-sm"
                       >
                         <div className="flex min-w-0 items-start gap-2.5">
-                          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-error-soft font-mono text-xs font-semibold tabular-nums text-destructive">
+                          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-error-soft font-mono text-xs font-medium tabular-nums text-destructive">
                             {idx + 1}
                           </span>
                           <span className="leading-relaxed text-text-base">{item.topic}</span>
@@ -943,7 +943,7 @@ const TaskAnalysisComparePage: React.FC = () => {
                       className="h-4 w-4 shrink-0 text-[var(--ws-color-indigo)]"
                       aria-hidden="true"
                     />
-                    <span className="truncate text-sm font-semibold text-text-base">
+                    <span className="truncate text-sm font-medium text-text-base">
                       偶发性问题
                     </span>
                     <span className="hidden text-xs text-text-tertiary sm:inline">
@@ -1023,11 +1023,11 @@ const TaskAnalysisComparePage: React.FC = () => {
               <div className="mt-4 flex items-start gap-2.5 rounded-md border border-[var(--ws-color-border-secondary)] bg-primary-soft px-4 py-3 text-xs leading-relaxed text-text-base">
                 <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 <div>
-                  <span className="font-semibold text-primary">教学建议：</span>
+                  <span className="font-medium text-primary">教学建议：</span>
                   {generativeComparison.shared.length > 0 ? (
                     <span>
                       已识别{" "}
-                      <strong className="font-semibold tabular-nums text-primary">
+                      <strong className="font-medium tabular-nums text-primary">
                         {generativeComparison.shared.length}
                       </strong>{" "}
                       项跨课时系统性盲区，建议优先补充至下次任务单的支架提示与前置示例；
@@ -1038,7 +1038,7 @@ const TaskAnalysisComparePage: React.FC = () => {
                   ) : (
                     <span>
                       当前未发现跨课时共性盲区，任务单整体覆盖较稳定；
-                      <strong className="font-semibold tabular-nums text-primary">
+                      <strong className="font-medium tabular-nums text-primary">
                         {generativeComparison.unique.length}
                       </strong>{" "}
                       项单课时偶发性问题可结合对应班级的学习进度作针对性回应。

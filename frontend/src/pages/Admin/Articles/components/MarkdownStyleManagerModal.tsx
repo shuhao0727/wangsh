@@ -197,7 +197,7 @@ export default function MarkdownStyleManagerModal({
           <DialogHeader className="shrink-0 border-b border-border-secondary px-5 py-4 text-left">
             <div className="flex items-center gap-2">
               <Palette className="h-4 w-4 text-primary" />
-              <DialogTitle className="text-base font-semibold text-text-base">
+              <DialogTitle className="text-base font-medium text-text-base">
                 管理 CSS 样式方案
               </DialogTitle>
             </div>
@@ -243,7 +243,7 @@ export default function MarkdownStyleManagerModal({
           <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[15.5rem_1fr]">
             <aside className="flex min-h-0 flex-col border-b border-border-secondary bg-surface md:border-r md:border-b-0">
               <div className="flex h-9 shrink-0 items-center justify-between border-b border-border-secondary bg-[var(--ws-color-workspace-muted)] px-4">
-                <span className="text-xs font-semibold text-text-secondary">样式列表</span>
+                <span className="text-xs font-medium text-text-secondary">样式列表</span>
                 <span className="text-xs tabular-nums text-text-tertiary">
                   {styleOptions.length} 项
                 </span>

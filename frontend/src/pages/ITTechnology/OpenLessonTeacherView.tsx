@@ -160,7 +160,7 @@ const OpenLessonTeacherView: React.FC = () => {
       <div className="flex h-screen w-screen flex-col items-center justify-center gap-4 bg-[var(--ws-color-bg)] p-6 text-center">
         <TriangleAlert className="h-10 w-10 text-[var(--ws-color-warning)]" />
         <div className="space-y-1">
-          <h1 className="text-lg font-semibold text-[var(--ws-color-text)]">未找到教师端页面</h1>
+          <h1 className="text-base font-medium text-[var(--ws-color-text)]">未找到教师端页面</h1>
           <p className="text-sm text-[var(--ws-color-text-secondary)]">
             {error || "请先在公开课后台上传包含教师端 HTML 的资源包"}
           </p>
@@ -180,7 +180,7 @@ const OpenLessonTeacherView: React.FC = () => {
       {!toolbarCollapsed ? (
         <header className="ws-dawn-band flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] px-3 py-1.5">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-sm font-semibold text-[var(--ws-color-text)]">
+            <span className="truncate text-sm font-medium text-[var(--ws-color-text)]">
               {detail.title} · 教师端
             </span>
             {batches.length > 0 && activeBatchId !== null && (

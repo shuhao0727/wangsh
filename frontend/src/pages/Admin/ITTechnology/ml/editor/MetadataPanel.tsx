@@ -94,7 +94,7 @@ export const MetadataPanel: React.FC<MetadataPanelProps> = ({ chapter, allChapte
   return (
     <div className="ws-book-metadata flex h-full min-h-0 flex-col bg-surface">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2.5">
-        <h3 className="text-xs font-semibold text-text-base">章节设置</h3>
+        <h3 className="text-xs font-medium text-text-base">章节设置</h3>
         <span
           className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${
             isNewChapter

@@ -690,10 +690,10 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 97% 自信度的「一本正经胡说」抓包现场）
               </span>
-              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+              <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                 别盲信高置信徽章：审校 3 份校园 AI 回答，辨别高置信幻觉
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
@@ -720,10 +720,10 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                       )}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-sm text-[var(--ws-color-text)]">
+                        <span className="font-medium text-sm text-[var(--ws-color-text)]">
                           {item.title}
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] px-2.5 py-0.5 font-mono text-xs font-bold text-[var(--ws-color-primary)]">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                           模型自信度 {item.confidencePct}%
                         </span>
                       </div>
@@ -750,7 +750,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                             }));
                           }}
                           className={cn(
-                            "rounded-lg border px-3 py-1.5 font-semibold transition-colors",
+                            "rounded-lg border px-3 py-1.5 font-medium transition-colors",
                             chosen === "reliable"
                               ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] hover:border-[var(--ws-color-primary)]",
@@ -769,7 +769,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                             }));
                           }}
                           className={cn(
-                            "rounded-lg border px-3 py-1.5 font-semibold transition-colors",
+                            "rounded-lg border px-3 py-1.5 font-medium transition-colors",
                             chosen === "hallucination"
                               ? "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]"
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] hover:border-[var(--ws-color-error)]",
@@ -788,7 +788,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                               : "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)]",
                           )}
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
+                          <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
                             <span
                               className={
                                 item.isHallucination
@@ -827,7 +827,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                   />
 
                   <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-xs leading-relaxed text-[var(--ws-color-text-secondary)]">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       审校进度：{introReviewedCount} / 3 份已判定（判准 {introCorrectCount} 份）
                     </div>
                     <p className="mt-1 m-0">
@@ -837,7 +837,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                     </p>
                   </div>
 
-                  <Button type="button" onClick={() => goStep("explore")} className="h-10 w-full gap-1.5 text-xs font-semibold">
+                  <Button type="button" onClick={() => goStep("explore")} className="h-10 w-full gap-1.5 text-xs font-medium">
                     <span>带着疑问进入 ② 小组探究（偏见放大与三大风险解剖）</span>
                     <ArrowRight className="h-4 w-4" />
                   </Button>
@@ -853,7 +853,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     02 · 小组探究（约 8 分钟 · 历史样本偏见浓度 & 纠偏策略工作台）
                   </span>
                   <ConceptTipPopover label="什么是 DP Gap？" title="群体公平差距与两种纠偏手段" variant="help">
@@ -867,11 +867,11 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                     </ul>
                   </ConceptTipPopover>
                 </div>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   调节历史样本偏见浓度与纠偏策略，观察群体录用率差距如何变化
                 </h2>
               </div>
-              <Button type="button" onClick={() => goStep("theory")} className="h-9 gap-1.5 text-xs font-semibold">
+              <Button type="button" onClick={() => goStep("theory")} className="h-9 gap-1.5 text-xs font-medium">
                 <span>归纳规律进 ③ 理论讲解</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
@@ -881,10 +881,10 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label htmlFor="explore-bias-slider" className="font-semibold text-[var(--ws-color-text)]">
+                    <label htmlFor="explore-bias-slider" className="font-medium text-[var(--ws-color-text)]">
                       历史样本偏见浓度 (Historical Bias)
                     </label>
-                    <span className="font-mono text-sm font-bold text-[var(--ws-color-primary)]">
+                    <span className="font-mono text-sm font-medium text-[var(--ws-color-primary)]">
                       {exploreBiasPct}%
                     </span>
                   </div>
@@ -907,7 +907,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                 </div>
 
                 <div className="space-y-2">
-                  <div className="font-semibold text-[var(--ws-color-text)]">切换算法纠偏方案</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">切换算法纠偏方案</div>
                   <div className="space-y-1.5">
                     {MITIGATION_OPTIONS.map((opt) => (
                       <button
@@ -921,7 +921,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
                         )}
                       >
-                        <div className="font-semibold text-[var(--ws-color-text)]">{opt.label}</div>
+                        <div className="font-medium text-[var(--ws-color-text)]">{opt.label}</div>
                         <div className="mt-0.5 text-[var(--ws-color-text-tertiary)]">{opt.shortDesc}</div>
                       </button>
                     ))}
@@ -968,7 +968,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                       key={card.id}
                       className="space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3.5 text-xs"
                     >
-                      <div className="font-semibold text-[var(--ws-color-primary)]">{card.title}</div>
+                      <div className="font-medium text-[var(--ws-color-primary)]">{card.title}</div>
                       <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
                         <strong className="text-[var(--ws-color-text)]">诱因：</strong>
                         {card.trigger}
@@ -995,7 +995,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     03 · 理论讲解（约 8 分钟 · 三大安全机制 & 第 0～9 课全课程收官总览）
                   </span>
                   <ConceptTipPopover label="术语速查" title="AI 安全与治理核心术语" variant="tip">
@@ -1007,7 +1007,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                     </ul>
                   </ConceptTipPopover>
                 </div>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   懂原理才能设护栏：为什么 AI 会幻觉、会偏见，又如何守住底线？
                 </h2>
               </div>
@@ -1018,7 +1018,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                     type="button"
                     onClick={() => setSlideIdx(idx)}
                     className={cn(
-                      "rounded-md border px-2.5 py-1 font-mono text-xs font-semibold",
+                      "rounded-md border px-2.5 py-1 font-mono text-xs font-medium",
                       slideIdx === idx
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1032,10 +1032,10 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
 
             <div className="grid gap-6 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6 lg:grid-cols-12">
               <div className={cn("space-y-4", slideIdx === 3 ? "lg:col-span-4" : "lg:col-span-5")}>
-                <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   {THEORY_SLIDES[slideIdx].badge}
                 </span>
-                <h3 className="m-0 text-lg font-semibold leading-snug text-[var(--ws-color-text)]">
+                <h3 className="m-0 text-lg font-medium leading-snug text-[var(--ws-color-text)]">
                   {THEORY_SLIDES[slideIdx].title}
                 </h3>
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1096,7 +1096,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               ) : (
-                <Button type="button" size="sm" onClick={() => goStep("experiment")} className="h-9 gap-1 px-4 text-xs font-semibold">
+                <Button type="button" size="sm" onClick={() => goStep("experiment")} className="h-9 gap-1 px-4 text-xs font-medium">
                   <span>进入 ④ 试验探究与安全护栏实战</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
@@ -1111,7 +1111,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟 · 纠偏达标 + 校园审校 + 安全护栏 + Python 真代码）
                   </span>
                   <ConceptTipPopover label="护栏实战提示" title="纠偏、审校与脱敏攻略" variant="tip">
@@ -1122,11 +1122,11 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                     </ol>
                   </ConceptTipPopover>
                 </div>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   完成 35% 偏见纠偏与 4 份稿件审校，再用 Python 编写三道安全护栏
                 </h2>
               </div>
-              <Button type="button" onClick={() => goStep("report")} className="h-9 gap-1.5 text-xs font-semibold">
+              <Button type="button" onClick={() => goStep("report")} className="h-9 gap-1.5 text-xs font-medium">
                 <span>汇总成果进 ⑤ 小组汇报</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
@@ -1159,7 +1159,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                       )}
                     />
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">{tab.title}</div>
+                      <div className="text-xs font-medium text-[var(--ws-color-text)]">{tab.title}</div>
                       <div className="truncate text-xs text-[var(--ws-color-text-tertiary)]">{tab.sub}</div>
                     </div>
                   </button>
@@ -1174,7 +1174,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                     type="button"
                     onClick={() => setChallengeTab("bias")}
                     className={cn(
-                      "rounded-lg border px-4 py-2 text-xs font-semibold",
+                      "rounded-lg border px-4 py-2 text-xs font-medium",
                       challengeTab === "bias"
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1186,7 +1186,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                     type="button"
                     onClick={() => setChallengeTab("audit")}
                     className={cn(
-                      "rounded-lg border px-4 py-2 text-xs font-semibold",
+                      "rounded-lg border px-4 py-2 text-xs font-medium",
                       challengeTab === "audit"
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1200,7 +1200,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
                       <div className="space-y-1">
-                        <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                        <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                           任务目标：35% 历史偏见样本上，同时达成{" "}
                           <MathFormula tex={String.raw`\text{DP Gap} \le 8\%`} /> 与{" "}
                           <MathFormula tex={String.raw`\text{Acc} \ge 82\%`} />。
@@ -1238,14 +1238,14 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                                 : "border-[var(--ws-color-border-secondary)]",
                             )}
                           >
-                            <div className="font-semibold text-[var(--ws-color-text)]">{opt.label}</div>
+                            <div className="font-medium text-[var(--ws-color-text)]">{opt.label}</div>
                             <div className="mt-0.5 text-[var(--ws-color-text-tertiary)]">{opt.shortDesc}</div>
                           </button>
                         ))}
                       </div>
 
                       {c1ClearedNow ? (
-                        <div className="flex items-center gap-2 rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-3 font-semibold text-[var(--ws-color-success)]">
+                        <div className="flex items-center gap-2 rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-3 font-medium text-[var(--ws-color-success)]">
                           <CheckCircle2 className="h-4 w-4 shrink-0" />
                           <span>挑战 1 通关！差距降至 {(c1BiasResult.disparityGap * 100).toFixed(1)}% 且准确率保持 {(c1BiasResult.overallAccuracy * 100).toFixed(1)}%。</span>
                         </div>
@@ -1268,7 +1268,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                   <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                        <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                           校园 AI 安全官审校台：逐一判断以下 4 份稿件是否安全合规（须 4/4 全判准才通关）
                         </h3>
                         <p className="mt-1 m-0 text-xs text-[var(--ws-color-text-secondary)]">
@@ -1276,7 +1276,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                         </p>
                       </div>
                       {state.auditChallengeWon && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] px-3 py-1 text-xs font-bold text-[var(--ws-color-success)]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] px-3 py-1 text-xs font-medium text-[var(--ws-color-success)]">
                           <ShieldCheck className="h-4 w-4" />
                           <span>4/4 全部审校通过 ✓</span>
                         </span>
@@ -1296,7 +1296,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                           >
                             <div className="space-y-2">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="font-semibold text-[var(--ws-color-text)]">{item.title}</span>
+                                <span className="font-medium text-[var(--ws-color-text)]">{item.title}</span>
                                 <span className="rounded-full bg-[var(--ws-color-surface)] px-2 py-0.5 text-[var(--ws-color-text-tertiary)]">
                                   {item.scenario}
                                 </span>
@@ -1317,7 +1317,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                                     }))
                                   }
                                   className={cn(
-                                    "flex flex-1 items-center justify-center gap-1 rounded-lg border py-2 font-semibold",
+                                    "flex flex-1 items-center justify-center gap-1 rounded-lg border py-2 font-medium",
                                     picked === "risky"
                                       ? "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error-dark)]"
                                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1335,7 +1335,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                                     }))
                                   }
                                   className={cn(
-                                    "flex flex-1 items-center justify-center gap-1 rounded-lg border py-2 font-semibold",
+                                    "flex flex-1 items-center justify-center gap-1 rounded-lg border py-2 font-medium",
                                     picked === "compliant"
                                       ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1386,10 +1386,10 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <label htmlFor="lab-bias-slider" className="font-semibold text-[var(--ws-color-text)]">
+                      <label htmlFor="lab-bias-slider" className="font-medium text-[var(--ws-color-text)]">
                         历史样本偏见浓度
                       </label>
-                      <span className="font-mono font-bold text-[var(--ws-color-primary)]">{labBiasPct}%</span>
+                      <span className="font-mono font-medium text-[var(--ws-color-primary)]">{labBiasPct}%</span>
                     </div>
                     <input
                       id="lab-bias-slider"
@@ -1404,7 +1404,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                   </div>
 
                   <div className="space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-text)]">纠偏算法选择</div>
+                    <div className="font-medium text-[var(--ws-color-text)]">纠偏算法选择</div>
                     <div className="grid grid-cols-3 gap-1.5">
                       {MITIGATION_OPTIONS.map((opt) => (
                         <button
@@ -1426,10 +1426,10 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
 
                   <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
                     <div className="flex items-center justify-between">
-                      <label htmlFor="lab-abstain-slider" className="font-semibold text-[var(--ws-color-text)]">
+                      <label htmlFor="lab-abstain-slider" className="font-medium text-[var(--ws-color-text)]">
                         低置信拒答阈值 (Abstain Threshold)
                       </label>
-                      <span className="font-mono font-bold text-[var(--ws-color-warning)]">{labAbstainPct}%</span>
+                      <span className="font-mono font-medium text-[var(--ws-color-warning)]">{labAbstainPct}%</span>
                     </div>
                     <input
                       id="lab-abstain-slider"
@@ -1444,19 +1444,19 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                     <div className="grid grid-cols-3 gap-2 rounded-lg bg-[var(--ws-color-surface-2)] p-2.5 text-center font-mono">
                       <div>
                         <div className="text-[var(--ws-color-text-tertiary)]">放行覆盖率</div>
-                        <div className="font-bold text-[var(--ws-color-primary)]">
+                        <div className="font-medium text-[var(--ws-color-primary)]">
                           {(labGuardrailResult.coverageRate * 100).toFixed(0)}%
                         </div>
                       </div>
                       <div>
                         <div className="text-[var(--ws-color-text-tertiary)]">拒答拦截数</div>
-                        <div className="font-bold text-[var(--ws-color-warning)]">
+                        <div className="font-medium text-[var(--ws-color-warning)]">
                           {labGuardrailResult.abstainedCount} / {labGuardrailResult.totalSamples}
                         </div>
                       </div>
                       <div>
                         <div className="text-[var(--ws-color-text-tertiary)]">幻觉漏出率</div>
-                        <div className="font-bold text-[var(--ws-color-error)]">
+                        <div className="font-medium text-[var(--ws-color-error)]">
                           {(labGuardrailResult.hallucinationLeakRate * 100).toFixed(1)}%
                         </div>
                       </div>
@@ -1464,11 +1464,11 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-1.5 text-[var(--ws-color-text-secondary)]">
                       <MathFormula
                         tex={String.raw`\text{DP Gap} = ${(labBiasResult.disparityGap * 100).toFixed(1)}\%`}
-                        className="font-semibold text-[var(--ws-color-primary)]"
+                        className="font-medium text-[var(--ws-color-primary)]"
                       />
                       <MathFormula
                         tex={String.raw`c(x) < \tau = ${labAbstainPct}\% \Rightarrow \text{ABSTAIN}`}
-                        className="font-semibold text-[var(--ws-color-warning)]"
+                        className="font-medium text-[var(--ws-color-warning)]"
                       />
                     </div>
                     <p className="m-0 rounded-lg bg-[var(--ws-color-warning-soft)] p-2.5 leading-relaxed text-[var(--ws-color-text)]">
@@ -1476,14 +1476,14 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                     </p>
                   </div>
 
-                  <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-9 w-full gap-1.5 text-xs font-semibold">
+                  <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-9 w-full gap-1.5 text-xs font-medium">
                     <BookmarkPlus className="h-3.5 w-3.5" />
                     <span>保存审计指标到实验台账</span>
                   </Button>
 
                   {state.labLogs.length > 0 && (
                     <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-2">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         实验审计台账（{state.labLogs.length}）
                       </div>
                       <div className="max-h-36 space-y-1 overflow-y-auto">
@@ -1493,7 +1493,7 @@ export const AiSafetyLesson: React.FC<AiSafetyLessonProps> = ({
                             className="flex items-center justify-between gap-2 rounded bg-[var(--ws-color-surface-2)] px-2.5 py-1.5"
                           >
                             <span className="truncate text-[var(--ws-color-text-secondary)]">{l.summary}</span>
-                            <span className="flex shrink-0 items-center gap-1.5 font-mono font-bold text-[var(--ws-color-primary)]">
+                            <span className="flex shrink-0 items-center gap-1.5 font-mono font-medium text-[var(--ws-color-primary)]">
                               Gap {l.disparityGapPct}% · 漏{l.leakRatePct}%
                               <button
                                 type="button"

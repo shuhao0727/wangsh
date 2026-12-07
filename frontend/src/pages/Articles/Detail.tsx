@@ -39,6 +39,7 @@ import { articleApi } from "@services";
 import type { ArticleWithRelations } from "@services";
 import { logger } from "@services/logger";
 import { showMessage } from "@/lib/toast";
+import { copyTextSafe } from "@/lib/clipboard";
 import { subscribeArticleUpdated } from "@utils/articleUpdatedEvent";
 import { toScopedCss } from "@utils/scopedCss";
 import EmptyState from "@components/Common/EmptyState";
@@ -211,20 +212,20 @@ const ArticleCodeBlock: React.FC<ArticleCodeBlockProps> = ({
   }, []);
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(codeText);
-      setCopied(true);
-      showMessage.success("代码已复制到剪贴板");
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current);
-      }
-      timerRef.current = window.setTimeout(() => {
-        setCopied(false);
-        timerRef.current = null;
-      }, 1800);
-    } catch {
+    const ok = await copyTextSafe(codeText);
+    if (!ok) {
       showMessage.error("复制失败");
+      return;
     }
+    setCopied(true);
+    showMessage.success("代码已复制到剪贴板");
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+    }
+    timerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      timerRef.current = null;
+    }, 1800);
   };
 
   return (

@@ -94,7 +94,7 @@ export const DenoiseFilmstripSvg: React.FC<{
             }`}
           >
             <RgbPixelGridSvg grid={f.image} compact />
-            <div className="mt-1 text-center font-mono text-xs font-semibold text-[var(--ws-color-text)]">
+            <div className="mt-1 text-center font-mono text-xs font-medium text-[var(--ws-color-text)]">
               {f.tLabel}
             </div>
           </button>
@@ -140,7 +140,7 @@ export const NoiseScheduleSvg: React.FC<{
       viewBox={`0 0 ${wSvg} ${hSvg}`}
       className="block h-auto w-full rounded-xl border border-[var(--ws-color-border-secondary)] bg-[#FAFCFC]"
     >
-      <text x={padL} y={18} fontSize={12} fontWeight={700} fill="#334155">
+      <text x={padL} y={18} fontSize={12} fontWeight={550} fill="var(--ws-color-text-secondary)">
         信号占比 √ᾱ_t (绿) vs 噪声占比 √(1-ᾱ_t) (红) · 调度：{schedule}
       </text>
       <rect x={padL} y={padT} width={pW} height={pH} fill="#FFFFFF" stroke="#E2E8F0" />

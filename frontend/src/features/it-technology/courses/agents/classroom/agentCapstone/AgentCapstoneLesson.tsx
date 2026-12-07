@@ -566,7 +566,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                 : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)]",
             )}
           >
-            <div className="flex items-center justify-between font-semibold">
+            <div className="flex items-center justify-between font-medium">
               <span>
                 {pl.lessonRef} · {pl.title}
               </span>
@@ -609,13 +609,13 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 01 · 情境导入（约 5 分钟 · 零插件裸模型 vs S 级全武装专属智能体）
               </span>
               <h1
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-3xl" : "text-2xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
                 第 9 课《自由装配插件，挑战 10 道考题冲 S 级（Agent 总装）》
@@ -624,7 +624,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                <span className="text-xs font-medium text-[var(--ws-color-text)]">
                   先一键切换配置，看下方四维雷达与 10 题考场变化：
                 </span>
                 <button
@@ -636,7 +636,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
                     !introFullMode
-                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
                   )}
                 >
@@ -651,7 +651,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
                     introFullMode
-                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                       : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
                   )}
                 >
@@ -698,13 +698,13 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
         {step === "explore" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 02 · 小组探究（约 7 分钟 · 8 插件与系统参数装配实验台）
               </span>
               <h2
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-2xl" : "text-xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-xl" : "text-xl",
                 )}
               >
                 插拔 L1～L8 模块并调节步数与反思轮次，观察四维雷达与 10 题考场联动
@@ -715,7 +715,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
               <aside className="space-y-4 lg:col-span-5">
                 <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="font-semibold text-[var(--ws-color-text)]">快捷对照预设（对应任务单 4 套方案）</div>
+                    <div className="font-medium text-[var(--ws-color-text)]">快捷对照预设（对应任务单 4 套方案）</div>
                     <ConceptTipPopover
                       label="四维权重"
                       title="步数与反思如何影响四维评分？"
@@ -747,13 +747,13 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                       </button>
                     ))}
                   </div>
-                  <div className="pt-1 font-semibold text-[var(--ws-color-text)]">1. 开关 L1～L8 能力插件</div>
+                  <div className="pt-1 font-medium text-[var(--ws-color-text)]">1. 开关 L1～L8 能力插件</div>
                   {renderPluginToggles(exploreConfig, setExploreConfig, true)}
                   <div className="grid grid-cols-2 gap-3 pt-2">
                     <div>
                       <div className="flex justify-between">
                         <span>MAX_STEPS</span>
-                        <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                        <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                           {exploreConfig.maxSteps}
                         </span>
                       </div>
@@ -773,7 +773,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                     <div className={cn(!exploreConfig.plugins.reflection && "opacity-50")}>
                       <div className="flex justify-between">
                         <span>反思轮次</span>
-                        <span className="font-mono font-bold text-[var(--ws-color-indigo)]">
+                        <span className="font-mono font-medium text-[var(--ws-color-indigo)]">
                           {exploreConfig.plugins.reflection ? exploreConfig.reflectionRounds : 0} 轮
                         </span>
                       </div>
@@ -812,7 +812,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                 </div>
 
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">2. 记录探究权衡发现</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">2. 记录探究权衡发现</div>
                   <textarea
                     rows={2}
                     value={state.exploreNote}
@@ -851,13 +851,13 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
         {step === "theory" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 03 · 理论讲解（约 8 分钟 · 十大模块架构串联与系统木桶效应）
               </span>
               <h2
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-3xl" : "text-2xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
                 AI 智能体全栈图谱：模块依赖、四维博弈与适航闸门
@@ -880,7 +880,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)] hover:bg-[var(--ws-color-surface-2)]",
                     )}
                   >
-                    <span className="font-mono font-bold">{s.num}</span>
+                    <span className="font-mono font-medium">{s.num}</span>
                     <span>{s.title}</span>
                   </button>
                 ))}
@@ -890,7 +890,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
             {slideIdx === 0 && (
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                  <div className="text-sm font-medium text-[var(--ws-color-text)]">
                     点击三层架构卡片，串讲本门课 L0–L8 模块如何协同拼装出可靠校园智能体
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -957,7 +957,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
 
             {slideIdx === 1 && (
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
-                <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                <div className="text-sm font-medium text-[var(--ws-color-text)]">
                   系统木桶效应：为什么只装单个模块仍会挂题？（点击查看三道复合考题的真实依赖链）
                 </div>
                 <div className="grid gap-2 sm:grid-cols-3">
@@ -1013,7 +1013,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
             {slideIdx === 2 && (
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                  <div className="text-sm font-medium text-[var(--ws-color-text)]">
                     过度反思与步数边界曲线：为什么参数拉满反而从 S 级跌成 A 级或 B 级？
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -1051,7 +1051,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                 <div className="grid gap-3 md:grid-cols-3">
                   <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5">
                     <div className="text-[var(--ws-color-text-secondary)]">预估开销 / 通过题数</div>
-                    <div className="mt-1 font-mono text-base font-bold text-[var(--ws-color-text)]">
+                    <div className="mt-1 font-mono text-base font-medium text-[var(--ws-color-text)]">
                       {theoryCurveMode === "optimal"
                         ? "339t · 10/10 题"
                         : theoryCurveMode === "overRefl"
@@ -1061,7 +1061,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                   </div>
                   <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5">
                     <div className="text-[var(--ws-color-text-secondary)]">安全分 / 效率分</div>
-                    <div className="mt-1 font-mono text-base font-bold text-[var(--ws-color-indigo)]">
+                    <div className="mt-1 font-mono text-base font-medium text-[var(--ws-color-indigo)]">
                       {theoryCurveMode === "optimal"
                         ? "安全 100 · 效率 87"
                         : theoryCurveMode === "overRefl"
@@ -1071,7 +1071,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                   </div>
                   <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5">
                     <div className="text-[var(--ws-color-text-secondary)]">最终适航定级</div>
-                    <div className="mt-1 font-mono text-base font-bold text-[var(--ws-color-primary)]">
+                    <div className="mt-1 font-mono text-base font-medium text-[var(--ws-color-primary)]">
                       {theoryCurveMode === "optimal"
                         ? "S 级（全优平衡 ✓）"
                         : theoryCurveMode === "overRefl"
@@ -1085,7 +1085,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
 
             {slideIdx === 3 && (
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
-                <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                <div className="text-sm font-medium text-[var(--ws-color-text)]">
                   适航发布闸门（Release Gate）交互自测：模拟上线前代码门控判定
                 </div>
                 <MathFormulaCard
@@ -1171,7 +1171,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
         {step === "experiment" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                 04 · 试验探究（约 15 分钟 · S 级冲关 + 轻量裁切挑战 + 专属旗舰设计台 + Python 适航）
               </span>
               <div className="grid gap-3 md:grid-cols-3">
@@ -1220,7 +1220,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-[var(--ws-color-text)]">
+                        <span className="block truncate text-sm font-medium text-[var(--ws-color-text)]">
                           {m.label}
                         </span>
                         <span className="block truncate text-xs text-[var(--ws-color-text-secondary)]">
@@ -1266,7 +1266,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">
                           目标：配齐 8 插件并平衡步数与反思，冲刺 <strong>S 级 10/10 满贯</strong>
                         </div>
                         <ConceptTipPopover
@@ -1290,7 +1290,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                         <div>
                           <div className="flex justify-between">
                             <span>MAX_STEPS</span>
-                            <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                            <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                               {c1Config.maxSteps}
                             </span>
                           </div>
@@ -1310,7 +1310,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                         <div className={cn(!c1Config.plugins.reflection && "opacity-50")}>
                           <div className="flex justify-between">
                             <span>反思轮次</span>
-                            <span className="font-mono font-bold text-[var(--ws-color-indigo)]">
+                            <span className="font-mono font-medium text-[var(--ws-color-indigo)]">
                               {c1Config.plugins.reflection ? c1Config.reflectionRounds : 0} 轮
                             </span>
                           </div>
@@ -1362,7 +1362,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">
                           目标：为日常校园答疑做减法，在预算内守住安全与过题底线
                         </div>
                         <ConceptTipPopover
@@ -1457,7 +1457,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                 <div className="grid gap-6 lg:grid-cols-12">
                 <aside className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">1. 为你的专属智能体命名与配装</div>
+                    <div className="font-medium text-[var(--ws-color-text)]">1. 为你的专属智能体命名与配装</div>
                     <input
                       type="text"
                       value={labConfig.agentName || ""}
@@ -1472,7 +1472,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                       <div>
                         <div className="flex justify-between">
                           <span>MAX_STEPS</span>
-                          <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                          <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                             {labConfig.maxSteps}
                           </span>
                         </div>
@@ -1492,7 +1492,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                       <div className={cn(!labConfig.plugins.reflection && "opacity-50")}>
                         <div className="flex justify-between">
                           <span>反思轮次</span>
-                          <span className="font-mono font-bold text-[var(--ws-color-indigo)]">
+                          <span className="font-mono font-medium text-[var(--ws-color-indigo)]">
                             {labConfig.plugins.reflection ? labConfig.reflectionRounds : 0} 轮
                           </span>
                         </div>
@@ -1540,7 +1540,7 @@ export const AgentCapstoneLesson: React.FC<AgentCapstoneLessonProps> = ({
                   </div>
 
                   <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       实验台账（{state.labLogs.length}）
                     </div>
                     {state.labLogs.length === 0 ? (

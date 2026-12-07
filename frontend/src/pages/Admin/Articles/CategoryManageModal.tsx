@@ -190,7 +190,7 @@ const CategoryEditDialog: React.FC<{
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader className="pb-1">
-          <DialogTitle className="flex items-center gap-2.5 text-lg font-semibold text-text-base">
+          <DialogTitle className="flex items-center gap-2.5 text-base font-medium text-text-base">
             <span
               className={`grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] transition-colors duration-200 ${visual.iconBoxClassName}`}
               aria-hidden="true"
@@ -776,7 +776,7 @@ const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
       >
         <DialogContent className="w-[95vw] gap-0 overflow-hidden p-0 sm:max-w-5xl">
           <DialogHeader className="ws-dawn-band border-b border-[var(--ws-color-border-secondary)] px-6 py-4 pr-12">
-            <DialogTitle className="flex items-center gap-2.5 text-lg font-semibold leading-6 text-text-base">
+            <DialogTitle className="flex items-center gap-2.5 text-base font-medium leading-6 text-text-base">
               <span
                 className="grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] bg-primary-soft text-primary ring-1 ring-inset ring-[var(--ws-color-border-secondary)]"
                 aria-hidden="true"
@@ -911,7 +911,7 @@ const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm bg-primary-soft px-4 py-2">
                   <div className="text-sm text-text-base">
                     已选择{" "}
-                    <span className="font-mono font-semibold tabular-nums text-primary">
+                    <span className="font-mono font-medium tabular-nums text-primary">
                       {selectedRowKeys.length}
                     </span>{" "}
                     个分类

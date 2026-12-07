@@ -871,10 +871,10 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
             <div className="space-y-6">
               <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-5">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     01 · 情景引入（约 4 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     最佳拍照角度挑战：找一条最不「重影」的 1D 合影轴
                   </h2>
                   <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
@@ -908,10 +908,10 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
 
                   <div className="space-y-2.5 rounded-lg bg-[var(--ws-color-surface-2)] p-3.5 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[var(--ws-color-text)]">
+                      <span className="font-medium text-[var(--ws-color-text)]">
                         旋转拍照视角 <MathFormula tex="\theta" />（0° ~ 180°）
                       </span>
-                      <span className="font-mono font-bold tabular-nums text-[var(--ws-color-indigo)]">
+                      <span className="font-mono font-medium tabular-nums text-[var(--ws-color-indigo)]">
                         <MathFormula tex={`\\theta = ${introTheta}^\\circ`} />
                       </span>
                     </div>
@@ -943,7 +943,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                       <button
                         type="button"
                         onClick={() => setIntroTheta(Math.round(introData.worstThetaDeg))}
-                        className="rounded border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] px-2 py-1.5 text-center text-xs font-semibold text-[var(--ws-color-error-dark)]"
+                        className="rounded border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] px-2 py-1.5 text-center text-xs font-medium text-[var(--ws-color-error-dark)]"
                       >
                         重影翻车角 ({Math.round(introData.worstThetaDeg)}°)
                       </button>
@@ -953,7 +953,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                           setIntroTheta(Math.round(introData.optimalThetaDeg));
                           setShowOptimalLine(true);
                         }}
-                        className="rounded border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] px-2 py-1.5 text-center text-xs font-semibold text-[var(--ws-color-primary)]"
+                        className="rounded border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] px-2 py-1.5 text-center text-xs font-medium text-[var(--ws-color-primary)]"
                       >
                         PCA 最优 PC1 ({Math.round(introData.optimalThetaDeg)}°)
                       </button>
@@ -963,7 +963,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
 
                 <div className="space-y-4 lg:col-span-5">
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ws-color-primary)]">
+                    <div className="flex items-center gap-2 text-xs font-medium text-[var(--ws-color-primary)]">
                       <Camera className="h-4 w-4" />
                       <span>实时视角体检单</span>
                     </div>
@@ -973,7 +973,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           当前保留信息率
                         </div>
-                        <div className="mt-1 text-xl font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-1 text-xl font-medium text-[var(--ws-color-primary)]">
                           {introProjection.retainedPct.toFixed(1)}%
                         </div>
                       </div>
@@ -981,7 +981,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           垂线丢失信息率
                         </div>
-                        <div className="mt-1 text-xl font-bold text-[var(--ws-color-error)]">
+                        <div className="mt-1 text-xl font-medium text-[var(--ws-color-error)]">
                           {introProjection.errorPct.toFixed(1)}%
                         </div>
                       </div>
@@ -1017,7 +1017,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
 
                   {/* 快速直觉检测 */}
                   <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       热身直觉检测：怎样找「最不重影」的 1 根拍照轴？
                     </div>
                     <p className="m-0 text-[var(--ws-color-text-secondary)] leading-relaxed">
@@ -1038,13 +1038,13 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                             className={cn(
                               "flex w-full items-start gap-2 rounded-lg border px-3 py-2 text-left transition-colors",
                               selected && opt.key === "B"
-                                ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-semibold text-[var(--ws-color-text)]"
+                                ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-medium text-[var(--ws-color-text)]"
                                 : selected
                                   ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-text)]"
                                   : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)] hover:border-[var(--ws-color-primary)]",
                             )}
                           >
-                            <span className="font-mono font-bold">{opt.key}.</span>
+                            <span className="font-mono font-medium">{opt.key}.</span>
                             <span>{opt.text}</span>
                           </button>
                         );
@@ -1072,10 +1072,10 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
             <div className="space-y-6">
               <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     02 · 小组探究（约 8 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     6 维班级运动档案 2D 降维工作台（直连第 1 课 32 名同学）
                   </h2>
                 </div>
@@ -1113,7 +1113,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                   <div className="space-y-3.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                        <div className="text-xs font-medium text-[var(--ws-color-text)]">
                           1. 投影方案与量纲预设（4 选 1 对比）：
                         </div>
                         <ConceptTipPopover
@@ -1142,7 +1142,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                           className={cn(
                             "rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors",
                             exploreMode === "raw2d"
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1154,7 +1154,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                           className={cn(
                             "rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors",
                             exploreMode === "pca" && !exploreScaleBomb && exploreStd
-                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                              ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1166,7 +1166,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                           className={cn(
                             "rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors",
                             exploreMode === "pca" && exploreScaleBomb && !exploreStd
-                              ? "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] font-semibold text-[var(--ws-color-error-dark)]"
+                              ? "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] font-medium text-[var(--ws-color-error-dark)]"
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1178,7 +1178,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                           className={cn(
                             "rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors",
                             exploreMode === "pca" && exploreScaleBomb && exploreStd
-                              ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-semibold text-[var(--ws-color-success)]"
+                              ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] font-medium text-[var(--ws-color-success)]"
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1188,7 +1188,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                     </div>
 
                     <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                      <div className="text-xs font-medium text-[var(--ws-color-text)]">
                         2. 图层叠加与数据清洗（独立开关）：
                       </div>
                       <div className="grid grid-cols-2 gap-2">
@@ -1199,7 +1199,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                           className={cn(
                             "rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors",
                             exploreMode === "pca" && exploreShowBiplot
-                              ? "border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] font-semibold text-[var(--ws-color-indigo)]"
+                              ? "border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] font-medium text-[var(--ws-color-indigo)]"
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1213,7 +1213,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                           className={cn(
                             "rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors",
                             exploreExcludeOutliers
-                              ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] font-semibold text-[var(--ws-color-warning)]"
+                              ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] font-medium text-[var(--ws-color-warning)]"
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
                           )}
                         >
@@ -1228,7 +1228,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           2D 保留总方差
                         </div>
-                        <div className="mt-0.5 text-base font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-0.5 text-base font-medium text-[var(--ws-color-primary)]">
                           {(exploreMode === "raw2d"
                             ? exploreResult.rawFirst2RetainedPct
                             : exploreResult.pc2RetainedPct
@@ -1250,7 +1250,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           6 项运动平均还原 <MathFormula tex="R^2" />
                         </div>
-                        <div className="mt-0.5 text-base font-bold text-[var(--ws-color-indigo)]">
+                        <div className="mt-0.5 text-base font-medium text-[var(--ws-color-indigo)]">
                           {(exploreMode === "raw2d"
                             ? 33.3
                             : exploreResult.balancedFeatureCoverage2DPct
@@ -1293,7 +1293,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                   </div>
 
                   <label className="block space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
-                    <span className="font-semibold text-[var(--ws-color-text)]">
+                    <span className="font-medium text-[var(--ws-color-text)]">
                       小组发现与猜想记录：
                     </span>
                     <textarea
@@ -1335,10 +1335,10 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
           {step === "theory" && (
             <div className="space-y-6">
               <header className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-4">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   03 · 理论讲解（约 8 分钟）
                 </span>
-                <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   4 页互动图解：能量守恒 → 相关性与幂迭代 → 碎石图重建 → 标准化与失效反例
                 </h2>
               </header>
@@ -1357,7 +1357,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                     className={cn(
                       "rounded-lg border px-3 py-2.5 text-left text-xs font-medium",
                       theoryTab === idx
-                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                     )}
                   >
@@ -1394,7 +1394,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
 
                     <div className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] p-3.5 font-mono text-xs tabular-nums">
                       <div className="flex flex-wrap items-center justify-between gap-2 font-sans">
-                        <span className="font-semibold text-[var(--ws-color-text)]">
+                        <span className="font-medium text-[var(--ws-color-text)]">
                           实时能量守恒验证
                         </span>
                         <ConceptTipPopover
@@ -1409,15 +1409,15 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                         </ConceptTipPopover>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                        <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-1 font-bold text-[var(--ws-color-primary)]">
+                        <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-1 font-medium text-[var(--ws-color-primary)]">
                           投影方差 {theoryProjection.projectedVar.toFixed(1)}
                         </span>
                         <span>+</span>
-                        <span className="rounded bg-[var(--ws-color-error-soft)] px-2 py-1 font-bold text-[var(--ws-color-error)]">
+                        <span className="rounded bg-[var(--ws-color-error-soft)] px-2 py-1 font-medium text-[var(--ws-color-error)]">
                           垂线误差 {theoryProjection.orthoError.toFixed(1)}
                         </span>
                         <span>=</span>
-                        <span className="rounded bg-[var(--ws-color-surface-2)] px-2 py-1 font-bold text-[var(--ws-color-text)]">
+                        <span className="rounded bg-[var(--ws-color-surface-2)] px-2 py-1 font-medium text-[var(--ws-color-text)]">
                           总方差 {theoryProjection.totalVar.toFixed(1)}
                         </span>
                       </div>
@@ -1432,7 +1432,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                         <span>
                           旋转主轴角度 <MathFormula tex="\theta" />
                         </span>
-                        <span className="font-mono font-bold tabular-nums">{theoryTheta}°</span>
+                        <span className="font-mono font-medium tabular-nums">{theoryTheta}°</span>
                       </div>
                       <input
                         type="range"
@@ -1508,13 +1508,13 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
 
                     <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] p-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-[var(--ws-color-text)]">
+                        <span className="font-medium text-[var(--ws-color-text)]">
                           幂迭代求 PC1：
                           <MathFormula
                             tex={String.raw`\mathbf{v} \leftarrow \frac{\boldsymbol{\Sigma}\mathbf{v}}{\|\boldsymbol{\Sigma}\mathbf{v}\|_2}`}
                           />
                         </span>
-                        <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                        <span className="font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
                           Step {currentPowerStep?.step ?? 0} / {classStdAll.powerIterationSteps.length - 1}
                         </span>
                       </div>
@@ -1569,7 +1569,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                             当前方向捕获方差
                           </div>
-                          <div className="mt-0.5 font-bold text-[var(--ws-color-primary)]">
+                          <div className="mt-0.5 font-medium text-[var(--ws-color-primary)]">
                             {(currentPowerStep?.explainedPct ?? 0).toFixed(1)}%
                           </div>
                         </div>
@@ -1577,7 +1577,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                           <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                             与真 PC1 夹角余弦
                           </div>
-                          <div className="mt-0.5 font-bold text-[var(--ws-color-indigo)]">
+                          <div className="mt-0.5 font-medium text-[var(--ws-color-indigo)]">
                             {(currentPowerStep?.cosineSimilarityToPc1 ?? 0).toFixed(4)}
                           </div>
                         </div>
@@ -1638,7 +1638,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
                           )}
                         >
-                          <div className="font-bold text-[var(--ws-color-text)]">k = {pt.k}</div>
+                          <div className="font-medium text-[var(--ws-color-text)]">k = {pt.k}</div>
                           <div className="text-[var(--ws-color-primary)]">
                             留 {pt.retainedPct.toFixed(1)}%
                           </div>
@@ -1682,7 +1682,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
 
                     <div className="space-y-2.5 rounded-lg border border-[var(--ws-color-border-secondary)] p-3.5 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-[var(--ws-color-text)]">
+                        <span className="font-medium text-[var(--ws-color-text)]">
                           点选同学对比「原始 6 维 vs 前 {screeK} 维重建」：
                         </span>
                         <div className="flex flex-wrap gap-1">
@@ -1696,7 +1696,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                                 className={cn(
                                   "rounded border px-2 py-0.5 font-mono text-xs",
                                   previewStudentRec.student?.id === id
-                                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                     : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                                 )}
                               >
@@ -1713,7 +1713,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                             {previewStudentRec.student.label}）·{" "}
                             <MathFormula
                               tex={`\\operatorname{MSE} = ${screeRecon.mseZ.toFixed(3)}`}
-                              className="font-semibold text-[var(--ws-color-primary)]"
+                              className="font-medium text-[var(--ws-color-primary)]"
                             />
                           </div>
                           <div className="grid grid-cols-2 gap-1.5 font-mono text-xs tabular-nums">
@@ -1761,15 +1761,15 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                     />
 
                     <div className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5 text-xs">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         ×{PCA_SCALE_BOMB_FACTOR} 分钟炸弹前后对比
                       </div>
                       <div className="grid grid-cols-2 gap-2 font-mono tabular-nums">
                         <div className="rounded border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-2.5">
-                          <div className="font-sans font-semibold text-[var(--ws-color-error-dark)]">
+                          <div className="font-sans font-medium text-[var(--ws-color-error-dark)]">
                             未标准化（×60）
                           </div>
-                          <div className="mt-1 text-base font-bold">
+                          <div className="mt-1 text-base font-medium">
                             PC1 虚占 {(classBombRaw.model.explainedVarianceRatio[0] * 100).toFixed(1)}%
                           </div>
                           <div className="font-sans text-[var(--ws-color-text-secondary)]">
@@ -1777,10 +1777,10 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                           </div>
                         </div>
                         <div className="rounded border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-2.5">
-                          <div className="font-sans font-semibold text-[var(--ws-color-success)]">
+                          <div className="font-sans font-medium text-[var(--ws-color-success)]">
                             Z-Score 标准化后
                           </div>
-                          <div className="mt-1 text-base font-bold">
+                          <div className="mt-1 text-base font-medium">
                             2D 稳健 {(classBombStd.pc2RetainedPct).toFixed(1)}%
                           </div>
                           <div className="font-sans text-[var(--ws-color-text-secondary)]">
@@ -1821,7 +1821,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                         <span>
                           转动同心圆 1D 投影角 <MathFormula tex="\theta" />
                         </span>
-                        <span className="font-mono font-bold tabular-nums">{ringsTheta}°</span>
+                        <span className="font-mono font-medium tabular-nums">{ringsTheta}°</span>
                       </div>
                       <input
                         type="range"
@@ -1865,10 +1865,10 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
             <div className="space-y-5">
               <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
                 <div className="space-y-1">
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟）
                   </span>
-                  <h2 className="m-0 text-2xl font-semibold text-[var(--ws-color-text)]">
+                  <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                     双关卡挑战 · PCA 对照实验台 · Python 接管
                   </h2>
                 </div>
@@ -1888,7 +1888,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                         className={cn(
                           "inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium",
                           expTab === tab.key
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                         )}
                       >
@@ -1907,7 +1907,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                       type="button"
                       onClick={() => setGameLevel(1)}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         gameLevel === 1
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -1919,7 +1919,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                       type="button"
                       onClick={() => setGameLevel(2)}
                       className={cn(
-                        "rounded-lg border px-4 py-2 text-xs font-semibold",
+                        "rounded-lg border px-4 py-2 text-xs font-medium",
                         gameLevel === 2
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
@@ -1967,7 +1967,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                             </div>
                             <div
                               className={cn(
-                                "mt-1 text-lg font-bold",
+                                "mt-1 text-lg font-medium",
                                 g1Projection.retainedPct >= 92
                                   ? "text-[var(--ws-color-success)]"
                                   : "text-[var(--ws-color-error)]",
@@ -1980,7 +1980,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                               红垂线误差率
                             </div>
-                            <div className="mt-1 text-lg font-bold text-[var(--ws-color-text)]">
+                            <div className="mt-1 text-lg font-medium text-[var(--ws-color-text)]">
                               {g1Projection.errorPct.toFixed(1)}%
                             </div>
                           </div>
@@ -1991,7 +1991,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                             <span>
                               拍照视角 <MathFormula tex="\theta" />
                             </span>
-                            <span className="font-mono font-bold tabular-nums">{g1Theta}°</span>
+                            <span className="font-mono font-medium tabular-nums">{g1Theta}°</span>
                           </div>
                           <input
                             type="range"
@@ -2048,7 +2048,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                             type="button"
                             onClick={() => setG2Std((v) => !v)}
                             className={cn(
-                              "rounded-md border px-3 py-1.5 font-semibold",
+                              "rounded-md border px-3 py-1.5 font-medium",
                               g2Std
                                 ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                                 : "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error-dark)]",
@@ -2075,7 +2075,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                             <span>
                               选择保留主成分数 <MathFormula tex="k" />
                             </span>
-                            <span className="font-mono font-bold tabular-nums">k = {g2SafeK}</span>
+                            <span className="font-mono font-medium tabular-nums">k = {g2SafeK}</span>
                           </div>
                           <div className="grid grid-cols-6 gap-1.5">
                             {[1, 2, 3, 4, 5, 6].map((kVal) => (
@@ -2084,7 +2084,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                                 type="button"
                                 onClick={() => setG2K(kVal)}
                                 className={cn(
-                                  "rounded border py-1.5 font-mono text-xs font-semibold",
+                                  "rounded border py-1.5 font-mono text-xs font-medium",
                                   g2SafeK === kVal
                                     ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                                     : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
@@ -2101,7 +2101,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                             <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                               累计保留方差
                             </div>
-                            <div className="mt-1 text-lg font-bold text-[var(--ws-color-primary)]">
+                            <div className="mt-1 text-lg font-medium text-[var(--ws-color-primary)]">
                               {g2CumPct.toFixed(1)}%
                             </div>
                           </div>
@@ -2111,7 +2111,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                             </div>
                             <div
                               className={cn(
-                                "mt-1 text-lg font-bold",
+                                "mt-1 text-lg font-medium",
                                 g2Std
                                   ? "text-[var(--ws-color-success)]"
                                   : "text-[var(--ws-color-error)]",
@@ -2184,7 +2184,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
 
                   <div className="space-y-4 lg:col-span-5">
                     <div className="space-y-2">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+                      <div className="text-xs font-medium text-[var(--ws-color-text)]">
                         选择实验数据集：
                       </div>
                       <div className="grid grid-cols-2 gap-1.5">
@@ -2199,7 +2199,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                             className={cn(
                               "rounded-md border px-2.5 py-2 text-left text-xs font-medium",
                               labDataset === key
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]",
                             )}
                           >
@@ -2247,7 +2247,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                           <span>
                             保留主成分数 <MathFormula tex="k" />
                           </span>
-                          <span className="font-mono font-bold tabular-nums">
+                          <span className="font-mono font-medium tabular-nums">
                             k = {labSafeK} / {labResult.model.nDims}
                           </span>
                         </div>
@@ -2267,13 +2267,13 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                     <div className="grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">保留率</div>
-                        <div className="mt-1 text-base font-bold text-[var(--ws-color-primary)]">
+                        <div className="mt-1 text-base font-medium text-[var(--ws-color-primary)]">
                           {(labCurvePt?.retainedPct ?? 0).toFixed(1)}%
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">丢失率</div>
-                        <div className="mt-1 text-base font-bold text-[var(--ws-color-error)]">
+                        <div className="mt-1 text-base font-medium text-[var(--ws-color-error)]">
                           {(labCurvePt?.lossPct ?? 0).toFixed(1)}%
                         </div>
                       </div>
@@ -2281,7 +2281,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
                         <div className="font-sans text-[var(--ws-color-text-tertiary)]">
                           重建 <MathFormula tex="\operatorname{MSE}" />
                         </div>
-                        <div className="mt-1 text-base font-bold">
+                        <div className="mt-1 text-base font-medium">
                           {(labCurvePt?.reconstructionMse ?? 0).toFixed(2)}
                         </div>
                       </div>
@@ -2294,7 +2294,7 @@ export const PcaLesson: React.FC<PcaLessonProps> = ({
 
                     {persisted.labLogs.length > 0 && (
                       <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                        <div className="flex items-center justify-between text-xs font-semibold">
+                        <div className="flex items-center justify-between text-xs font-medium">
                           <span>PCA 对照台账（{persisted.labLogs.length}）</span>
                           <button
                             type="button"

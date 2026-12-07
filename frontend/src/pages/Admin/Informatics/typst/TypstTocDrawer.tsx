@@ -34,7 +34,7 @@ export default function TypstTocDrawer({ open, toc, onClose, onJump }: Props) {
         <SheetHeader className="shrink-0 border-b border-border-secondary px-5 py-4 text-left">
           <div className="flex items-center gap-2 pr-6">
             <List className="h-4 w-4 text-primary" />
-            <SheetTitle className="text-base font-semibold text-text-base">目录</SheetTitle>
+            <SheetTitle className="text-base font-medium text-text-base">目录</SheetTitle>
             <Badge variant="neutral" className="ml-auto font-normal tabular-nums">
               {items.length} 项
             </Badge>

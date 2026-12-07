@@ -317,7 +317,7 @@ export const SvmMarginCanvasSvg: React.FC<SvmMarginCanvasSvgProps> = ({
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="inline-flex flex-wrap items-center gap-1 font-semibold text-[var(--ws-color-text)]">
+        <span className="inline-flex flex-wrap items-center gap-1 font-medium text-[var(--ws-color-text)]">
           {title ?? (
             <>
               惩罚系数 <MathFormula tex="C" /> 扫描：宽马路（小 <MathFormula tex="C" />）vs 窄马路过拟合（大{" "}
@@ -481,7 +481,7 @@ export const SvmMarginCanvasSvg: React.FC<SvmMarginCanvasSvgProps> = ({
                     x={seg.x + 7}
                     y={(seg.y1 + seg.y2) / 2 + 4}
                     fontSize={12}
-                    fontWeight={700}
+                    fontWeight={550}
                     fill="var(--ws-color-error)"
                   >
                     ξ={seg.slack.toFixed(2)}
@@ -578,14 +578,14 @@ export const SvmMarginCanvasSvg: React.FC<SvmMarginCanvasSvgProps> = ({
               负类 (<MathFormula tex="-1" />)
             </span>
           </span>
-          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-indigo)]">
+          <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-indigo)]">
             <span className="h-3 w-3 rounded-full border-2 border-[var(--ws-color-indigo)]" />
             <span>
               支持向量 (<MathFormula tex={String.raw`\alpha > 0`} />)
             </span>
           </span>
           {showSlacks && (
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-error)]">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-error)]">
               <span className="h-3.5 w-0.5 bg-[var(--ws-color-error)]" />
               <span>
                 松弛惩罚 <MathFormula tex={String.raw`\xi_i`} />
@@ -697,7 +697,7 @@ export const ConcentricLift3DSvg: React.FC<ConcentricLift3DSvgProps> = ({
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="inline-flex flex-wrap items-center gap-1 font-semibold text-[var(--ws-color-text)]">
+        <span className="inline-flex flex-wrap items-center gap-1 font-medium text-[var(--ws-color-text)]">
           3D 升维投影：
           <MathFormula tex="z" /> = {liftFactor.toFixed(2)}
           <MathFormula tex={String.raw`\cdot (x^2 + y^2)`} />
@@ -760,7 +760,7 @@ export const ConcentricLift3DSvg: React.FC<ConcentricLift3DSvgProps> = ({
             x={axisZ.screenX + 6}
             y={axisZ.screenY + 4}
             fontSize={12}
-            fontWeight={600}
+            fontWeight={500}
             fill="var(--ws-color-indigo)"
           >
             Z = x²+y²
@@ -869,7 +869,7 @@ export const CSweepCurveSvg: React.FC<CSweepCurveSvgProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="inline-flex flex-wrap items-center gap-1 font-semibold text-[var(--ws-color-text)]">
+        <span className="inline-flex flex-wrap items-center gap-1 font-medium text-[var(--ws-color-text)]">
           {title ?? (
             <>
               惩罚系数 <MathFormula tex="C" /> 扫描：宽马路（小 <MathFormula tex="C" />）vs 窄马路过拟合（大{" "}
@@ -962,7 +962,7 @@ export const CSweepCurveSvg: React.FC<CSweepCurveSvgProps> = ({
                   y={SWEEP_H - SWEEP_Y1 + 17}
                   textAnchor="middle"
                   fontSize={12}
-                  fontWeight={isActive ? 700 : 400}
+                  fontWeight={isActive ? 550 : 400}
                   fill={isActive ? "var(--ws-color-primary)" : "var(--ws-color-text-tertiary)"}
                 >
                   {pt.C}
@@ -1319,7 +1319,7 @@ export const DrawVsSvmPkSvg: React.FC<DrawVsSvmPkSvgProps> = ({
       {/* 左图：学生手调边界 */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold text-[var(--ws-color-indigo)]">
+          <span className="font-medium text-[var(--ws-color-indigo)]">
             你的分界线：{userLine.label}
           </span>
           <span className="font-mono tabular-nums text-[var(--ws-color-text-secondary)]">
@@ -1452,7 +1452,7 @@ export const DrawVsSvmPkSvg: React.FC<DrawVsSvmPkSvgProps> = ({
       {/* 右图：SVM 最优最大间隔 */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold text-[var(--ws-color-primary)]">
+          <span className="font-medium text-[var(--ws-color-primary)]">
             SVM 最优最大间隔基准
           </span>
           <span className="font-mono tabular-nums text-[var(--ws-color-primary)]">
@@ -1609,7 +1609,7 @@ export const LagrangeAlphaBarChartSvg: React.FC<LagrangeAlphaBarChartSvgProps> =
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="inline-flex flex-wrap items-center gap-1 font-semibold text-[var(--ws-color-text)]">
+        <span className="inline-flex flex-wrap items-center gap-1 font-medium text-[var(--ws-color-text)]">
           <span className="sr-only">拉格朗日乘子 α_i 稀疏柱状图（仅支持向量 α_i &gt; 0）</span>
           <span aria-hidden="true" className="inline-flex flex-wrap items-center gap-1">
             拉格朗日乘子 <MathFormula tex={String.raw`\alpha_i`} /> 稀疏柱状图（仅支持向量{" "}
@@ -1696,7 +1696,7 @@ export const LagrangeAlphaBarChartSvg: React.FC<LagrangeAlphaBarChartSvgProps> =
                     y={Math.max(ALPHA_Y0 - 4, y - 5)}
                     textAnchor="middle"
                     fontSize={12}
-                    fontWeight={600}
+                    fontWeight={500}
                     fill="var(--ws-color-indigo)"
                   >
                     {a.toFixed(1)}
@@ -1753,7 +1753,7 @@ export const HingeLossCurveSvg: React.FC<HingeLossCurveSvgProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="inline-flex flex-wrap items-center gap-1 font-semibold text-[var(--ws-color-text)]">
+        <span className="inline-flex flex-wrap items-center gap-1 font-medium text-[var(--ws-color-text)]">
           合页损失曲线 Hinge Loss：
           <MathFormula tex={String.raw`\max\bigl(0,\, 1 - y_i f(x_i)\bigr)`} />
         </span>
@@ -1802,7 +1802,7 @@ export const HingeLossCurveSvg: React.FC<HingeLossCurveSvgProps> = ({
             y={yTop + 16}
             textAnchor="middle"
             fontSize={12}
-            fontWeight={600}
+            fontWeight={500}
             fill="var(--ws-color-error)"
           >
             错分区 (&lt;0)
@@ -1812,7 +1812,7 @@ export const HingeLossCurveSvg: React.FC<HingeLossCurveSvgProps> = ({
             y={yTop + 16}
             textAnchor="middle"
             fontSize={12}
-            fontWeight={600}
+            fontWeight={500}
             fill="var(--ws-color-warning)"
           >
             走廊违例 [0,1)
@@ -1822,7 +1822,7 @@ export const HingeLossCurveSvg: React.FC<HingeLossCurveSvgProps> = ({
             y={yTop + 16}
             textAnchor="middle"
             fontSize={12}
-            fontWeight={600}
+            fontWeight={500}
             fill="var(--ws-color-success)"
           >
             安全达标区 (≥1)
@@ -1962,7 +1962,7 @@ export const RbfParamGridMatrix: React.FC<RbfParamGridMatrixProps> = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="inline-flex flex-wrap items-center gap-1 font-semibold text-[var(--ws-color-text)]">
+        <span className="inline-flex flex-wrap items-center gap-1 font-medium text-[var(--ws-color-text)]">
           <span className="sr-only">4×4 超参数 (C, γ) 网格热力图（点击任意格一键切换参数）</span>
           <span aria-hidden="true" className="inline-flex flex-wrap items-center gap-1">
             4×4 超参数 <MathFormula tex={String.raw`(C, \gamma)`} /> 网格热力图（点格即切换）
@@ -1983,13 +1983,13 @@ export const RbfParamGridMatrix: React.FC<RbfParamGridMatrixProps> = ({
 
       <div className="overflow-x-auto rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3">
         <div className="grid grid-cols-5 gap-1.5 text-center text-xs">
-          <div className="flex items-center justify-center font-mono font-semibold text-[var(--ws-color-text-tertiary)]">
+          <div className="flex items-center justify-center font-mono font-medium text-[var(--ws-color-text-tertiary)]">
             <MathFormula tex={String.raw`C \setminus \gamma`} />
           </div>
           {gammaValues.map((g) => (
             <div
               key={`gh-${g}`}
-              className="rounded bg-[var(--ws-color-surface-2)] py-1 font-mono font-semibold text-[var(--ws-color-text-secondary)]"
+              className="rounded bg-[var(--ws-color-surface-2)] py-1 font-mono font-medium text-[var(--ws-color-text-secondary)]"
             >
               <MathFormula tex={String.raw`\gamma`} />={g}
             </div>
@@ -1997,7 +1997,7 @@ export const RbfParamGridMatrix: React.FC<RbfParamGridMatrixProps> = ({
 
           {cValues.map((cVal) => (
             <React.Fragment key={`row-${cVal}`}>
-              <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] font-mono font-semibold text-[var(--ws-color-text-secondary)]">
+              <div className="flex items-center justify-center rounded bg-[var(--ws-color-surface-2)] font-mono font-medium text-[var(--ws-color-text-secondary)]">
                 <MathFormula tex="C" />={cVal}
               </div>
               {gammaValues.map((gVal) => {
@@ -2015,7 +2015,7 @@ export const RbfParamGridMatrix: React.FC<RbfParamGridMatrixProps> = ({
                     onClick={() => onSelectCell(cVal, gVal)}
                     className={`rounded-md border p-2 text-left transition-all ${regimeTone(cell.regime, isActive)}`}
                   >
-                    <div className="flex items-center justify-between font-mono font-bold tabular-nums text-[var(--ws-color-text)]">
+                    <div className="flex items-center justify-between font-mono font-medium tabular-nums text-[var(--ws-color-text)]">
                       <span>{cell.testAcc}%</span>
                       <span className="text-xs font-normal text-[var(--ws-color-text-secondary)]">
                         SV {cell.svCount}

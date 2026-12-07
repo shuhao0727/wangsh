@@ -105,14 +105,14 @@ const AdminTablePanel: React.FC<Props> = ({
     <div className={`flex flex-col min-h-0 overflow-hidden flex-1 bg-transparent ${className ?? ""}`} role="region" aria-label={resolvedAriaLabel}>
       {(title || extra) && (
         <div className="flex items-center justify-between pb-3">
-          {title && <div className="text-lg font-semibold leading-snug text-text-base">{title}</div>}
+          {title && <div className="text-sm font-medium leading-snug text-text-base">{title}</div>}
           {extra && <div>{extra}</div>}
         </div>
       )}
 
       {filters}
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-        <div className="ws-table-card flex flex-1 min-h-0 flex-col overflow-hidden [&_thead_th]:text-xs [&_thead_th]:font-semibold">
+        <div className="ws-table-card flex flex-1 min-h-0 flex-col overflow-hidden [&_thead_th]:text-xs [&_thead_th]:font-medium">
           <div
             className={
               isStateView

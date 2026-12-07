@@ -86,7 +86,7 @@ export function RosterPanel({ batch, busy, onRefill, onHistory }: {
                 onCheckedChange={checked => setSelected(checked === true ? selectable : [])}
               />
             </th>
-            <th className="px-3 py-2.5 font-semibold">学号</th><th className="px-3 py-2.5 font-semibold">状态</th><th className="px-3 py-2.5 font-semibold">运动意向</th><th className="px-3 py-2.5 font-semibold">提交时间</th><th className="px-3.5 py-2.5 text-right font-semibold">操作</th>
+            <th className="px-3 py-2.5 font-medium">学号</th><th className="px-3 py-2.5 font-medium">状态</th><th className="px-3 py-2.5 font-medium">运动意向</th><th className="px-3 py-2.5 font-medium">提交时间</th><th className="px-3.5 py-2.5 text-right font-medium">操作</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--ws-color-border-secondary)]">

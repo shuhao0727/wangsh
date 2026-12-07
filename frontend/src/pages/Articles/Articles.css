@@ -110,7 +110,7 @@
 .articles-sidebar-title {
   margin: 0;
   font-size: var(--ws-text-md);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--ws-line-height-heading);
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);
@@ -203,7 +203,7 @@
   border-color: transparent;
   color: var(--ws-color-primary);
   box-shadow: var(--ws-dawn-pill-shadow);
-  font-weight: 620;
+  font-weight: 500;
   transform: translateX(0);
 }
 
@@ -299,7 +299,7 @@
 .articles-category-item--active .articles-category-count {
   background: var(--ws-color-primary-soft);
   color: var(--ws-color-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .articles-sidebar-status {
@@ -361,7 +361,7 @@
   flex: 0 1 auto;
   min-width: 0;
   font-size: var(--ws-text-lg);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--ws-line-height-heading);
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);
@@ -666,7 +666,7 @@
   margin-block: 0 0.45rem;
   margin-inline: 0;
   font-size: var(--ws-text-lg);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.35;
   letter-spacing: var(--ws-letter-spacing-tight);
   color: var(--ws-color-text);
@@ -1034,7 +1034,7 @@
 
 .articles-pagination-summary strong {
   font-family: var(--ws-font-mono);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-text-secondary);
 }
 
@@ -1143,7 +1143,7 @@
 }
 
 .articles-page-current {
-  font-weight: 620;
+  font-weight: 500;
   color: var(--ws-color-primary);
 }
 

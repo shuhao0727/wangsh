@@ -59,23 +59,33 @@ describe("AdminLayout desktop sidebar", () => {
     expect(overlay(container)).toBeUndefined();
   });
 
-  it("organizes the super admin menu into four flat sections and preserves the teacher KNN destination", () => {
+  it("organizes the super admin menu into four flat sections in priority order and preserves the teacher KNN destination", () => {
     authState.role = "super_admin";
     const view = render(<Harness />);
-    for (const groupLabel of ["平台概览", "课堂教学", "学科与资源", "AI 与平台"]) {
-      expect(within(sidebar()).getByRole("region", { name: groupLabel })).toBeInTheDocument();
-    }
+    const regions = within(sidebar()).getAllByRole("region");
+    expect(regions.map((region) => region.getAttribute("aria-label"))).toEqual([
+      "AI 与平台",
+      "学科与资源",
+      "课堂教学",
+      "平台概览",
+    ]);
     for (const label of ["状态概览", "AI智能体", "用户管理", "智能体数据", "小组讨论", "自适应测评", "课堂互动", "课堂计划", "信息科技", "信息学竞赛", "个人程序", "文章管理", "系统设置"]) {
       expect(within(sidebar()).getByRole("button", { name: label })).toBeInTheDocument();
     }
-    // 用户管理归属「AI 与平台」顶层分组，不再藏于折叠子菜单内
+    // 用户管理归属「AI 与平台」，系统设置归属「平台概览」
     const platformGroup = within(sidebar()).getByRole("region", { name: "AI 与平台" });
     expect(within(platformGroup).getByRole("button", { name: "用户管理" })).toBeInTheDocument();
+    const overviewGroup = within(sidebar()).getByRole("region", { name: "平台概览" });
+    expect(within(overviewGroup).getByRole("button", { name: "状态概览" })).toBeInTheDocument();
+    expect(within(overviewGroup).getByRole("button", { name: "系统设置" })).toBeInTheDocument();
     expect(within(sidebar()).queryByRole("button", { name: "智能体" })).not.toBeInTheDocument();
 
     authState.role = "teacher";
     view.rerender(<Harness />);
     expect(within(sidebar()).queryByRole("region", { name: "AI 与平台" })).not.toBeInTheDocument();
+    expect(within(sidebar()).getByRole("region", { name: "平台概览" })).toBeInTheDocument();
+    expect(within(sidebar()).getByRole("button", { name: "状态概览" })).toBeInTheDocument();
+    expect(within(sidebar()).queryByRole("button", { name: "系统设置" })).not.toBeInTheDocument();
     fireEvent.click(within(sidebar()).getByRole("button", { name: "信息科技" }));
     expect(routeProbe()).toHaveTextContent("/admin/it-technology?view=knn");
     expect(screen.queryByRole("button", { name: "文章管理" })).not.toBeInTheDocument();

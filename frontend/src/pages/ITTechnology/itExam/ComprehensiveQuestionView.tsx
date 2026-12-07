@@ -84,7 +84,7 @@ const ComprehensiveQuestionView: React.FC<ComprehensiveQuestionViewProps> = ({
       {/* 左栏（约 35%）：淡雅浅底吸顶情境材料与拓扑图 */}
       <aside className="it-exam-comp-material" aria-label="情境背景材料">
         <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5 text-xs">
-          <span className="font-semibold text-primary">情境背景材料</span>
+          <span className="font-medium text-primary">情境背景材料</span>
           {question.stem_md.includes("<img") && (
             <span className="text-text-tertiary">点击图片可放大</span>
           )}
@@ -131,7 +131,7 @@ const ComprehensiveQuestionView: React.FC<ComprehensiveQuestionViewProps> = ({
                 {sRes ? (
                   <span
                     className={
-                      "inline-flex shrink-0 items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-xs font-semibold tabular-nums " +
+                      "inline-flex shrink-0 items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-xs font-medium tabular-nums " +
                       (sRes.is_correct
                         ? "border-[color-mix(in_srgb,var(--ws-color-success)_32%,transparent)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                         : "border-[color-mix(in_srgb,var(--ws-color-error)_32%,transparent)] bg-[var(--ws-color-error-soft)] text-destructive")
@@ -282,13 +282,13 @@ const ComprehensiveQuestionView: React.FC<ComprehensiveQuestionViewProps> = ({
                         "border-[var(--ws-color-border)] bg-surface text-text-base hover:border-[var(--ws-color-border-strong)] hover:bg-[var(--ws-color-hover-bg)]";
                       if (isCorrectOpt) {
                         btnCls =
-                          "border-[color-mix(in_srgb,var(--ws-color-success)_52%,transparent)] bg-[var(--ws-color-success-soft)] font-semibold text-[var(--ws-color-success)]";
+                          "border-[color-mix(in_srgb,var(--ws-color-success)_52%,transparent)] bg-[var(--ws-color-success-soft)] font-medium text-[var(--ws-color-success)]";
                       } else if (isWrongPicked) {
                         btnCls =
-                          "border-[color-mix(in_srgb,var(--ws-color-error)_48%,transparent)] bg-[var(--ws-color-error-soft)] font-semibold text-destructive";
+                          "border-[color-mix(in_srgb,var(--ws-color-error)_48%,transparent)] bg-[var(--ws-color-error-soft)] font-medium text-destructive";
                       } else if (selected) {
                         btnCls =
-                          "border-primary bg-[var(--ws-color-primary-soft)] font-semibold text-primary";
+                          "border-primary bg-[var(--ws-color-primary-soft)] font-medium text-primary";
                       }
 
                       return (
@@ -349,7 +349,7 @@ const ComprehensiveQuestionView: React.FC<ComprehensiveQuestionViewProps> = ({
               {sRes && (
                 <div className="mt-3.5 space-y-1.5 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] px-4 py-3 text-sm text-text-secondary">
                   <div>
-                    <span className="font-semibold text-text-base">参考答案：</span>
+                    <span className="font-medium text-text-base">参考答案：</span>
                     <code className="it-exam-inline-code">
                       {Array.isArray(sRes.correct_answer)
                         ? sRes.correct_answer.join(" / ")

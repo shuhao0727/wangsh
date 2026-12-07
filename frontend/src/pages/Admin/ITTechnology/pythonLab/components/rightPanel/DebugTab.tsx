@@ -124,7 +124,7 @@ export function DebugTab(props: {
                 const name = String(r?.name ?? v ?? "");
                 const changed = changedSet.has(name);
                 const content = typeof baseRender === "function" ? baseRender(v, r, idx) : name;
-                return changed ? <span className="font-bold text-primary">{content}</span> : content;
+                return changed ? <span className="font-medium text-primary">{content}</span> : content;
               },
             };
           })
@@ -161,7 +161,7 @@ export function DebugTab(props: {
     <div className="h-full overflow-y-auto bg-surface p-3">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-text-secondary">变量</span>
+          <span className="text-xs font-medium text-text-secondary">变量</span>
           {showExpandButton !== false ? (
             <Button
               variant="ghost"
@@ -186,7 +186,7 @@ export function DebugTab(props: {
           </div>
         ) : null}
         <div className="border-t border-[var(--ws-color-border-secondary)] pt-3">
-          <span className="text-xs font-semibold text-text-secondary">表达式</span>
+          <span className="text-xs font-medium text-text-secondary">表达式</span>
         </div>
         <div className="flex items-center gap-2">
           <Input

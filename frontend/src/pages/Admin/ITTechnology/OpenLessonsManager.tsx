@@ -320,6 +320,7 @@ const OpenLessonsManager: React.FC = () => {
       const parsedCatId = lessonForm.category_id !== UNCAT_VALUE ? Number(lessonForm.category_id) : null;
       const parsedAgentId = lessonForm.tutor_agent_id !== NO_AGENT_VALUE ? Number(lessonForm.tutor_agent_id) : null;
       let targetLessonId: number;
+      let createdId: number | null = null;
       if (editingLesson) {
         await openLessonsApi.updateLesson(editingLesson.id, {
           title: lessonForm.title.trim(),
@@ -348,10 +349,18 @@ const OpenLessonsManager: React.FC = () => {
           sort_order: Number(lessonForm.sort_order) || 0,
           is_enabled: lessonForm.is_enabled,
         });
+        createdId = created.id;
         targetLessonId = created.id;
       }
       if (isPackage && pendingZipFile) {
-        await openLessonsApi.uploadPackage(targetLessonId, pendingZipFile);
+        try {
+          await openLessonsApi.uploadPackage(targetLessonId, pendingZipFile);
+        } catch (uploadErr) {
+          if (createdId !== null) {
+            await openLessonsApi.deleteLesson(createdId).catch(() => {});
+          }
+          throw uploadErr;
+        }
         showMessage.success(editingLesson ? "公开课与课件包已更新" : "公开课已创建并上传课件包");
       } else {
         showMessage.success(editingLesson ? "公开课已更新" : "公开课已新增");
@@ -452,7 +461,7 @@ const OpenLessonsManager: React.FC = () => {
             返回信息科技应用管理
           </Button>
           <span className="h-4 w-px shrink-0 bg-[var(--ws-color-border-secondary)]" aria-hidden="true" />
-          <h2 className="m-0 truncate text-base font-semibold text-text-base">公开课 · 目录与分类管理</h2>
+          <h2 className="m-0 truncate text-sm font-medium text-text-base">公开课 · 目录与分类管理</h2>
         </div>
 
         <Button
@@ -697,7 +706,7 @@ const OpenLessonsManager: React.FC = () => {
           ) : (
             <div className="divide-y divide-[var(--ws-color-border-secondary)]">
               {/* 轻表头行 */}
-              <div className="hidden items-center justify-between gap-3 bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs font-semibold text-text-secondary md:flex">
+              <div className="hidden items-center justify-between gap-3 bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs font-medium text-text-secondary md:flex">
                 <span className="flex-1">公开课与访问路径</span>
                 <span className="w-28 text-left">所属分类</span>
                 <span className="w-24 text-center">排序</span>
@@ -726,7 +735,7 @@ const OpenLessonsManager: React.FC = () => {
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="truncate text-sm font-semibold text-text-base">
+                          <span className="truncate text-sm font-medium text-text-base">
                             {lesson.title}
                           </span>
                           {lesson.is_builtin && (
@@ -872,7 +881,7 @@ const OpenLessonsManager: React.FC = () => {
       ) : (
         /* 分类管理视图 */
         <div className="divide-y divide-[var(--ws-color-border-secondary)]">
-          <div className="hidden items-center justify-between bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs font-semibold text-text-secondary md:flex">
+          <div className="hidden items-center justify-between bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs font-medium text-text-secondary md:flex">
             <span className="flex-1">分类名称与简介</span>
             <span className="w-24 text-center">课程数</span>
             <span className="w-24 text-center">排序</span>
@@ -896,7 +905,7 @@ const OpenLessonsManager: React.FC = () => {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium"
                         style={{ color: tone.fg, background: tone.bg }}
                       >
                         <span

@@ -58,7 +58,7 @@ const TaskAnalysisStateShell: React.FC<TaskAnalysisStateShellProps> = ({
             返回
           </Button>
           <div className="h-4 w-px shrink-0 bg-[var(--ws-color-border)]" aria-hidden="true" />
-          <span className="truncate text-[length:var(--ws-text-md)] font-semibold leading-tight tracking-tight text-text-base">
+          <span className="truncate text-[length:var(--ws-text-md)] font-medium leading-tight tracking-tight text-text-base">
             {headerTitle}
           </span>
         </div>
@@ -113,7 +113,7 @@ const TaskAnalysisStateShell: React.FC<TaskAnalysisStateShellProps> = ({
                 <FileSearch className="h-5 w-5" aria-hidden="true" />
               )}
             </div>
-            <h2 className="text-lg font-semibold tracking-tight text-text-base">{resolvedTitle}</h2>
+            <h2 className="text-base font-medium tracking-tight text-text-base">{resolvedTitle}</h2>
             {resolvedDescription && (
               <p className="mt-2 text-sm leading-relaxed text-text-secondary">{resolvedDescription}</p>
             )}

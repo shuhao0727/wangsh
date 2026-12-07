@@ -86,9 +86,9 @@
 }
 
 .logo-text {
-  font-size: var(--ws-text-nav-brand);
-  font-weight: 700;
-  letter-spacing: -0.035em;
+  font-size: var(--ws-text-lg);
+  font-weight: 600;
+  letter-spacing: -0.025em;
   color: var(--ws-color-text);
 }
 
@@ -142,7 +142,7 @@
 
 .nav-item-active {
   color: var(--ws-color-primary);
-  font-weight: 630;
+  font-weight: 500;
   background: var(--ws-color-surface);
   box-shadow: var(--ws-dawn-pill-shadow);
 }
@@ -286,7 +286,7 @@
 .entry-command-title {
   margin: 0;
   font-size: var(--ws-text-md);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-text);
 }
 
@@ -365,7 +365,7 @@
   padding-block: 0.125rem;
   padding-inline: var(--ws-space-2);
   font-size: var(--ws-text-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-text-tertiary);
 }
 
@@ -464,7 +464,7 @@
 
 .entry-shortcut-title {
   font-size: var(--ws-text-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-text);
 }
 

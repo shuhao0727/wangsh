@@ -179,7 +179,7 @@ const PrivacyConsentPanel: React.FC = () => {
           <TriangleAlert className="h-5 w-5" />
         </div>
         <div className="max-w-md space-y-1">
-          <p className="m-0 text-base font-semibold text-text-base">无法加载隐私授权记录</p>
+          <p className="m-0 text-base font-medium text-text-base">无法加载隐私授权记录</p>
           <p className="m-0 text-sm leading-6 text-text-secondary">{loadError}</p>
         </div>
         <Button variant="outline" onClick={() => void load()}>
@@ -309,7 +309,7 @@ const PrivacyConsentPanel: React.FC = () => {
                       <label
                         htmlFor={checkboxId}
                         className={cn(
-                          "text-base font-semibold leading-snug text-text-base",
+                          "text-base font-medium leading-snug text-text-base",
                           busy !== null ? "cursor-not-allowed opacity-70" : "cursor-pointer",
                         )}
                       >
@@ -441,7 +441,7 @@ const PrivacyConsentPanel: React.FC = () => {
         {pendingWithdrawLabel ? (
           <div className="space-y-1 rounded-sm border border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] px-3.5 py-3">
             <div className="text-xs text-text-tertiary">待撤回授权项</div>
-            <div className="text-sm font-semibold text-text-base">
+            <div className="text-sm font-medium text-text-base">
               {pendingWithdrawLabel.title}
             </div>
             {pendingWithdrawLabel.description ? (

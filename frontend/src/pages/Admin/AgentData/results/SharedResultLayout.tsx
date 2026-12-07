@@ -77,7 +77,7 @@ const SharedResultLayout: React.FC<SharedResultLayoutProps> = ({
           <div className="h-4 w-px shrink-0 bg-[var(--ws-color-border)]" aria-hidden="true" />
           <div className="flex min-w-0 flex-col justify-center">
             <div className="flex min-w-0 items-center gap-2">
-              <h1 className="truncate text-[length:var(--ws-text-md)] font-semibold leading-tight tracking-tight text-text-base">
+              <h1 className="truncate text-[length:var(--ws-text-md)] font-medium leading-tight tracking-tight text-text-base">
                 {detail.title || "任务分析"}
               </h1>
               {headerBadge}

@@ -515,17 +515,17 @@ if acc >= ${passThreshold.toFixed(1)}:
               )}
             >
               <div className="flex w-full items-center justify-between">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   LEVEL {lv.level}
                 </span>
                 {done && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--ws-color-success)]">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2 py-0.5 text-xs font-medium text-[var(--ws-color-success)]">
                     <CheckCircle2 className="h-3 w-3" />
                     已通关
                   </span>
                 )}
               </div>
-              <div className="mt-1 text-xs font-semibold text-[var(--ws-color-text)]">
+              <div className="mt-1 text-xs font-medium text-[var(--ws-color-text)]">
                 {lv.title}
               </div>
             </button>
@@ -548,7 +548,7 @@ if acc >= ${passThreshold.toFixed(1)}:
           )}
         >
           <div className="flex w-full items-center justify-between">
-            <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+            <span className="inline-flex items-center gap-1 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
               <Sparkles className="h-3.5 w-3.5" />
               SANDBOX
             </span>
@@ -556,7 +556,7 @@ if acc >= ${passThreshold.toFixed(1)}:
               自由编程
             </span>
           </div>
-          <div className="mt-1 text-xs font-semibold text-[var(--ws-color-text)]">
+          <div className="mt-1 text-xs font-medium text-[var(--ws-color-text)]">
             自由 Python 试验场（直连当前数据）
           </div>
         </button>
@@ -574,7 +574,7 @@ if acc >= ${passThreshold.toFixed(1)}:
           <div className="space-y-1 text-xs">
             {isSandbox ? (
               <>
-                <div className="font-semibold text-[var(--ws-color-text)]">
+                <div className="font-medium text-[var(--ws-color-text)]">
                   自由编写任意 Python 代码：已自动注入{" "}
                   <code className="rounded bg-[var(--ws-color-surface-2)] px-1 font-mono">
                     CLASS_DATA ({samples.length}人)
@@ -606,7 +606,7 @@ if acc >= ${passThreshold.toFixed(1)}:
               </>
             ) : (
               <>
-                <div className="font-semibold text-[var(--ws-color-text)]">
+                <div className="font-medium text-[var(--ws-color-text)]">
                   {currentDef?.goal}
                 </div>
                 <div className="pt-0.5">
@@ -697,7 +697,7 @@ if acc >= ${passThreshold.toFixed(1)}:
               onClick={() => void handleRun()}
               disabled={status === "booting" || status === "running"}
               title="快捷键 Ctrl+Enter 或 Cmd+Enter 快速运行"
-              className="h-8 gap-1.5 px-4 text-xs font-semibold"
+              className="h-8 gap-1.5 px-4 text-xs font-medium"
             >
               {status === "booting" || status === "running" ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -751,7 +751,7 @@ if acc >= ${passThreshold.toFixed(1)}:
           </div>
 
           <div className="flex flex-col rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 lg:col-span-5">
-            <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-[var(--ws-color-text)]">
+            <div className="mb-2 flex items-center justify-between gap-2 text-xs font-medium text-[var(--ws-color-text)]">
               <span className="inline-flex items-center gap-1.5">
                 <Terminal className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
                 {isSandbox ? "自由试验场输出（浏览器 Python）" : "真实全班评测控制台（浏览器 Python）"}
@@ -785,7 +785,7 @@ if acc >= ${passThreshold.toFixed(1)}:
                   {stdout}
                 </pre>
                 {lastPassed && !isSandbox && (
-                  <div className="flex items-center gap-2 rounded-md border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] px-3 py-2 text-xs font-semibold text-[var(--ws-color-text)]">
+                  <div className="flex items-center gap-2 rounded-md border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] px-3 py-2 text-xs font-medium text-[var(--ws-color-text)]">
                     <Trophy className="h-4 w-4 shrink-0 text-[var(--ws-color-success)]" />
                     <span>挑战 {activeTab} 通关！你的手写算法已成功接管全班评测！</span>
                   </div>
@@ -804,7 +804,7 @@ if acc >= ${passThreshold.toFixed(1)}:
         {isSandbox && sandboxRuns.length >= 2 && leftSandboxRun && rightSandboxRun && (
           <div className="space-y-2.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
                 <GitCompareArrows className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
                 <span>浏览器 Python 双次运行输出对比（已记录 {sandboxRuns.length} 次）</span>
               </span>
@@ -838,7 +838,7 @@ if acc >= ${passThreshold.toFixed(1)}:
             </div>
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-1">
-                <div className="font-mono font-semibold text-[var(--ws-color-text-secondary)]">
+                <div className="font-mono font-medium text-[var(--ws-color-text-secondary)]">
                   第 {leftSandboxRun.index} 次输出
                 </div>
                 <pre className="m-0 max-h-40 overflow-auto rounded border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-2.5 font-mono text-xs leading-relaxed text-[var(--ws-color-text)] whitespace-pre-wrap">
@@ -846,7 +846,7 @@ if acc >= ${passThreshold.toFixed(1)}:
                 </pre>
               </div>
               <div className="space-y-1">
-                <div className="font-mono font-semibold text-[var(--ws-color-primary)]">
+                <div className="font-mono font-medium text-[var(--ws-color-primary)]">
                   第 {rightSandboxRun.index} 次输出
                 </div>
                 <pre className="m-0 max-h-40 overflow-auto rounded border border-[var(--ws-color-primary)] bg-[var(--ws-color-surface)] p-2.5 font-mono text-xs leading-relaxed text-[var(--ws-color-text)] whitespace-pre-wrap">

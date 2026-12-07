@@ -122,7 +122,7 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
         />
         <dt className="text-xs text-text-tertiary">平均响应</dt>
         <dd className="m-0">
-          <strong className="text-sm! font-semibold! text-text-secondary!">
+          <strong className="text-sm! font-medium! text-text-secondary!">
             {formatValue("avg_response_time", data.avg_response_time ?? 0)}
           </strong>
         </dd>
@@ -141,7 +141,7 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
           />
           <dt className="text-xs text-text-tertiary">{item.label}</dt>
           <dd className="m-0">
-            <strong className="text-sm! font-semibold! text-text-secondary!">
+            <strong className="text-sm! font-medium! text-text-secondary!">
               {formatValue(item.field, data[item.field] ?? 0)}
             </strong>
           </dd>

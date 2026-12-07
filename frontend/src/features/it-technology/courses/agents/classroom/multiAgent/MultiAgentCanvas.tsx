@@ -29,7 +29,7 @@ export function MultiAgentSwimlaneSvg({ sim }: { sim: MultiAgentSimulationResult
         fill="var(--ws-color-surface)"
         stroke="var(--ws-color-border-secondary)"
       />
-      <text x={24} y={32} fontSize={13} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={24} y={32} fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
         角色协作泳道图（{sim.mode === "solo" ? "单人硬扛" : sim.mode === "pipeline_3" ? "三人顺序流水线" : "正反辩论复核"} · 综合 {sim.overallScore} 分）
       </text>
       <text
@@ -37,7 +37,7 @@ export function MultiAgentSwimlaneSvg({ sim }: { sim: MultiAgentSimulationResult
         y={32}
         textAnchor="end"
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill={
           isEmptyTeam
             ? "var(--ws-color-error)"
@@ -94,7 +94,7 @@ export function MultiAgentSwimlaneSvg({ sim }: { sim: MultiAgentSimulationResult
               x={38}
               y={y + 24}
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill={active ? "var(--ws-color-text)" : "var(--ws-color-text-secondary)"}
             >
               {lane.name}
@@ -119,7 +119,7 @@ export function MultiAgentSwimlaneSvg({ sim }: { sim: MultiAgentSimulationResult
                 y={y + 24}
                 textAnchor="end"
                 fontSize={12}
-                fontWeight={700}
+                fontWeight={550}
                 fill="var(--ws-color-indigo)"
               >
                 {step!.tokensUsed}t / {step!.elapsedSec}s
@@ -181,7 +181,7 @@ export function TeamCostQualitySvg({
         fill="var(--ws-color-surface)"
         stroke="var(--ws-color-border-secondary)"
       />
-      <text x={24} y={32} fontSize={13} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={24} y={32} fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
         方案质量评分 vs Token 成本权衡表
       </text>
 
@@ -190,15 +190,15 @@ export function TeamCostQualitySvg({
         const barW = Math.max(18, Math.round((row.score / 100) * barMax));
         return (
           <g key={row.label}>
-            <text x={24} y={y + 12} fontSize={12} fontWeight={600} fill="var(--ws-color-text-secondary)">
+            <text x={24} y={y + 12} fontSize={12} fontWeight={500} fill="var(--ws-color-text-secondary)">
               {row.label}
             </text>
             <rect x={24} y={y + 20} width={barMax} height={16} rx={8} fill="var(--ws-color-surface-2)" />
             <rect x={24} y={y + 20} width={barW} height={16} rx={8} fill={row.fill} />
-            <text x={286} y={y + 33} fontSize={12} fontWeight={700} fill="var(--ws-color-text)">
+            <text x={286} y={y + 33} fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
               {row.score} 分
             </text>
-            <text x={360} y={y + 33} fontSize={12} fontWeight={600} fill="var(--ws-color-text-secondary)">
+            <text x={360} y={y + 33} fontSize={12} fontWeight={500} fill="var(--ws-color-text-secondary)">
               耗费 {row.tokens} Tokens
             </text>
           </g>

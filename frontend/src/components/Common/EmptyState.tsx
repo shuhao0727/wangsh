@@ -70,7 +70,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({
       ) : (
         <div className="mb-4 grid place-items-center">{d.illustration}</div>
       )}
-      <div className="text-base font-semibold text-text-base mb-1.5">{title ?? d.title}</div>
+      <div className="text-sm font-medium text-text-base mb-1.5">{title ?? d.title}</div>
       <div className="max-w-sm text-xs leading-relaxed text-text-tertiary mb-5">
         {description ?? d.description}
       </div>

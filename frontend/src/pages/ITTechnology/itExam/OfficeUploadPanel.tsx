@@ -59,7 +59,7 @@ const OfficeUploadPanel: React.FC<OfficeUploadPanelProps> = ({
       {question.rubric_steps && question.rubric_steps.length > 0 && stepResults.length === 0 && (
         <div className="overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-surface">
           <div className="flex items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] px-4 py-2.5 text-xs">
-            <span className="font-semibold text-text-base">操作核对要点</span>
+            <span className="font-medium text-text-base">操作核对要点</span>
             <span className="font-mono tabular-nums text-text-tertiary">
               共 {question.rubric_steps.length} 步
             </span>
@@ -68,7 +68,7 @@ const OfficeUploadPanel: React.FC<OfficeUploadPanelProps> = ({
             {question.rubric_steps.map((step) => (
               <li key={step.index} className="flex items-start justify-between gap-4 px-4 py-2.5">
                 <div className="flex min-w-0 items-start gap-2.5">
-                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--ws-color-primary-soft)] font-mono text-xs font-semibold tabular-nums text-primary">
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--ws-color-primary-soft)] font-mono text-xs font-medium tabular-nums text-primary">
                     {step.index}
                   </span>
                   <span className="leading-relaxed text-text-secondary">{step.desc}</span>
@@ -88,8 +88,8 @@ const OfficeUploadPanel: React.FC<OfficeUploadPanelProps> = ({
         <section className="it-exam-soft-block flex flex-col justify-between gap-4 p-5">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-2 text-sm font-semibold text-text-base">
-                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary font-mono text-xs font-semibold tabular-nums text-primary-foreground">
+              <div className="inline-flex items-center gap-2 text-sm font-medium text-text-base">
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary font-mono text-xs font-medium tabular-nums text-primary-foreground">
                   1
                 </span>
                 <span>下载操作素材</span>
@@ -149,8 +149,8 @@ const OfficeUploadPanel: React.FC<OfficeUploadPanelProps> = ({
         >
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-2 text-sm font-semibold text-text-base">
-                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary font-mono text-xs font-semibold tabular-nums text-primary-foreground">
+              <div className="inline-flex items-center gap-2 text-sm font-medium text-text-base">
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary font-mono text-xs font-medium tabular-nums text-primary-foreground">
                   2
                 </span>
                 <span>提交作答文件</span>
@@ -221,14 +221,14 @@ const OfficeUploadPanel: React.FC<OfficeUploadPanelProps> = ({
         <div className="overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-surface">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] px-4 py-3 text-xs">
             <div className="flex items-center gap-2.5">
-              <span className="text-sm font-semibold text-text-base">操作步骤判分明细</span>
+              <span className="text-sm font-medium text-text-base">操作步骤判分明细</span>
               <span className="font-mono tabular-nums text-text-tertiary">
                 通过 {passedStepCount} / {stepResults.length} 步
               </span>
             </div>
             <span
               className={
-                "inline-flex items-center rounded-sm border px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums " +
+                "inline-flex items-center rounded-sm border px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums " +
                 (gradeTone === "success"
                   ? "border-[color-mix(in_srgb,var(--ws-color-success)_32%,transparent)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                   : gradeTone === "warning"
@@ -253,7 +253,7 @@ const OfficeUploadPanel: React.FC<OfficeUploadPanelProps> = ({
                   )}
                   <div className="min-w-0 space-y-1">
                     <div className="text-sm font-medium leading-relaxed text-text-base">
-                      <span className="mr-1.5 font-mono text-xs font-semibold tabular-nums text-text-tertiary">
+                      <span className="mr-1.5 font-mono text-xs font-medium tabular-nums text-text-tertiary">
                         步骤 {st.index}
                       </span>
                       {st.desc}

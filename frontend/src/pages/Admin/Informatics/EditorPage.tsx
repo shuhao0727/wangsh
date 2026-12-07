@@ -77,7 +77,7 @@ const AdminTypstEditorPage: React.FC = () => {
               <AlertCircle className="h-4 w-4" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-semibold text-text-base">无法加载 Typst 笔记</h2>
+              <h2 className="text-sm font-medium text-text-base">无法加载 Typst 笔记</h2>
               <p className="mt-1 text-xs leading-relaxed text-text-secondary">{loadError}</p>
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 {canRetry ? (

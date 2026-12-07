@@ -259,7 +259,7 @@ const GameConfigPage: React.FC = () => {
               className="h-4 w-px shrink-0 bg-[var(--ws-color-border-secondary)]"
               aria-hidden="true"
             />
-            <h1 className="truncate text-sm font-semibold text-text-base sm:text-base">
+            <h1 className="truncate text-sm font-medium text-text-base sm:text-base">
               密码锁破解 · 密码池配置
             </h1>
             <span
@@ -326,7 +326,7 @@ const GameConfigPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2.5 text-xs">
               <span className="text-text-secondary tabular-nums">
                 共{" "}
-                <strong className="font-mono font-semibold text-text-base tabular-nums">
+                <strong className="font-mono font-medium text-text-base tabular-nums">
                   {totalPasswords}
                 </strong>{" "}
                 个密码
@@ -380,7 +380,7 @@ const GameConfigPage: React.FC = () => {
                       <div className="flex flex-wrap items-center gap-2">
                         <label
                           htmlFor={`pool-${lock.key}`}
-                          className="text-sm font-semibold text-text-base"
+                          className="text-sm font-medium text-text-base"
                         >
                           {lock.title}
                         </label>

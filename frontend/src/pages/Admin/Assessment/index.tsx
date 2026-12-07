@@ -454,7 +454,7 @@ const AdminAssessment: React.FC = () => {
             <span
               className={`font-mono text-sm tabular-nums ${
                 count > 0
-                  ? "font-semibold text-text-base"
+                  ? "font-medium text-text-base"
                   : "text-[var(--ws-color-text-tertiary)]"
               }`}
             >
@@ -939,7 +939,7 @@ const AdminAssessment: React.FC = () => {
       >
         <DialogContent className="sm:max-w-lg">
           <DialogHeader className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-3.5">
-            <DialogTitle className="text-xl font-semibold text-text-base">
+            <DialogTitle className="text-base font-medium text-text-base">
               新建测评
             </DialogTitle>
             <DialogDescription className="text-sm text-text-secondary">

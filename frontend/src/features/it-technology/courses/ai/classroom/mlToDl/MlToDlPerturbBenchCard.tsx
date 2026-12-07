@@ -158,7 +158,7 @@ export const MlToDlPerturbBenchCard: React.FC = () => {
     <section className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
         <div className="space-y-0.5">
-          <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+          <div className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
             <Wrench className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
             <span>亲手搞破坏：像素扰动工坊（手工特征 vs 端到端特征抗压对比）</span>
           </div>
@@ -174,7 +174,7 @@ export const MlToDlPerturbBenchCard: React.FC = () => {
               type="button"
               onClick={() => switchShape(s)}
               className={cn(
-                "rounded-md border px-2.5 py-1 font-mono text-xs font-semibold transition-colors",
+                "rounded-md border px-2.5 py-1 font-mono text-xs font-medium transition-colors",
                 shape === s
                   ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                   : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]",
@@ -253,9 +253,9 @@ export const MlToDlPerturbBenchCard: React.FC = () => {
                   : "border-red-300 bg-red-50",
               )}
             >
-              <div className="font-semibold text-[var(--ws-color-text)]">人工 6 特征模型</div>
+              <div className="font-medium text-[var(--ws-color-text)]">人工 6 特征模型</div>
               <div className="mt-1 flex items-baseline justify-between font-mono">
-                <span className="text-base font-bold">预测：{evalRes.manualPred}</span>
+                <span className="text-base font-medium">预测：{evalRes.manualPred}</span>
                 <span className={evalRes.manualOk ? "text-[var(--ws-color-success)]" : "text-red-700"}>
                   {evalRes.manualOk ? "命中" : "破防"} · {evalRes.manualConf}%
                 </span>
@@ -279,12 +279,12 @@ export const MlToDlPerturbBenchCard: React.FC = () => {
                   : "border-amber-300 bg-amber-50",
               )}
             >
-              <div className="inline-flex items-center gap-1 font-semibold text-[var(--ws-color-primary)]">
+              <div className="inline-flex items-center gap-1 font-medium text-[var(--ws-color-primary)]">
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>端到端局部特征网络</span>
               </div>
               <div className="mt-1 flex items-baseline justify-between font-mono">
-                <span className="text-base font-bold text-[var(--ws-color-text)]">
+                <span className="text-base font-medium text-[var(--ws-color-text)]">
                   预测：{evalRes.dlPred}
                 </span>
                 <span className={evalRes.dlOk ? "text-[var(--ws-color-success)]" : "text-amber-700"}>

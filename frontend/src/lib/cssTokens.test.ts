@@ -41,7 +41,7 @@ describe("resolveCssColor / readCssColor", () => {
   it("无 DOM 可读值时落回镜像表（SSR 与测试环境的主路径）", () => {
     expect(readCssColor("--ws-color-primary")).toBe("#086F60");
     expect(readCssColor("ws-color-primary")).toBe("#086F60");
-    expect(resolveCssColor("var(--ws-color-text-secondary)")).toBe("#475A57");
+    expect(resolveCssColor("var(--ws-color-text-secondary)")).toBe("#4E615E");
   });
 
   it("原样放行已具体的色值字面量", () => {
@@ -71,7 +71,7 @@ describe("resolveCssColor / readCssColor", () => {
     // 运行时拼接出不存在的 token 名，避免 token-check 把假 token 当成真实引用
     const missing = ["--ws", "color", "definitely", "missing"].join("-");
     expect(readCssColor(missing, "#ABCDEF")).toBe("#ABCDEF");
-    expect(readCssColor(missing)).toBe("#142B27");
+    expect(readCssColor(missing)).toBe("#1E322E");
     expect(warn).toHaveBeenCalled();
   });
 });

@@ -16,7 +16,7 @@ export const RagPipelineSvg: React.FC<{
       role="img"
       aria-label="闭卷与开卷 RAG 检索增强流程对比图"
     >
-      <text x={18} y={24} fontSize={12} fontWeight={700} fill="#142B27">
+      <text x={18} y={24} fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         开卷 vs 闭卷工作流（{closed ? "当前：TOP_K=0 闭卷直答模式" : `当前：开卷 RAG（TOP_K=${topK}）`}）
       </text>
 
@@ -31,7 +31,7 @@ export const RagPipelineSvg: React.FC<{
         stroke={closed ? "#DC2626" : "#E2E8F0"}
         strokeDasharray={closed ? undefined : "4 4"}
       />
-      <text x={34} y={71} fontSize={12} fontWeight={700} fill={closed ? "#B91C1C" : "#64748B"}>
+      <text x={34} y={71} fontSize={12} fontWeight={550} fill={closed ? "#B91C1C" : "#64748B"}>
         闭卷模式（TOP_K=0）：用户提问 → 不查《校园手册》 → 裸模型靠记忆硬猜（私有校规高幻觉）
       </text>
 
@@ -61,7 +61,7 @@ export const RagPipelineSvg: React.FC<{
               y={139}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill={warnNode ? "#92400E" : active ? "#065B4E" : "#64748B"}
             >
               {n.title}
@@ -122,19 +122,19 @@ export const ChunkSimilaritySvg: React.FC<{
       role="img"
       aria-label="知识库切片检索相似度与阈值门槛对比图"
     >
-      <text x={16} y={22} fontSize={12} fontWeight={700} fill="#142B27">
+      <text x={16} y={22} fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         Top-{topK} 检索片段匹配度排行（虚线右侧才放行引用）
       </text>
 
       {topK <= 0 ? (
-        <text x={280} y={120} textAnchor="middle" fontSize={13} fontWeight={600} fill="#DC2626">
+        <text x={280} y={120} textAnchor="middle" fontSize={13} fontWeight={500} fill="#DC2626">
           当前 TOP_K = 0（未查知识库），请上调 TOP_K 开启开卷检索
         </text>
       ) : (
         <>
           {/* 阈值标签单独置于顶部高区，不与柱条重叠 */}
           <rect x={threshX - 48} y={32} width={96} height={20} rx={5} fill="#FEF3C7" stroke="#D97706" />
-          <text x={threshX} y={46} textAnchor="middle" fontSize={12} fontWeight={700} fill="#92400E">
+          <text x={threshX} y={46} textAnchor="middle" fontSize={12} fontWeight={550} fill="#92400E">
             门槛 {(minScore * 100).toFixed(0)}%
           </text>
           <line x1={threshX} y1={52} x2={threshX} y2={204} stroke="#D97706" strokeWidth={2} strokeDasharray="5 4" />
@@ -149,7 +149,7 @@ export const ChunkSimilaritySvg: React.FC<{
                 : hit.chunk.docTitle;
             return (
               <g key={hit.chunk.id}>
-                <text x={padL - 8} y={y + 15} textAnchor="end" fontSize={12} fontWeight={600} fill="#475A57">
+                <text x={padL - 8} y={y + 15} textAnchor="end" fontSize={12} fontWeight={500} fill="#475A57">
                   #{idx + 1} {label}
                 </text>
                 <rect x={padL} y={y + 2} width={maxBarW} height={18} rx={4} fill="#F4F7F8" />
@@ -165,7 +165,7 @@ export const ChunkSimilaritySvg: React.FC<{
                   x={padL + w + 8}
                   y={y + 15}
                   fontSize={12}
-                  fontWeight={700}
+                  fontWeight={550}
                   fill={pass ? "#065B4E" : "#64748B"}
                   paintOrder="stroke"
                   stroke="var(--ws-color-surface)"

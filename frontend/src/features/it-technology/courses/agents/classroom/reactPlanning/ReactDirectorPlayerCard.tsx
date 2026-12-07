@@ -128,7 +128,7 @@ export const ReactDirectorPlayerCard: React.FC<ReactDirectorPlayerCardProps> = (
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+            <div className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
               <Clapperboard className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
               <span>突发事件导演台 + ReAct 单步播放器</span>
             </div>
@@ -238,11 +238,11 @@ export const ReactDirectorPlayerCard: React.FC<ReactDirectorPlayerCardProps> = (
                   : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)]",
             )}
           >
-            <span className="shrink-0 rounded bg-[var(--ws-color-surface)] px-1.5 py-0.5 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+            <span className="shrink-0 rounded bg-[var(--ws-color-surface)] px-1.5 py-0.5 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
               {f.phase === "Final" ? "FINAL" : `S${f.step}·${f.phase}`}
             </span>
             <div className="min-w-0 flex-1">
-              <div className="font-semibold">{f.title}</div>
+              <div className="font-medium">{f.title}</div>
               <div className="mt-0.5 text-[var(--ws-color-text-secondary)]">{f.detail}</div>
             </div>
           </div>

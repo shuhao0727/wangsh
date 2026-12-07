@@ -176,7 +176,7 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
       {/* 1. 开篇引导 */}
       <section className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+          <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
             <Gamepad2 className="h-3.5 w-3.5" />
             <span>01 · 情景引入（约 4 分钟 · 人机盲测热身赛）</span>
           </span>
@@ -193,8 +193,8 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
         </div>
 
         <h2
-          className={`m-0 font-semibold tracking-tight text-[var(--ws-color-text)] ${
-            projectorMode ? "text-3xl leading-snug" : "text-2xl leading-snug"
+          className={`m-0 font-medium tracking-tight text-[var(--ws-color-text)] ${
+            projectorMode ? "text-xl leading-snug" : "text-xl leading-snug"
           }`}
         >
           60 秒人机盲测 PK：只看 6 项运动天数，你能猜得比 KNN 模型更准吗？
@@ -209,7 +209,7 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
 
         {/* 数据源概况 */}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-xs text-[var(--ws-color-text-secondary)]">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+          <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
             <Users className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
             <span>{sourceLabel}</span>
             <span className="font-mono font-normal tabular-nums text-[var(--ws-color-text-tertiary)]">
@@ -240,13 +240,13 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
               </span>
               <div>
                 <div className="text-xs text-[var(--ws-color-text-tertiary)]">人类直觉</div>
-                <div className="font-mono text-2xl font-bold leading-none tabular-nums text-[var(--ws-color-text)]">
+                <div className="font-mono text-xl font-medium leading-none tabular-nums text-[var(--ws-color-text)]">
                   {humanScore}
                 </div>
               </div>
             </div>
 
-            <span className="font-mono text-sm font-bold text-[var(--ws-color-text-tertiary)]">VS</span>
+            <span className="font-mono text-sm font-medium text-[var(--ws-color-text-tertiary)]">VS</span>
 
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
@@ -254,14 +254,14 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
               </span>
               <div>
                 <div className="text-xs text-[var(--ws-color-text-tertiary)]">神秘 AI</div>
-                <div className="font-mono text-2xl font-bold leading-none tabular-nums text-indigo-600">
+                <div className="font-mono text-xl font-medium leading-none tabular-nums text-indigo-600">
                   {aiScore}
                 </div>
               </div>
             </div>
 
             {streak >= 2 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800">
                 <Flame className="h-3.5 w-3.5" />
                 <span>{streak} 连胜！</span>
               </span>
@@ -278,7 +278,7 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
                   <span
                     key={r.student.id}
                     className={cn(
-                      "flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs font-semibold tabular-nums transition-colors",
+                      "flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs font-medium tabular-nums transition-colors",
                       idx === roundIdx && !isFinished
                         ? "border-2 border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : answered
@@ -303,7 +303,7 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
                   className={cn(
                     "rounded px-1.5 py-0.5 font-mono text-xs tabular-nums transition-colors",
                     aiK === kVal
-                      ? "bg-[var(--ws-color-primary)] font-semibold text-white"
+                      ? "bg-[var(--ws-color-primary)] font-medium text-white"
                       : "text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]",
                   )}
                 >
@@ -330,10 +330,10 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
               <div className="space-y-4 lg:col-span-7">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--ws-color-primary)]">
+                    <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                       第 {roundIdx + 1} / {rounds.length} 位匿名同学
                     </span>
-                    <span className="text-sm font-semibold text-[var(--ws-color-text)]">
+                    <span className="text-sm font-medium text-[var(--ws-color-text)]">
                       档案编号 {currentRound.student.name}
                     </span>
                   </div>
@@ -359,7 +359,7 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
                             style={{ width: `${(val / 7) * 100}%` }}
                           />
                         </div>
-                        <span className="col-span-2 text-right font-mono text-sm font-bold tabular-nums text-[var(--ws-color-text)]">
+                        <span className="col-span-2 text-right font-mono text-sm font-medium tabular-nums text-[var(--ws-color-text)]">
                           {val} 天
                         </span>
                       </div>
@@ -370,7 +370,7 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
 
               {/* 右侧：抢答区 + 亮牌结果 */}
               <div className="flex flex-col gap-4 lg:col-span-5">
-                <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                <div className="text-sm font-medium text-[var(--ws-color-text)]">
                   凭直觉抢答：这位同学属于哪类运动达人？（可按键盘 1~4）
                 </div>
 
@@ -404,7 +404,7 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
                             style={{ backgroundColor: meta.color }}
                           />
                         </div>
-                        <span className="text-base font-semibold text-[var(--ws-color-text)]">
+                        <span className="text-base font-medium text-[var(--ws-color-text)]">
                           {label}
                         </span>
                       </button>
@@ -416,7 +416,7 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
                 {currentRound.humanGuess !== null && (
                   <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
                         {currentRound.humanGuess === currentRound.student.label ? (
                           <>
                             <CheckCircle2 className="h-4 w-4 text-[var(--ws-color-success)]" />
@@ -438,7 +438,7 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
                     <Button
                       type="button"
                       onClick={handleNextRound}
-                      className="h-9 w-full gap-1.5 text-xs font-semibold"
+                      className="h-9 w-full gap-1.5 text-xs font-medium"
                     >
                       <span>下一位同学（按 Enter）</span>
                       <ArrowRight className="h-4 w-4" />
@@ -454,7 +454,7 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
                 <Trophy className="h-6 w-6" />
               </div>
               <div className="space-y-1.5">
-                <h3 className="m-0 text-xl font-bold text-[var(--ws-color-text)]">
+                <h3 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   {humanScore > aiScore
                     ? `人类逆袭获胜！你 ${humanScore} : ${aiScore} 战胜了神秘 AI`
                     : humanScore === aiScore
@@ -471,7 +471,7 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
                   <RotateCcw className="h-4 w-4" />
                   <span>不服！换 5 位再打一局</span>
                 </Button>
-                <Button type="button" onClick={onNext} className="h-10 gap-2 px-6 text-sm font-semibold">
+                <Button type="button" onClick={onNext} className="h-10 gap-2 px-6 text-sm font-medium">
                   <span>进入 ② 小组探究，去拆穿它的秘密</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -485,7 +485,7 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
       <section className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+            <div className="text-sm font-medium text-[var(--ws-color-text)]">
               本课实战任务：还有 3 位新转来的同学（小陈、小林、小周）等待我们分类
             </div>
             <p className="mt-0.5 m-0 text-xs text-[var(--ws-color-text-secondary)]">
@@ -519,7 +519,7 @@ export const KnnStepIntro: React.FC<KnnStepIntroProps> = ({
                 className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-[var(--ws-color-text)]">
+                  <span className="text-sm font-medium text-[var(--ws-color-text)]">
                     {stu.code} · {stu.name}
                   </span>
                   <span className="text-xs font-medium text-amber-700">类别未知 ?</span>

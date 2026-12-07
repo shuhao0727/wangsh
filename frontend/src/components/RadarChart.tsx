@@ -189,7 +189,7 @@ const RadarChart: React.FC<RadarChartProps> = ({
           const name = params.data?.name || "";
           if (!data) return "";
           const lines = allKeys.map((k, i) => `${k}: ${data[i]}`).join("<br/>");
-          return name ? `<strong>${name}</strong><br/>${lines}` : lines;
+          return name ? `<span style="font-weight:550">${name}</span><br/>${lines}` : lines;
         },
       },
     };

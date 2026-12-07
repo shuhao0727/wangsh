@@ -56,18 +56,11 @@ type AdminMenuSection = {
 
 const adminMenuSections: AdminMenuSection[] = [
   {
-    label: "平台概览",
+    label: "AI 与平台",
     items: [
-      { key: "/admin/dashboard", icon: <LayoutDashboard className="h-4 w-4" />, label: "状态概览" },
-    ],
-  },
-  {
-    label: "课堂教学",
-    items: [
-      { key: "/admin/classroom-plan", icon: <ListOrdered className="h-4 w-4" />, label: "课堂计划" },
-      { key: "/admin/classroom-interaction", icon: <Zap className="h-4 w-4" />, label: "课堂互动" },
-      { key: "/admin/group-discussion", icon: <Monitor className="h-4 w-4" />, label: "小组讨论" },
-      { key: "/admin/assessment", icon: <ClipboardCheck className="h-4 w-4" />, label: "自适应测评" },
+      { key: "/admin/ai-agents", icon: <Bot className="h-4 w-4" />, label: "AI智能体" },
+      { key: "/admin/agent-data", icon: <Database className="h-4 w-4" />, label: "智能体数据" },
+      { key: "/admin/users", icon: <Users className="h-4 w-4" />, label: "用户管理" },
     ],
   },
   {
@@ -80,11 +73,18 @@ const adminMenuSections: AdminMenuSection[] = [
     ],
   },
   {
-    label: "AI 与平台",
+    label: "课堂教学",
     items: [
-      { key: "/admin/ai-agents", icon: <Bot className="h-4 w-4" />, label: "AI智能体" },
-      { key: "/admin/agent-data", icon: <Database className="h-4 w-4" />, label: "智能体数据" },
-      { key: "/admin/users", icon: <Users className="h-4 w-4" />, label: "用户管理" },
+      { key: "/admin/classroom-plan", icon: <ListOrdered className="h-4 w-4" />, label: "课堂计划" },
+      { key: "/admin/classroom-interaction", icon: <Zap className="h-4 w-4" />, label: "课堂互动" },
+      { key: "/admin/group-discussion", icon: <Monitor className="h-4 w-4" />, label: "小组讨论" },
+      { key: "/admin/assessment", icon: <ClipboardCheck className="h-4 w-4" />, label: "自适应测评" },
+    ],
+  },
+  {
+    label: "平台概览",
+    items: [
+      { key: "/admin/dashboard", icon: <LayoutDashboard className="h-4 w-4" />, label: "状态概览" },
       { key: "/admin/system", icon: <Settings className="h-4 w-4" />, label: "系统设置" },
     ],
   },
@@ -215,7 +215,7 @@ const AdminLayout: React.FC = () => {
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-4">
                 <OwlGuardIllustration className="h-20 w-20" />
-                <h3 className="text-xl font-semibold">需要教职工权限</h3>
+                <h3 className="text-lg font-medium text-text-base">需要教职工权限</h3>
                 <Button onClick={() => navigate("/login")}>管理员登录</Button>
               </div>
             )}

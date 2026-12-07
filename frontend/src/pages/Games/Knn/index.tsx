@@ -200,7 +200,7 @@ function Collection({ id }: { id: string }) {
     <>
       <header className="mb-6 border-b border-border-secondary pb-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-semibold tracking-tight text-text-base">{batch.title}</h1>
+          <h1 className="text-lg font-medium tracking-tight text-text-base">{batch.title}</h1>
           <span
             className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${phaseBadgeClass(batch.phase)}`}
           >
@@ -238,7 +238,7 @@ function Collection({ id }: { id: string }) {
                 <span
                   className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs tabular-nums ${
                     active
-                      ? "bg-primary font-semibold text-white"
+                      ? "bg-primary font-medium text-white"
                       : done
                         ? "bg-primary-soft text-primary"
                         : "bg-surface text-text-tertiary border border-border-secondary"
@@ -274,7 +274,7 @@ function Collection({ id }: { id: string }) {
           className="mx-auto max-w-md space-y-4 rounded-lg border border-border-secondary bg-surface-2 p-5 sm:p-6"
         >
           <div>
-            <h2 className="text-base font-semibold text-text-base">核对学生学号</h2>
+            <h2 className="text-base font-medium text-text-base">核对学生学号</h2>
             <p className="mt-1 text-xs leading-5 text-text-secondary">
               请输入老师分配的学号，核对通过后进入运动习惯问卷。
             </p>
@@ -337,7 +337,7 @@ function Collection({ id }: { id: string }) {
             <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-secondary bg-[color-mix(in_srgb,var(--ws-color-bg)_45%,transparent)] px-4 py-2.5 text-sm">
               <div className="flex flex-wrap items-center gap-2 text-text-secondary">
                 <span>
-                  学号 <strong className="font-semibold text-text-base tabular-nums">{status?.student_no}</strong>
+                  学号 <strong className="font-medium text-text-base tabular-nums">{status?.student_no}</strong>
                 </span>
                 {status?.refill_allowed && (
                   <span className="rounded-full border border-[color-mix(in_srgb,var(--ws-color-primary)_20%,transparent)] bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">
@@ -374,7 +374,7 @@ function Collection({ id }: { id: string }) {
         <div className="space-y-5">
           <div className="overflow-hidden rounded-lg border border-border-secondary bg-surface">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-secondary bg-[color-mix(in_srgb,var(--ws-color-bg)_55%,transparent)] px-4 py-3 sm:px-5">
-              <h2 className="text-base font-semibold text-text-base tabular-nums">
+              <h2 className="text-base font-medium text-text-base tabular-nums">
                 确认学号：{status?.student_no}
               </h2>
               <span className="text-xs text-text-secondary">提交前核对填写结果</span>
@@ -424,7 +424,7 @@ function Collection({ id }: { id: string }) {
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">
             <CheckCircle2 className="h-6 w-6" />
           </div>
-          <h2 className="text-xl font-semibold text-text-base">提交成功</h2>
+          <h2 className="text-lg font-medium text-text-base">提交成功</h2>
           <div className="mt-5 divide-y divide-border-secondary rounded-lg border border-border-secondary bg-[color-mix(in_srgb,var(--ws-color-bg)_40%,transparent)] px-4 text-left text-xs">
             <div className="flex items-center justify-between py-2.5">
               <span className="text-text-tertiary">学号</span>
@@ -466,7 +466,7 @@ function BatchPicker() {
     <>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-border-secondary pb-5">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-text-base">KNN 运动习惯采集</h1>
+          <h1 className="text-lg font-medium tracking-tight text-text-base">KNN 运动习惯采集</h1>
           <p className="mt-1.5 text-sm text-text-secondary">
             免登录课堂采样 · 请选择老师当前开放的采集批次开始填写。
           </p>

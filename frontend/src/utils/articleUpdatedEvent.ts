@@ -1,3 +1,5 @@
+import { createUuid } from "@/lib/uuid";
+
 export type ArticleUpdatedPayload = {
   articleId: number;
   action: "created" | "updated";
@@ -20,7 +22,16 @@ type ArticleUpdatedEvent = ArticleUpdatedEventMeta & {
 };
 
 const CHANNEL_NAME = "ws:article-updated:v1";
-const sourceId = crypto.randomUUID();
+const STORAGE_KEY = "ws:article-updated:v1";
+
+const createSourceId = (): string => {
+  try {
+    return createUuid();
+  } catch {
+    return `tab-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+};
+const sourceId = createSourceId();
 let seq = 0;
 
 const isArticleUpdatedEvent = (data: unknown): data is ArticleUpdatedEvent => {
@@ -49,10 +60,27 @@ export const publishArticleUpdated = (
     payload,
   };
 
+  let sentViaChannel = false;
   if (typeof BroadcastChannel !== "undefined") {
-    const ch = new BroadcastChannel(CHANNEL_NAME);
-    ch.postMessage(evt);
-    ch.close();
+    try {
+      const ch = new BroadcastChannel(CHANNEL_NAME);
+      try {
+        ch.postMessage(evt);
+        sentViaChannel = true;
+      } finally {
+        ch.close();
+      }
+    } catch {
+      sentViaChannel = false;
+    }
+  }
+
+  if (!sentViaChannel && typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(evt));
+    } catch {
+      // ignore storage quota / restricted context error
+    }
   }
 
   return { id: evt.id, ts: evt.ts, sourceId: evt.sourceId };
@@ -61,20 +89,44 @@ export const publishArticleUpdated = (
 export const subscribeArticleUpdated = (
   handler: (payload: ArticleUpdatedPayload, meta: ArticleUpdatedEventMeta) => void,
 ): (() => void) => {
-  if (typeof BroadcastChannel === "undefined") {
+  const deliverIfExternal = (raw: unknown) => {
+    if (!isArticleUpdatedEvent(raw) || raw.sourceId === sourceId) return;
+    const { payload, id, ts, sourceId: from } = raw;
+    handler(payload, { id, ts, sourceId: from });
+  };
+
+  if (typeof BroadcastChannel !== "undefined") {
+    try {
+      const ch = new BroadcastChannel(CHANNEL_NAME);
+      const onMessage = (e: MessageEvent) => {
+        deliverIfExternal(e.data);
+      };
+      ch.addEventListener("message", onMessage);
+
+      return () => {
+        ch.removeEventListener("message", onMessage);
+        ch.close();
+      };
+    } catch {
+      // BroadcastChannel 不可用或抛 SecurityError 时回落 storage 事件
+    }
+  }
+
+  if (typeof window === "undefined") {
     return () => {};
   }
 
-  const ch = new BroadcastChannel(CHANNEL_NAME);
-  const onMessage = (e: MessageEvent) => {
-    if (!isArticleUpdatedEvent(e.data) || e.data.sourceId === sourceId) return;
-    const { payload, id, ts, sourceId: from } = e.data;
-    handler(payload, { id, ts, sourceId: from });
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== STORAGE_KEY || !e.newValue) return;
+    try {
+      deliverIfExternal(JSON.parse(e.newValue));
+    } catch {
+      // ignore invalid JSON payload
+    }
   };
-  ch.addEventListener("message", onMessage);
+  window.addEventListener("storage", onStorage);
 
   return () => {
-    ch.removeEventListener("message", onMessage);
-    ch.close();
+    window.removeEventListener("storage", onStorage);
   };
 };

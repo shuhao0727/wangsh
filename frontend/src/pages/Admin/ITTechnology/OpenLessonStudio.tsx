@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { showMessage } from "@/lib/toast";
+import { copyTextSafe } from "@/lib/clipboard";
 import { useEventSource } from "@/hooks/useEventSource";
 import {
   OPEN_LESSON_IFRAME_SANDBOX,
@@ -210,13 +211,15 @@ const OpenLessonStudio: React.FC = () => {
   );
 
   const studentPreviewUrl = useMemo(() => {
-    if (!lesson?.hosted_student_url) return null;
-    return `${lesson.hosted_student_url}&t=${previewTick}`;
+    const url = lesson?.hosted_student_url;
+    if (!url) return null;
+    return `${url}${url.includes("?") ? "&" : "?"}t=${previewTick}`;
   }, [lesson?.hosted_student_url, previewTick]);
 
   const teacherPreviewUrl = useMemo(() => {
-    if (!lesson?.hosted_teacher_url) return null;
-    return `${lesson.hosted_teacher_url}&t=${previewTick}`;
+    const url = lesson?.hosted_teacher_url;
+    if (!url) return null;
+    return `${url}${url.includes("?") ? "&" : "?"}t=${previewTick}`;
   }, [lesson?.hosted_teacher_url, previewTick]);
 
   const handleUploadZip = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -264,14 +267,14 @@ const OpenLessonStudio: React.FC = () => {
 
   const handleCopyPrompt = async () => {
     if (!filesInfo?.relay_prompt) return;
-    try {
-      await navigator.clipboard.writeText(filesInfo.relay_prompt);
-      setCopiedPrompt(true);
-      showMessage.success("已复制中转接口提示词，可直接粘贴给外部 AI 写课件");
-      window.setTimeout(() => setCopiedPrompt(false), 1800);
-    } catch {
+    const ok = await copyTextSafe(filesInfo.relay_prompt);
+    if (!ok) {
       showMessage.error("复制失败");
+      return;
     }
+    setCopiedPrompt(true);
+    showMessage.success("已复制中转接口提示词，可直接粘贴给外部 AI 写课件");
+    window.setTimeout(() => setCopiedPrompt(false), 1800);
   };
 
   const handleRunDebugAi = async () => {
@@ -414,7 +417,7 @@ const OpenLessonStudio: React.FC = () => {
             <ArrowLeft className="h-4 w-4" />
             返回公开课
           </Button>
-          <span className="truncate text-base font-semibold text-[var(--ws-color-text)]">
+          <span className="truncate text-sm font-medium text-[var(--ws-color-text)]">
             {lesson.title}
           </span>
           <span className="rounded-sm bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono text-xs text-[var(--ws-color-text-secondary)]">
@@ -558,7 +561,17 @@ const OpenLessonStudio: React.FC = () => {
               <button
                 type="button"
                 className="text-[var(--ws-color-text-secondary)] hover:underline"
-                onClick={() => void openLessonsApi.exportBatchCsv(lesson.code, activeBatchId ?? undefined, `${lesson.title}.csv`)}
+                onClick={async () => {
+                  try {
+                    await openLessonsApi.exportBatchCsv(
+                      lesson.code,
+                      activeBatchId ?? undefined,
+                      `${lesson.title}.csv`,
+                    );
+                  } catch (err) {
+                    showMessage.error(extractError(err, "导出 CSV 失败"));
+                  }
+                }}
               >
                 导出
               </button>
@@ -567,10 +580,14 @@ const OpenLessonStudio: React.FC = () => {
                 className="text-[var(--ws-color-error)] hover:underline"
                 onClick={async () => {
                   if (!window.confirm("清空当前场次所有数据？")) return;
-                  await openLessonsApi.clearSubmissions(lesson.code, activeBatchId ?? undefined);
-                  await refreshSubmissions(lesson.code);
-                  setPreviewTick((t) => t + 1);
-                  showMessage.success("已清空");
+                  try {
+                    await openLessonsApi.clearSubmissions(lesson.code, activeBatchId ?? undefined);
+                    await refreshSubmissions(lesson.code);
+                    setPreviewTick((t) => t + 1);
+                    showMessage.success("已清空");
+                  } catch (err) {
+                    showMessage.error(extractError(err, "清空场次数据失败"));
+                  }
                 }}
               >
                 清空
@@ -593,9 +610,13 @@ const OpenLessonStudio: React.FC = () => {
             <Select
               value={activeBatchId ? String(activeBatchId) : ""}
               onValueChange={async (v) => {
-                await openLessonsApi.activateBatch(lesson.code, Number(v));
-                await refreshSubmissions(lesson.code);
-                setPreviewTick((t) => t + 1);
+                try {
+                  await openLessonsApi.activateBatch(lesson.code, Number(v));
+                  await refreshSubmissions(lesson.code);
+                  setPreviewTick((t) => t + 1);
+                } catch (err) {
+                  showMessage.error(extractError(err, "切换场次失败"));
+                }
               }}
             >
               <SelectTrigger className="h-8 text-xs">
@@ -619,7 +640,7 @@ const OpenLessonStudio: React.FC = () => {
         <div className="flex flex-col gap-3 xl:col-span-8">
           <div className="rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-semibold text-[var(--ws-color-text-secondary)]">
+              <span className="text-xs font-medium text-[var(--ws-color-text-secondary)]">
                 学生端 / 教师端实时双窗联调
               </span>
               <Button
@@ -688,7 +709,7 @@ const OpenLessonStudio: React.FC = () => {
           {/* 中转实时日志条 */}
           <div className="rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3">
             <div className="mb-1.5 flex items-center justify-between text-xs">
-              <span className="font-semibold text-[var(--ws-color-text-secondary)]">
+              <span className="font-medium text-[var(--ws-color-text-secondary)]">
                 实时中转动态（最近提交 {submissions.length} 条）
               </span>
               <span className="font-mono text-[var(--ws-color-text-tertiary)]">

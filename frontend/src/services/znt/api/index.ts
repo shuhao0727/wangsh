@@ -53,6 +53,68 @@ const errMsg = (e: unknown, fallback: string): string => {
 const AGENT_USAGE_BASE_PATH = "/ai-agents/usage";
 const AGENT_CONVERSATIONS_BASE_PATH = "/ai-agents/conversations";
 
+/**
+ * 读取任务/热点/学生链分析 SSE 流：兼容 CRLF 与有无空格的 event/data 行，安全释放流锁。
+ */
+async function readAnalysisSseStream(
+  response: Response,
+  callbacks: TaskAnalysisStreamCallbacks,
+): Promise<TaskAnalysisStreamPayload | null> {
+  if (!response.body) {
+    throw new Error(`请求失败：${response.status}`);
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let savedPayload: TaskAnalysisStreamPayload | null = null;
+
+  const consumeBlock = (block: string) => {
+    let event = "message";
+    const dataLines: string[] = [];
+    for (const line of block.split("\n")) {
+      if (line.startsWith("event:")) {
+        event = line.slice(6).trim();
+      } else if (line.startsWith("data:")) {
+        const val = line.slice(5);
+        dataLines.push(val.startsWith(" ") ? val.slice(1) : val);
+      }
+    }
+    if (dataLines.length === 0) return;
+    let payload: TaskAnalysisStreamPayload;
+    try {
+      payload = JSON.parse(dataLines.join("\n")) as TaskAnalysisStreamPayload;
+    } catch {
+      return;
+    }
+    callbacks.onEvent?.(event, payload);
+    if (event === "saved") savedPayload = payload;
+    if (event === "error") throw new Error(payload.message || "分析失败");
+  };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+      let boundary = buffer.indexOf("\n\n");
+      while (boundary >= 0) {
+        consumeBlock(buffer.slice(0, boundary));
+        buffer = buffer.slice(boundary + 2);
+        boundary = buffer.indexOf("\n\n");
+      }
+    }
+    buffer += decoder.decode().replace(/\r\n/g, "\n");
+    if (buffer.trim()) {
+      for (const frame of buffer.split("\n\n")) {
+        if (frame.trim()) consumeBlock(frame);
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return savedPayload;
+}
+
 // 代理数据API
 const agentDataApi = {
   // 获取代理使用数据
@@ -475,37 +537,7 @@ const agentDataApi = {
         throw new Error(`请求失败：${response.status}`);
       }
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let savedPayload: TaskAnalysisStreamPayload | null = null;
-
-      const consumeBlock = (block: string) => {
-        let event = "message";
-        const dataLines: string[] = [];
-        for (const line of block.split("\n")) {
-          if (line.startsWith("event: ")) event = line.slice(7).trim();
-          if (line.startsWith("data: ")) dataLines.push(line.slice(6));
-        }
-        if (dataLines.length === 0) return;
-        const payload = JSON.parse(dataLines.join("\n")) as TaskAnalysisStreamPayload;
-        callbacks.onEvent?.(event, payload);
-        if (event === "saved") savedPayload = payload;
-        if (event === "error") throw new Error(payload.message || "分析失败");
-      };
-
-      while (true) {
-        const { value, done } = await reader.read();
-        buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
-        let boundary = buffer.indexOf("\n\n");
-        while (boundary >= 0) {
-          consumeBlock(buffer.slice(0, boundary));
-          buffer = buffer.slice(boundary + 2);
-          boundary = buffer.indexOf("\n\n");
-        }
-        if (done) break;
-      }
-      if (buffer.trim()) consumeBlock(buffer);
+      const savedPayload = await readAnalysisSseStream(response, callbacks);
       return { data: savedPayload as unknown, success: true, message: "保存成功" };
     } catch (e: unknown) { return { data: null, success: false, message: errMsg(e, "保存失败") }; }
   },
@@ -564,40 +596,7 @@ const agentDataApi = {
         signal,
       });
       if (!response.ok || !response.body) throw new Error(`请求失败：${response.status}`);
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let savedPayload: TaskAnalysisStreamPayload | null = null;
-      const consumeBlock = (block: string) => {
-        let event = "message";
-        const dataLines: string[] = [];
-        for (const line of block.split("\n")) {
-          if (line.startsWith("event: ")) event = line.slice(7).trim();
-          if (line.startsWith("data: ")) dataLines.push(line.slice(6));
-        }
-        if (dataLines.length === 0) return;
-        let payload: TaskAnalysisStreamPayload;
-        try {
-          payload = JSON.parse(dataLines.join("\n")) as TaskAnalysisStreamPayload;
-        } catch {
-          return; // skip malformed chunk without aborting the stream
-        }
-        callbacks.onEvent?.(event, payload);
-        if (event === "saved") savedPayload = payload;
-        if (event === "error") throw new Error(payload.message || "分析失败");
-      };
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value || new Uint8Array(), { stream: true });
-        let boundary = buffer.indexOf("\n\n");
-        while (boundary >= 0) {
-          consumeBlock(buffer.slice(0, boundary));
-          buffer = buffer.slice(boundary + 2);
-          boundary = buffer.indexOf("\n\n");
-        }
-      }
-      if (buffer.trim()) consumeBlock(buffer);
+      const savedPayload = await readAnalysisSseStream(response, callbacks);
       if (!savedPayload) throw new Error("未收到保存确认");
       return { data: savedPayload as unknown, success: true, message: "保存成功" };
     } catch (e: unknown) {
@@ -605,8 +604,6 @@ const agentDataApi = {
         return { data: null, success: false, message: "已取消" };
       }
       return { data: null, success: false, message: errMsg(e, "保存失败") };
-    } finally {
-      // reader is automatically released by GC when fetch is aborted
     }
   },
 

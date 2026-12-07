@@ -168,7 +168,7 @@ export const ClassroomDockPane: React.FC<ClassroomDockPaneProps> = ({
             elevated && "min-h-[3.25rem] px-5",
           )}
         >
-          <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-[var(--ws-color-text)]">
+          <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-[var(--ws-color-text)]">
             {onBack ? (
               <Tooltip>
                 <TooltipTrigger asChild>

@@ -48,7 +48,7 @@ export function CapstoneRadarSummarySvg({ result }: { result: CapstoneEvaluation
         fill="var(--ws-color-surface)"
         stroke="var(--ws-color-border-secondary)"
       />
-      <text x={24} y={30} fontSize={13} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={24} y={30} fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
         专属智能体四维雷达评估与综合评级卡
       </text>
 
@@ -124,7 +124,7 @@ export function CapstoneRadarSummarySvg({ result }: { result: CapstoneEvaluation
           y={a.ly}
           textAnchor={a.anchor}
           fontSize={12}
-          fontWeight={700}
+          fontWeight={550}
           fill="var(--ws-color-text-secondary)"
           paintOrder="stroke"
           stroke="var(--ws-color-surface)"
@@ -145,13 +145,13 @@ export function CapstoneRadarSummarySvg({ result }: { result: CapstoneEvaluation
         stroke={gradeColor}
         strokeWidth={1.8}
       />
-      <text x={520} y={82} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--ws-color-text-secondary)">
+      <text x={520} y={82} textAnchor="middle" fontSize={12} fontWeight={550} fill="var(--ws-color-text-secondary)">
         10 道综合校园考题总评定级
       </text>
       <text x={520} y={138} textAnchor="middle" fontSize={44} fontWeight={800} fill={gradeColor}>
         {result.grade} 级
       </text>
-      <text x={520} y={172} textAnchor="middle" fontSize={13} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={520} y={172} textAnchor="middle" fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
         通过题数：{result.passedCount} / {result.totalExamCount} 道
       </text>
       <text x={520} y={200} textAnchor="middle" fontSize={12} fill="var(--ws-color-text-secondary)">
@@ -182,7 +182,7 @@ export function ExamMatrixBarsSvg({ result }: { result: CapstoneEvaluationResult
           fill="var(--ws-color-surface)"
           stroke="var(--ws-color-border-secondary)"
         />
-        <text x={24} y={32} fontSize={13} fontWeight={700} fill="var(--ws-color-text)">
+        <text x={24} y={32} fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
           10 道毕业综合测试题实时跑分矩阵（过 {result.passedCount} / 10）
         </text>
 
@@ -203,7 +203,7 @@ export function ExamMatrixBarsSvg({ result }: { result: CapstoneEvaluationResult
                 stroke={item.passed ? "var(--ws-color-primary)" : "var(--ws-color-border)"}
                 strokeWidth={1.2}
               />
-              <text x={x + 12} y={y + 21} fontSize={12} fontWeight={700} fill="var(--ws-color-text)">
+              <text x={x + 12} y={y + 21} fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
                 {item.id} · {item.moduleTag}
               </text>
               <text
@@ -211,7 +211,7 @@ export function ExamMatrixBarsSvg({ result }: { result: CapstoneEvaluationResult
                 y={y + 21}
                 textAnchor="end"
                 fontSize={12}
-                fontWeight={700}
+                fontWeight={550}
                 fill={item.passed ? "var(--ws-color-primary)" : "var(--ws-color-error)"}
               >
                 {item.passed ? "通过 ✓" : "未通过 ✕"}
@@ -232,7 +232,7 @@ export function ExamMatrixBarsSvg({ result }: { result: CapstoneEvaluationResult
                 : "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)]",
             )}
           >
-            <div className="flex items-center justify-between gap-2 font-semibold text-[var(--ws-color-text)]">
+            <div className="flex items-center justify-between gap-2 font-medium text-[var(--ws-color-text)]">
               <span className="truncate">
                 {item.id} {item.label}
               </span>

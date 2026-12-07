@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import dayjs from "dayjs";
 import { showMessage } from "@/lib/toast";
+import { copyTextSafe } from "@/lib/clipboard";
 import type { AIAgent } from "@services/znt/types";
 import { getAgentTypeMeta, type AgentTestStatus } from "./columns";
 
@@ -97,7 +98,7 @@ const AgentDetail: React.FC<AgentDetailProps> = ({
               {typeMeta.avatarIcon}
             </div>
             <div className="min-w-0">
-              <div className="truncate text-base font-semibold text-text-base">
+              <div className="truncate text-sm font-medium text-text-base">
                 {displayName}
               </div>
               {agent.model_name ? (
@@ -257,12 +258,10 @@ const AgentDetail: React.FC<AgentDetailProps> = ({
                     aria-label="复制 API 地址"
                     title="复制 API 地址"
                     onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(
-                          agent.api_endpoint || "",
-                        );
+                      const ok = await copyTextSafe(agent.api_endpoint || "");
+                      if (ok) {
                         showMessage.success("API地址已复制");
-                      } catch {
+                      } else {
                         showMessage.error("复制失败");
                       }
                     }}

@@ -291,7 +291,7 @@ const AdminSystem: React.FC = () => {
                   <span className="grid h-6 w-6 place-content-center rounded-sm bg-primary-soft text-primary" aria-hidden="true">
                     <Compass className="h-3.5 w-3.5" />
                   </span>
-                  <h2 className="text-sm font-semibold text-text-base">前端导航可见性</h2>
+                  <h2 className="text-sm font-medium text-text-base">前端导航可见性</h2>
                 </div>
                 <span className="font-mono text-xs text-text-tertiary tabular-nums">
                   {visibleNavCount !== null
@@ -360,7 +360,7 @@ const AdminSystem: React.FC = () => {
                   <span className="grid h-6 w-6 place-content-center rounded-sm bg-[var(--ws-color-info-soft)] text-[var(--ws-color-info)]" aria-hidden="true">
                     <Server className="h-3.5 w-3.5" />
                   </span>
-                  <h2 className="text-sm font-semibold text-text-base">基本设置</h2>
+                  <h2 className="text-sm font-medium text-text-base">基本设置</h2>
                 </div>
                 <div className="divide-y divide-[var(--ws-color-border-secondary)]">
                   <InfoRow
@@ -419,7 +419,7 @@ const AdminSystem: React.FC = () => {
                   <span className="grid h-6 w-6 place-content-center rounded-sm bg-[var(--ws-color-violet-soft)] text-[var(--ws-color-violet)]" aria-hidden="true">
                     <Shield className="h-3.5 w-3.5" />
                   </span>
-                  <h2 className="text-sm font-semibold text-text-base">安全设置</h2>
+                  <h2 className="text-sm font-medium text-text-base">安全设置</h2>
                 </div>
                 <div className="divide-y divide-[var(--ws-color-border-secondary)]">
                   <InfoRow
@@ -465,7 +465,7 @@ const AdminSystem: React.FC = () => {
                 <span className="grid h-6 w-6 place-content-center rounded-sm bg-primary-soft text-primary" aria-hidden="true">
                   <Activity className="h-3.5 w-3.5" />
                 </span>
-                <h2 className="text-sm font-semibold text-text-base">观测指标</h2>
+                <h2 className="text-sm font-medium text-text-base">观测指标</h2>
               </div>
 
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
@@ -473,7 +473,7 @@ const AdminSystem: React.FC = () => {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Globe className="h-4 w-4 text-[var(--ws-color-info)]" aria-hidden="true" />
-                      <h3 className="text-sm font-semibold text-text-base">HTTP 请求与延迟</h3>
+                      <h3 className="text-sm font-medium text-text-base">HTTP 请求与延迟</h3>
                     </div>
                     <Badge variant="neutral" className="font-mono font-normal tabular-nums">
                       In-flight {fmtMetric(httpObs?.inflight)}
@@ -483,13 +483,13 @@ const AdminSystem: React.FC = () => {
                   <div className="grid min-h-[4.375rem] grid-cols-2 items-center divide-x divide-[var(--ws-color-border-secondary)] border-y border-[var(--ws-color-border-secondary)] py-2.5">
                     <div className="pr-4">
                       <div className="text-xs text-text-tertiary">累计请求</div>
-                      <div className="mt-0.5 font-mono text-2xl font-semibold tabular-nums text-text-base">
+                      <div className="mt-0.5 font-mono text-xl font-medium tabular-nums text-text-base">
                         {fmtMetric(httpObs?.total)}
                       </div>
                     </div>
                     <div className="pl-4">
                       <div className="text-xs text-text-tertiary">P95 延迟 (ms)</div>
-                      <div className="mt-0.5 font-mono text-2xl font-semibold tabular-nums text-primary">
+                      <div className="mt-0.5 font-mono text-xl font-medium tabular-nums text-primary">
                         {fmtMetric(httpObs?.dur_ms?.p95)}
                       </div>
                     </div>
@@ -514,7 +514,7 @@ const AdminSystem: React.FC = () => {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Database className="h-4 w-4 text-[var(--ws-color-indigo)]" aria-hidden="true" />
-                      <h3 className="text-sm font-semibold text-text-base">数据库连接池 (DB Pool)</h3>
+                      <h3 className="text-sm font-medium text-text-base">数据库连接池 (DB Pool)</h3>
                     </div>
                     <Badge
                       variant={
@@ -535,7 +535,7 @@ const AdminSystem: React.FC = () => {
                   <div className="flex min-h-[4.375rem] flex-col justify-center border-y border-[var(--ws-color-border-secondary)] py-2.5">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-xs text-text-tertiary">已借出 / 总容量</span>
-                      <span className="font-mono text-xl font-semibold tabular-nums text-text-base">
+                      <span className="font-mono text-base font-medium tabular-nums text-text-base">
                         {fmtMetric(dbObs?.checked_out)}
                         <span className="mx-1 text-xs font-normal text-text-tertiary">/</span>
                         {fmtMetric(dbObs?.capacity_total)}

@@ -832,7 +832,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   01 · 情景引入（约 4 分钟 · T=0.1 死板复读 vs T=2.2 放飞胡说）
                 </span>
                 <ConceptTipPopover label="为什么叫「温度」？" title="采样温度 T 的物理比喻" variant="help">
@@ -843,8 +843,8 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
               </div>
               <h2
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-3xl" : "text-2xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
                 为什么有时像死板复读机，有时却一本正经胡说？
@@ -857,7 +857,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12">
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                 <div className="space-y-1.5">
-                  <div className="font-semibold text-[var(--ws-color-text)]">选择体验句子开头</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">选择体验句子开头</div>
                   <div className="flex flex-wrap gap-1.5">
                     {SAMPLING_PROMPTS.map((p) => (
                       <button
@@ -878,7 +878,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                 </div>
 
                 <div className="space-y-2">
-                  <div className="font-semibold text-[var(--ws-color-text)]">一键切换三档采样温度</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">一键切换三档采样温度</div>
                   {INTRO_TEMP_PRESETS.map((preset) => {
                     const active = Math.abs(introTemp - preset.temp) < 0.05;
                     return (
@@ -901,7 +901,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] hover:bg-[var(--ws-color-surface-2)]",
                         )}
                       >
-                        <div className="flex items-center justify-between font-semibold text-[var(--ws-color-text)]">
+                        <div className="flex items-center justify-between font-medium text-[var(--ws-color-text)]">
                           <span>
                             {preset.badge} · {preset.title}
                           </span>
@@ -919,7 +919,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
 
                 <div className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-[var(--ws-color-text)]">
+                    <span className="font-medium text-[var(--ws-color-text)]">
                       当前 4 步接龙成品（Seed #{introSeed}）
                     </span>
                     <Button
@@ -941,7 +941,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                       <span
                         key={st.stepIndex}
                         className={cn(
-                          "mx-0.5 inline rounded px-1 font-semibold",
+                          "mx-0.5 inline rounded px-1 font-medium",
                           st.chosen.category === "tail"
                             ? "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]"
                             : "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]",
@@ -963,7 +963,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                 <Button
                   type="button"
                   onClick={() => goStep("explore")}
-                  className="h-10 w-full gap-1.5 text-xs font-semibold"
+                  className="h-10 w-full gap-1.5 text-xs font-medium"
                 >
                   <span>带着疑问进入 ② 小组探究（Temperature × Top-K × Top-P）</span>
                   <ArrowRight className="h-4 w-4" />
@@ -984,7 +984,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     02 · 小组探究（约 8 分钟 · Temperature × Top-K × Top-P 概率重排透视台）
                   </span>
                   <ConceptTipPopover label="三道阀门怎么分工？" title="Temperature / Top-K / Top-P 速查" variant="tip">
@@ -997,8 +997,8 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                 </div>
                 <h2
                   className={cn(
-                    "m-0 font-semibold text-[var(--ws-color-text)]",
-                    projectorMode ? "text-3xl" : "text-2xl",
+                    "m-0 font-medium text-[var(--ws-color-text)]",
+                    projectorMode ? "text-2xl" : "text-xl",
                   )}
                 >
                   同时拖动温度与双截断阀门，观察概率分布与熵值变化
@@ -1007,7 +1007,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
               <Button
                 type="button"
                 onClick={() => goStep("theory")}
-                className="h-9 gap-1.5 text-xs font-semibold"
+                className="h-9 gap-1.5 text-xs font-medium"
               >
                 <span>总结规律进 ③ 理论讲解</span>
                 <ArrowRight className="h-4 w-4" />
@@ -1017,7 +1017,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12">
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                 <div className="space-y-1.5">
-                  <div className="font-semibold text-[var(--ws-color-text)]">切换测试开头</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">切换测试开头</div>
                   <div className="flex flex-wrap gap-1.5">
                     {SAMPLING_PROMPTS.map((p) => (
                       <button
@@ -1046,7 +1046,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
 
                 <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5">
                   <label className="block space-y-1">
-                    <div className="flex items-center justify-between font-semibold text-[var(--ws-color-text)]">
+                    <div className="flex items-center justify-between font-medium text-[var(--ws-color-text)]">
                       <span>Temperature (温度 T)</span>
                       <span className="font-mono text-[var(--ws-color-primary)]">
                         {expTemp.toFixed(1)}
@@ -1065,7 +1065,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                   </label>
 
                   <label className="block space-y-1">
-                    <div className="flex items-center justify-between font-semibold text-[var(--ws-color-text)]">
+                    <div className="flex items-center justify-between font-medium text-[var(--ws-color-text)]">
                       <span>Top-K (固定保留词数上限)</span>
                       <span className="font-mono text-[var(--ws-color-indigo)]">K = {expTopK}</span>
                     </div>
@@ -1082,7 +1082,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                   </label>
 
                   <label className="block space-y-1">
-                    <div className="flex items-center justify-between font-semibold text-[var(--ws-color-text)]">
+                    <div className="flex items-center justify-between font-medium text-[var(--ws-color-text)]">
                       <span>Top-P (核采样累计概率阈值)</span>
                       <span className="font-mono text-[var(--ws-color-primary)]">
                         P = {expTopP.toFixed(2)}
@@ -1104,26 +1104,26 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-2.5">
                     <div className="text-[var(--ws-color-text-tertiary)]">Top-1 概率</div>
-                    <div className="mt-0.5 font-mono text-base font-bold text-[var(--ws-color-primary)]">
+                    <div className="mt-0.5 font-mono text-base font-medium text-[var(--ws-color-primary)]">
                       {(exploreDist.top1Prob * 100).toFixed(1)}%
                     </div>
                   </div>
                   <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-2.5">
                     <div className="text-[var(--ws-color-text-tertiary)]">有效词表</div>
-                    <div className="mt-0.5 font-mono text-base font-bold text-[var(--ws-color-indigo)]">
+                    <div className="mt-0.5 font-mono text-base font-medium text-[var(--ws-color-indigo)]">
                       {exploreDist.effectiveVocabSize} / 8
                     </div>
                   </div>
                   <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-2.5">
                     <div className="text-[var(--ws-color-text-tertiary)]">归一化熵</div>
-                    <div className="mt-0.5 font-mono text-base font-bold text-[var(--ws-color-text)]">
+                    <div className="mt-0.5 font-mono text-base font-medium text-[var(--ws-color-text)]">
                       {exploreDist.normalizedEntropy.toFixed(2)}
                     </div>
                   </div>
                 </div>
 
                 <div className="space-y-1.5 rounded-lg bg-[var(--ws-color-surface-2)] p-3 text-[var(--ws-color-text-secondary)]">
-                  <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-[var(--ws-color-text)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-medium text-[var(--ws-color-text)]">
                     <span>点击右侧柱状图解剖：「{exploreSelectedItem.token}」</span>
                     <MathFormula
                       tex={String.raw`\frac{z_i}{T} = \frac{${exploreSelectedItem.logit.toFixed(1)}}{${expTemp.toFixed(1)}} = ${exploreSelectedItem.scaledLogit.toFixed(2)}`}
@@ -1172,7 +1172,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     03 · 理论讲解（约 8 分钟 · 四步拆解控温与截断数学机制）
                   </span>
                   <ConceptTipPopover label="术语速查" title="解码采样核心术语" variant="tip">
@@ -1186,8 +1186,8 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                 </div>
                 <h2
                   className={cn(
-                    "m-0 flex flex-wrap items-center gap-2 font-semibold text-[var(--ws-color-text)]",
-                    projectorMode ? "text-3xl" : "text-2xl",
+                    "m-0 flex flex-wrap items-center gap-2 font-medium text-[var(--ws-color-text)]",
+                    projectorMode ? "text-2xl" : "text-xl",
                   )}
                 >
                   <MathFormula tex={String.raw`P_T(w_i) = \frac{\exp(z_i / T)}{\sum_{j} \exp(z_j / T)}`} />
@@ -1203,7 +1203,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                     type="button"
                     onClick={() => setSlideIdx(idx)}
                     className={cn(
-                      "rounded-md border px-2.5 py-1 font-mono text-xs font-semibold",
+                      "rounded-md border px-2.5 py-1 font-mono text-xs font-medium",
                       slideIdx === idx
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1217,10 +1217,10 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
 
             <div className="grid gap-6 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6 lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-5">
-                <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   {THEORY_SLIDES[slideIdx].badge}
                 </span>
-                <h3 className="m-0 text-lg font-semibold leading-snug text-[var(--ws-color-text)]">
+                <h3 className="m-0 text-lg font-medium leading-snug text-[var(--ws-color-text)]">
                   {THEORY_SLIDES[slideIdx].title}
                 </h3>
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1239,7 +1239,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
 
                 {slideIdx === 2 && (
                   <div className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3 text-xs">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       交互体验：对比固定 K 与动态 P 的名额差异
                     </div>
                     <div className="flex items-center justify-between">
@@ -1292,7 +1292,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                         key={row.scene}
                         className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2"
                       >
-                        <div className="flex items-center justify-between font-semibold text-[var(--ws-color-text)]">
+                        <div className="flex items-center justify-between font-medium text-[var(--ws-color-text)]">
                           <span>{row.scene}</span>
                           <span className="font-mono text-[var(--ws-color-primary)]">{row.params}</span>
                         </div>
@@ -1361,7 +1361,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                   type="button"
                   size="sm"
                   onClick={() => goStep("experiment")}
-                  className="h-9 gap-1 px-4 text-xs font-semibold"
+                  className="h-9 gap-1 px-4 text-xs font-medium"
                 >
                   <span>进入 ④ 试验探究与调参双挑战</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -1377,7 +1377,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟 · 数学保稳 + 科幻创作双挑战 + Python 真代码）
                   </span>
                   <ConceptTipPopover label="调参攻略" title="稳健与灵动双关调参思路" variant="tip">
@@ -1390,8 +1390,8 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                 </div>
                 <h2
                   className={cn(
-                    "m-0 font-semibold text-[var(--ws-color-text)]",
-                    projectorMode ? "text-3xl" : "text-2xl",
+                    "m-0 font-medium text-[var(--ws-color-text)]",
+                    projectorMode ? "text-2xl" : "text-xl",
                   )}
                 >
                   数学保稳与科幻防胡说调参、控制变量实验，并用 Python 实现采样阀门
@@ -1400,7 +1400,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
               <Button
                 type="button"
                 onClick={() => goStep("report")}
-                className="h-9 gap-1.5 text-xs font-semibold"
+                className="h-9 gap-1.5 text-xs font-medium"
               >
                 <span>汇总成果进 ⑤ 小组汇报</span>
                 <ArrowRight className="h-4 w-4" />
@@ -1449,7 +1449,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                       )}
                     />
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">{tab.title}</div>
+                      <div className="text-xs font-medium text-[var(--ws-color-text)]">{tab.title}</div>
                       <div className="truncate text-xs text-[var(--ws-color-text-tertiary)]">{tab.sub}</div>
                     </div>
                   </button>
@@ -1464,7 +1464,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                     type="button"
                     onClick={() => setChallengeTab("math")}
                     className={cn(
-                      "rounded-lg border px-4 py-2 text-xs font-semibold",
+                      "rounded-lg border px-4 py-2 text-xs font-medium",
                       challengeTab === "math"
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1476,7 +1476,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                     type="button"
                     onClick={() => setChallengeTab("scifi")}
                     className={cn(
-                      "rounded-lg border px-4 py-2 text-xs font-semibold",
+                      "rounded-lg border px-4 py-2 text-xs font-medium",
                       challengeTab === "scifi"
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1490,7 +1490,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
                       <div className="space-y-1">
-                        <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                        <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                           任务目标：修复高温失控的「勾股定理斜边」采样分布
                         </h3>
                         <p className="m-0 text-[var(--ws-color-text-secondary)]">
@@ -1511,7 +1511,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                           <span>① 温度压低至 <MathFormula tex={String.raw`T \le 0.8`} /></span>
                           <span
                             className={cn(
-                              "font-mono font-bold",
+                              "font-mono font-medium",
                               c1Temp <= 0.8
                                 ? "text-[var(--ws-color-success)]"
                                 : "text-[var(--ws-color-error)]",
@@ -1524,7 +1524,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                           <span>② 最高词「5」 <MathFormula tex={String.raw`P_{\text{top-1}} \ge 85\%`} /></span>
                           <span
                             className={cn(
-                              "font-mono font-bold",
+                              "font-mono font-medium",
                               c1Dist.top1Prob >= 0.85
                                 ? "text-[var(--ws-color-success)]"
                                 : "text-[var(--ws-color-error)]",
@@ -1538,7 +1538,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                           <span>③ 有效候选词表 <MathFormula tex={String.raw`|V_{\text{eff}}| \le 3`} /></span>
                           <span
                             className={cn(
-                              "font-mono font-bold",
+                              "font-mono font-medium",
                               c1Dist.effectiveVocabSize <= 3
                                 ? "text-[var(--ws-color-success)]"
                                 : "text-[var(--ws-color-error)]",
@@ -1552,7 +1552,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
 
                       <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] p-3">
                         <label className="block space-y-1">
-                          <div className="flex justify-between font-semibold">
+                          <div className="flex justify-between font-medium">
                             <span>关卡 1 · Temperature</span>
                             <span className="font-mono text-[var(--ws-color-primary)]">
                               {c1Temp.toFixed(1)}
@@ -1570,7 +1570,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                           />
                         </label>
                         <label className="block space-y-1">
-                          <div className="flex justify-between font-semibold">
+                          <div className="flex justify-between font-medium">
                             <span>关卡 1 · Top-K</span>
                             <span className="font-mono text-[var(--ws-color-indigo)]">K = {c1TopK}</span>
                           </div>
@@ -1586,7 +1586,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                           />
                         </label>
                         <label className="block space-y-1">
-                          <div className="flex justify-between font-semibold">
+                          <div className="flex justify-between font-medium">
                             <span>关卡 1 · Top-P</span>
                             <span className="font-mono text-[var(--ws-color-primary)]">
                               P = {c1TopP.toFixed(2)}
@@ -1621,7 +1621,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                           重置回 T=2.2 故障态
                         </Button>
                         {c1PassingNow ? (
-                          <span className="inline-flex items-center gap-1 font-bold text-[var(--ws-color-success)]">
+                          <span className="inline-flex items-center gap-1 font-medium text-[var(--ws-color-success)]">
                             <CheckCircle2 className="h-4 w-4" />
                             <span>关卡 1 已通关！</span>
                           </span>
@@ -1658,7 +1658,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
                       <div className="space-y-1">
-                        <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                        <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                           任务目标：为「2099 太空校园」调出灵动且零噪音分布
                         </h3>
                         <p className="m-0 text-[var(--ws-color-text-secondary)]">
@@ -1679,7 +1679,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                           <span>① <MathFormula tex={String.raw`35\% \le P_{\text{top-1}} \le 72\%`} /></span>
                           <span
                             className={cn(
-                              "font-mono font-bold",
+                              "font-mono font-medium",
                               c2Dist.top1Prob >= 0.35 && c2Dist.top1Prob <= 0.72
                                 ? "text-[var(--ws-color-success)]"
                                 : "text-[var(--ws-color-error)]",
@@ -1693,7 +1693,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                           <span>② 高噪长尾词零残留 <MathFormula tex={String.raw`|\text{Tail}| = 0`} /></span>
                           <span
                             className={cn(
-                              "font-mono font-bold",
+                              "font-mono font-medium",
                               c2Dist.tailKeptCount === 0
                                 ? "text-[var(--ws-color-success)]"
                                 : "text-[var(--ws-color-error)]",
@@ -1706,7 +1706,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
 
                       <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] p-3">
                         <label className="block space-y-1">
-                          <div className="flex justify-between font-semibold">
+                          <div className="flex justify-between font-medium">
                             <span>关卡 2 · Temperature</span>
                             <span className="font-mono text-[var(--ws-color-primary)]">
                               {c2Temp.toFixed(1)}
@@ -1724,7 +1724,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                           />
                         </label>
                         <label className="block space-y-1">
-                          <div className="flex justify-between font-semibold">
+                          <div className="flex justify-between font-medium">
                             <span>关卡 2 · Top-K</span>
                             <span className="font-mono text-[var(--ws-color-indigo)]">K = {c2TopK}</span>
                           </div>
@@ -1740,7 +1740,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                           />
                         </label>
                         <label className="block space-y-1">
-                          <div className="flex justify-between font-semibold">
+                          <div className="flex justify-between font-medium">
                             <span>关卡 2 · Top-P</span>
                             <span className="font-mono text-[var(--ws-color-primary)]">
                               P = {c2TopP.toFixed(2)}
@@ -1788,7 +1788,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                           </Button>
                         </div>
                         {c2PassingNow ? (
-                          <span className="inline-flex items-center gap-1 font-bold text-[var(--ws-color-success)]">
+                          <span className="inline-flex items-center gap-1 font-medium text-[var(--ws-color-success)]">
                             <CheckCircle2 className="h-4 w-4" />
                             <span>关卡 2 已通关！</span>
                           </span>
@@ -1829,7 +1829,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                 <div className="grid gap-5 lg:grid-cols-12">
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                   <div className="space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-text)]">实验开头场景</div>
+                    <div className="font-medium text-[var(--ws-color-text)]">实验开头场景</div>
                     <div className="flex flex-wrap gap-1.5">
                       {SAMPLING_PROMPTS.map((p) => (
                         <button
@@ -1876,7 +1876,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
 
                   <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5">
                     <label className="block space-y-1">
-                      <div className="flex justify-between font-semibold">
+                      <div className="flex justify-between font-medium">
                         <span>Temperature</span>
                         <span className="font-mono text-[var(--ws-color-primary)]">
                           {labTemp.toFixed(1)}
@@ -1894,7 +1894,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                       />
                     </label>
                     <label className="block space-y-1">
-                      <div className="flex justify-between font-semibold">
+                      <div className="flex justify-between font-medium">
                         <span>Top-K</span>
                         <span className="font-mono text-[var(--ws-color-indigo)]">K = {labTopK}</span>
                       </div>
@@ -1910,7 +1910,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                       />
                     </label>
                     <label className="block space-y-1">
-                      <div className="flex justify-between font-semibold">
+                      <div className="flex justify-between font-medium">
                         <span>Top-P</span>
                         <span className="font-mono text-[var(--ws-color-primary)]">
                           P = {labTopP.toFixed(2)}
@@ -1932,15 +1932,15 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--ws-color-surface-2)] px-3 py-2 text-[var(--ws-color-text-secondary)]">
                     <MathFormula
                       tex={String.raw`P_{\text{top-1}} = ${(labDist.top1Prob * 100).toFixed(1)}\%`}
-                      className="font-semibold text-[var(--ws-color-primary)]"
+                      className="font-medium text-[var(--ws-color-primary)]"
                     />
                     <MathFormula
                       tex={String.raw`H_{\text{norm}} = ${labDist.normalizedEntropy.toFixed(2)}`}
-                      className="font-semibold text-[var(--ws-color-text)]"
+                      className="font-medium text-[var(--ws-color-text)]"
                     />
                     <MathFormula
                       tex={String.raw`|V_{\text{eff}}| = ${labDist.effectiveVocabSize}`}
-                      className="font-semibold text-[var(--ws-color-indigo)]"
+                      className="font-medium text-[var(--ws-color-indigo)]"
                     />
                   </div>
 
@@ -1949,7 +1949,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                       type="button"
                       size="sm"
                       onClick={handleSaveLabLog}
-                      className="h-9 flex-1 gap-1.5 text-xs font-semibold"
+                      className="h-9 flex-1 gap-1.5 text-xs font-medium"
                     >
                       <BookmarkPlus className="h-3.5 w-3.5" />
                       <span>保存本组采样配置到台账</span>
@@ -1973,7 +1973,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
 
                   {state.labLogs.length > 0 && (
                     <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-2">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         实验台账（{state.labLogs.length}）
                       </div>
                       <div className="max-h-32 space-y-1 overflow-y-auto">
@@ -1985,7 +1985,7 @@ export const SamplingTempLesson: React.FC<SamplingTempLessonProps> = ({
                             <span className="truncate text-[var(--ws-color-text-secondary)]">
                               {l.summary}
                             </span>
-                            <span className="flex shrink-0 items-center gap-1.5 font-mono font-bold text-[var(--ws-color-primary)]">
+                            <span className="flex shrink-0 items-center gap-1.5 font-mono font-medium text-[var(--ws-color-primary)]">
                               H={l.entropy.toFixed(2)}
                               <button
                                 type="button"

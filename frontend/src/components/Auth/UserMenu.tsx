@@ -148,7 +148,7 @@ const UserMenu: React.FC<UserMenuProps> = ({
   const userInfo = (
     <div className="flex min-w-0 items-center">
       <Avatar className={`shrink-0 ${showName ? "mr-2" : ""} ${mode === "button" ? "h-6 w-6" : "h-8 w-8"}`}>
-        <AvatarFallback className={`${getAvatarColor()} text-xs font-semibold`}>
+        <AvatarFallback className={`${getAvatarColor()} text-xs font-medium`}>
           {getInitials()}
         </AvatarFallback>
       </Avatar>

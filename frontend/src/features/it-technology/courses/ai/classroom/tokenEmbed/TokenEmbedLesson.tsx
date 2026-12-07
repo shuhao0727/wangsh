@@ -643,10 +643,10 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
         {step === "intro" && (
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-4">
-              <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+              <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                 01 · 情景引入（约 4 分钟 · 大模型数字母翻车案）
               </span>
-              <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+              <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                 能考过奥赛的大语言模型，为什么经常数错 strawberry 里有几个「r」？
               </h2>
               <p className="m-0 text-sm text-[var(--ws-color-text-secondary)]">
@@ -675,13 +675,13 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                 </div>
 
                 <div className="space-y-2 rounded-lg bg-[var(--ws-color-surface-2)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">人类眼中（逐个字符，共 {Array.from(introWord).length} 个字符）</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">人类眼中（逐个字符，共 {Array.from(introWord).length} 个字符）</div>
                   <div className="flex flex-wrap gap-1 font-mono">
                     {Array.from(introWord).map((ch, idx) => (
                       <span
                         key={idx}
                         className={cn(
-                          "inline-flex h-7 w-7 items-center justify-center rounded border font-bold",
+                          "inline-flex h-7 w-7 items-center justify-center rounded border font-medium",
                           ch.toLowerCase() === "r"
                             ? "border-amber-400 bg-amber-100 text-amber-800"
                             : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -696,7 +696,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                 <Button
                   type="button"
                   onClick={() => setState((p) => ({ ...p, introTrapRevealed: true }))}
-                  className="h-9 w-full text-xs font-semibold"
+                  className="h-9 w-full text-xs font-medium"
                 >
                   {state.introTrapRevealed
                     ? "已透视大模型视野 ✓（可切换上方词条继续对照）"
@@ -707,18 +707,18 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-6">
                 {state.introTrapRevealed ? (
                   <>
-                    <div className="font-semibold text-[var(--ws-color-primary)]">
+                    <div className="font-medium text-[var(--ws-color-primary)]">
                       大模型眼中（经 BPE 切分后只剩 {introBpe.tokens.length} 枚编码 Token · 压缩 {introBpe.compressionRatio}×）
                     </div>
                     <TokenPillStrip tokens={introBpe.tokens} showIds />
                     <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3 leading-relaxed text-[var(--ws-color-text-secondary)]">
                       破案了！对于「{introWord}」，人类看到 {introBpe.initialChars} 个逐字拆开的字符，模型收到的其实只是{" "}
-                      <code className="font-mono font-bold">{introTokenIdsText}</code> 这 {introBpe.tokens.length} 个整数编号（对应子词 {introTokenTexts}），内部单字符边界已被子词打包遮挡！
+                      <code className="font-mono font-medium">{introTokenIdsText}</code> 这 {introBpe.tokens.length} 个整数编号（对应子词 {introTokenTexts}），内部单字符边界已被子词打包遮挡！
                     </div>
                   </>
                 ) : (
                   <div className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-6 text-center">
-                    <div className="font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-medium text-[var(--ws-color-text)]">
                       大模型真实视野已遮罩
                     </div>
                     <p className="m-0 max-w-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -726,7 +726,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                     </p>
                   </div>
                 )}
-                <Button type="button" onClick={() => goStep("explore")} className="h-10 w-full gap-1.5 text-xs font-semibold">
+                <Button type="button" onClick={() => goStep("explore")} className="h-10 w-full gap-1.5 text-xs font-medium">
                   <span>带着疑问进入 ② 小组探究（亲手拉动 BPE 合并）</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -741,7 +741,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     02 · 小组探究（约 8 分钟 · BPE 子词合并工作台）
                   </span>
                   <ConceptTipPopover label="什么是 BPE？" title="BPE（字节对编码）速查" variant="help">
@@ -753,11 +753,11 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                     </p>
                   </ConceptTipPopover>
                 </div>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   输入任意文本并拖动 BPE 合并轮数，观察字符是如何一步步抱团成 Token 的
                 </h2>
               </div>
-              <Button type="button" onClick={() => goStep("theory")} className="h-9 gap-1.5 text-xs font-semibold">
+              <Button type="button" onClick={() => goStep("theory")} className="h-9 gap-1.5 text-xs font-medium">
                 <span>总结规律进 ③ 理论讲解</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
@@ -766,7 +766,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12">
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                 <label className="block space-y-1">
-                  <span className="font-semibold text-[var(--ws-color-text)]">输入英文/中文短句或选预置示例</span>
+                  <span className="font-medium text-[var(--ws-color-text)]">输入英文/中文短句或选预置示例</span>
                   <input
                     type="text"
                     value={expText}
@@ -792,7 +792,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                 <label className="block space-y-1">
                   <div className="flex justify-between">
                     <span>BPE 高频对允许合并轮数</span>
-                    <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                    <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                       {expMerges} 轮 → {exploreBpe.tokens.length} 个 Token
                     </span>
                   </div>
@@ -819,7 +819,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
 
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-7">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[var(--ws-color-text)]">实时分词结果</span>
+                  <span className="font-medium text-[var(--ws-color-text)]">实时分词结果</span>
                   <span className="font-mono text-[var(--ws-color-text-secondary)]">
                     原长 {exploreBpe.initialChars} 字符 → 现存 {exploreBpe.tokens.length} 枚 Token（压缩比 {exploreBpe.compressionRatio}×）
                   </span>
@@ -827,7 +827,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                 <TokenPillStrip tokens={exploreBpe.tokens} showIds />
 
                 <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                  <div className="font-semibold text-[var(--ws-color-text)]">合并历史轨迹（共执行 {exploreBpe.history.length} 次合并）</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">合并历史轨迹（共执行 {exploreBpe.history.length} 次合并）</div>
                   {exploreBpe.history.length === 0 ? (
                     <div className="text-[var(--ws-color-text-tertiary)]">当前轮数=0，所有字符保持单独切割；向右拖动滑块查看哪些高频对先合并。</div>
                   ) : (
@@ -854,7 +854,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
             <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     03 · 理论讲解（约 8 分钟 · 子词词表与词向量几何）
                   </span>
                   <ConceptTipPopover label="术语速查" title="Token / BPE / Embedding 速查" variant="tip">
@@ -866,7 +866,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                     </ul>
                   </ConceptTipPopover>
                 </div>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   如何把人类语言稳稳变成神经网络能做微积分的「语义坐标」？
                 </h2>
               </div>
@@ -877,7 +877,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                     type="button"
                     onClick={() => setSlideIdx(idx)}
                     className={cn(
-                      "rounded-md border px-2.5 py-1 font-mono text-xs font-semibold",
+                      "rounded-md border px-2.5 py-1 font-mono text-xs font-medium",
                       slideIdx === idx
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -891,10 +891,10 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
 
             <div className="grid gap-6 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-6 lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-5">
-                <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="inline-block rounded-full bg-[var(--ws-color-primary-soft)] px-3 py-1 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                   {THEORY_SLIDES[slideIdx].badge}
                 </span>
-                <h3 className="m-0 text-lg font-semibold leading-snug text-[var(--ws-color-text)]">
+                <h3 className="m-0 text-lg font-medium leading-snug text-[var(--ws-color-text)]">
                   {THEORY_SLIDES[slideIdx].title}
                 </h3>
                 <p className="m-0 text-sm leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -953,7 +953,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               ) : (
-                <Button type="button" size="sm" onClick={() => goStep("experiment")} className="h-9 gap-1 px-4 text-xs font-semibold">
+                <Button type="button" size="sm" onClick={() => goStep("experiment")} className="h-9 gap-1 px-4 text-xs font-medium">
                   <span>进入 ④ 试验探究与词向量星图</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
@@ -968,7 +968,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
             <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                     04 · 试验探究（约 12 分钟 · BPE 压缩 + 词向量星图 + Python 真代码）
                   </span>
                   <ConceptTipPopover label="实验操作提示" title="三舞台通关指引" variant="tip">
@@ -979,11 +979,11 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                     </ol>
                   </ConceptTipPopover>
                 </div>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   完成双挑战、用算式游走语义星图，再用 Python 手写 BPE 与余弦函数
                 </h2>
               </div>
-              <Button type="button" onClick={() => goStep("report")} className="h-9 gap-1.5 text-xs font-semibold">
+              <Button type="button" onClick={() => goStep("report")} className="h-9 gap-1.5 text-xs font-medium">
                 <span>汇总成果进 ⑤ 小组汇报</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
@@ -1011,7 +1011,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                   >
                     <Icon className={cn("h-5 w-5 shrink-0", active ? "text-[var(--ws-color-primary)]" : "text-[var(--ws-color-text-tertiary)]")} />
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[var(--ws-color-text)]">{tab.title}</div>
+                      <div className="text-xs font-medium text-[var(--ws-color-text)]">{tab.title}</div>
                       <div className="truncate text-xs text-[var(--ws-color-text-tertiary)]">{tab.sub}</div>
                     </div>
                   </button>
@@ -1026,7 +1026,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                     type="button"
                     onClick={() => setChallengeTab("bpe")}
                     className={cn(
-                      "rounded-lg border px-4 py-2 text-xs font-semibold",
+                      "rounded-lg border px-4 py-2 text-xs font-medium",
                       challengeTab === "bpe"
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1038,7 +1038,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                     type="button"
                     onClick={() => setChallengeTab("analogy")}
                     className={cn(
-                      "rounded-lg border px-4 py-2 text-xs font-semibold",
+                      "rounded-lg border px-4 py-2 text-xs font-medium",
                       challengeTab === "analogy"
                         ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
@@ -1051,21 +1051,21 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                 {challengeTab === "bpe" ? (
                   <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                         任务目标：推动 BPE 合并轮数，将 10 个字符的「strawberry」压缩到 ≤ 3 枚子词 Token！
                       </h3>
                       <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ws-color-surface-2)] px-2.5 py-1 text-xs text-[var(--ws-color-text-secondary)]">
                         <span>压缩比</span>
                         <MathFormula
                           tex={String.raw`r = \frac{10}{${c1Bpe.tokens.length}} = ${c1Bpe.compressionRatio}\times`}
-                          className="font-semibold text-[var(--ws-color-primary)]"
+                          className="font-medium text-[var(--ws-color-primary)]"
                         />
                       </span>
                     </div>
                     <label className="block max-w-md space-y-1">
                       <div className="flex justify-between">
                         <span>BPE 合并次数</span>
-                        <span className="font-mono font-bold">{c1Merges} 次（当前 {c1Bpe.tokens.length} 个 Token）</span>
+                        <span className="font-mono font-medium">{c1Merges} 次（当前 {c1Bpe.tokens.length} 个 Token）</span>
                       </div>
                       <input
                         type="range"
@@ -1094,7 +1094,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                 ) : (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                     <div className="space-y-4 text-xs lg:col-span-5">
-                      <h3 className="m-0 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <h3 className="m-0 text-sm font-medium text-[var(--ws-color-text)]">
                         任务目标：分别构造「国王 − 男人 + 女人」与「北京 − 中国 + 日本」两组语义类比并查看 Top-1 命中！
                       </h3>
                       <div className="flex flex-wrap gap-2">
@@ -1140,7 +1140,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                         </div>
                       ) : (
                         <div className="space-y-1.5 rounded-lg bg-[var(--ws-color-surface-2)] p-3 font-mono">
-                          <div className="font-bold text-[var(--ws-color-primary)]">{c2Res.formulaText}</div>
+                          <div className="font-medium text-[var(--ws-color-primary)]">{c2Res.formulaText}</div>
                           {c2Res.topMatches.slice(0, 3).map((m, i) => (
                             <div key={m.entry.word} className="flex justify-between">
                               <span>#{i + 1} {m.entry.word}</span>
@@ -1175,7 +1175,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                 <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs lg:col-span-5">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[var(--ws-color-text)]">余弦距离测算器（点击星图或下拉挑词）</span>
+                      <span className="font-medium text-[var(--ws-color-text)]">余弦距离测算器（点击星图或下拉挑词）</span>
                       <MathFormula
                         tex={String.raw`\cos(\mathbf{a},\mathbf{b}) = \frac{\mathbf{a}\cdot\mathbf{b}}{\|\mathbf{a}\|_2\|\mathbf{b}\|_2}`}
                         className="text-xs text-[var(--ws-color-primary)]"
@@ -1212,7 +1212,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
 
                   <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[var(--ws-color-text)]">自定义语义向量算式</span>
+                      <span className="font-medium text-[var(--ws-color-text)]">自定义语义向量算式</span>
                       <MathFormula
                         tex={String.raw`\mathbf{v}(A) - \mathbf{v}(B) + \mathbf{v}(C)`}
                         className="text-xs text-[var(--ws-color-primary)]"
@@ -1250,10 +1250,10 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
                         ))}
                       </select>
                     </div>
-                    <div className="rounded bg-[var(--ws-color-primary-soft)] px-3 py-2 font-mono font-bold text-[var(--ws-color-primary)]">
+                    <div className="rounded bg-[var(--ws-color-primary-soft)] px-3 py-2 font-mono font-medium text-[var(--ws-color-primary)]">
                       {labAnalogy.formulaText}
                     </div>
-                    <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-9 w-full gap-1.5 text-xs font-semibold">
+                    <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-9 w-full gap-1.5 text-xs font-medium">
                       <BookmarkPlus className="h-3.5 w-3.5" />
                       <span>保存算式对照至实验台账</span>
                     </Button>
@@ -1261,7 +1261,7 @@ export const TokenEmbedLesson: React.FC<TokenEmbedLessonProps> = ({
 
                   {state.labLogs.length > 0 && (
                     <div className="space-y-1 border-t border-[var(--ws-color-border-secondary)] pt-2">
-                      <div className="font-semibold">实验台账（{state.labLogs.length}）</div>
+                      <div className="font-medium">实验台账（{state.labLogs.length}）</div>
                       <div className="max-h-28 space-y-1 overflow-y-auto">
                         {state.labLogs.map((l) => (
                           <div

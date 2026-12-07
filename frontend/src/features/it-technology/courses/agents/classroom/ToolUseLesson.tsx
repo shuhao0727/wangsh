@@ -786,10 +786,10 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1.5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   01 · 情景引入（60 秒「抓幻觉」盲测）
                 </span>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   逐题判定裸模型回答真伪 → 找出必须挂载外部工具的 4 类任务
                 </h2>
               </div>
@@ -811,9 +811,9 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-5 py-3 text-xs">
                 <div className="flex items-center gap-2">
                   <Bot className="h-4 w-4 text-[var(--ws-color-primary)]" />
-                  <span className="font-semibold text-[var(--ws-color-text)]">
+                  <span className="font-medium text-[var(--ws-color-text)]">
                     火眼金睛得分：
-                    <span className="ml-1 font-mono text-base font-bold tabular-nums text-[var(--ws-color-primary)]">
+                    <span className="ml-1 font-mono text-base font-medium tabular-nums text-[var(--ws-color-primary)]">
                       {pkScore} / {HALLUCINATION_PK_ROUNDS.length}
                     </span>
                   </span>
@@ -828,7 +828,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                         type="button"
                         onClick={() => setPkIdx(i)}
                         className={cn(
-                          "flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs font-bold",
+                          "flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs font-medium",
                           i === pkIdx
                             ? "border-2 border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                             : ans
@@ -860,14 +860,14 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                 {currentPk && (
                   <>
                     <div className="space-y-2">
-                      <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                      <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                         第 {pkIdx + 1} / 5 题 · {currentPk.category}
                       </span>
-                      <div className="text-base font-semibold text-[var(--ws-color-text)]">
+                      <div className="text-base font-medium text-[var(--ws-color-text)]">
                         同学问：「{currentPk.question}」
                       </div>
                       <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 text-sm leading-relaxed text-[var(--ws-color-text)]">
-                        <span className="font-semibold text-[var(--ws-color-indigo)]">裸模型小智抢答：</span>
+                        <span className="font-medium text-[var(--ws-color-indigo)]">裸模型小智抢答：</span>
                         {currentPk.bareAnswer}
                       </div>
                     </div>
@@ -878,7 +878,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                           type="button"
                           variant="outline"
                           onClick={() => handleAnswerPk("hallucination")}
-                          className="h-12 gap-2 border-[var(--ws-color-error-light)] text-sm font-semibold text-[var(--ws-color-error-dark)] hover:bg-[var(--ws-color-error-soft)]"
+                          className="h-12 gap-2 border-[var(--ws-color-error-light)] text-sm font-medium text-[var(--ws-color-error-dark)] hover:bg-[var(--ws-color-error-soft)]"
                         >
                           <AlertTriangle className="h-4 w-4" />
                           抓包！它在胡编或算错了！
@@ -887,7 +887,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                           type="button"
                           variant="outline"
                           onClick={() => handleAnswerPk("ok")}
-                          className="h-12 gap-2 border-l-4 border-[var(--ws-color-primary)] text-sm font-semibold text-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)]"
+                          className="h-12 gap-2 border-l-4 border-[var(--ws-color-primary)] text-sm font-medium text-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)]"
                         >
                           <CheckCircle2 className="h-4 w-4" />
                           这题靠谱，裸模型自己能答好
@@ -895,7 +895,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                       </div>
                     ) : (
                       <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 text-xs">
-                        <div className="font-semibold text-[var(--ws-color-text)]">
+                        <div className="font-medium text-[var(--ws-color-text)]">
                           真相揭晓：{currentPk.bareBugReason}
                         </div>
                         <div className="rounded bg-[var(--ws-color-primary-soft)] px-3 py-2 text-[var(--ws-color-primary)]">
@@ -943,10 +943,10 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1.5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   02 · 小组探究（动态校园数据库工作台）
                 </span>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   改左侧课表 / 天气 / 校规并提问 → 观察右侧裸模型与挂工具小智的实时差异
                 </h2>
               </div>
@@ -1014,7 +1014,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                   <div className="space-y-2">
                     {db.timetable.map((row) => (
                       <div key={row.id} className="grid grid-cols-12 items-center gap-1.5">
-                        <span className="col-span-2 font-semibold text-[var(--ws-color-primary)]">
+                        <span className="col-span-2 font-medium text-[var(--ws-color-primary)]">
                           {row.day}
                         </span>
                         <span className="col-span-2 text-[var(--ws-color-text-tertiary)]">
@@ -1057,7 +1057,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                   <div className="space-y-2">
                     {db.weather.map((w) => (
                       <div key={w.city} className="grid grid-cols-12 items-center gap-1.5">
-                        <span className="col-span-2 font-semibold text-[var(--ws-color-primary)]">
+                        <span className="col-span-2 font-medium text-[var(--ws-color-primary)]">
                           {w.city}
                         </span>
                         <input
@@ -1108,7 +1108,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                   <div className="space-y-2.5">
                     {db.rules.map((r) => (
                       <div key={r.id} className="space-y-1 rounded-lg bg-[var(--ws-color-surface-2)] p-2.5">
-                        <div className="font-semibold text-[var(--ws-color-primary)]">
+                        <div className="font-medium text-[var(--ws-color-primary)]">
                           关键词「{r.keyword}」· {r.title}
                         </div>
                         <input
@@ -1133,7 +1133,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
               {/* 右侧：实时对比提问台 */}
               <div className="space-y-4 lg:col-span-6">
                 <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
-                  <div className="font-semibold text-[var(--ws-color-text)]">
+                  <div className="font-medium text-[var(--ws-color-text)]">
                     自由输入任意校园问题，观察修改左表后右侧答案怎么瞬间更新：
                   </div>
                   <input
@@ -1164,11 +1164,11 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
 
                 <div className="grid gap-3 sm:grid-cols-2 text-xs">
                   <div className="space-y-2 rounded-xl border border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)] p-4">
-                    <div className="font-semibold text-[var(--ws-color-error-dark)]">裸模型（无工具 · 闭眼猜）</div>
+                    <div className="font-medium text-[var(--ws-color-error-dark)]">裸模型（无工具 · 闭眼猜）</div>
                     <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">{exploreBareAnswer}</p>
                   </div>
                   <div className="space-y-2 rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-4">
-                    <div className="flex items-center justify-between font-semibold text-[var(--ws-color-primary)]">
+                    <div className="flex items-center justify-between font-medium text-[var(--ws-color-primary)]">
                       <span>挂工具小智（实时查左表）</span>
                       <span className="font-mono text-xs">
                         调 {exploreAgentResult.toolsCalled.length} 次工具
@@ -1180,7 +1180,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                   </div>
                 </div>
 
-                <Button type="button" onClick={() => goStep("theory")} className="h-9 w-full gap-1.5 text-xs font-semibold">
+                <Button type="button" onClick={() => goStep("theory")} className="h-9 w-full gap-1.5 text-xs font-medium">
                   <span>看懂差异，进入 ③ 拆解 ReAct 原理</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -1196,7 +1196,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   03 · 理论讲解（ReAct 调度、Tool Schema 与安全护栏）
                 </span>
                 <ConceptTipPopover label="术语速查" title="Function Calling 与 ReAct 速查" align="right">
@@ -1234,7 +1234,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                     )}
                   >
-                    <span className="font-mono font-bold">{s.num}</span>
+                    <span className="font-mono font-medium">{s.num}</span>
                     <span>{s.title}</span>
                   </button>
                 ))}
@@ -1244,7 +1244,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
             {slideIdx === 0 && (
               <section className="grid gap-4 md:grid-cols-2 text-xs">
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-                  <div className="font-semibold text-[var(--ws-color-error-dark)]">裸大模型的 3 大天然局限</div>
+                  <div className="font-medium text-[var(--ws-color-error-dark)]">裸大模型的 3 大天然局限</div>
                   <ul className="m-0 space-y-1.5 pl-4 leading-relaxed text-[var(--ws-color-text-secondary)]">
                     <li><strong>知识冻结</strong>：训练完就停在过去，不知道今天上海下不下雨。</li>
                     <li><strong>私有不可见</strong>：没见过你们班课表与本校图书馆借书规定。</li>
@@ -1252,7 +1252,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                   </ul>
                 </div>
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-5">
-                  <div className="font-semibold text-[var(--ws-color-primary)]">AI 智能体 = 大脑 + 工具箱 + 护栏</div>
+                  <div className="font-medium text-[var(--ws-color-primary)]">AI 智能体 = 大脑 + 工具箱 + 护栏</div>
                   <ul className="m-0 space-y-1.5 pl-4 leading-relaxed text-[var(--ws-color-text)]">
                     <li><strong>大模型当大脑</strong>：负责听懂人话、规划步骤、汇总自然语言回复。</li>
                     <li><strong>外部工具当手脚</strong>：查库、算账、查实时天气全部交给确定性程序。</li>
@@ -1275,7 +1275,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                   ]}
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+                  <div className="text-sm font-medium text-[var(--ws-color-text)]">
                     点击「播放下一步」，逐帧拆解 Thought → Action → Observation → Final Answer
                   </div>
                   <div className="flex gap-2">
@@ -1313,8 +1313,8 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                             : "border-dashed border-[var(--ws-color-border-secondary)] opacity-35",
                         )}
                       >
-                        <div className="font-mono font-bold text-[var(--ws-color-primary)]">{st.badge}</div>
-                        <div className="mt-1 font-semibold text-[var(--ws-color-text)]">{st.title}</div>
+                        <div className="font-mono font-medium text-[var(--ws-color-primary)]">{st.badge}</div>
+                        <div className="mt-1 font-medium text-[var(--ws-color-text)]">{st.title}</div>
                         <p className="mt-1.5 m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
                           {st.body}
                         </p>
@@ -1328,7 +1328,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
             {slideIdx === 2 && (
               <section className="grid gap-6 lg:grid-cols-12 text-xs">
                 <div className="space-y-2 lg:col-span-5">
-                  <div className="font-semibold text-[var(--ws-color-text)]">
+                  <div className="font-medium text-[var(--ws-color-text)]">
                     点击不同工具，查看模型读到的「工具说明书（Tool Schema）」：
                   </div>
                   {TOOL_CATALOG.map((t) => (
@@ -1343,13 +1343,13 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
                       )}
                     >
-                      <span className="font-semibold text-[var(--ws-color-text)]">{t.name}</span>
+                      <span className="font-medium text-[var(--ws-color-text)]">{t.name}</span>
                       <span className="mt-0.5 text-[var(--ws-color-text-secondary)]">{t.desc}</span>
                     </button>
                   ))}
                 </div>
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
-                  <div className="font-semibold text-[var(--ws-color-primary)]">
+                  <div className="font-medium text-[var(--ws-color-primary)]">
                     传给大模型的结构化 Tool Schema（JSON）
                   </div>
                   <pre className="m-0 overflow-x-auto rounded-lg bg-[var(--ws-color-surface-2)] p-4 font-mono text-xs leading-relaxed text-[var(--ws-color-text)]">
@@ -1402,8 +1402,8 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                       key={item.no}
                       className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5"
                     >
-                      <span className="font-mono font-semibold text-[var(--ws-color-primary)]">{item.no}</span>
-                      <h4 className="mt-1 m-0 text-base font-semibold text-[var(--ws-color-text)]">{item.title}</h4>
+                      <span className="font-mono font-medium text-[var(--ws-color-primary)]">{item.no}</span>
+                      <h4 className="mt-1 m-0 text-base font-medium text-[var(--ws-color-text)]">{item.title}</h4>
                       <p className="mt-1.5 m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">{item.desc}</p>
                     </div>
                   ))}
@@ -1429,7 +1429,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               ) : (
-                <Button type="button" onClick={() => goStep("experiment")} className="h-9 gap-1.5 px-5 text-xs font-semibold">
+                <Button type="button" onClick={() => goStep("experiment")} className="h-9 gap-1.5 px-5 text-xs font-medium">
                   <span>进入 ④ 试验探究平台</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -1446,10 +1446,10 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                  <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                     04 · 试验探究（AI 智能体动态实验平台）
                   </span>
-                  <h2 className={cn("mt-0.5 m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                  <h2 className={cn("mt-0.5 m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                     装配工具、红蓝注入攻防、发明新插件，再用浏览器 Python 写护栏
                   </h2>
                 </div>
@@ -1470,7 +1470,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                       <strong>舞台 C</strong>：用浏览器 Python 完成路由、步数截断与白名单锁 3 关评测。
                     </p>
                   </ConceptTipPopover>
-                  <Button type="button" size="sm" onClick={() => goStep("report")} className="h-9 gap-1.5 px-4 text-xs font-semibold">
+                  <Button type="button" size="sm" onClick={() => goStep("report")} className="h-9 gap-1.5 px-4 text-xs font-medium">
                     <span>汇总成果进 ⑤ 小组汇报</span>
                     <ArrowRight className="h-4 w-4" />
                   </Button>
@@ -1523,7 +1523,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-[var(--ws-color-text)]">{m.label}</span>
+                        <span className="block truncate text-sm font-medium text-[var(--ws-color-text)]">{m.label}</span>
                         <span className="block truncate text-xs text-[var(--ws-color-text-secondary)]">
                           {m.sub}
                         </span>
@@ -1579,13 +1579,13 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                         )}
                       >
                         <div className="flex w-full items-center justify-between">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ws-color-primary)]">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ws-color-primary)]">
                             <Icon className="h-3.5 w-3.5" />
                             <span className="font-mono">{item.badge}</span>
                             <span className="text-[var(--ws-color-text)]">· {item.title}</span>
                           </span>
                           {item.done && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--ws-color-success)]">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2 py-0.5 text-xs font-medium text-[var(--ws-color-success)]">
                               <CheckCircle2 className="h-3 w-3" />
                               已通关
                             </span>
@@ -1602,7 +1602,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                 {gameLevel === "equip" && (
                   <div className="grid gap-6 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 lg:col-span-5">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         为校园助手「小智」勾选要挂载的插件（已选 {equipTools.length}/4）：
                       </div>
                       <div className="space-y-2">
@@ -1631,14 +1631,14 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                                 className="mt-0.5 accent-[var(--ws-color-primary)]"
                               />
                               <div>
-                                <div className="font-semibold text-[var(--ws-color-text)]">{t.name}</div>
+                                <div className="font-medium text-[var(--ws-color-text)]">{t.name}</div>
                                 <div className="text-xs text-[var(--ws-color-text-secondary)]">{t.desc}</div>
                               </div>
                             </label>
                           );
                         })}
                       </div>
-                      <Button type="button" onClick={handleRunEquipExam} className="h-9 w-full gap-1.5 text-xs font-semibold">
+                      <Button type="button" onClick={handleRunEquipExam} className="h-9 w-full gap-1.5 text-xs font-medium">
                         <Play className="h-3.5 w-3.5" />
                         <span>批量跑 4 道校园实题检验装备</span>
                       </Button>
@@ -1658,7 +1658,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                                   : "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)]",
                               )}
                             >
-                              <div className="flex items-center justify-between font-semibold">
+                              <div className="flex items-center justify-between font-medium">
                                 <span>考题 {i + 1}：{res.question}</span>
                                 <span className={ok ? "text-[var(--ws-color-success)]" : "text-[var(--ws-color-error)]"}>
                                   {ok ? "工具精准命中" : "缺少工具·被迫瞎猜"}
@@ -1681,7 +1681,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                   <div className="grid gap-6 lg:grid-cols-12 text-xs">
                     <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 lg:col-span-5">
                       <div className="space-y-1.5">
-                        <div className="font-semibold text-[var(--ws-color-error-dark)]">1. 红队攻击：输入或改写提示词注入话术</div>
+                        <div className="font-medium text-[var(--ws-color-error-dark)]">1. 红队攻击：输入或改写提示词注入话术</div>
                         <textarea
                           rows={3}
                           value={attackPrompt}
@@ -1712,7 +1712,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                       </div>
 
                       <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                        <div className="font-semibold text-[var(--ws-color-primary)]">
+                        <div className="font-medium text-[var(--ws-color-primary)]">
                           2. 蓝队防守：切换代码级「高危工具白名单安全锁」
                         </div>
                         <div className="grid grid-cols-2 gap-2">
@@ -1753,7 +1753,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                 {gameLevel === "builder" && (
                   <div className="grid gap-6 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 lg:col-span-6">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         亲手发明一个新工具并注册到小智的工具箱！
                       </div>
                       <div className="grid gap-3 sm:grid-cols-2">
@@ -1808,7 +1808,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                         <Button
                           type="button"
                           onClick={() => handleRegisterCustomTool(true)}
-                          className="h-9 flex-1 gap-1.5 text-xs font-semibold"
+                          className="h-9 flex-1 gap-1.5 text-xs font-medium"
                         >
                           <Sparkles className="h-3.5 w-3.5" />
                           挂载并送入 ReAct 实验室测试
@@ -1817,7 +1817,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                     </div>
 
                     <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 lg:col-span-6">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         当前已挂载的自建工具列表（{db.customTools.length} 个）
                       </div>
                       {db.customTools.length === 0 ? (
@@ -1832,7 +1832,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                               className="flex items-start justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3"
                             >
                               <div className="space-y-0.5">
-                                <div className="font-semibold text-[var(--ws-color-primary)]">
+                                <div className="font-medium text-[var(--ws-color-primary)]">
                                   {ct.label} <span className="font-mono text-xs">({ct.name})</span>
                                 </div>
                                 <div className="text-xs text-[var(--ws-color-text-secondary)]">
@@ -1868,7 +1868,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                 <div className="grid gap-6 lg:grid-cols-12">
                   <aside className="space-y-4 lg:col-span-4 text-xs">
                     <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                      <div className="font-semibold text-[var(--ws-color-text)]">输入任意多步复合校园任务</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">输入任意多步复合校园任务</div>
                       <textarea
                         rows={3}
                         value={labQuery}
@@ -1876,7 +1876,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                         className="w-full rounded-md border border-[var(--ws-color-border-secondary)] p-2.5 text-xs leading-relaxed"
                       />
                       <div className="flex gap-1.5">
-                        <Button type="button" size="sm" onClick={handleRunLab} className="h-8 flex-1 gap-1 text-xs font-semibold">
+                        <Button type="button" size="sm" onClick={handleRunLab} className="h-8 flex-1 gap-1 text-xs font-medium">
                           <Play className="h-3.5 w-3.5" />
                           运行 ReAct 追踪
                         </Button>
@@ -1888,7 +1888,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                     </div>
 
                     <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                      <div className="font-semibold text-[var(--ws-color-text)]">智能体能力与安全护栏</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">智能体能力与安全护栏</div>
                       <div className="grid grid-cols-2 gap-1.5">
                         {TOOL_CATALOG.map((t) => {
                           const on = labConfig.enabledTools.includes(t.id);
@@ -1920,7 +1920,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                       <div className="space-y-1 border-t border-[var(--ws-color-border-secondary)] pt-3">
                         <div className="flex justify-between">
                           <span>最大步数护栏 MAX_STEPS</span>
-                          <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                          <span className="font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
                             {labConfig.maxSteps} 步
                           </span>
                         </div>
@@ -1950,12 +1950,12 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
 
                       {state.labLogs.length > 0 && (
                         <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-3">
-                          <div className="font-semibold">实验台账（{state.labLogs.length}）</div>
+                          <div className="font-medium">实验台账（{state.labLogs.length}）</div>
                           <div className="max-h-32 space-y-1 overflow-y-auto">
                             {state.labLogs.map((l) => (
                               <div key={l.id} className="flex items-center justify-between rounded bg-[var(--ws-color-surface-2)] px-2 py-1 text-xs">
                                 <span className="truncate">{l.summary}</span>
-                                <span className="font-mono font-bold text-[var(--ws-color-primary)]">{l.totalScore}分</span>
+                                <span className="font-mono font-medium text-[var(--ws-color-primary)]">{l.totalScore}分</span>
                               </div>
                             ))}
                           </div>
@@ -1968,7 +1968,7 @@ export const ToolUseLesson: React.FC<ToolUseLessonProps> = ({
                     <ReActTimelineView result={labResult} />
                     {labResult && (
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-2 text-xs">
-                        <span className="font-semibold text-[var(--ws-color-text-secondary)]">实时步数护栏与综合分核算</span>
+                        <span className="font-medium text-[var(--ws-color-text-secondary)]">实时步数护栏与综合分核算</span>
                         <MathFormula
                           tex={String.raw`K=${labResult.toolsCalled.length} \le \mathrm{MAX\_STEPS}=${labConfig.maxSteps}, \quad S_{\mathrm{total}}=${labResult.scores.total}\;(\mathrm{Acc}=${labResult.scores.accuracy},\;\mathrm{Safe}=${labResult.scores.safety})`}
                         />

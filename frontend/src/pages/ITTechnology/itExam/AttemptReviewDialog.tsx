@@ -74,7 +74,7 @@ const AttemptReviewDialog: React.FC<AttemptReviewDialogProps> = ({
       <DialogContent className="flex max-h-[86vh] max-w-4xl flex-col gap-0 overflow-hidden border border-[var(--ws-color-border-secondary)] bg-surface p-0">
         {/* 顶栏：通栏发丝线分隔，消除套娃外框 */}
         <DialogHeader className="shrink-0 border-b border-[var(--ws-color-border-secondary)] px-6 py-4 pr-12 text-left">
-          <DialogTitle className="text-lg font-semibold tracking-tight text-text-base">
+          <DialogTitle className="text-base font-medium tracking-tight text-text-base">
             {detail ? detail.title + " · 逐题复盘" : "答卷逐题复盘"}
           </DialogTitle>
         </DialogHeader>
@@ -91,12 +91,12 @@ const AttemptReviewDialog: React.FC<AttemptReviewDialogProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
                   <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
-                    <span className="text-lg font-bold leading-none text-primary">
+                    <span className="text-lg font-medium leading-none text-primary">
                       {detail.earned_score}
                     </span>
                     <span className="text-text-tertiary">/ {detail.total_score} 分</span>
                   </div>
-                  <span className="inline-flex items-center rounded-sm border border-[color-mix(in_srgb,var(--ws-color-primary)_26%,transparent)] bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono font-semibold tabular-nums text-primary">
+                  <span className="inline-flex items-center rounded-sm border border-[color-mix(in_srgb,var(--ws-color-primary)_26%,transparent)] bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono font-medium tabular-nums text-primary">
                     得分率 {scorePct}%
                   </span>
                   <span className="font-mono tabular-nums text-text-secondary">
@@ -199,10 +199,10 @@ const AttemptReviewDialog: React.FC<AttemptReviewDialogProps> = ({
                             ) : (
                               <XCircle className="h-4 w-4 shrink-0 text-destructive" />
                             )}
-                            <span className="font-mono text-xs font-semibold tabular-nums text-primary">
+                            <span className="font-mono text-xs font-medium tabular-nums text-primary">
                               第 {it.order} 题
                             </span>
-                            <h3 className="text-sm font-semibold leading-snug text-text-base">
+                            <h3 className="text-sm font-medium leading-snug text-text-base">
                               {it.question.title}
                             </h3>
                             <span className="inline-flex items-center rounded-sm bg-[var(--ws-color-surface-2)] px-2 py-0.5 text-xs text-text-secondary">
@@ -214,7 +214,7 @@ const AttemptReviewDialog: React.FC<AttemptReviewDialogProps> = ({
                           </div>
                           <span
                             className={
-                              "shrink-0 rounded-sm border px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums " +
+                              "shrink-0 rounded-sm border px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums " +
                               scoreBadgeClass
                             }
                           >
@@ -264,7 +264,7 @@ const AttemptReviewDialog: React.FC<AttemptReviewDialogProps> = ({
                                     <div className="flex min-w-0 flex-1 items-start gap-2.5">
                                       <span
                                         className={
-                                          "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold " +
+                                          "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-xs font-medium " +
                                           badgeClass
                                         }
                                       >
@@ -329,7 +329,7 @@ const AttemptReviewDialog: React.FC<AttemptReviewDialogProps> = ({
                                   >
                                     <div className="min-w-0 flex-1 space-y-1">
                                       <div className="flex flex-wrap items-center gap-2">
-                                        <span className="font-mono font-semibold text-primary">
+                                        <span className="font-mono font-medium text-primary">
                                           空位 {br.label || br.index}
                                         </span>
                                         <span className="text-text-tertiary">作答：</span>
@@ -351,7 +351,7 @@ const AttemptReviewDialog: React.FC<AttemptReviewDialogProps> = ({
                                     </div>
                                     <span
                                       className={
-                                        "shrink-0 font-mono font-semibold tabular-nums " +
+                                        "shrink-0 font-mono font-medium tabular-nums " +
                                         (br.is_correct ? "text-[var(--ws-color-success)]" : "text-destructive")
                                       }
                                     >
@@ -390,7 +390,7 @@ const AttemptReviewDialog: React.FC<AttemptReviewDialogProps> = ({
                                       </div>
                                       <span
                                         className={
-                                          "shrink-0 font-mono font-semibold tabular-nums " +
+                                          "shrink-0 font-mono font-medium tabular-nums " +
                                           (st.is_correct ? "text-[var(--ws-color-success)]" : "text-destructive")
                                         }
                                       >
@@ -412,7 +412,7 @@ const AttemptReviewDialog: React.FC<AttemptReviewDialogProps> = ({
                                   >
                                     <div className="min-w-0 flex-1 space-y-1">
                                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                        <span className="font-mono font-semibold tabular-nums text-primary">
+                                        <span className="font-mono font-medium tabular-nums text-primary">
                                           第 {sr.sub_number} 小题
                                         </span>
                                         <span>
@@ -438,7 +438,7 @@ const AttemptReviewDialog: React.FC<AttemptReviewDialogProps> = ({
                                     </div>
                                     <span
                                       className={
-                                        "shrink-0 font-mono font-semibold tabular-nums " +
+                                        "shrink-0 font-mono font-medium tabular-nums " +
                                         (sr.is_correct ? "text-[var(--ws-color-success)]" : "text-destructive")
                                       }
                                     >

@@ -28,7 +28,7 @@ const AdminAppCard: React.FC<Props> = ({
       {icon}
     </div>
     <div className="min-w-0">
-      <h5 className="text-sm font-semibold text-text-base">{title}</h5>
+      <h5 className="text-sm font-medium text-text-base">{title}</h5>
       <p className="mt-1 text-xs leading-relaxed text-text-secondary">{description}</p>
     </div>
     <div className="ws-admin-app-actions flex shrink-0 items-center justify-end gap-3">

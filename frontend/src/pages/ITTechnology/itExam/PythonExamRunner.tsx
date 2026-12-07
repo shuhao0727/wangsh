@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { showMessage } from "@/lib/toast";
+import { copyTextSafe } from "@/lib/clipboard";
 import type { ExamQuestionPublic, QuestionGradeResult } from "@/services/it/exam";
 import { itExamApi } from "@/services/it/exam";
 import { assemblePythonCode, BLANK_MARKERS } from "./utils";
@@ -173,10 +174,10 @@ const PythonExamRunner: React.FC<PythonExamRunnerProps> = ({
   };
 
   const handleCopyAssembled = async () => {
-    try {
-      await navigator.clipboard.writeText(assembledCode);
+    const ok = await copyTextSafe(assembledCode);
+    if (ok) {
       showMessage.success("已复制完整拼装代码");
-    } catch {
+    } else {
       showMessage.error("复制失败，请手动选中复制");
     }
   };
@@ -285,13 +286,13 @@ const PythonExamRunner: React.FC<PythonExamRunnerProps> = ({
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-semibold text-text-base">空位代码填写</h3>
+            <h3 className="text-sm font-medium text-text-base">空位代码填写</h3>
             <span className="text-xs text-text-tertiary">点击上方代码中的空位标记可快速聚焦对应输入框</span>
           </div>
           {grade && blankResultByIndex.size > 0 ? (
             <span
               className={
-                "inline-flex items-center rounded-sm border px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums " +
+                "inline-flex items-center rounded-sm border px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums " +
                 (gradeTone === "success"
                   ? "border-[color-mix(in_srgb,var(--ws-color-success)_32%,transparent)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                   : gradeTone === "warning"
@@ -326,7 +327,7 @@ const PythonExamRunner: React.FC<PythonExamRunnerProps> = ({
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <label
                     htmlFor={"py-blank-" + question.id + "-" + blankNo}
-                    className="inline-flex items-center gap-1.5 font-semibold text-primary"
+                    className="inline-flex items-center gap-1.5 font-medium text-primary"
                   >
                     <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-sm bg-[var(--ws-color-primary-soft)] px-1 font-mono text-xs tabular-nums text-primary">
                       {label}
@@ -336,7 +337,7 @@ const PythonExamRunner: React.FC<PythonExamRunnerProps> = ({
                   {bRes && (
                     <span
                       className={
-                        "inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-xs font-semibold tabular-nums " +
+                        "inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-xs font-medium tabular-nums " +
                         (bRes.is_correct
                           ? "border-[color-mix(in_srgb,var(--ws-color-success)_30%,transparent)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
                           : "border-[color-mix(in_srgb,var(--ws-color-error)_30%,transparent)] bg-[var(--ws-color-error-soft)] text-destructive")
@@ -385,7 +386,7 @@ const PythonExamRunner: React.FC<PythonExamRunnerProps> = ({
       <section className="it-exam-soft-block p-4 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <div className="text-sm font-semibold text-text-base">代码试运行</div>
+            <div className="text-sm font-medium text-text-base">代码试运行</div>
             <div className="text-xs text-text-tertiary">
               自动拼装已填代码并在浏览器沙箱中执行，验证运行结果
             </div>

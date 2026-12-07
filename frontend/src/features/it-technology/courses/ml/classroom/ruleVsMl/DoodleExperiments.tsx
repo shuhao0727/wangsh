@@ -85,7 +85,7 @@ export const ShortcutTrapLab: React.FC<ShortcutTrapLabProps> = ({
       <div className="space-y-4 lg:col-span-5">
         <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
               <AlertTriangle className="h-4 w-4 text-[var(--ws-color-warning)]" />
               复刻经典 AI 翻车：雪地水印捷径陷阱
             </span>
@@ -98,7 +98,7 @@ export const ShortcutTrapLab: React.FC<ShortcutTrapLabProps> = ({
                 </p>
               </ConceptTipPopover>
               {completed && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2 py-0.5 font-semibold text-[var(--ws-color-success)]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2 py-0.5 font-medium text-[var(--ws-color-success)]">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   已破案
                 </span>
@@ -112,7 +112,7 @@ export const ShortcutTrapLab: React.FC<ShortcutTrapLabProps> = ({
           </p>
 
           <div className="space-y-2 rounded-lg bg-[var(--ws-color-surface-2)] p-3">
-            <div className="font-semibold text-[var(--ws-color-text)]">
+            <div className="font-medium text-[var(--ws-color-text)]">
               1. 选一张“捉妖测试图”考考这个 100 分 AI：
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -151,7 +151,7 @@ export const ShortcutTrapLab: React.FC<ShortcutTrapLabProps> = ({
                 : "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)]",
             )}
           >
-            <div className="flex items-center justify-between font-semibold">
+            <div className="flex items-center justify-between font-medium">
               <span>
                 真实图形：{trueCls.emoji} {trueCls.name}
               </span>
@@ -204,7 +204,7 @@ export const ShortcutTrapLab: React.FC<ShortcutTrapLabProps> = ({
 
         {/* 训练库缩略图证据 */}
         <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-          <div className="font-semibold text-[var(--ws-color-text)]">
+          <div className="font-medium text-[var(--ws-color-text)]">
             当前训练库样本证据（{cleaned ? "已清洗角标" : "注意所有爱心左下角的红框印章！"}）
           </div>
           <div className="flex flex-wrap gap-2">
@@ -312,7 +312,7 @@ export const DiversityFairnessLab: React.FC<DiversityFairnessLabProps> = ({
       <div className="space-y-4 lg:col-span-5">
         <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-color-text)]">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ws-color-text)]">
               <Scale className="h-4 w-4 text-[var(--ws-color-primary)]" />
               偏食数据与算法公平性实验室
             </span>
@@ -323,7 +323,7 @@ export const DiversityFairnessLab: React.FC<DiversityFairnessLabProps> = ({
                 </p>
               </ConceptTipPopover>
               {completed && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2 py-0.5 font-semibold text-[var(--ws-color-success)]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2 py-0.5 font-medium text-[var(--ws-color-success)]">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   已通关
                 </span>
@@ -340,7 +340,7 @@ export const DiversityFairnessLab: React.FC<DiversityFairnessLabProps> = ({
           <div className="grid grid-cols-3 gap-2 font-mono tabular-nums">
             <div className="rounded-lg bg-[var(--ws-color-surface-2)] p-3">
               <div className="font-sans text-[var(--ws-color-text-tertiary)]">多数派规范风</div>
-              <div className="mt-1 text-lg font-bold text-[var(--ws-color-primary)]">
+              <div className="mt-1 text-lg font-medium text-[var(--ws-color-primary)]">
                 {evalRes.majorityAcc}%
               </div>
             </div>
@@ -348,7 +348,7 @@ export const DiversityFairnessLab: React.FC<DiversityFairnessLabProps> = ({
               <div className="font-sans text-[var(--ws-color-text-tertiary)]">少数派随手风</div>
               <div
                 className={cn(
-                  "mt-1 text-lg font-bold",
+                  "mt-1 text-lg font-medium",
                   evalRes.minorityAcc >= 83
                     ? "text-[var(--ws-color-success)]"
                     : "text-[var(--ws-color-error)]",
@@ -361,7 +361,7 @@ export const DiversityFairnessLab: React.FC<DiversityFairnessLabProps> = ({
               <div className="font-sans text-[var(--ws-color-text-tertiary)]">公平差距</div>
               <div
                 className={cn(
-                  "mt-1 text-lg font-bold",
+                  "mt-1 text-lg font-medium",
                   evalRes.fairnessGap <= 17
                     ? "text-[var(--ws-color-success)]"
                     : "text-[var(--ws-color-warning)]",
@@ -373,7 +373,7 @@ export const DiversityFairnessLab: React.FC<DiversityFairnessLabProps> = ({
           </div>
 
           <div className="space-y-2 border-t border-[var(--ws-color-border-secondary)] pt-3">
-            <div className="font-semibold text-[var(--ws-color-text)]">
+            <div className="font-medium text-[var(--ws-color-text)]">
               选择纠偏方案（目标：
               <MathFormula tex={String.raw`\text{Acc}_{\text{少}} \ge 83\%,\;\text{Gap} \le 17\%`} />
               ）：
@@ -413,7 +413,7 @@ export const DiversityFairnessLab: React.FC<DiversityFairnessLabProps> = ({
 
         {/* 亲手补喂一张角落涂鸦 */}
         <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-          <div className="font-semibold text-[var(--ws-color-text)]">
+          <div className="font-medium text-[var(--ws-color-text)]">
             或者亲手在角落画一张个性涂鸦补充进训练库（已补 {customExtras.length} 张）：
           </div>
           <div className="flex flex-wrap items-start gap-3">
@@ -428,7 +428,7 @@ export const DiversityFairnessLab: React.FC<DiversityFairnessLabProps> = ({
                     className={cn(
                       "rounded border px-2 py-1 text-xs",
                       miniLabel === c.id
-                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                        ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                         : "border-[var(--ws-color-border-secondary)]",
                     )}
                   >
@@ -473,7 +473,7 @@ export const DiversityFairnessLab: React.FC<DiversityFairnessLabProps> = ({
       {/* 12 张全班盲测涂鸦成绩单 */}
       <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:col-span-7">
         <div className="flex items-center justify-between">
-          <div className="font-semibold text-[var(--ws-color-text)]">
+          <div className="font-medium text-[var(--ws-color-text)]">
             全班 12 张盲测涂鸦实时分群体检（总分 {evalRes.overallAcc}%）
           </div>
           <span className="inline-flex items-center gap-1 text-[var(--ws-color-text-tertiary)]">
@@ -484,7 +484,7 @@ export const DiversityFairnessLab: React.FC<DiversityFairnessLabProps> = ({
 
         {(["majority", "minority"] as const).map((grp) => (
           <div key={grp} className="space-y-2">
-            <div className="flex items-center justify-between text-xs font-semibold">
+            <div className="flex items-center justify-between text-xs font-medium">
               <span className="text-[var(--ws-color-text)]">
                 {grp === "majority"
                   ? "A 组 · 多数派规范居中画风（6 张）"
@@ -515,7 +515,7 @@ export const DiversityFairnessLab: React.FC<DiversityFairnessLabProps> = ({
                       </div>
                       <span
                         className={cn(
-                          "font-semibold",
+                          "font-medium",
                           ok ? "text-[var(--ws-color-success)]" : "text-[var(--ws-color-error)]",
                         )}
                       >

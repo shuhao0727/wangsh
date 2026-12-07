@@ -19,13 +19,13 @@ export const SchemaPipelineSvg: React.FC<{
       role="img"
       aria-label="结构化 JSON 输出与自动重试校验流水线图"
     >
-      <text x={18} y={24} fontSize={12} fontWeight={700} fill="#142B27">
+      <text x={18} y={24} fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         结构化契约流水线（System Prompt → 语法/Schema 校验 → 失败自愈重试 → UI 日程卡片）
       </text>
 
       {/* 1: System + User Prompt */}
       <rect x={16} y={52} width={140} height={54} rx={8} fill="#EEF2FF" stroke="#4F46E5" />
-      <text x={86} y={74} textAnchor="middle" fontSize={12} fontWeight={700} fill="#4F46E5">
+      <text x={86} y={74} textAnchor="middle" fontSize={12} fontWeight={550} fill="#4F46E5">
         系统指令 + 通知
       </text>
       <text x={86} y={93} textAnchor="middle" fontSize={12} fill="#475A57">
@@ -37,7 +37,7 @@ export const SchemaPipelineSvg: React.FC<{
 
       {/* 2: Model Raw Output */}
       <rect x={196} y={52} width={128} height={54} rx={8} fill="#F4F7F8" stroke="#94A3B8" />
-      <text x={260} y={74} textAnchor="middle" fontSize={12} fontWeight={700} fill="#142B27">
+      <text x={260} y={74} textAnchor="middle" fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         模型首次输出
       </text>
       <text x={260} y={93} textAnchor="middle" fontSize={12} fill="#475A57">
@@ -49,7 +49,7 @@ export const SchemaPipelineSvg: React.FC<{
 
       {/* 3: Validator */}
       <rect x={364} y={52} width={142} height={54} rx={8} fill={validatorFill} stroke={validatorStroke} strokeWidth={1.8} />
-      <text x={435} y={74} textAnchor="middle" fontSize={12} fontWeight={700} fill={validatorText}>
+      <text x={435} y={74} textAnchor="middle" fontSize={12} fontWeight={550} fill={validatorText}>
         JSON Schema 校验
       </text>
       <text x={435} y={93} textAnchor="middle" fontSize={12} fill={validatorText}>
@@ -74,7 +74,7 @@ export const SchemaPipelineSvg: React.FC<{
         y={74}
         textAnchor="middle"
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill={validOk ? "#065B4E" : "#B91C1C"}
       >
         UI 日程卡片
@@ -115,7 +115,7 @@ export const SchemaPipelineSvg: React.FC<{
         y={157}
         textAnchor="middle"
         fontSize={12}
-        fontWeight={600}
+        fontWeight={500}
         fill={retryUsed ? "#92400E" : "#64748B"}
       >
         {retryUsed ? "已回传缺项重试自愈" : "自愈重试反馈环"}
@@ -151,7 +151,7 @@ export const ParseReliabilitySvg: React.FC<{
       role="img"
       aria-label="结构化解析稳定性柱状图"
     >
-      <text x={18} y={24} fontSize={12} fontWeight={700} fill="#142B27">
+      <text x={18} y={24} fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         4 份校园通知提取稳定性对比（解析率 → 完整度 → 自愈最终成功率）
       </text>
       <line x1={28} y1={baseY} x2={446} y2={baseY} stroke="#CBD5E1" strokeWidth={1.5} />
@@ -167,7 +167,7 @@ export const ParseReliabilitySvg: React.FC<{
               y={y - 7}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill={b.textFill}
               paintOrder="stroke"
               stroke="var(--ws-color-surface)"

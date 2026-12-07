@@ -31,7 +31,7 @@ const RoleGuard: React.FC<{
       <div className="flex min-h-screen items-center justify-center bg-[var(--ws-color-bg)] px-6">
         <div className="text-center">
           <ShieldX className="mx-auto mb-4 h-16 w-16 text-error" />
-          <div className="mb-2 text-2xl font-bold text-text-base">权限不足</div>
+          <div className="mb-2 text-lg font-medium text-text-base">权限不足</div>
           <div className="mb-6 text-base text-text-secondary">当前角色无权访问此页面</div>
           <div className="flex items-center justify-center gap-3">
             <Button onClick={() => void navigate("/home", { replace: true })}>

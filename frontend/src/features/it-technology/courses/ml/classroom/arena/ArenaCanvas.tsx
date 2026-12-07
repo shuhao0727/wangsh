@@ -90,7 +90,7 @@ export const ArenaBoundarySvg: React.FC<ArenaBoundarySvgProps> = ({
     <div className="space-y-2">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <div className="text-sm font-semibold text-[var(--ws-color-text)]">{title}</div>
+          <div className="text-sm font-medium text-[var(--ws-color-text)]">{title}</div>
           <p className="m-0 mt-0.5 text-xs text-[var(--ws-color-text-tertiary)]">
             {subtitle ?? `${dataset.name} · ${result.label}`}
           </p>
@@ -310,7 +310,7 @@ export const DatasetMiniSvg: React.FC<DatasetMiniSvgProps> = ({
   return (
     <div className="space-y-1">
       {title && (
-        <div className="text-xs font-semibold text-[var(--ws-color-text)]">{title}</div>
+        <div className="text-xs font-medium text-[var(--ws-color-text)]">{title}</div>
       )}
       <svg
         viewBox={`0 0 ${THUMB_W} ${THUMB_H}`}
@@ -383,7 +383,7 @@ export const CrossValidationBarsSvg: React.FC<CrossValidationBarsSvgProps> = ({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="text-xs font-semibold text-[var(--ws-color-text)]">
+        <div className="text-xs font-medium text-[var(--ws-color-text)]">
           5 折交叉验证：各折验证准确率
         </div>
         <div className="font-mono text-xs tabular-nums text-[var(--ws-color-text-secondary)]">

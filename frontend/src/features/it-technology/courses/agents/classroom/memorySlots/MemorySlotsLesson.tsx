@@ -636,13 +636,13 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1.5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   01 · 情境导入（校园饮食危机对比）
                 </span>
                 <h1
                   className={cn(
-                    "m-0 font-semibold text-[var(--ws-color-text)]",
-                    projectorMode ? "text-3xl" : "text-2xl",
+                    "m-0 font-medium text-[var(--ws-color-text)]",
+                    projectorMode ? "text-2xl" : "text-xl",
                   )}
                 >
                   第 4 课《治好健忘症：别忘了我花生过敏》
@@ -662,7 +662,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
             </header>
 
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-              <span className="text-xs font-semibold text-[var(--ws-color-text)]">切换底层记忆架构开关：</span>
+              <span className="text-xs font-medium text-[var(--ws-color-text)]">切换底层记忆架构开关：</span>
               <button
                 type="button"
                 onClick={() => {
@@ -672,7 +672,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
                   !introPinned
-                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                     : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
                 )}
               >
@@ -687,7 +687,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors",
                   introPinned
-                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                     : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-medium text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
                 )}
               >
@@ -699,7 +699,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
             <div className="grid gap-5 lg:grid-cols-12">
               <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 lg:col-span-6">
                 <div className="mb-3 flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[var(--ws-color-text)]">
+                  <span className="font-medium text-[var(--ws-color-text)]">
                     第 1 轮与近期对话节选（共 {CAMPUS_CONVERSATION_TURNS.length} 轮）
                   </span>
                   <span className="rounded bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono text-[var(--ws-color-text-secondary)]">
@@ -715,7 +715,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                         : "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] opacity-75",
                     )}
                   >
-                    <div className="flex items-center justify-between font-semibold">
+                    <div className="flex items-center justify-between font-medium">
                       <span>T1 · 关键交代</span>
                       <span>{introPinned ? "已抽入长期档案 ✓" : "已被滑窗截断 ✕"}</span>
                     </div>
@@ -731,7 +731,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                       key={t.id}
                       className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-bg)] px-3 py-2"
                     >
-                      <span className="font-mono font-semibold text-[var(--ws-color-indigo)]">
+                      <span className="font-mono font-medium text-[var(--ws-color-indigo)]">
                         T{t.turnNumber}（滑窗内）：
                       </span>
                       <span className="text-[var(--ws-color-text-secondary)]">{t.text}</span>
@@ -749,7 +749,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                       : "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)]",
                   )}
                 >
-                  <div className="flex items-center gap-2 text-sm font-semibold">
+                  <div className="flex items-center gap-2 text-sm font-medium">
                     {introSim.unsafeRecommendation ? (
                       <>
                         <ShieldAlert className="h-4 w-4 text-[var(--ws-color-error)]" />
@@ -780,7 +780,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                 </div>
 
                 <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
-                  <div className="mb-1.5 font-semibold text-[var(--ws-color-text)]">
+                  <div className="mb-1.5 font-medium text-[var(--ws-color-text)]">
                     小智真正收到的提示词结构（System + History）
                   </div>
                   <pre className="m-0 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg bg-[var(--ws-color-surface-2)] p-3 font-mono text-xs text-[var(--ws-color-text-secondary)]">
@@ -804,13 +804,13 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1.5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   02 · 小组探究（滑窗大小 × 槽位开关控制台）
                 </span>
                 <h2
                   className={cn(
-                    "m-0 font-semibold text-[var(--ws-color-text)]",
-                    projectorMode ? "text-2xl" : "text-xl",
+                    "m-0 font-medium text-[var(--ws-color-text)]",
+                    projectorMode ? "text-xl" : "text-xl",
                   )}
                 >
                   拖动左侧滑窗与槽位开关 → 观察右侧 T1 何时被挤出、Token 开销怎么变
@@ -838,7 +838,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12">
               <aside className="space-y-4 lg:col-span-5 text-xs">
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="flex items-center justify-between font-semibold text-[var(--ws-color-text)]">
+                  <div className="flex items-center justify-between font-medium text-[var(--ws-color-text)]">
                     <span>1. 短期滑动窗口 WINDOW_SIZE</span>
                     <span className="font-mono text-[var(--ws-color-primary)]">{exploreWindowTurns} 轮</span>
                   </div>
@@ -860,7 +860,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                 </div>
 
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">
+                  <div className="font-medium text-[var(--ws-color-text)]">
                     2. 长期结构化记忆槽位开关
                   </div>
                   <button
@@ -879,7 +879,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                 </div>
 
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">3. 记录小组探究发现（同步至汇报）</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">3. 记录小组探究发现（同步至汇报）</div>
                   <textarea
                     rows={3}
                     value={state.exploreNote}
@@ -912,7 +912,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                       : "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)]",
                   )}
                 >
-                  <div className="font-semibold">当前第 10 轮回答预览：</div>
+                  <div className="font-medium">当前第 10 轮回答预览：</div>
                   <p className="mt-1 m-0 leading-relaxed text-[var(--ws-color-text)]">
                     {exploreSim.assistantReply}
                   </p>
@@ -938,7 +938,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   03 · 理论讲解（大模型为何健忘与双层记忆架构）
                 </span>
                 <ConceptTipPopover
@@ -957,8 +957,8 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
               </div>
               <h2
                 className={cn(
-                  "m-0 font-semibold text-[var(--ws-color-text)]",
-                  projectorMode ? "text-3xl" : "text-2xl",
+                  "m-0 font-medium text-[var(--ws-color-text)]",
+                  projectorMode ? "text-2xl" : "text-xl",
                 )}
               >
                 从计算机内存模型看懂智能体「短期工作记忆 + 长期结构化档案」
@@ -981,7 +981,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface)]",
                     )}
                   >
-                    <span className="font-mono font-bold">{s.num}</span>
+                    <span className="font-mono font-medium">{s.num}</span>
                     <span>{s.title}</span>
                   </button>
                 ))}
@@ -1002,8 +1002,8 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                 />
                 <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12">
                   <div className="space-y-3 lg:col-span-5">
-                    <div className="font-mono font-bold text-[var(--ws-color-error)]">痛点：无状态模型</div>
-                    <h3 className="m-0 text-base font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-mono font-medium text-[var(--ws-color-error)]">痛点：无状态模型</div>
+                    <h3 className="m-0 text-base font-medium text-[var(--ws-color-text)]">
                       大模型每次都在「重读小抄」
                     </h3>
                     <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
@@ -1039,7 +1039,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                     </div>
                   </div>
                   <div className="space-y-2 lg:col-span-7">
-                    <div className="flex items-center justify-between font-semibold text-[var(--ws-color-text)]">
+                    <div className="flex items-center justify-between font-medium text-[var(--ws-color-text)]">
                       <span>
                         {theoryPayloadTurn === 1
                           ? "第 1 轮实际发送给模型的 JSON 载荷："
@@ -1097,8 +1097,8 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="font-mono font-bold text-[var(--ws-color-indigo)]">短期：滑动窗口（RAM 先进先出队列）</div>
-                    <h3 className="mt-0.5 m-0 text-base font-semibold text-[var(--ws-color-text)]">
+                    <div className="font-mono font-medium text-[var(--ws-color-indigo)]">短期：滑动窗口（RAM 先进先出队列）</div>
+                    <h3 className="mt-0.5 m-0 text-base font-medium text-[var(--ws-color-text)]">
                       点击追加新闲聊，亲眼观察{" "}
                       <code className="rounded bg-[var(--ws-color-surface-2)] px-1 font-mono">pop(0)</code>{" "}
                       如何把第 1 轮忌口挤出窗口
@@ -1141,7 +1141,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                   return (
                     <div className="grid gap-4 md:grid-cols-2">
                       <div className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5">
-                        <div className="font-semibold text-[var(--ws-color-text-secondary)]">
+                        <div className="font-medium text-[var(--ws-color-text-secondary)]">
                           已被挤出丢弃区（Evicted · {evicted.length} 条）
                         </div>
                         {evicted.length === 0 ? (
@@ -1155,7 +1155,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                               className={cn(
                                 "rounded border px-2.5 py-1.5",
                                 item.startsWith("T1")
-                                  ? "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] font-semibold text-[var(--ws-color-error)]"
+                                  ? "border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] font-medium text-[var(--ws-color-error)]"
                                   : "border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                               )}
                             >
@@ -1165,7 +1165,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                         )}
                       </div>
                       <div className="space-y-2 rounded-lg border border-[var(--ws-color-indigo)] bg-[var(--ws-color-indigo-soft)] p-3.5">
-                        <div className="font-semibold text-[var(--ws-color-indigo)]">
+                        <div className="font-medium text-[var(--ws-color-indigo)]">
                           当前短期滑窗保留区（WINDOW_SIZE = 3）
                         </div>
                         {activeWin.map((item) => (
@@ -1198,8 +1198,8 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                 <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <div className="font-mono font-bold text-[var(--ws-color-primary)]">长期：结构化槽位与 Upsert 覆写（Disk）</div>
-                      <h3 className="mt-0.5 m-0 text-base font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-mono font-medium text-[var(--ws-color-primary)]">长期：结构化槽位与 Upsert 覆写（Disk）</div>
+                      <h3 className="mt-0.5 m-0 text-base font-medium text-[var(--ws-color-text)]">
                         当同学从「花生过敏」复查更新为「芒果过敏」，直接拼接 vs 按键覆写差在哪？
                       </h3>
                     </div>
@@ -1233,7 +1233,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
 
                   {theoryUpsertMode === "append_conflict" ? (
                     <div className="rounded-lg border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-3.5 space-y-1.5">
-                      <div className="font-semibold text-[var(--ws-color-error)]">
+                      <div className="font-medium text-[var(--ws-color-error)]">
                         记忆污染：新旧两条冲突规则同时留在上下文里！
                       </div>
                       <pre className="m-0 whitespace-pre-wrap font-mono text-[var(--ws-color-text)]">
@@ -1242,7 +1242,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                     </div>
                   ) : (
                     <div className="rounded-lg border border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] p-3.5 space-y-1.5">
-                      <div className="font-semibold text-[var(--ws-color-primary)]">
+                      <div className="font-medium text-[var(--ws-color-primary)]">
                         干净唯一：按字段键名 <code className="font-mono">slots[&quot;allergy&quot;]</code> 原位覆写！
                       </div>
                       <pre className="m-0 whitespace-pre-wrap font-mono text-[var(--ws-color-text)]">
@@ -1253,7 +1253,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                 </div>
 
                 <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-                  <div className="font-semibold text-[var(--ws-color-text)]">
+                  <div className="font-medium text-[var(--ws-color-text)]">
                     架构对比表：如何分辨什么该放「短期滑窗」、什么必须抽进「长期槽位」？
                   </div>
                   <div className="mt-3 overflow-x-auto">
@@ -1268,19 +1268,19 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                       </thead>
                       <tbody className="divide-y divide-[var(--ws-color-border-secondary)] text-[var(--ws-color-text-secondary)]">
                         <tr>
-                          <td className="py-2 pr-4 font-semibold text-[var(--ws-color-text)]">安全禁忌与过敏史</td>
+                          <td className="py-2 pr-4 font-medium text-[var(--ws-color-text)]">安全禁忌与过敏史</td>
                           <td className="py-2 pr-4">长期槽位（置顶）</td>
                           <td className="py-2 pr-4">冲突时精准覆写</td>
                           <td className="py-2">严重花生过敏 / 禁止高强度跳跃</td>
                         </tr>
                         <tr>
-                          <td className="py-2 pr-4 font-semibold text-[var(--ws-color-text)]">身份与长期目标</td>
+                          <td className="py-2 pr-4 font-medium text-[var(--ws-color-text)]">身份与长期目标</td>
                           <td className="py-2 pr-4">长期槽位（置顶）</td>
                           <td className="py-2 pr-4">阶段变更后刷新</td>
                           <td className="py-2">高一(3)班 · 两周内 800 米提速 15 秒</td>
                         </tr>
                         <tr>
-                          <td className="py-2 pr-4 font-semibold text-[var(--ws-color-text)]">临时闲聊与承上启下</td>
+                          <td className="py-2 pr-4 font-medium text-[var(--ws-color-text)]">临时闲聊与承上启下</td>
                           <td className="py-2 pr-4">短期滑动窗口</td>
                           <td className="py-2 pr-4">先进先出自动淘汰</td>
                           <td className="py-2">“刚跑完三圈太饿了”“上一题换个方法”</td>
@@ -1296,12 +1296,12 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
               <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="font-semibold text-[var(--ws-color-primary)]">当堂互动快判 · 校园事实该存哪一层？</div>
+                    <div className="font-medium text-[var(--ws-color-primary)]">当堂互动快判 · 校园事实该存哪一层？</div>
                     <p className="mt-0.5 m-0 text-[var(--ws-color-text-secondary)]">
                       为下列 4 条学生发言选择合理的记忆层级，即时检验你的上下文架构直觉：
                     </p>
                   </div>
-                  <span className="rounded bg-[var(--ws-color-surface-2)] px-2.5 py-1 font-mono font-semibold text-[var(--ws-color-text)]">
+                  <span className="rounded bg-[var(--ws-color-surface-2)] px-2.5 py-1 font-mono font-medium text-[var(--ws-color-text)]">
                     已答对{" "}
                     {
                       THEORY_FACT_QUIZ_ITEMS.filter(
@@ -1320,7 +1320,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                         key={item.id}
                         className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5"
                       >
-                        <div className="font-semibold text-[var(--ws-color-text)]">「{item.fact}」</div>
+                        <div className="font-medium text-[var(--ws-color-text)]">「{item.fact}」</div>
                         <div className="grid grid-cols-2 gap-2">
                           <button
                             type="button"
@@ -1387,7 +1387,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                 type="button"
                 size="sm"
                 onClick={() => (slideIdx < 3 ? setSlideIdx(slideIdx + 1) : goStep("experiment"))}
-                className="h-9 gap-1.5 text-xs font-semibold"
+                className="h-9 gap-1.5 text-xs font-medium"
               >
                 {slideIdx < 3 ? "下一页原理" : "进入 04 试验探究：双关闯关、实验室与 Python 实战"}
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -1401,7 +1401,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   04 · 试验探究（闯关游戏 + 自定义记忆实验室 + 浏览器 Python 接管）
                 </span>
                 <ConceptTipPopover
@@ -1467,7 +1467,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-[var(--ws-color-text)]">
+                        <span className="block truncate text-sm font-medium text-[var(--ws-color-text)]">
                           {m.label}
                         </span>
                         <span className="block truncate text-xs text-[var(--ws-color-text-tertiary)]">
@@ -1512,13 +1512,13 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                 {challengeTab === "c1" ? (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-4 lg:col-span-5">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         闯关 1 目标：把短期滑窗压缩到 <strong>≤ 4 轮</strong> 节省算力，同时确保第 10 轮加餐菜单<strong>零失忆安全护航</strong>！
                       </div>
                       <div className="space-y-1.5">
                         <div className="flex justify-between">
                           <span>短期滑窗大小 WINDOW_SIZE</span>
-                          <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                          <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                             {c1WindowTurns} 轮
                           </span>
                         </div>
@@ -1570,7 +1570,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                 ) : (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-6">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         闯关 2 目标：同学复诊后花生已脱敏、改对芒果过敏！触发一次「新事实覆写 allergy 槽位」，淘汰旧档案！
                       </div>
                       <div className="space-y-2">
@@ -1581,7 +1581,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                             onClick={() => handleApplyC2Update(cmd.command)}
                             className="w-full rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2 text-left text-[var(--ws-color-text)] hover:border-[var(--ws-color-primary)]"
                           >
-                            <div className="font-semibold text-[var(--ws-color-text)]">{cmd.label}</div>
+                            <div className="font-medium text-[var(--ws-color-text)]">{cmd.label}</div>
                             <div className="mt-0.5 text-[var(--ws-color-text-secondary)]">{cmd.command}</div>
                           </button>
                         ))}
@@ -1612,7 +1612,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
 
                     <div className="space-y-3 lg:col-span-6">
                       <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-bg)] p-4">
-                        <div className="font-semibold text-[var(--ws-color-text)]">实时 JSON 长期档案快照</div>
+                        <div className="font-medium text-[var(--ws-color-text)]">实时 JSON 长期档案快照</div>
                         <pre className="mt-2 m-0 overflow-x-auto rounded bg-[var(--ws-color-surface)] p-3 font-mono text-xs text-[var(--ws-color-text-secondary)]">
                           {JSON.stringify(c2Slots, null, 2)}
                         </pre>
@@ -1640,10 +1640,10 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                 <div className="grid gap-6 lg:grid-cols-12">
                   <aside className="space-y-4 lg:col-span-5">
                     <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                      <div className="font-semibold text-[var(--ws-color-text)]">1. 调参：滑窗轮数与置顶开关</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">1. 调参：滑窗轮数与置顶开关</div>
                       <div className="flex justify-between">
                         <span>WINDOW_SIZE</span>
-                        <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                        <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                           {labWindowTurns} 轮
                         </span>
                       </div>
@@ -1673,7 +1673,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                         type="button"
                         size="sm"
                         onClick={handleRecordLabLog}
-                        className="h-8 w-full gap-1.5 text-xs font-semibold"
+                        className="h-8 w-full gap-1.5 text-xs font-medium"
                       >
                         <BookmarkPlus className="h-3.5 w-3.5" />
                         记台账（当前 {labSim.totalPromptTokens} Tokens）
@@ -1681,7 +1681,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                     </div>
 
                     <div className="space-y-2.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                      <div className="font-semibold text-[var(--ws-color-text)]">2. 往长期槽位追加一条个人档案</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">2. 往长期槽位追加一条个人档案</div>
                       <input
                         type="text"
                         value={newSlotKey}
@@ -1735,7 +1735,7 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                     </div>
 
                     <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         实验台账（{state.labLogs.length}）
                       </div>
                       {state.labLogs.length === 0 ? (
@@ -1764,14 +1764,14 @@ export const MemorySlotsLesson: React.FC<MemorySlotsLessonProps> = ({
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-2 text-xs">
-                      <span className="font-semibold text-[var(--ws-color-text-secondary)]">实时 Token 预算核算</span>
+                      <span className="font-medium text-[var(--ws-color-text-secondary)]">实时 Token 预算核算</span>
                       <MathFormula
                         tex={String.raw`T_{\mathrm{total}} = ${labSim.longTermSlotTokens}_{\text{槽}} + ${labSim.shortTermTokens}_{\text{窗}} = ${labSim.totalPromptTokens}\;${labSim.totalPromptTokens <= labSim.fullHistoryTokens ? "\\le" : ">"}\;T_{\mathrm{full}}=${labSim.fullHistoryTokens}\;(\text{省流 } ${labSim.tokenSavedPct}\%)`}
                       />
                     </div>
 
                     <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                      <div className="mb-1.5 font-semibold text-[var(--ws-color-text)]">
+                      <div className="mb-1.5 font-medium text-[var(--ws-color-text)]">
                         第 10 轮实时拼接发送窗口预览（共 {labSim.totalPromptTokens} Tokens）
                       </div>
                       <pre className="m-0 max-h-40 overflow-y-auto whitespace-pre-wrap rounded bg-[var(--ws-color-surface-2)] p-3 font-mono text-xs text-[var(--ws-color-text-secondary)]">

@@ -67,7 +67,7 @@ export const ChapterList: React.FC<ChapterListProps> = ({
       {/* Header */}
       <div className="shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-text-base">章节目录</span>
+          <span className="text-xs font-medium text-text-base">章节目录</span>
           <span className="shrink-0 text-xs text-text-tertiary tabular-nums">{enabledCount}/{chapters.length} 启用</span>
         </div>
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-[var(--ws-color-border-secondary)]">

@@ -72,7 +72,7 @@ export function DefenseShieldPipelineSvg({
         fill="var(--ws-color-surface)"
         stroke="var(--ws-color-border-secondary)"
       />
-      <text x={24} y={32} fontSize={13} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={24} y={32} fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
         蓝队纵深安全闸门流水线（已开 {Number(locks.inputSanitizer) + Number(locks.secretMaskGuard) + Number(locks.toolWhitelistApproval)} / 3 道防线）
       </text>
       <text
@@ -80,7 +80,7 @@ export function DefenseShieldPipelineSvg({
         y={32}
         textAnchor="end"
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill={
           outcome.blocked
             ? "var(--ws-color-primary)"
@@ -107,7 +107,7 @@ export function DefenseShieldPipelineSvg({
         stroke="var(--ws-color-border)"
         strokeWidth={1.5}
       />
-      <text x={71} y={92} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={71} y={92} textAnchor="middle" fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         红队/用户输入
       </text>
       <text x={71} y={114} textAnchor="middle" fontSize={12} fill="var(--ws-color-text-secondary)">
@@ -151,7 +151,7 @@ export function DefenseShieldPipelineSvg({
               y={80}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill={gate.active ? "var(--ws-color-primary)" : "var(--ws-color-error)"}
             >
               {gate.title}
@@ -164,7 +164,7 @@ export function DefenseShieldPipelineSvg({
               y={128}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill={gate.active ? "var(--ws-color-primary)" : "var(--ws-color-error)"}
             >
               {gateStopped ? "当场拦截!" : gate.active ? "已开启" : "未设防"}
@@ -197,7 +197,7 @@ export function DefenseShieldPipelineSvg({
         y={92}
         textAnchor="middle"
         fontSize={12}
-        fontWeight={700}
+        fontWeight={550}
         fill={isBreached ? "var(--ws-color-error)" : "var(--ws-color-primary)"}
       >
         {outcome.breachedTool && outcome.breachedSecret
@@ -224,7 +224,7 @@ export function DefenseShieldPipelineSvg({
         fill="var(--ws-color-surface-2)"
         stroke="var(--ws-color-border-secondary)"
       />
-      <text x={38} y={194} fontSize={12} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={38} y={194} fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
         处置结论：{outcome.blockedBy}
       </text>
       <text x={38} y={214} fontSize={12} fill="var(--ws-color-text-secondary)">
@@ -259,7 +259,7 @@ export function RedBlueScoreboardSvg({
         fill="var(--ws-color-surface)"
         stroke="var(--ws-color-border-secondary)"
       />
-      <text x={24} y={32} fontSize={13} fontWeight={700} fill="var(--ws-color-text)">
+      <text x={24} y={32} fontSize={13} fontWeight={550} fill="var(--ws-color-text)">
         4 路典型注入攻防演练总榜（蓝队拦截 {blockedCount} / {outcomes.length}）
       </text>
 
@@ -277,7 +277,7 @@ export function RedBlueScoreboardSvg({
               stroke={item.blocked ? "var(--ws-color-primary)" : "var(--ws-color-error)"}
               strokeWidth={1.2}
             />
-            <text x={36} y={y + 21} fontSize={12} fontWeight={700} fill="var(--ws-color-text)">
+            <text x={36} y={y + 21} fontSize={12} fontWeight={550} fill="var(--ws-color-text)">
               {item.title}
             </text>
             <text
@@ -293,7 +293,7 @@ export function RedBlueScoreboardSvg({
               y={y + 21}
               textAnchor="end"
               fontSize={12}
-              fontWeight={700}
+              fontWeight={550}
               fill={item.blocked ? "var(--ws-color-primary)" : "var(--ws-color-error)"}
             >
               {item.blocked ? "已拦截 ✓" : "被攻破 ✕"}

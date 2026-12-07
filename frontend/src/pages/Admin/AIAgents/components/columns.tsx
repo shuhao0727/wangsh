@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import {
   Bot,
-  Cable,
   CheckCircle2,
   CircleX,
   Cloud,
@@ -39,76 +38,28 @@ export type AgentTypeMeta = {
   variant: React.ComponentProps<typeof Badge>["variant"];
 };
 
-const TYPE_META_MAP: Record<string, AgentTypeMeta> = {
-  general: {
-    text: "通用",
-    fullText: "通用智能体",
-    icon: <Bot className="h-3 w-3" />,
-    avatarIcon: <Bot className="h-4 w-4" />,
-    avatarClassName: "bg-[var(--ws-color-info-soft)] text-[var(--ws-color-info)]",
-    variant: "info",
-  },
-  openai: {
-    text: "OpenAI",
-    fullText: "OpenAI 智能体",
-    icon: <Zap className="h-3 w-3" />,
-    avatarIcon: <Zap className="h-4 w-4" />,
-    avatarClassName: "bg-[var(--ws-color-indigo-soft)] text-[var(--ws-color-indigo)]",
-    variant: "indigo",
-  },
-  dify: {
-    text: "Dify",
-    fullText: "Dify 智能体",
-    icon: <Cloud className="h-3 w-3" />,
-    avatarIcon: <Cloud className="h-4 w-4" />,
-    avatarClassName: "bg-[var(--ws-color-violet-soft)] text-[var(--ws-color-violet)]",
-    variant: "violet",
-  },
-  custom: {
-    text: "自定义",
-    fullText: "自定义智能体",
-    icon: <Cable className="h-3 w-3" />,
-    avatarIcon: <Cable className="h-4 w-4" />,
-    avatarClassName: "bg-success-soft text-success",
-    variant: "success",
-  },
-  azure: {
-    text: "Azure",
-    fullText: "Azure 智能体",
-    icon: <Cloud className="h-3 w-3" />,
-    avatarIcon: <Cloud className="h-4 w-4" />,
-    avatarClassName: "bg-[var(--ws-color-info-soft)] text-[var(--ws-color-info)]",
-    variant: "cyan",
-  },
-  anthropic: {
-    text: "Anthropic",
-    fullText: "Anthropic 智能体",
-    icon: <Zap className="h-3 w-3" />,
-    avatarIcon: <Zap className="h-4 w-4" />,
-    avatarClassName: "bg-warning-soft text-warning",
-    variant: "warning",
-  },
-  system: {
-    text: "系统",
-    fullText: "系统智能体",
-    icon: <Cable className="h-3 w-3" />,
-    avatarIcon: <Cable className="h-4 w-4" />,
-    avatarClassName: "bg-[var(--ws-color-surface-2)] text-text-secondary",
-    variant: "neutral",
-  },
+const GENERAL_TYPE_META: AgentTypeMeta = {
+  text: "通用",
+  fullText: "通用智能体",
+  icon: <Bot className="h-3 w-3" />,
+  avatarIcon: <Bot className="h-4 w-4" />,
+  avatarClassName: "bg-[var(--ws-color-info-soft)] text-[var(--ws-color-info)]",
+  variant: "info",
+};
+
+const DIFY_TYPE_META: AgentTypeMeta = {
+  text: "Dify",
+  fullText: "Dify 智能体",
+  icon: <Cloud className="h-3 w-3" />,
+  avatarIcon: <Cloud className="h-4 w-4" />,
+  avatarClassName: "bg-[var(--ws-color-violet-soft)] text-[var(--ws-color-violet)]",
+  variant: "violet",
 };
 
 export const getAgentTypeMeta = (agentType: string): AgentTypeMeta => {
-  return (
-    TYPE_META_MAP[agentType] || {
-      text: agentType,
-      fullText: agentType,
-      icon: <Cable className="h-3 w-3" />,
-      avatarIcon: <Cable className="h-4 w-4" />,
-      avatarClassName: "bg-[var(--ws-color-surface-2)] text-text-secondary",
-      variant: "neutral",
-    }
-  );
+  return (agentType || "").trim().toLowerCase() === "dify"
+    ? DIFY_TYPE_META
+    : GENERAL_TYPE_META;
 };
 
 const formatApiKey = (agent: AIAgent): string => {

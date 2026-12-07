@@ -40,7 +40,7 @@ export const WordSuspicionView: React.FC<WordSuspicionViewProps> = ({
             <ShieldCheck className="h-5 w-5 shrink-0 text-[var(--ws-color-success)]" />
           )}
           <div>
-            <div className="text-sm font-semibold text-[var(--ws-color-text)]">
+            <div className="text-sm font-medium text-[var(--ws-color-text)]">
               {result.zeroProbCollapse
                 ? "零概率雪崩警报！生词让概率连乘归零，防火墙失灵放行"
                 : isSpam
@@ -66,7 +66,7 @@ export const WordSuspicionView: React.FC<WordSuspicionViewProps> = ({
           <div className="text-xs text-[var(--ws-color-text-tertiary)]">诈骗后验概率</div>
           <div
             className={cn(
-              "text-2xl font-bold",
+              "text-xl font-medium",
               isSpam ? "text-[var(--ws-color-error)]" : "text-[var(--ws-color-success)]",
             )}
           >
@@ -77,7 +77,7 @@ export const WordSuspicionView: React.FC<WordSuspicionViewProps> = ({
 
       {/* 逐词红绿嫌疑条 */}
       <div className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-        <div className="flex items-center justify-between text-xs font-semibold text-[var(--ws-color-text)]">
+        <div className="flex items-center justify-between text-xs font-medium text-[var(--ws-color-text)]">
           <span>逐词条件概率与嫌疑贡献拆解</span>
           <span className="font-normal text-[var(--ws-color-text-tertiary)]">
             ← 偏向正常 | 偏向诈骗 →
@@ -143,7 +143,7 @@ export const WordSuspicionView: React.FC<WordSuspicionViewProps> = ({
                     title={`P(${item.token}|诈骗)=${(item.pGivenSpam * 100).toFixed(2)}% vs P(${item.token}|正常)=${(item.pGivenHam * 100).toFixed(2)}%`}
                   >
                     {isZero ? (
-                      <span className="font-semibold text-[var(--ws-color-warning)]">
+                      <span className="font-medium text-[var(--ws-color-warning)]">
                         <MathFormula tex="P = 0" /> 归零!
                       </span>
                     ) : (

@@ -145,7 +145,7 @@ const CircleProgress = ({
           strokeDashoffset={dashOffset}
         />
       </svg>
-      <span className="absolute text-sm font-semibold" style={{ color: strokeColor }}>
+      <span className="absolute text-sm font-medium" style={{ color: strokeColor }}>
         {text ?? `${Math.round(safePercent)}%`}
       </span>
     </div>
@@ -551,7 +551,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
                 className="rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3.5 transition-all hover:border-[var(--ws-color-primary)] hover:shadow-sm"
               >
                 <div className="mb-1.5 flex items-start justify-between gap-2">
-                  <div className="min-w-0 text-sm font-semibold leading-snug text-text-base">{item.title}</div>
+                  <div className="min-w-0 text-sm font-medium leading-snug text-text-base">{item.title}</div>
                   {isCompleted ? (
                     item.earned_score !== null ? (
                       <Badge variant="success" className="shrink-0 tabular-nums">
@@ -656,7 +656,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
         <div className="relative border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-5 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-text-secondary tabular-nums">
+              <span className="text-xs font-medium text-text-secondary tabular-nums">
                 第 {currentIdx + 1} / {questions.length} 题
               </span>
               <span className="h-3.5 w-px bg-[var(--ws-color-border)]" aria-hidden="true" />
@@ -671,7 +671,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
                       onClick={() => goToQuestion(i)}
                       aria-current={isCurrent ? "step" : undefined}
                       className={cn(
-                        "flex h-7 min-w-7 items-center justify-center rounded-[var(--ws-radius-sm)] border px-2 text-xs font-semibold tabular-nums transition-all",
+                        "flex h-7 min-w-7 items-center justify-center rounded-[var(--ws-radius-sm)] border px-2 text-xs font-medium tabular-nums transition-all",
                         isCurrent
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary)] text-primary-foreground shadow-xs"
                           : done
@@ -767,7 +767,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
                     <span aria-hidden="true" className="flex flex-1 items-center gap-3 min-w-0">
                       <span
                         className={cn(
-                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors",
+                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums transition-colors",
                           isCorrectOption
                             ? "bg-[var(--ws-color-success)] text-primary-foreground"
                             : isWrongSelection
@@ -782,7 +782,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
                       <span
                         className={cn(
                           "flex-1 leading-relaxed",
-                          isCorrectOption && "font-semibold text-[var(--ws-color-success)]",
+                          isCorrectOption && "font-medium text-[var(--ws-color-success)]",
                           isWrongSelection && "text-[var(--ws-color-error)] line-through",
                           isSelected && !result && "font-medium text-text-base",
                         )}
@@ -969,7 +969,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
             text={`${pct}%`}
           />
           <div className="min-w-0">
-            <div className="text-2xl font-bold text-text-base tabular-nums">
+            <div className="text-xl font-medium text-text-base tabular-nums">
               {r.earned_score ?? 0}
               <span className="text-sm font-normal text-text-tertiary"> / {r.total_score}</span>
             </div>
@@ -1020,7 +1020,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
                     ))}
                     <div className="pt-1 text-xs">
                       我的答案：
-                      <span className={a.is_correct ? "font-semibold text-[var(--ws-color-success)]" : "font-semibold text-[var(--ws-color-error)]"}>
+                      <span className={a.is_correct ? "font-medium text-[var(--ws-color-success)]" : "font-medium text-[var(--ws-color-error)]"}>
                         {a.student_answer || "未作答"}
                       </span>
                     </div>
@@ -1084,7 +1084,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
                 已答 {answeredCount}/{questions.length}
               </span>
               {countdown && (
-                <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums", countdownBadgeClass)}>
+                <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums", countdownBadgeClass)}>
                   <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{countdown}</span>
                 </span>

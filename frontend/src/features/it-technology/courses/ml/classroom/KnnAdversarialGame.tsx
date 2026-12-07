@@ -399,13 +399,13 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
               )}
             >
               <div className="flex w-full items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ws-color-primary)]">
                   <Icon className="h-3.5 w-3.5" />
                   <span className="font-mono">{item.badge}</span>
                   <span className="text-[var(--ws-color-text)]">· {item.title}</span>
                 </span>
                 {item.done && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--ws-color-success)]">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-success-soft)] px-2 py-0.5 text-xs font-medium text-[var(--ws-color-success)]">
                     <CheckCircle2 className="h-3 w-3" />
                     已通关
                   </span>
@@ -431,7 +431,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
                 type="button"
                 onClick={() => setSpyPhase("attack")}
                 className={cn(
-                  "inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold transition-colors",
+                  "inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition-colors",
                   spyPhase === "attack"
                     ? "bg-[var(--ws-color-surface)] text-red-600 shadow-sm"
                     : "text-[var(--ws-color-text-secondary)]",
@@ -448,7 +448,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
                   handleDefenseUpdate(nextK, defenseVoting);
                 }}
                 className={cn(
-                  "inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold transition-colors",
+                  "inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition-colors",
                   spyPhase === "defense"
                     ? "bg-[var(--ws-color-surface)] text-[var(--ws-color-primary)] shadow-sm"
                     : "text-[var(--ws-color-text-secondary)]",
@@ -462,7 +462,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
             {/* 自选攻击目标 & 特征轴 */}
             <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                <span className="text-xs font-medium text-[var(--ws-color-text)]">
                   选择靶标同学
                 </span>
                 <div className="flex flex-wrap gap-1">
@@ -537,7 +537,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
             {spyPhase === "attack" ? (
               <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-red-600">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-red-600">
                     <Swords className="h-3.5 w-3.5 shrink-0" />
                     <span>进攻任务：在右图点击空白处投放卧底（{spies.length}/5），骗翻 K=1 AI！</span>
                   </div>
@@ -647,13 +647,13 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
               </div>
             ) : (
               <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-4">
-                <div className="text-xs font-semibold text-[var(--ws-color-primary)]">
+                <div className="text-xs font-medium text-[var(--ws-color-primary)]">
                   防守任务：保留场上 {spies.length} 名卧底，调整邻居数 K 与投票方式，使模型恢复正确判定「{activeTargetInfo.trueLabel}」。
                 </div>
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-[var(--ws-color-text)]">防线邻居数 K</span>
-                    <span className="font-mono text-base font-bold tabular-nums text-[var(--ws-color-primary)]">
+                    <span className="font-mono text-base font-medium tabular-nums text-[var(--ws-color-primary)]">
                       K = {defenseK}
                     </span>
                   </div>
@@ -729,7 +729,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
                   靶标「{activeTargetInfo.name}」真实类型
                 </span>
                 <span
-                  className="rounded px-2 py-0.5 text-xs font-semibold text-white"
+                  className="rounded px-2 py-0.5 text-xs font-medium text-white"
                   style={{ backgroundColor: LABEL_META[activeTargetInfo.trueLabel].color }}
                 >
                   {activeTargetInfo.trueLabel}
@@ -740,7 +740,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
                   当前 AI（K={spyConfig.k} · {spyConfig.voting === "distance" ? "距离加权" : "等权"}）判断
                 </span>
                 <span
-                  className="rounded px-2 py-0.5 text-xs font-semibold text-white"
+                  className="rounded px-2 py-0.5 text-xs font-medium text-white"
                   style={{ backgroundColor: LABEL_META[spyPrediction.predictedLabel].color }}
                 >
                   {spyPrediction.predictedLabel} {isTargetFooled ? "· 被骗翻" : "· 已守住"}
@@ -805,7 +805,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
           <div className="space-y-4 lg:col-span-5">
             <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-3.5">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-600">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-red-600">
                   <Bomb className="h-3.5 w-3.5" />
                   第 1 步：引爆「量纲单位炸弹」
                 </span>
@@ -845,7 +845,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
                   <span className="text-[var(--ws-color-text-secondary)]">
                     「{DIMENSION_META[bombDim]?.name}」量纲放大倍率
                   </span>
-                  <span className="font-mono text-sm font-bold tabular-nums text-red-600">
+                  <span className="font-mono text-sm font-medium tabular-nums text-red-600">
                     ×{bombFactor}
                   </span>
                 </div>
@@ -873,7 +873,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
 
             <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ws-color-primary)]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ws-color-primary)]">
                   <Wrench className="h-3.5 w-3.5" />
                   第 2 步：选一把拆弹工具，救回全班准确率
                 </span>
@@ -908,7 +908,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text)] hover:bg-[var(--ws-color-surface-2)]",
                     )}
                   >
-                    <div className="text-xs font-semibold">{tool.label}</div>
+                    <div className="text-xs font-medium">{tool.label}</div>
                     <div className="text-xs opacity-75">{tool.sub}</div>
                   </button>
                 ))}
@@ -933,7 +933,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
                 </span>
                 <span
                   className={cn(
-                    "font-mono text-3xl font-bold tabular-nums",
+                    "font-mono text-xl font-medium tabular-nums",
                     bombAcc < 65
                       ? "text-red-600"
                       : bombAcc >= bombBaseAcc - 3
@@ -996,11 +996,11 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
             {/* 预设世界 + 模式切换 */}
             <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-3.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[var(--ws-color-text)]">
+                <span className="text-xs font-medium text-[var(--ws-color-text)]">
                   1. 快速模板或白板起手（当前 {sandboxSamples.length} 个点）
                 </span>
                 {sandboxLoocv && (
-                  <span className="rounded-full bg-[var(--ws-color-primary-soft)] px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums text-[var(--ws-color-primary)]">
+                  <span className="rounded-full bg-[var(--ws-color-primary-soft)] px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums text-[var(--ws-color-primary)]">
                     LOOCV {sandboxLoocv.accuracy.toFixed(0)}%
                   </span>
                 )}
@@ -1037,7 +1037,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
                   type="button"
                   onClick={() => setSandboxTool("paint")}
                   className={cn(
-                    "inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold",
+                    "inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium",
                     sandboxTool === "paint"
                       ? "bg-[var(--ws-color-surface)] text-[var(--ws-color-primary)] shadow-sm"
                       : "text-[var(--ws-color-text-secondary)]",
@@ -1050,7 +1050,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
                   type="button"
                   onClick={() => setSandboxTool("probe")}
                   className={cn(
-                    "inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold",
+                    "inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium",
                     sandboxTool === "probe"
                       ? "bg-[var(--ws-color-surface)] text-[var(--ws-color-primary)] shadow-sm"
                       : "text-[var(--ws-color-text-secondary)]",
@@ -1136,10 +1136,10 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
             {/* 算法实时参数 */}
             <div className="rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 space-y-3.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-[var(--ws-color-text)]">
+                <span className="font-medium text-[var(--ws-color-text)]">
                   2. 实时调参看决策边界变形
                 </span>
-                <span className="font-mono font-bold tabular-nums text-[var(--ws-color-primary)]">
+                <span className="font-mono font-medium tabular-nums text-[var(--ws-color-primary)]">
                   K = {sandboxK}
                 </span>
               </div>
@@ -1204,7 +1204,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
                     type="button"
                     size="sm"
                     onClick={handleSendSandboxToLab}
-                    className="w-full gap-1.5 text-xs font-semibold"
+                    className="w-full gap-1.5 text-xs font-medium"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     <span>把我的自创世界送入真实实验室 & Python 评测</span>
@@ -1221,7 +1221,7 @@ export const KnnAdversarialGame: React.FC<KnnAdversarialGameProps> = ({
                   探针 ({probePoint[0].toFixed(1)}, {probePoint[2].toFixed(1)}) 预测结果
                 </span>
                 <span
-                  className="rounded px-2.5 py-0.5 font-semibold text-white"
+                  className="rounded px-2.5 py-0.5 font-medium text-white"
                   style={{ backgroundColor: LABEL_META[sandboxPrediction.predictedLabel].color }}
                 >
                   {sandboxPrediction.predictedLabel}

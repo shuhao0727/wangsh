@@ -94,9 +94,9 @@ const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen max-h-screen overflow-hidden grid grid-cols-2">
+    <div className="min-h-screen grid grid-cols-1 lg:h-screen lg:max-h-screen lg:overflow-hidden lg:grid-cols-2">
       {/* ── Left: Full-bleed Living Woodland Visual Panel (玉露晨光) ── */}
-      <div className="login-woodland-panel flex flex-col justify-between p-8 overflow-hidden">
+      <div className="login-woodland-panel hidden lg:flex flex-col justify-between p-8 overflow-hidden">
         <div className="login-woodland-grain" aria-hidden="true" />
 
         {/* Logo floating frosted badge */}
@@ -109,7 +109,7 @@ const LoginPage: React.FC = () => {
               W
             </div>
             <div className="flex flex-col">
-              <span className="text-base font-semibold leading-tight text-text-base">WangSh 平台</span>
+              <span className="text-base font-medium leading-tight text-text-base">WangSh 平台</span>
               <span className="text-xs font-normal text-text-tertiary">高中信息技术教学与智能探索</span>
             </div>
           </div>
@@ -125,11 +125,22 @@ const LoginPage: React.FC = () => {
       </div>
 
       {/* ── Right: Login Form ── */}
-      <div className="flex items-center justify-center p-8 bg-bg">
+      <div className="flex items-center justify-center px-6 py-10 sm:p-8 bg-bg">
         <div className="w-full max-w-sm">
+          {/* Mobile compact brand */}
+          <div className="mb-6 flex items-center justify-center gap-2.5 lg:hidden">
+            <div
+              className="grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] text-sm font-bold text-primary-foreground shadow-sm"
+              style={{ background: "var(--ws-brand-mark-bg)" }}
+            >
+              W
+            </div>
+            <span className="text-base font-medium leading-tight text-text-base">WangSh 平台</span>
+          </div>
+
           {/* Header */}
           <div className="text-center mb-8">
-            <h1 className="text-2xl font-bold tracking-tight">
+            <h1 className="text-xl font-medium tracking-tight text-text-base">
               {requireAdmin ? "管理员登录" : "登录"}
             </h1>
           </div>
@@ -190,7 +201,7 @@ const LoginPage: React.FC = () => {
 
             <Button
               type="submit"
-              className="h-11 w-full text-base font-semibold"
+              className="h-11 w-full text-sm font-medium"
               disabled={auth.isLoading}
             >
               {auth.isLoading && <Loader2 className="h-4 w-4 animate-spin" />}

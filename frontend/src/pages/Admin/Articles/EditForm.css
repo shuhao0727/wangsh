@@ -96,7 +96,7 @@
 
 .article-side-section-title {
   font-size: var(--ws-text-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-text-secondary);
 }
 
@@ -146,7 +146,7 @@
 
 .article-form-label {
   font-size: var(--ws-text-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ws-color-text-secondary);
 }
 

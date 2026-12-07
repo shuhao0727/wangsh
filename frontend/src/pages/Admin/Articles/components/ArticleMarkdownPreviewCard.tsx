@@ -37,7 +37,7 @@ export default function ArticleMarkdownPreviewCard({
       <div className="article-preview-card-body">
         <div className="article-preview-toolbar">
           <Eye className="h-3.5 w-3.5 text-primary" />
-          <span className="text-xs font-semibold text-text-base">实时预览</span>
+          <span className="text-xs font-medium text-text-base">实时预览</span>
           <div className="flex-1" />
           {viewMode === "preview" && onViewModeChange ? (
             <div

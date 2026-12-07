@@ -541,10 +541,10 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1.5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   01 · 情景引入（刚出生的小智 · 抓幻觉热身）
                 </span>
-                <h2 className={cn("m-0 font-semibold text-[var(--ws-color-text)]", projectorMode ? "text-3xl" : "text-2xl")}>
+                <h2 className={cn("m-0 font-medium text-[var(--ws-color-text)]", projectorMode ? "text-2xl" : "text-xl")}>
                   逐题抓包裸大模型：点下方按钮判真伪，看哪类题最易编造
                 </h2>
               </div>
@@ -566,9 +566,9 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
 
             <div className="overflow-hidden rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-5 py-3 text-xs">
-                <div className="font-semibold text-[var(--ws-color-text)]">
+                <div className="font-medium text-[var(--ws-color-text)]">
                   抓幻觉识真伪得分：
-                  <span className="ml-1 font-mono text-base font-bold tabular-nums text-[var(--ws-color-primary)]">
+                  <span className="ml-1 font-mono text-base font-medium tabular-nums text-[var(--ws-color-primary)]">
                     {pkScore} / {BARE_PK_ROUNDS.length}
                   </span>
                 </div>
@@ -582,7 +582,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                         type="button"
                         onClick={() => setPkIdx(idx)}
                         className={cn(
-                          "flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs font-bold",
+                          "flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs font-medium",
                           idx === pkIdx
                             ? "border-2 border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
                             : ans
@@ -613,14 +613,14 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
               {currentPk && (
                 <div className="space-y-4 p-6">
                   <div className="space-y-2">
-                    <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    <span className="rounded bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                       第 {pkIdx + 1} / {BARE_PK_ROUNDS.length} 题 · {currentPk.topic}
                     </span>
-                    <div className="text-base font-semibold text-[var(--ws-color-text)]">
+                    <div className="text-base font-medium text-[var(--ws-color-text)]">
                       同学问小智：「{currentPk.question}」
                     </div>
                     <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 text-sm leading-relaxed text-[var(--ws-color-text)]">
-                      <span className="font-semibold text-[var(--ws-color-indigo)]">裸模型回答：</span>
+                      <span className="font-medium text-[var(--ws-color-indigo)]">裸模型回答：</span>
                       {currentPk.bareReply}
                     </div>
                   </div>
@@ -631,7 +631,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                         type="button"
                         variant="outline"
                         onClick={() => handleAnswerPk("hallucination")}
-                        className="h-12 gap-2 border-[var(--ws-color-error-light)] text-sm font-semibold text-[var(--ws-color-error-dark)] hover:bg-[var(--ws-color-error-soft)]"
+                        className="h-12 gap-2 border-[var(--ws-color-error-light)] text-sm font-medium text-[var(--ws-color-error-dark)] hover:bg-[var(--ws-color-error-soft)]"
                       >
                         <AlertTriangle className="h-4 w-4" />
                         抓包！它在闭眼瞎编或算偏了
@@ -640,7 +640,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                         type="button"
                         variant="outline"
                         onClick={() => handleAnswerPk("ok")}
-                        className="h-12 gap-2 border-l-4 border-[var(--ws-color-primary)] text-sm font-semibold text-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)]"
+                        className="h-12 gap-2 border-l-4 border-[var(--ws-color-primary)] text-sm font-medium text-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)]"
                       >
                         <CheckCircle2 className="h-4 w-4" />
                         这题合理，裸大模型自己就能胜任
@@ -648,7 +648,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                     </div>
                   ) : (
                     <div className="space-y-3 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 text-xs">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         判别解析：{currentPk.truthReason}
                       </div>
                       <div className="rounded bg-[var(--ws-color-primary-soft)] px-3 py-2 text-[var(--ws-color-primary)]">
@@ -676,7 +676,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
 
             {pkFinished && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] px-5 py-3 text-xs">
-                <span className="font-semibold text-[var(--ws-color-primary)]">
+                <span className="font-medium text-[var(--ws-color-primary)]">
                   热身完成（{pkScore}/{BARE_PK_ROUNDS.length}）。下一步逐个开关四大构件，观察执行链路如何变化。
                 </span>
                 <Button type="button" size="sm" onClick={() => goStep("explore")} className="h-8 gap-1 text-xs">
@@ -693,10 +693,10 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="space-y-1.5">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   02 · 小组探究（四大构件拼装实验）
                 </span>
-                <h2 className="m-0 text-xl font-semibold text-[var(--ws-color-text)]">
+                <h2 className="m-0 text-xl font-medium text-[var(--ws-color-text)]">
                   点左侧开关四大构件 → 观察右侧链路图与 4 项任务核验结果变化
                 </h2>
               </div>
@@ -721,7 +721,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
             <div className="grid gap-6 lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-5 text-xs">
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">一键对比预设 & 自由开关四大构件</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">一键对比预设 & 自由开关四大构件</div>
                   <div className="flex flex-wrap gap-1.5">
                     {MODULE_PRESETS.map((p) => (
                       <button
@@ -750,7 +750,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                               : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
                           )}
                         >
-                          <div className="flex items-center justify-between font-semibold">
+                          <div className="flex items-center justify-between font-medium">
                             <span className={active ? "text-[var(--ws-color-primary)]" : "text-[var(--ws-color-text)]"}>
                               {mod.name}
                             </span>
@@ -766,7 +766,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                 </div>
 
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                  <div className="font-semibold text-[var(--ws-color-text)]">小组探究笔记（同步入任务单与汇报）</div>
+                  <div className="font-medium text-[var(--ws-color-text)]">小组探究笔记（同步入任务单与汇报）</div>
                   <textarea
                     rows={3}
                     value={state.exploreNote}
@@ -791,7 +791,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                           : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]",
                       )}
                     >
-                      <div className="flex items-center justify-between font-semibold">
+                      <div className="flex items-center justify-between font-medium">
                         <span className="text-[var(--ws-color-text)]">{res.task.title}</span>
                         <span
                           className={
@@ -813,7 +813,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                   ))}
                 </div>
 
-                <Button type="button" onClick={() => goStep("theory")} className="h-9 w-full gap-1.5 text-xs font-semibold">
+                <Button type="button" onClick={() => goStep("theory")} className="h-9 w-full gap-1.5 text-xs font-medium">
                   <span>带着发现进入 ③ 理论讲解</span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -827,7 +827,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   03 · 理论讲解（裸大模型到 AI 智能体的本质跃迁）
                 </span>
                 <ConceptTipPopover label="术语速查" title="智能体核心构件速查" align="right">
@@ -865,7 +865,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                         : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text-secondary)]",
                     )}
                   >
-                    <span className="font-mono font-bold">{s.num}</span>
+                    <span className="font-mono font-medium">{s.num}</span>
                     <span>{s.title}</span>
                   </button>
                 ))}
@@ -875,7 +875,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
             {slideIdx === 0 && (
               <div className="grid gap-4 md:grid-cols-2 text-xs">
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-                  <div className="font-semibold text-[var(--ws-color-error-dark)]">裸大模型的三大先天盲区</div>
+                  <div className="font-medium text-[var(--ws-color-error-dark)]">裸大模型的三大先天盲区</div>
                   <ul className="m-0 space-y-2 pl-4 leading-relaxed text-[var(--ws-color-text-secondary)]">
                     <li><strong>时间冻结</strong>：参数定格在训练截止日，无法得知今日天气与实时通知。</li>
                     <li><strong>私有屏蔽</strong>：本校课表、班规与个人忌口不在公开语料中。</li>
@@ -883,7 +883,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                   </ul>
                 </div>
                 <div className="space-y-3 rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-5">
-                  <div className="font-semibold text-[var(--ws-color-primary)]">幻觉的本质：只做概率补全，不做外部核验</div>
+                  <div className="font-medium text-[var(--ws-color-primary)]">幻觉的本质：只做概率补全，不做外部核验</div>
                   <MathFormulaCard
                     label="裸模型自回归逐词生成"
                     tex={String.raw`\hat{w}_t = \arg\max_{w} P(w \mid w_1, w_2, \dots, w_{t-1})`}
@@ -930,7 +930,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                       key={m.id}
                       className="space-y-1.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5"
                     >
-                      <div className="font-semibold text-[var(--ws-color-primary)]">{m.name}</div>
+                      <div className="font-medium text-[var(--ws-color-primary)]">{m.name}</div>
                       <div className="font-medium text-[var(--ws-color-text)]">{m.role}</div>
                       <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">{m.desc}</p>
                     </div>
@@ -942,7 +942,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
             {slideIdx === 2 && (
               <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-[var(--ws-color-text)]">
+                  <span className="text-sm font-medium text-[var(--ws-color-text)]">
                     同问「周三天气与 42 人春游预算」，点击切换两种模式对比执行轨迹：
                   </span>
                   <div className="flex gap-1.5">
@@ -968,7 +968,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                 </div>
                 {theoryBareOrAgentMode === "bare" ? (
                   <div className="rounded-lg border border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)] p-4 space-y-1.5">
-                    <div className="font-semibold text-[var(--ws-color-error-dark)]">单步生成（无查证）</div>
+                    <div className="font-medium text-[var(--ws-color-error-dark)]">单步生成（无查证）</div>
                     <p className="m-0 text-[var(--ws-color-text)]">
                       「周三大概率晴天，42 人门票大概一共 1400 元左右，直接安排东湖野餐吧！」（未查预报、票价口算出错、忘记有同学过敏）
                     </p>
@@ -988,13 +988,13 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
             {slideIdx === 3 && (
               <div className="grid gap-4 md:grid-cols-2 text-xs">
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
-                  <div className="font-semibold text-[var(--ws-color-indigo)]">优先用「普通对话大模型」的场景</div>
+                  <div className="font-medium text-[var(--ws-color-indigo)]">优先用「普通对话大模型」的场景</div>
                   <p className="m-0 leading-relaxed text-[var(--ws-color-text-secondary)]">
                     润色作文与演讲稿、英文语法改写、灵感头脑风暴、根据已有材料总结要点——延迟低、零外部依赖，越简短越高效。
                   </p>
                 </div>
                 <div className="space-y-2 rounded-xl border border-[var(--ws-color-primary-light)] bg-[var(--ws-color-primary-soft)] p-5">
-                  <div className="font-semibold text-[var(--ws-color-primary)]">必须用「AI 智能体」的场景</div>
+                  <div className="font-medium text-[var(--ws-color-primary)]">必须用「AI 智能体」的场景</div>
                   <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
                     查实时天气课表、做精确工程算账、跨周保留健康忌口档案、需要「先查再决策后执行」的多步校园事务。
                   </p>
@@ -1017,7 +1017,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                 type="button"
                 size="sm"
                 onClick={() => (slideIdx < 3 ? setSlideIdx(slideIdx + 1) : goStep("experiment"))}
-                className="h-9 gap-1.5 text-xs font-semibold"
+                className="h-9 gap-1.5 text-xs font-medium"
               >
                 {slideIdx < 3 ? "下一页原理" : "进入 ④ 试验探究与 Python 接管"}
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -1031,7 +1031,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
           <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 pb-8">
             <header className="space-y-3 border-b border-[var(--ws-color-border-secondary)] pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold tracking-wide text-[var(--ws-color-primary)]">
+                <span className="font-mono text-xs font-medium tracking-wide text-[var(--ws-color-primary)]">
                   04 · 试验探究（闯关调配 + 轨迹实验室 + 浏览器 Python 接管）
                 </span>
                 <div className="flex items-center gap-2">
@@ -1051,7 +1051,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                       <strong>C 编程</strong>：用浏览器 Python 实现工具路由、字典查库与准确率增量计算。
                     </p>
                   </ConceptTipPopover>
-                  <Button type="button" size="sm" onClick={() => goStep("report")} className="h-8 gap-1.5 text-xs font-semibold">
+                  <Button type="button" size="sm" onClick={() => goStep("report")} className="h-8 gap-1.5 text-xs font-medium">
                     汇总成果进 ⑤ 小组汇报
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
@@ -1088,7 +1088,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-[var(--ws-color-text)]">{m.label}</span>
+                        <span className="block truncate text-sm font-medium text-[var(--ws-color-text)]">{m.label}</span>
                         <span className="block truncate text-xs text-[var(--ws-color-text-secondary)]">
                           {m.sub}
                         </span>
@@ -1131,7 +1131,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                 {challengeTab === "modules" ? (
                   <div className="grid gap-5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 lg:grid-cols-12 text-xs">
                     <div className="space-y-3 lg:col-span-5">
-                      <div className="font-semibold text-[var(--ws-color-text)]">
+                      <div className="font-medium text-[var(--ws-color-text)]">
                         任务目标：勾选恰当的智能体构件，使 4 项校园基准任务准确率达到 100%！
                       </div>
                       <div className="space-y-2">
@@ -1160,7 +1160,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                       </div>
 
                       {c1LiveWin ? (
-                        <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-3 font-semibold text-[var(--ws-color-success)]">
+                        <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-3 font-medium text-[var(--ws-color-success)]">
                           挑战 1 通关！四构件协同到位，4/4 任务全部核验通过，准确率 100%！
                         </div>
                       ) : (
@@ -1177,10 +1177,10 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                 ) : (
                   <div className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-[var(--ws-color-text)]">
+                      <span className="font-medium text-[var(--ws-color-text)]">
                         任务目标：逐个判断以下 5 个需求应该用「对话大模型」还是必须出动「AI 智能体」
                       </span>
-                      <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+                      <span className="font-mono font-medium text-[var(--ws-color-primary)]">
                         当前正确：{c2CorrectCount} / {BARE_OR_AGENT_CASES.length}
                       </span>
                     </div>
@@ -1194,7 +1194,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                             key={item.id}
                             className="space-y-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-3.5"
                           >
-                            <div className="font-semibold text-[var(--ws-color-text)]">{item.title}</div>
+                            <div className="font-medium text-[var(--ws-color-text)]">{item.title}</div>
                             <p className="m-0 text-[var(--ws-color-text-secondary)]">{item.prompt}</p>
                             <div className="flex gap-2">
                               <Button
@@ -1233,7 +1233,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                     </div>
 
                     {c2LiveWin && (
-                      <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-3 font-semibold text-[var(--ws-color-success)]">
+                      <div className="rounded-lg border border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] p-3 font-medium text-[var(--ws-color-success)]">
                         挑战 2 通关！你已精准掌握大模型与智能体的分工边界（5/5 全对）。
                       </div>
                     )}
@@ -1247,7 +1247,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                 <div className="grid gap-6 lg:grid-cols-12">
                   <aside className="space-y-4 lg:col-span-4">
                     <div className="space-y-3 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                      <div className="font-semibold text-[var(--ws-color-text)]">1. 选择验证任务</div>
+                      <div className="font-medium text-[var(--ws-color-text)]">1. 选择验证任务</div>
                       <div className="space-y-1.5">
                         {CAMPUS_BENCHMARK_TASKS.map((t) => (
                           <button
@@ -1257,7 +1257,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                             className={cn(
                               "w-full rounded-md border px-2.5 py-2 text-left transition-colors",
                               labTaskId === t.id
-                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-semibold text-[var(--ws-color-primary)]"
+                                ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
                                 : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]",
                             )}
                           >
@@ -1267,7 +1267,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                       </div>
 
                       <div className="border-t border-[var(--ws-color-border-secondary)] pt-3 space-y-2">
-                        <div className="font-semibold text-[var(--ws-color-text)]">2. 自由启停四大构件</div>
+                        <div className="font-medium text-[var(--ws-color-text)]">2. 自由启停四大构件</div>
                         <div className="grid grid-cols-2 gap-1.5">
                           {AGENT_MODULES.map((m) => {
                             const on = labModules.includes(m.id);
@@ -1290,7 +1290,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                         </div>
                       </div>
 
-                      <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-8 w-full gap-1.5 text-xs font-semibold">
+                      <Button type="button" size="sm" onClick={handleSaveLabLog} className="h-8 w-full gap-1.5 text-xs font-medium">
                         <BookmarkPlus className="h-3.5 w-3.5" />
                         记台账（当前准确率 {labEval.accuracyPct}%）
                       </Button>
@@ -1298,12 +1298,12 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
 
                     {state.labLogs.length > 0 && (
                       <div className="space-y-1.5 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                        <div className="font-semibold">实验台账（{state.labLogs.length}）</div>
+                        <div className="font-medium">实验台账（{state.labLogs.length}）</div>
                         <div className="space-y-1">
                           {state.labLogs.map((l) => (
                             <div key={l.id} className="flex items-center justify-between rounded bg-[var(--ws-color-surface-2)] px-2 py-1">
                               <span className="truncate">{l.summary}</span>
-                              <span className="font-mono font-bold text-[var(--ws-color-primary)]">{l.accuracyPct}%</span>
+                              <span className="font-mono font-medium text-[var(--ws-color-primary)]">{l.accuracyPct}%</span>
                             </div>
                           ))}
                         </div>
@@ -1318,7 +1318,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                     />
 
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-2 text-xs">
-                      <span className="font-semibold text-[var(--ws-color-text-secondary)]">实时准确率核算</span>
+                      <span className="font-medium text-[var(--ws-color-text-secondary)]">实时准确率核算</span>
                       <MathFormula
                         tex={String.raw`\mathrm{Acc} = 20\% + \frac{${labEval.solvedCount}}{${labEval.totalTasks}} \times 80\% = ${labEval.accuracyPct}\%, \quad \Delta_{\text{vs 裸}} = +${labEval.accuracyPct - 20}\%`}
                       />
@@ -1326,7 +1326,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
 
                     <div className="grid gap-3 md:grid-cols-2">
                       <div className="space-y-1.5 rounded-xl border border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)] p-4">
-                        <div className="font-semibold text-[var(--ws-color-error-dark)]">裸大模型基线回复</div>
+                        <div className="font-medium text-[var(--ws-color-error-dark)]">裸大模型基线回复</div>
                         <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
                           {activeLabTaskResult.task.bareReply}
                         </p>
@@ -1339,7 +1339,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                             : "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)]",
                         )}
                       >
-                        <div className="font-semibold text-[var(--ws-color-primary)]">
+                        <div className="font-medium text-[var(--ws-color-primary)]">
                           当前配置结果（{activeLabTaskResult.solved ? "已核验" : "缺少构件退化"}）
                         </div>
                         <p className="m-0 leading-relaxed text-[var(--ws-color-text)]">
@@ -1360,7 +1360,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                 <section className="space-y-4 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="space-y-0.5">
-                      <div className="flex items-center gap-1.5 text-sm font-semibold text-[var(--ws-color-text)]">
+                      <div className="flex items-center gap-1.5 text-sm font-medium text-[var(--ws-color-text)]">
                         <Sparkles className="h-4 w-4 text-[var(--ws-color-primary)]" />
                         <span>自由出题考小智（缺构件翻车现场）</span>
                       </div>
@@ -1368,7 +1368,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                         输入问题或点考题预设 → 切换上方 4 构件开关，观察右侧执行轨迹与缺构件翻车诊断。
                       </p>
                     </div>
-                    <span className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--ws-color-primary)]">
+                    <span className="rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--ws-color-primary)]">
                       识别题型：{freeQuizDiag.categoryLabel}
                     </span>
                   </div>
@@ -1413,7 +1413,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                             Array.from(new Set([...prev, ...freeQuizDiag.missingModules])),
                           )
                         }
-                        className="h-9 gap-1.5 text-xs font-semibold"
+                        className="h-9 gap-1.5 text-xs font-medium"
                       >
                         <Wrench className="h-3.5 w-3.5" />
                         一键补齐本题缺失构件
@@ -1430,7 +1430,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                           : "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)]",
                       )}
                     >
-                      <div className="flex items-center justify-between font-semibold">
+                      <div className="flex items-center justify-between font-medium">
                         <span
                           className={
                             freeQuizDiag.bareOnlyOk
@@ -1463,7 +1463,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
                           : "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)]",
                       )}
                     >
-                      <div className="flex items-center justify-between font-semibold">
+                      <div className="flex items-center justify-between font-medium">
                         <span className="text-[var(--ws-color-text)]">
                           当前自装智能体执行轨迹（已开 {labModules.length}/4 构件）
                         </span>
@@ -1491,7 +1491,7 @@ export const BareVsAgentLesson: React.FC<BareVsAgentLessonProps> = ({
 
                       {freeQuizDiag.crashReasons.length > 0 && (
                         <div className="space-y-1 rounded-lg border border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)] p-2.5 text-[var(--ws-color-error-dark)]">
-                          <div className="flex items-center gap-1 font-semibold">
+                          <div className="flex items-center gap-1 font-medium">
                             <AlertTriangle className="h-3.5 w-3.5" />
                             <span>缺构件翻车现场诊断：</span>
                           </div>

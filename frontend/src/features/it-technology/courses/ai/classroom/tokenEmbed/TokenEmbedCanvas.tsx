@@ -36,7 +36,7 @@ export const TokenPillStrip: React.FC<{
           CHIP_PALETTE[idx % CHIP_PALETTE.length]
         }`}
       >
-        <div className="font-bold">
+        <div className="font-medium">
           {tok.text === " " ? "␠(空格)" : `"${tok.text}"`}
         </div>
         {showIds && (
@@ -110,7 +110,7 @@ export const SemanticStarMapSvg: React.FC<{
         </marker>
       </defs>
 
-      <text x={padL} y={20} fontSize={12} fontWeight={700} fill="#334155">
+      <text x={padL} y={20} fontSize={12} fontWeight={550} fill="var(--ws-color-text-secondary)">
         词向量语义星图（同簇距离相近，对应关系形成平行向量箭头）
       </text>
 
@@ -177,8 +177,8 @@ export const SemanticStarMapSvg: React.FC<{
               y={cy - 10}
               textAnchor="middle"
               fontSize={12}
-              fontWeight={highlighted ? 700 : 600}
-              fill={highlighted ? col : "#1E293B"}
+              fontWeight={highlighted ? 550 : 500}
+              fill={highlighted ? col : "var(--ws-color-text)"}
               paintOrder="stroke"
               stroke="#FAFCFC"
               strokeWidth={3}
@@ -218,10 +218,10 @@ export const CosineAngleSvg: React.FC<{
   return (
     <div className="space-y-2 rounded-xl border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4 text-xs">
       <div className="flex items-center justify-between">
-        <span className="font-semibold text-[var(--ws-color-text)]">
+        <span className="font-medium text-[var(--ws-color-text)]">
           向量夹角对比：「{wordA}」 vs 「{wordB}」
         </span>
-        <span className="font-mono font-bold text-[var(--ws-color-primary)]">
+        <span className="font-mono font-medium text-[var(--ws-color-primary)]">
           cos = {clamped.toFixed(3)}（约 {angleDeg}°）
         </span>
       </div>

@@ -1,5 +1,5 @@
 import React from "react";
-import { AlertTriangle, Bot, Cloud, Cpu, Zap } from "lucide-react";
+import { AlertTriangle, Bot, Cloud, Zap } from "lucide-react";
 import type { AgentStatisticsData } from "@services/znt/types";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +18,13 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
   const totalValue = total ?? data.total_agents ?? 0;
   const activeValue = activeCount ?? data.active_agents ?? 0;
   const inactiveValue = Math.max(0, totalValue - activeValue);
-  const otherTypeCount = Math.max(0, totalValue - (generalCount ?? 0) - (difyCount ?? 0));
+  const generalValue = generalCount ?? 0;
+  const difyValue = difyCount ?? 0;
+  // 历史非 dify 记录统一归入通用型统计
+  const displayGeneralCount =
+    generalValue + difyValue < totalValue
+      ? Math.max(generalValue, totalValue - difyValue)
+      : generalValue;
   const apiErrors = data.api_errors ?? 0;
 
   return (
@@ -92,25 +98,15 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
           <Zap className="h-3.5 w-3.5 text-[var(--ws-color-info)]" aria-hidden="true" />
           <dt className="text-sm text-text-secondary">通用型</dt>
           <dd className="m-0">
-            <strong>{(generalCount ?? 0).toLocaleString("zh-CN")}</strong>
+            <strong>{displayGeneralCount.toLocaleString("zh-CN")}</strong>
           </dd>
         </div>
-
-        {otherTypeCount > 0 ? (
-          <div className="ws-c1-stat-chip items-center!">
-            <Cpu className="h-3.5 w-3.5 text-[var(--ws-color-indigo)]" aria-hidden="true" />
-            <dt className="text-sm text-text-secondary">OpenAI / 其他</dt>
-            <dd className="m-0">
-              <strong>{otherTypeCount.toLocaleString("zh-CN")}</strong>
-            </dd>
-          </div>
-        ) : null}
 
         <div className="ws-c1-stat-chip items-center!">
           <Cloud className="h-3.5 w-3.5 text-[var(--ws-color-violet)]" aria-hidden="true" />
           <dt className="text-sm text-text-secondary">Dify</dt>
           <dd className="m-0">
-            <strong>{(difyCount ?? 0).toLocaleString("zh-CN")}</strong>
+            <strong>{difyValue.toLocaleString("zh-CN")}</strong>
           </dd>
         </div>
       </div>

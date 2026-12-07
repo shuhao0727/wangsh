@@ -537,7 +537,7 @@ const AdminITTechnology: React.FC = () => {
           返回 IT 应用管理
         </Button>
         <span className="h-4 w-px shrink-0 bg-[var(--ws-color-border-secondary)]" aria-hidden="true" />
-        <h2 className="truncate text-base font-semibold text-text-base">{title}</h2>
+        <h2 className="truncate text-sm font-medium text-text-base">{title}</h2>
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
@@ -851,7 +851,7 @@ const AdminITTechnology: React.FC = () => {
                     ) : (
                       <ChevronDown className="h-3.5 w-3.5 text-text-tertiary" aria-hidden="true" />
                     )}
-                    <span id={`it-group-${index}`} className="text-sm font-semibold text-text-secondary">
+                    <span id={`it-group-${index}`} className="text-sm font-medium text-text-secondary">
                       {group}
                     </span>
                     <span className="rounded-sm bg-[var(--ws-color-surface-2)] px-1.5 py-0.5 font-mono text-xs font-normal text-text-tertiary tabular-nums">
@@ -943,7 +943,7 @@ const AdminITTechnology: React.FC = () => {
                               <div className="flex items-center gap-1.5">
                                 <h3
                                   id={`${app.key}-title`}
-                                  className="truncate text-base font-semibold leading-snug text-text-base"
+                                  className="truncate text-sm font-medium leading-snug text-text-base"
                                 >
                                   {app.title}
                                 </h3>
