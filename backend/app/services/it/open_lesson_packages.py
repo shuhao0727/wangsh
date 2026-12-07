@@ -28,6 +28,21 @@ ALLOWED_ASSET_EXTENSIONS = TEXT_FILE_EXTENSIONS | frozenset({
     ".woff", ".woff2", ".ttf", ".otf", ".eot",
     ".mp3", ".wav", ".ogg", ".mp4", ".webm", ".pdf", ".wasm", ".map",
 })
+_EXPLICIT_MIME_TYPES: Dict[str, str] = {
+    ".html": "text/html; charset=utf-8",
+    ".htm": "text/html; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".mjs": "application/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".wasm": "application/wasm",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
+    ".ttf": "font/ttf",
+    ".otf": "font/otf",
+    ".webp": "image/webp",
+}
 
 
 @dataclass(frozen=True)
@@ -113,6 +128,22 @@ def _pick_entries(html_files: List[str]) -> Tuple[str, Optional[str]]:
     return student, teacher
 
 
+def _decode_zip_filename(info: zipfile.ZipInfo) -> str:
+    """兼容 Windows GBK/GB18030 与未标 0x800 的 UTF-8 Zip 条目名，防止中文文件名乱码。"""
+    if info.flag_bits & 0x800:
+        return info.filename
+    try:
+        raw_bytes = info.filename.encode("cp437")
+    except UnicodeEncodeError:
+        return info.filename
+    for encoding in ("utf-8", "gb18030"):
+        try:
+            return raw_bytes.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return info.filename
+
+
 def _extract_one_zip_member(
     zf: zipfile.ZipFile,
     info: zipfile.ZipInfo,
@@ -124,7 +155,7 @@ def _extract_one_zip_member(
     mode = (info.external_attr >> 16) & 0o170000
     if mode == stat.S_IFLNK:
         raise HTTPException(status_code=400, detail="资源包不允许包含符号链接")
-    parts = _parse_member_parts(info.filename)
+    parts = _parse_member_parts(_decode_zip_filename(info))
     if parts is None:
         return None
     if current_count >= MAX_PACKAGE_FILES:
@@ -225,15 +256,10 @@ def resolve_hosted_file(code: str, version: int, rel_path: str) -> Tuple[Path, s
     candidate = (root / clean).resolve()
     if not candidate.is_relative_to(root) or not candidate.is_file():
         raise HTTPException(status_code=404, detail="课件文件不存在")
+    explicit = _EXPLICIT_MIME_TYPES.get(candidate.suffix.lower())
+    if explicit:
+        return candidate, explicit
     mime, _ = mimetypes.guess_type(str(candidate))
-    if candidate.suffix.lower() in (".html", ".htm"):
-        mime = "text/html; charset=utf-8"
-    elif candidate.suffix.lower() in (".js", ".mjs"):
-        mime = "application/javascript; charset=utf-8"
-    elif candidate.suffix.lower() == ".css":
-        mime = "text/css; charset=utf-8"
-    elif candidate.suffix.lower() == ".json":
-        mime = "application/json; charset=utf-8"
     return candidate, mime or "application/octet-stream"
 
 

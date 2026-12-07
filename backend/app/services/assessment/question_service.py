@@ -85,7 +85,7 @@ async def update_question(
     if not db_question:
         return None
 
-    update_data = question_in.dict(exclude_unset=True)
+    update_data = question_in.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(db_question, key, value)
 

@@ -124,9 +124,12 @@ async def get_public_lesson_detail(
     code: str,
     response: Response,
     db: AsyncSession = Depends(get_db),
+    current_user: Optional[UserInfo] = Depends(get_current_user_or_none),
 ):
     response.headers["Cache-Control"] = "no-store"
-    return await relay_service.get_public_lesson_info(db, code)
+    return await relay_service.get_public_lesson_info(
+        db, code, require_enabled=not _is_admin(current_user)
+    )
 
 
 @router.get("/hosted/{code}/teacher")

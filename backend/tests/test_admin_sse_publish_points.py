@@ -137,8 +137,8 @@ def test_classroom_activity_writes_publish_admin_events(recorder, monkeypatch):
     monkeypatch.setattr(classroom_admin, "_to_response", lambda a, **kw: {"id": a.id})
 
     user = {"id": 1, "role_code": "teacher"}
-    asyncio.run(classroom_admin.create_activity(SimpleNamespace(dict=lambda: {}), db=object(), current_user=user))
-    asyncio.run(classroom_admin.update_activity(5, SimpleNamespace(dict=lambda **kw: {}), db=object(), current_user=user))
+    asyncio.run(classroom_admin.create_activity(SimpleNamespace(model_dump=lambda **kw: {}), db=object(), current_user=user))
+    asyncio.run(classroom_admin.update_activity(5, SimpleNamespace(model_dump=lambda **kw: {}), db=object(), current_user=user))
     asyncio.run(classroom_admin.duplicate_activity(5, db=object(), current_user=user))
     asyncio.run(classroom_admin.start_activity(5, db=object(), current_user=user))
     asyncio.run(classroom_admin.end_activity(5, None, db=object(), current_user=user))

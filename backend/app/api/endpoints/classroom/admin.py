@@ -65,7 +65,7 @@ async def create_activity(
     current_user: UserInfo = Depends(require_staff),
 ):
     try:
-        activity = await svc.create_activity(db, data.dict(), current_user.get("id"))
+        activity = await svc.create_activity(db, data.model_dump(), current_user.get("id"))
         await _publish_activity_changed("create", activity.id)
         return _to_response(activity)
     except Exception as e:
@@ -82,7 +82,7 @@ async def update_activity(
     try:
         # 教师不应能修改他人创建的活动草稿
         await _assert_can_manage_activity(db, activity_id, current_user)
-        activity = await svc.update_activity(db, activity_id, data.dict(exclude_unset=True))
+        activity = await svc.update_activity(db, activity_id, data.model_dump(exclude_unset=True))
         await _publish_activity_changed("update", activity_id)
         return _to_response(activity)
     except ValueError as e:

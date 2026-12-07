@@ -120,7 +120,7 @@ async def list_public_feature_flags(
         FeatureFlag.key.in_(PUBLIC_FEATURE_FLAG_KEYS)
     )
     result = await db.execute(stmt)
-    values_by_key = dict(result.tuples().all())
+    values_by_key = {key: value for key, value in result.all()}
     return {key: _public_flag_enabled(values_by_key.get(key)) for key in PUBLIC_FEATURE_FLAG_KEYS}
 
 

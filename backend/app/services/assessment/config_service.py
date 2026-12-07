@@ -108,7 +108,7 @@ async def update_config(
     if not db_config:
         return None
 
-    update_data = config_in.dict(exclude_unset=True, exclude={"agent_ids"})
+    update_data = config_in.model_dump(exclude_unset=True, exclude={"agent_ids"})
     for key, value in update_data.items():
         setattr(db_config, key, value)
 

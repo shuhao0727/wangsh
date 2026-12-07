@@ -2,7 +2,7 @@
 
 import json
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -70,7 +70,7 @@ async def list_my_mindmaps(db: AsyncSession, user_id: int) -> list:
 
 async def create_mindmap(db: AsyncSession, user_id: int, body: MindmapCreate) -> dict:
     """创建个人思维导图。"""
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     item_key = f"user-{uuid.uuid4().hex[:12]}"
     content_json = json.dumps(body.content, ensure_ascii=False)
     item = LearningContentItem(
@@ -116,7 +116,7 @@ async def update_mindmap(
         item.content = json.dumps(body.content, ensure_ascii=False)
     if body.enabled is not None:
         item.enabled = body.enabled
-    item.updated_at = datetime.utcnow()
+    item.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
     try:
         await db.commit()
     except Exception as e:
@@ -158,7 +158,7 @@ async def toggle_mindmap_publish(db: AsyncSession, mindmap_id: int) -> dict:
     else:
         item.owner_id = 1  # admin user
         item.source_type = "user"
-    item.updated_at = datetime.utcnow()
+    item.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
     try:
         await db.commit()
     except Exception as e:

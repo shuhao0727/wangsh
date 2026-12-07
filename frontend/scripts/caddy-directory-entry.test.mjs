@@ -76,3 +76,13 @@ test("网关生产 Caddyfile 对托管公开课互斥放行 SAMEORIGIN + frame-a
   assert.match(defaultBlock, /connect-src[^;]*blob:/);
   assert.match(gatewayConfig, /Permissions-Policy\s+"camera=\(\), microphone=\(self\), geolocation=\(\)"/);
 });
+
+test("网关生产 Caddyfile 前端反代不重复设置 Cache-Control，由 frontend Caddyfile 单源控制", () => {
+  const gatewayConfig = readFileSync(new URL("../../gateway/Caddyfile", import.meta.url), "utf8");
+  const frontendProxyBlock =
+    gatewayConfig.match(/handle\s*\{([\s\S]*?reverse_proxy frontend:80[\s\S]*?\n\t\})/)?.[1] ?? "";
+
+  assert.ok(frontendProxyBlock, "找不到 frontend:80 兜底反代 handle 块");
+  assert.doesNotMatch(frontendProxyBlock, /@static\b|@spa\b/);
+  assert.doesNotMatch(frontendProxyBlock, /\bCache-Control\b|\bPragma\b|\bExpires\b/);
+});

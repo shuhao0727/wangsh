@@ -27,6 +27,7 @@ from app.services.agents import (
     create_agent,
     get_agent,
     get_agents,
+    count_agents,
     update_agent,
     delete_agent,
     test_agent,
@@ -94,12 +95,16 @@ async def read_agents(
             is_active=is_active,
             include_deleted=include_deleted,
         )
+        total = await count_agents(
+            db,
+            search=search,
+            agent_type=agent_type,
+            is_active=is_active,
+            include_deleted=include_deleted,
+        )
 
-        agent_responses = []
-        for agent in agents:
-            agent_responses.append(_format_agent_response(agent))
+        agent_responses = [_format_agent_response(agent) for agent in agents]
 
-        total = len(agents)
         page = (skip // limit) + 1 if limit > 0 else 1
         total_pages = (total + limit - 1) // limit if limit > 0 else 1
 

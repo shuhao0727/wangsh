@@ -302,8 +302,13 @@ async def export_batch_csv(
     return filename, ("\ufeff" + buf.getvalue()).encode("utf-8")
 
 
-async def get_public_lesson_info(db: AsyncSession, code: str) -> Dict[str, Any]:
-    lesson = await get_lesson_by_code(db, code, require_enabled=True)
+async def get_public_lesson_info(
+    db: AsyncSession,
+    code: str,
+    *,
+    require_enabled: bool = True,
+) -> Dict[str, Any]:
+    lesson = await get_lesson_by_code(db, code, require_enabled=require_enabled)
     batch = await ensure_active_batch(db, lesson)
     tutor_name: Optional[str] = None
     has_tutor = False

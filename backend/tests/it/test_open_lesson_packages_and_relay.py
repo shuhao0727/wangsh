@@ -236,3 +236,90 @@ def test_relay_rate_limit_and_empty_file_save(tmp_path: Path, monkeypatch):
     assert pkg_svc.write_package_text_file("empty_test", 1, "note.js", "console.log(1);") is True
     assert pkg_svc.read_package_text_file("empty_test", 1, "note.js") == "console.log(1);"
     assert pkg_svc.backup_state_flags("empty_test", 1)["has_prev"] is True
+
+
+def test_disabled_open_lesson_public_detail_allows_admin_and_blocks_anonymous():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.api.endpoints.it import open_lessons_relay as relay_ep
+    from app.core.deps import get_current_user_or_none
+    from app.db.database import get_db
+
+    async def prepare_db():
+        engine, session_maker = await _make_db()
+        async with session_maker() as db:
+            created = await lesson_svc.create_lesson(
+                db,
+                OpenLessonCreate(
+                    title="未发布测试课",
+                    lesson_type="package",
+                    is_enabled=False,
+                ),
+            )
+            with pytest.raises(HTTPException) as exc:
+                await relay_svc.get_public_lesson_info(db, created.code, require_enabled=True)
+            assert exc.value.status_code == 404
+
+            admin_info = await relay_svc.get_public_lesson_info(
+                db, created.code, require_enabled=False
+            )
+            assert admin_info["code"] == created.code
+            code = created.code
+        return engine, session_maker, code
+
+    engine, session_maker, code = asyncio.run(prepare_db())
+    try:
+        app = FastAPI()
+        app.include_router(relay_ep.router, prefix="/api/v1")
+
+        async def _fake_db():
+            async with session_maker() as session:
+                yield session
+
+        actor: dict[str, object] = {"user": None}
+
+        async def _fake_user():
+            return actor["user"]
+
+        app.dependency_overrides[get_db] = _fake_db
+        app.dependency_overrides[get_current_user_or_none] = _fake_user
+
+        with TestClient(app) as client:
+            anon_res = client.get(f"/api/v1/it/open-lessons/public/{code}")
+            assert anon_res.status_code == 404
+
+            actor["user"] = {"id": 1, "role_code": "admin", "username": "teacher"}
+            admin_res = client.get(f"/api/v1/it/open-lessons/public/{code}")
+            assert admin_res.status_code == 200
+            assert admin_res.json()["code"] == code
+    finally:
+        asyncio.run(engine.dispose())
+
+
+def test_zip_package_decodes_gbk_chinese_filenames_and_font_mime(tmp_path: Path, monkeypatch):
+    """兼容 Windows 中文 GB18030 编码 .zip（无 UTF-8 标志位）与字体/WASM MIME。"""
+    monkeypatch.setattr(settings, "UPLOAD_FOLDER", str(tmp_path))
+
+    mappings = [
+        ("aaaaaa/bbbbbb.html", "课件包/学生端.html", b"<h1>Student</h1>"),
+        ("aaaaaa/cccccc.html", "课件包/教师端.html", b"<h1>Teacher</h1>"),
+        ("aaaaaa/font.woff2", "课件包/font.woff2", b"wOF2mock"),
+    ]
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_STORED) as zf:
+        for ascii_name, _, data in mappings:
+            zf.writestr(ascii_name, data)
+
+    raw_bytes = buf.getvalue()
+    for ascii_name, cn_name, _ in mappings:
+        gb_bytes = cn_name.encode("gb18030")
+        assert len(gb_bytes) == len(ascii_name.encode("ascii"))
+        raw_bytes = raw_bytes.replace(ascii_name.encode("ascii"), gb_bytes)
+
+    res = pkg_svc.extract_zip_package("gbk_demo", 1, raw_bytes)
+    assert res.student_entry == "学生端.html"
+    assert res.teacher_entry == "教师端.html"
+    font_path, font_mime = pkg_svc.resolve_hosted_file("gbk_demo", 1, "font.woff2")
+    assert font_path.is_file()
+    assert font_mime == "font/woff2"

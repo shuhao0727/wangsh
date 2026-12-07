@@ -196,6 +196,60 @@ async def get_agent(
 
 
 
+def _apply_agent_filters(
+    query,
+    *,
+    search: Optional[str] = None,
+    agent_type: Optional[str] = None,
+    is_active: Optional[bool] = None,
+    include_deleted: bool = False,
+):
+    """统一拼接智能体列表与计数查询的过滤条件。"""
+    if not include_deleted:
+        query = query.where(AIAgent.is_deleted == False)
+
+    if agent_type:
+        normalized_type = agent_type.strip().lower()
+        if normalized_type == "general":
+            # 平台对外仅保留“通用型 (general)”与“Dify (dify)”两种口径，非 dify（含历史 openai）统一归入通用型
+            query = query.where(func.coalesce(AIAgent.agent_type, "") != "dify")
+        else:
+            query = query.where(AIAgent.agent_type == normalized_type)
+
+    if is_active is not None:
+        query = query.where(AIAgent.is_active == is_active)
+
+    if search:
+        search_term = f"%{search}%"
+        query = query.where(
+            or_(
+                AIAgent.name.ilike(search_term),
+                AIAgent.agent_type.ilike(search_term),
+            )
+        )
+
+    return query
+
+
+async def count_agents(
+    db: AsyncSession,
+    search: Optional[str] = None,
+    agent_type: Optional[str] = None,
+    is_active: Optional[bool] = None,
+    include_deleted: bool = False,
+) -> int:
+    """统计符合过滤条件的智能体总数"""
+    query = _apply_agent_filters(
+        select(func.count(AIAgent.id)),
+        search=search,
+        agent_type=agent_type,
+        is_active=is_active,
+        include_deleted=include_deleted,
+    )
+    result = await db.execute(query)
+    return int(result.scalar_one() or 0)
+
+
 async def get_agents(
     db: AsyncSession,
     skip: int = 0,
@@ -208,33 +262,17 @@ async def get_agents(
     """
     获取智能体列表（支持搜索和过滤）
     """
-    query = select(AIAgent)
-    
-    # 过滤已删除的智能体
-    if not include_deleted:
-        query = query.where(AIAgent.is_deleted == False)
-    
-    # 按类型过滤
-    if agent_type:
-        query = query.where(AIAgent.agent_type == agent_type)
-    
-    # 按状态过滤
-    if is_active is not None:
-        query = query.where(AIAgent.is_active == is_active)
-    
-    # 搜索功能
-    if search:
-        search_term = f"%{search}%"
-        query = query.where(
-            or_(
-                AIAgent.name.ilike(search_term),
-                AIAgent.agent_type.ilike(search_term),
-            )
-        )
-    
-    # 分页和排序
-    query = query.offset(skip).limit(limit).order_by(AIAgent.created_at.desc())
-    
+    query = _apply_agent_filters(
+        select(AIAgent),
+        search=search,
+        agent_type=agent_type,
+        is_active=is_active,
+        include_deleted=include_deleted,
+    )
+
+    # 分页和排序（created_at 相同时按 id 倒序保持分页稳定）
+    query = query.order_by(AIAgent.created_at.desc(), AIAgent.id.desc()).offset(skip).limit(limit)
+
     result = await db.execute(query)
     return result.scalars().all()
 
@@ -460,13 +498,18 @@ async def get_agent_statistics(
     db: AsyncSession,
 ) -> AgentStatisticsData:
     """获取智能体统计数据 — 单条聚合查询"""
+    is_not_deleted = AIAgent.is_deleted == False
+    is_dify = AIAgent.agent_type == "dify"
+    # 与平台两类口径对齐：非 dify 类型（含历史 openai）统一归入通用型
+    is_general = func.coalesce(AIAgent.agent_type, "") != "dify"
+
     query = select(
         func.count().label("total_all"),
-        func.count().filter(AIAgent.is_deleted == False).label("total"),
-        func.count().filter(and_(AIAgent.is_active == True, AIAgent.is_deleted == False)).label("active"),
+        func.count().filter(is_not_deleted).label("total"),
+        func.count().filter(and_(AIAgent.is_active == True, is_not_deleted)).label("active"),
         func.count().filter(AIAgent.is_deleted == True).label("deleted"),
-        func.count().filter(and_(AIAgent.agent_type == "general", AIAgent.is_deleted == False)).label("general"),
-        func.count().filter(and_(AIAgent.agent_type == "dify", AIAgent.is_deleted == False)).label("dify"),
+        func.count().filter(and_(is_general, is_not_deleted)).label("general"),
+        func.count().filter(and_(is_dify, is_not_deleted)).label("dify"),
     ).select_from(AIAgent)
 
     row = (await db.execute(query)).one()

@@ -278,7 +278,7 @@ async def api_generate_questions(
         return {
             "message": f"成功生成 {len(questions)} 道题目",
             "count": len(questions),
-            "items": [QuestionResponse.from_orm(q) for q in questions],
+            "items": [QuestionResponse.model_validate(q) for q in questions],
         }
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
@@ -303,7 +303,7 @@ async def api_list_questions(
     total_pages = (total + limit - 1) // limit if limit > 0 else 1
 
     return {
-        "items": [QuestionResponse.from_orm(q) for q in items],
+        "items": [QuestionResponse.model_validate(q) for q in items],
         "total": total,
         "page": page,
         "page_size": limit,
@@ -319,7 +319,7 @@ async def api_create_question(
     """手动添加题目"""
     try:
         question = await create_question(db, question_in)
-        return QuestionResponse.from_orm(question)
+        return QuestionResponse.model_validate(question)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
     except Exception:
@@ -338,7 +338,7 @@ async def api_update_question(
         question = await update_question(db, question_id, question_in)
         if not question:
             raise HTTPException(status_code=404, detail="题目不存在")
-        return QuestionResponse.from_orm(question)
+        return QuestionResponse.model_validate(question)
     except HTTPException:
         raise
     except ValueError as e:

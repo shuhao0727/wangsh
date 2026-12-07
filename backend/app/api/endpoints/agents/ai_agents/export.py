@@ -1,7 +1,7 @@
 from typing import Optional, List, Dict, Any
 import io
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -230,7 +230,7 @@ async def export_selected_conversations_excel(
 
     excel_bytes = await run_in_threadpool(build_excel_bytes, rows)
 
-    filename = f"conversations_export_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    filename = f"conversations_export_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.xlsx"
     headers = {"Content-Disposition": f'attachment; filename="{filename}"'}
     return Response(
         content=excel_bytes,
@@ -249,7 +249,7 @@ async def export_hot_questions_excel(
     current_user: Dict[str, Any] = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     effective_end = end_at or now
     effective_start = start_at or (effective_end - timedelta(hours=1))
     rows = await analyze_hot_questions(
@@ -346,7 +346,7 @@ async def export_hot_questions_excel(
         return buffer.getvalue()
 
     excel_bytes = await run_in_threadpool(build_excel_bytes, rows)
-    filename = f"hot_questions_export_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    filename = f"hot_questions_export_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.xlsx"
     headers = {"Content-Disposition": f'attachment; filename="{filename}"'}
     return Response(
         content=excel_bytes,
@@ -367,7 +367,7 @@ async def export_student_chains_excel(
     current_user: Dict[str, Any] = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     effective_end = end_at or now
     effective_start = start_at or (effective_end - timedelta(hours=1))
     rows = await analyze_student_chains(
@@ -458,7 +458,7 @@ async def export_student_chains_excel(
         return buffer.getvalue()
 
     excel_bytes = await run_in_threadpool(build_excel_bytes, rows)
-    filename = f"student_chains_export_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    filename = f"student_chains_export_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.xlsx"
     headers = {"Content-Disposition": f'attachment; filename="{filename}"'}
     return Response(
         content=excel_bytes,

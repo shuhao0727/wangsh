@@ -54,7 +54,7 @@ async def create_activity(db: AsyncSession, data: dict, user_id: int) -> Classro
         title=data["title"],
         class_name=normalize_class_name(data.get("class_name")),
         description=data.get("description"),
-        options=[o if isinstance(o, dict) else o.dict() for o in (data.get("options") or [])],
+        options=[o if isinstance(o, dict) else o.model_dump() for o in (data.get("options") or [])],
         correct_answer=data.get("correct_answer"),
         allow_multiple=data.get("allow_multiple", False),
         time_limit=data.get("time_limit", 60),
@@ -79,7 +79,7 @@ async def update_activity(db: AsyncSession, activity_id: int, data: dict) -> Cla
             if k == "class_name":
                 v = normalize_class_name(v)
             if k == "options" and v is not None:
-                v = [o if isinstance(o, dict) else o.dict() for o in v]
+                v = [o if isinstance(o, dict) else o.model_dump() for o in v]
             setattr(activity, k, v)
     await db.commit()
     await db.refresh(activity)
