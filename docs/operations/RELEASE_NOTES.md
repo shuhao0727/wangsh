@@ -11,7 +11,7 @@
 2026-10-31 及更早的未发布批次记录已删除（lucid 工作树已删除、改动未合入 main）。
 2026-10-24 及更早的正式版本记录见 发布历史（正文已清理）。
 
-近期版本：[2.4.1](#241-正式镜像发布待部署)、[2.4.0](#240-正式镜像发布已由-241-跳过部署)、[2.3.3](#233-正式发布与生产部署)、[2.3.2](#232-正式镜像发布已由-233-跳过部署)、[2.3.1](#231-正式发布与生产部署)、[2.3.0](#230-正式发布与生产切换)、[2.2.13](#2213-正式镜像发布)、[2.2.12](#2212-正式镜像发布)、[2.2.11](#v2211安全修复与复审修复2026-11-17-镜像已发布生产待部署)、[2.2.10](#v2210pythonlab-调试容器断网与启动恢复2026-11-06-已部署)、[2.2.9](#v229228-审查修复2026-11-06-已部署)、[2.2.8](#v228linux-docker内dap通道2026-11-04-已部署)、
+近期版本：[2.4.2](#242-正式发布与生产部署)、[2.4.1](#241-正式发布与生产部署)、[2.4.0](#240-正式镜像发布已由-241-跳过部署)、[2.3.3](#233-正式发布与生产部署)、[2.3.2](#232-正式镜像发布已由-233-跳过部署)、[2.3.1](#231-正式发布与生产部署)、[2.3.0](#230-正式发布与生产切换)、[2.2.13](#2213-正式镜像发布)、[2.2.12](#2212-正式镜像发布)、[2.2.11](#v2211安全修复与复审修复2026-11-17-镜像已发布生产待部署)、[2.2.10](#v2210pythonlab-调试容器断网与启动恢复2026-11-06-已部署)、[2.2.9](#v229228-审查修复2026-11-06-已部署)、[2.2.8](#v228linux-docker内dap通道2026-11-04-已部署)、
 [2.2.2](#v222ai-伙伴评分真正可用2026-10-29-0950-已部署)、
 [2.2.1](#v221dify-连续对话与评分修复s4-缺陷性能与前端体验2026-10-28-2339-已部署)、
 [2.2.0](#v220代码审查瘦身热点归类与使用记录详情2026-10-26-2052-部署)。
@@ -19,7 +19,23 @@
 历史命令中的 `build_images.sh` 已删除，仅供追溯；当前构建入口为
 `scripts/deploy.sh build` 或 `scripts/deploy.sh build-amd64`。
 
-## 2.4.1 正式镜像发布（待部署）
+## 2.4.2 正式发布与生产部署
+
+- 2026-12-07，`main` 构建源 `27acb438ba377cd3df26559d5ef33374b871f872`。附注 tag `2.4.2` 指向构建源。本版为**本地 `ENV_FILE=.env.example bash scripts/deploy.sh build-amd64` 手工构建**六张 `linux/amd64` 镜像并经 `push-amd64` 推送 Docker Hub，推送前确认 `:2.4.2` 六个标签均不存在；`verify-local-images`（8/8）、`verify-release-set` 及远端 manifest digest 与本地 `RepoDigests` 6/6 一致。
+- `release-set-2.4.2.txt` 原文件 SHA-256 为 `494f9b4d910da8398b62f46d97d7cad89fd474a2bd394193ddcb34df8cb8d94d`：
+  - `shuhao07/wangsh-backend:2.4.2` → `sha256:ed780bfc731e232e3f016842ff6dc1d02c3b0359f90ee4da2dc645ae0a2f1327`
+  - `shuhao07/wangsh-typst-worker:2.4.2` → `sha256:b7b6eab3b4837d3cb5bd10171865d09606bbee48eadc2a3dc05e15f9a997405a`
+  - `shuhao07/wangsh-pythonlab-worker:2.4.2` → `sha256:597e14e5b8648c34bcbf21373acdfa17f0c5fafa0f1ec483a3c40374ec7e8191`
+  - `shuhao07/pythonlab-sandbox:2.4.2` → `sha256:cf4488975f123f0d8277af8b2d925e58874edf4b3ebe8c0177c70f9b8df5909a`
+  - `shuhao07/wangsh-frontend:2.4.2` → `sha256:32e37cfa6ccad474bce5aa9f94767f5e19e3f0f7d460919ed920e3758f7aafaa`
+  - `shuhao07/wangsh-gateway:2.4.2` → `sha256:0c4fe8fb05b772c5aca569da9a4d5b2655862541dfbbdae8477c91f0feee4d54`
+- 主要变更：
+  - **后端与网关加固**：统一 `ai_agent.py` / `crud.py` 智能体两类统计口径（历史非 `dify` 归入 `general`）与真实 `count_agents` 分页；加固公开课包中文文件名编码（GB18030）与静态资产显式 MIME、允许管理员预览未发布公开课；替换 Python 3.13 / Pydantic v2 / SQLAlchemy 2 弃用写法（`datetime.utcnow`、`.dict()`、`.from_orm()`）；`gateway/Caddyfile` 消除反代层重复/冲突 `Cache-Control` 响应头，交由前端 Caddy 单源控制；无新增 Alembic 迁移。
+  - **前端兼容与全站视觉精修**：新增 `clipboard.ts`（兼容非 HTTPS 局域网与 Radix 弹窗焦点陷阱）并全站迁移；修复非 HTTPS 下 `crypto.randomUUID` 与 `BroadcastChannel` 异常并强化分析/助教 SSE 流解析及公开课上传失败自动回滚；重排后台侧栏分组、适配登录页窄屏布局并对齐智能体筛选与统计；统一柔化文字色 Token、收轻全站字重层次并收口 `ai-partner` 独立页语义配色。
+- 发布前验证：版本与环境一致性、仓库与网关合约（61/61）、后端迁移守卫、Python 治理（`--base-ref 24c90e6f`，0 errors）、定向 `pytest`（555 passed）、前端双目标 `type-check` / ESLint（0 errors）/ `token:check:ci`（20,310 引用 0 未定义）/ `ui:audit:ci`（105 命中过基线）/ `test:scripts`（43/43）/ `test:ai-partner`（59/59）/ Vitest（203 文件 / 1,424 用例）/ `build:check` 与隔离生产模拟 `SIM_VERSION=2.4.2 SIM_CLEANUP=true`（退出 0）全通过。
+- 生产切换与外网验收（`wangsh.cn` / `http://wangsh.cn:6608`）：2026-12-07 09:38–09:40 完成停写、配对备份 `/home/shuhao/wangsh-releases/2.4.2/backups/paired-20261207-093823`（`postgres.dump` 33M + `redis.rdb` 521K）及 6 张 `:2.4.2` 镜像（逐层与本地一致）经 `docker-compose.offline-2.4.2.json` 切换，`wangsh-postgres` 与 `wangsh-redis-1` 原容器及数据集未动，Alembic 版本维持 `20261206_0001`。外网核验 `/api/health` 返回 `2.4.2 healthy`、`/` 与 `/assets/*.js` 单条 `Cache-Control` 正常、`/games/ai-partner/` 200 且缺失资源 404、Playwright 4 路由 `0 pageErrors / 0 unexpectedHttpErrors`。回滚锚点保留为 `2.4.1`（`/home/shuhao/wangsh-releases/2.4.1/source/docker-compose.offline-2.4.1.json`）。
+
+## 2.4.1 正式发布与生产部署
 
 - 2026-12-07，`main` 构建源 `2ebae3cba16dd0a6f6c8538f184a7756efead0b5`。附注 tag `2.4.1` 指向构建源。本版为**本地 `ENV_FILE=.env.example bash scripts/deploy.sh build-amd64` 手工构建**六张 `linux/amd64` 镜像并经 `push-amd64` 推送 Docker Hub，推送前确认 `:2.4.1` 六个标签均不存在；`verify-local-images`、`verify-release-set` 及远端 manifest digest 与本地 `RepoDigests` 6/6 一致。
 - `release-set.txt` 原文件 SHA-256 为 `409719ef79b857b68a825ba4e2a342106ac18f6f09a867e581981f7aac2c7162`：
@@ -32,7 +48,7 @@
 - 主要变更（在 `2.4.0` 基础上完成全站 19 文件 UI/UX 精修）：
   - **限时测评与课堂互动重构**：`ClassroomDock` 专注弹窗由通天高度 `inset-y-6` 改为垂直居中自适应高度并合并三层冗余顶栏；`AssessmentPanel` 隐藏答题中无效刷新/置灰关闭按钮、改为分级语义倒计时、圆形字母徽章与高亮选项卡片、结果页左侧返回与空态兜底；`ClassroomPanel` 为“已提交”状态提供居中确认卡片并补充选项选中高亮与语义倒计时。
   - **全站交互与视觉细节打磨**：全局 Sonner 提示改至顶栏下方居中显示不再遮挡用户菜单；弹窗/抽屉关闭钮改为 `focus-visible` 消除鼠标点击聚焦绿框；`AIAgents` 自动展开当前/最近会话分组并平衡欢迎卡标题；修复 `MindmapGallery` 角标遮挡预览图、`EntrySearch` 模块原生图标、公开课创建弹窗中文上传框与对齐、会考模块自然数字排序、3 轴雷达图底部留白、`QuietTree` SVG 矢量图标替换及后台文案/筛选栏宽度细节。
-- 发布前验证：版本一致性（`2.4.1`）、工作流与环境合约（61 项）、双目标 `type-check`、ESLint 0 错误、`token:check:ci`（20,246 引用 0 未定义）、`ui:audit:ci`（111 命中过基线）、`test:scripts`、`test:ai-partner`（59/59）、Vitest（201 文件 / 1,414 用例）、`build:check` 与真实 Chromium `1440×900` 全页复核（0 `pageErrors`）全部通过；`verify-local-images`（8/8）、隔离生产模拟 `SIM_VERSION=2.4.1 SIM_CLEANUP=true bash scripts/deploy.sh simulate` 退出 0，`verify-release-set` 与远端 `RepoDigests` 6/6 一致。当前仅完成镜像推送，尚未部署生产（从 `2.3.3` 升级含迁移 `20261206_0001_open_lesson_packages_and_relay.py`）。
+- 发布前验证：版本一致性（`2.4.1`）、工作流与环境合约（61 项）、双目标 `type-check`、ESLint 0 错误、`token:check:ci`（20,246 引用 0 未定义）、`ui:audit:ci`（111 命中过基线）、`test:scripts`、`test:ai-partner`（59/59）、Vitest（201 文件 / 1,414 用例）、`build:check` 与真实 Chromium `1440×900` 全页复核（0 `pageErrors`）全部通过；`verify-local-images`（8/8）、隔离生产模拟 `SIM_VERSION=2.4.1 SIM_CLEANUP=true bash scripts/deploy.sh simulate` 退出 0，`verify-release-set` 与远端 `RepoDigests` 6/6 一致。该版本随后于 2026-12-07 01:07 完成 `wangsh.cn` 生产部署并将数据库迁移至 `20261206_0001_open_lesson_packages_and_relay.py`，现已由 `2.4.2` 接替上线。
 
 ## 2.4.0 正式镜像发布（已由 2.4.1 跳过部署）
 
