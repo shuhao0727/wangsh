@@ -11,13 +11,26 @@
 2026-10-31 及更早的未发布批次记录已删除（lucid 工作树已删除、改动未合入 main）。
 2026-10-24 及更早的正式版本记录见 发布历史（正文已清理）。
 
-近期版本：[2.5.0](#250-正式发布与生产部署)、[2.4.2](#242-正式发布与生产部署)、[2.4.1](#241-正式发布与生产部署)、[2.4.0](#240-正式镜像发布已由-241-跳过部署)、[2.3.3](#233-正式发布与生产部署)、[2.3.2](#232-正式镜像发布已由-233-跳过部署)、[2.3.1](#231-正式发布与生产部署)、[2.3.0](#230-正式发布与生产切换)、[2.2.13](#2213-正式镜像发布)、[2.2.12](#2212-正式镜像发布)、[2.2.11](#v2211安全修复与复审修复2026-11-17-镜像已发布生产待部署)、[2.2.10](#v2210pythonlab-调试容器断网与启动恢复2026-11-06-已部署)、[2.2.9](#v229228-审查修复2026-11-06-已部署)、[2.2.8](#v228linux-docker内dap通道2026-11-04-已部署)、
+近期版本：[2.5.1](#251-正式发布与生产部署)、[2.5.0](#250-正式发布与生产部署)、[2.4.2](#242-正式发布与生产部署)、[2.4.1](#241-正式发布与生产部署)、[2.4.0](#240-正式镜像发布已由-241-跳过部署)、[2.3.3](#233-正式发布与生产部署)、[2.3.2](#232-正式镜像发布已由-233-跳过部署)、[2.3.1](#231-正式发布与生产部署)、[2.3.0](#230-正式发布与生产切换)、[2.2.13](#2213-正式镜像发布)、[2.2.12](#2212-正式镜像发布)、[2.2.11](#v2211安全修复与复审修复2026-11-17-镜像已发布生产待部署)、[2.2.10](#v2210pythonlab-调试容器断网与启动恢复2026-11-06-已部署)、[2.2.9](#v229228-审查修复2026-11-06-已部署)、[2.2.8](#v228linux-docker内dap通道2026-11-04-已部署)、
 [2.2.2](#v222ai-伙伴评分真正可用2026-10-29-0950-已部署)、
 [2.2.1](#v221dify-连续对话与评分修复s4-缺陷性能与前端体验2026-10-28-2339-已部署)、
 [2.2.0](#v220代码审查瘦身热点归类与使用记录详情2026-10-26-2052-部署)。
 
 历史命令中的 `build_images.sh` 已删除，仅供追溯；当前构建入口为
 `scripts/deploy.sh build` 或 `scripts/deploy.sh build-amd64`。
+
+## 2.5.1 正式发布与生产部署
+
+- 2026-12-08，`main` 修复提交 `7a830d33`、构建源 `b250e2b6a50b5bafd313ceb3aa97c29729e3eaa9`。附注 tag `2.5.1`（对象 `fbc6bba99c7f0680da4e32feea2edf9ceda0c9fa`）指向构建源。本版为**本地 `ENV_FILE=.env.example bash scripts/deploy.sh build-amd64` 构建**四张 `linux/amd64` 业务镜像并经 `push-amd64` 推送 Docker Hub，推送前确认 `:2.5.1` 四个标签均不存在；`verify-local-images`（6/6 `linux/amd64`）、`verify-release-set` 及远端 manifest digest 与本地 `RepoDigests` 4/4 一致。
+- `release-set-2.5.1.txt` 原文件 SHA-256 为 `f2577d79067e250f3df8fb6e00334e825737adb91a73f66d1b4f84b456c3f081`：
+  - `shuhao07/wangsh-backend:2.5.1` → `sha256:5b52e37194fd0319a9304d341be3f99c6c7d003e18507dd9bbeb2efa0c04c134`
+  - `shuhao07/wangsh-typst-worker:2.5.1` → `sha256:23977c619d016b8c82a1e9a404f6d711d8566199b06c0220f8e551595547c136`
+  - `shuhao07/wangsh-frontend:2.5.1` → `sha256:61f5e68f6873b4ff81c863b3e7f0bb3d58ada64f08616c426120f5330c6488c7`
+  - `shuhao07/wangsh-gateway:2.5.1` → `sha256:6a5e9491af0a807ae1ef16f8fcd61fb1b98c6f61476123b37aef2c64fece8f9f`
+- 主要变更：
+  - **Dify Agent 双重拼接修复（三层去重）与流式请求头加固**：针对 Dify `agent-chat` 应用在 `agent_message` 分片后于 `message_end` 前追加整段 `message` 汇总帧导致的答案 2× 重复问题，分别在流式解析层（`chat_stream_dify_helpers.py`）、后端落库聚合层（`chat_persistence.py` / `chat_stream_helpers.py` `dedupe_agent_summary_delta`）及前端流引擎（`useStreamEngine.ts` `appendDedupedTrailingMessage`）实现精确/前缀去重；同时在 `DifyProvider.build_stream_headers()` 为 Dify SSE 显式添加 `Accept: text/event-stream` 与 `Accept-Encoding: identity`（保留 Chatflow `workflow_started`/`node_*` 节点流式展示）。无新增 Alembic 迁移。
+- 发布前验证：版本与环境一致性（`2.5.1`）、脚本合同测试、`gateway/tests/test_caddy_config.sh`（PASS）、后端迁移守卫（56 文件）、Python 治理（`--base-ref a724167d`，`errors=0`）、后端 `tests/ai_agents/`（`399 passed`）与独立端点安全合同（`19 tests OK`）、前端双目标 `type-check` / ESLint（`0 errors`）/ `token:check:ci`（`0 undefined / 20204 references`）/ `ui:audit:ci`（`85 hits / 818 files` 过基线）/ `test:scripts`（`38` passed）/ `test:ai-partner`（`4 files / 59 passed`）/ 全仓 Vitest（`166 files / 1201 passed`，重跑首轮瞬态计时波动 `RollCallPlayer.test.tsx` 7/7 后全绿）/ `build:check`（312 chunks，Entry JS raw `641.5 KB` / Worker JS raw `1615.2 KB` / Total JS raw `15361.2 KB`），以及本机隔离生产模拟 `SIM_VERSION=2.5.1 SIM_CLEANUP=true`（退出 0，清理零残留）全通过。
+- 生产切换与局域网验收（`192.168.5.3` / `http://192.168.5.3:6608`）：2026-12-08 22:08–22:10 完成停写、配对备份 `/home/shuhao/wangsh-releases/2.5.1/backups/paired-20261208-220817`（`postgres.dump` 34M 经 `pg_restore --list` 校验 + `redis.rdb` 504K），4 张镜像与本机 `4/4` 逐层及 `Config` 一致，经 `docker-compose.offline-2.5.1.json` 按批切换 4 个应用容器全部 `healthy`（均无 `/var/run/docker.sock` 挂载）。`wangsh-postgres` 与 `wangsh-redis-1` 原容器（`StartedAt=2026-12-06T13:05:27...`）及数据集未动，Alembic 保持 `20261208_0003 (head)`，`current` 已切换指向 `2.5.1/source`；`wangsh-typst-worker` `celery inspect ping` 返回 `OK pong`，4 容器近 5 分钟日志 0 报错。局域网核验 `/api/health` 返回 `2.5.1 healthy`、`/` 与 `/assets/index-BsIo-yS-.js` 单条 `Cache-Control`、匿名 `/api/v1/auth/me` 与 `/api/v1/ai-agents/active` 均 `401`、`/games/ai-partner/` `200` 且缺失资源 `404`；容器内只读实流探针（无任何落库写入）实测 `#26 图形打印` 产出 2 条 `agent_message` 且无后续重复 `message` 汇总帧（答案 75 字无 2× 重复）、`#19 顺序结构` 正常流式返回 `workflow_started`/`node_*` 与 51 条 `message` 分片（65 字）。回滚锚点保留为 `2.5.0`（`/home/shuhao/wangsh-releases/2.5.0/source/docker-compose.offline-2.5.0.json`、服务器已驻留 `:2.5.0` 镜像及本次 `paired-20261208-220817` 备份，无库表结构变更）。
 
 ## 2.5.0 正式发布与生产部署
 
