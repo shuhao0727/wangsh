@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { logger } from "@services/logger";
-import { Terminal } from "xterm";
-import { FitAddon } from "xterm-addon-fit";
-import "xterm/css/xterm.css";
+import { Terminal } from "@xterm/xterm";
+import { FitAddon } from "@xterm/addon-fit";
+import { SearchAddon } from "@xterm/addon-search";
+import "@xterm/xterm/css/xterm.css";
+import { TerminalSearchBar, useTerminalSearch } from "./TerminalSearchBar";
 import type { PyodideTerminalBridge } from "../hooks/usePyodideRunner";
 
 interface XTermInternal {
@@ -31,6 +33,7 @@ const PyodideTerminal = React.forwardRef<PyodideTerminalHandle, { bridge: Pyodid
     const hostRef = useRef<HTMLDivElement | null>(null);
     const termRef = useRef<Terminal | null>(null);
     const fitRef = useRef<FitAddon | null>(null);
+    const searchAddonRef = useRef<SearchAddon | null>(null);
     const fitRafRef = useRef<number | null>(null);
     const fitDebounceRef = useRef<number | null>(null);
     const inputBufRef = useRef("");
@@ -134,6 +137,20 @@ const PyodideTerminal = React.forwardRef<PyodideTerminalHandle, { bridge: Pyodid
       } catch {}
     }, []);
 
+    const focusTerminal = useCallback(() => {
+      termRef.current?.focus();
+    }, []);
+    const {
+      searchOpen,
+      searchQuery,
+      openSearch,
+      closeSearch,
+      handleQueryChange,
+      findNext,
+      findPrevious,
+      handleContainerKeyDownCapture,
+    } = useTerminalSearch({ searchAddonRef, onFocusTerminal: focusTerminal });
+
     useImperativeHandle(
       ref,
       () => ({
@@ -214,7 +231,9 @@ const PyodideTerminal = React.forwardRef<PyodideTerminalHandle, { bridge: Pyodid
       scrollback: 4000,
     });
     const fit = new FitAddon();
+    const searchAddon = new SearchAddon();
     term.loadAddon(fit);
+    term.loadAddon(searchAddon);
     term.open(host);
     requestAnimationFrame(() => {
       try {
@@ -224,6 +243,7 @@ const PyodideTerminal = React.forwardRef<PyodideTerminalHandle, { bridge: Pyodid
     });
     termRef.current = term;
     fitRef.current = fit;
+    searchAddonRef.current = searchAddon;
     terminalDisposedRef.current = false;
     termEpochRef.current += 1;
     trace("terminal_init");
@@ -296,6 +316,7 @@ const PyodideTerminal = React.forwardRef<PyodideTerminalHandle, { bridge: Pyodid
       termEpochRef.current += 1;
       termRef.current = null;
       fitRef.current = null;
+      searchAddonRef.current = null;
       try {
         onData.dispose();
       } catch {}
@@ -330,7 +351,21 @@ const PyodideTerminal = React.forwardRef<PyodideTerminalHandle, { bridge: Pyodid
   }, [bridge, canInit, fontSize, readTerminalTheme, requestFit, scheduleRefreshGutter, trace]);
 
   return (
-    <div style={{ width: "100%", height: "100%", display: "flex", overflow: "hidden", background: "var(--ws-color-bg)" }} onClick={() => termRef.current?.focus()}>
+    <div
+      className="relative"
+      style={{ width: "100%", height: "100%", display: "flex", overflow: "hidden", background: "var(--ws-color-bg)" }}
+      onClick={() => termRef.current?.focus()}
+      onKeyDownCapture={handleContainerKeyDownCapture}
+    >
+      <TerminalSearchBar
+        open={searchOpen}
+        query={searchQuery}
+        onOpen={openSearch}
+        onClose={closeSearch}
+        onQueryChange={handleQueryChange}
+        onFindNext={findNext}
+        onFindPrevious={findPrevious}
+      />
       {showLineNumbersOn ? (
         <div
           style={{

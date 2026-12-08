@@ -73,8 +73,9 @@ function manualChunkForModule(id: string) {
   }
 
   if (
-    isPackage("xterm") ||
-    isPackage("xterm-addon-fit")
+    isPackage("@xterm/xterm") ||
+    isPackage("@xterm/addon-fit") ||
+    isPackage("@xterm/addon-search")
   ) {
     return "terminal-vendor";
   }

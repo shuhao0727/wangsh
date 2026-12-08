@@ -314,7 +314,11 @@ export function useDapRunner(params: { code: string; debugMap: DebugMap | null; 
     lifecycleEpochRef.current += 1;
     terminalReadinessRef.current.reset();
   }, []);
-  const onTerminalConnection = useCallback(({ sessionId, ready }: TerminalConnectionState) => {
+  const onTerminalConnection = useCallback(({ sessionId, ready, fatalError }: TerminalConnectionState) => {
+    if (fatalError) {
+      terminalReadinessRef.current.fail(sessionId, fatalError);
+      return;
+    }
     terminalReadinessRef.current.update(sessionId, ready);
   }, []);
   const runControlGenerationRef = useRef(0);

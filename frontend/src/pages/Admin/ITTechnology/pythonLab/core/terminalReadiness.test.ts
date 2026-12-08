@@ -63,3 +63,22 @@ test("only the dedicated binary frame is control; user stdout is never swallowed
   expect(isTerminalReadyFrame(Uint8Array.from([56, 10]).buffer)).toBe(false);
   expect(isTerminalReadyFrame(Uint8Array.from([0xff]).buffer)).toBe(false);
 });
+
+test("fatal failure immediately rejects in-flight and subsequent waits without waiting for timeout", async () => {
+  vi.useFakeTimers();
+  const gate = createTerminalReadiness();
+  gate.select("one");
+  const waiting = gate.wait("one", 10_000);
+  gate.fail("other", "should be ignored");
+  gate.fail("one", "终端附着失败（Code: 4500）");
+  await expect(waiting).rejects.toThrow("终端附着失败（Code: 4500）");
+
+  // Subsequent wait on the failed session also fails immediately before timeout.
+  await expect(gate.wait("one", 10_000)).rejects.toThrow("终端附着失败（Code: 4500）");
+
+  // Selecting a new session clears prior fatal error.
+  gate.select("two");
+  gate.update("two", true);
+  await expect(gate.wait("two", 10_000)).resolves.toBeUndefined();
+  gate.reset();
+});

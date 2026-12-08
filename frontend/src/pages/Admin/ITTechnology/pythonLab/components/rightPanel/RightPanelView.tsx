@@ -150,6 +150,11 @@ export const RightPanel = React.memo(function RightPanel() {
   const handleTerminalReady = useCallback((ready: boolean) => {
     if (terminalSessionId) onTerminalConnection({ sessionId: terminalSessionId, ready });
   }, [onTerminalConnection, terminalSessionId]);
+  const handleTerminalFatal = useCallback((reason: string) => {
+    if (terminalSessionId) {
+      onTerminalConnection({ sessionId: terminalSessionId, ready: false, fatalError: reason });
+    }
+  }, [onTerminalConnection, terminalSessionId]);
   const shouldUseBackendTerminal = resolveShouldUseBackendTerminal({ activeRunnerKind, sessionId: runner.sessionId });
 
   const controlMatrix = useMemo(() => resolveDebugControlMatrix(runner.status, debugCapabilities), [debugCapabilities, runner.status]);
@@ -629,7 +634,14 @@ export const RightPanel = React.memo(function RightPanel() {
                 {!shouldUseBackendTerminal && terminalBridge ? (
                   <PyodideTerminal ref={terminalUiRef as any} bridge={terminalBridge} fontSize={editorFontSize} showLineNumbers />
                 ) : terminalWsUrl ? (
-                  <XtermTerminal ref={terminalUiRef as any} wsUrl={terminalWsUrl} onConnectionReady={handleTerminalReady} fontSize={editorFontSize} showLineNumbers />
+                  <XtermTerminal
+                    ref={terminalUiRef as any}
+                    wsUrl={terminalWsUrl}
+                    onConnectionReady={handleTerminalReady}
+                    onConnectionFatal={handleTerminalFatal}
+                    fontSize={editorFontSize}
+                    showLineNumbers
+                  />
                 ) : (
                   <div className="h-full flex items-center justify-center">
                     <span className="text-sm text-text-tertiary">

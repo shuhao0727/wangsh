@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { canFocusTerminal } from "./terminalVisibility";
 import { logger } from "@services/logger";
-import { isTerminalReadyFrame } from "../core/terminalReadiness";
-import type { Terminal } from "xterm";
-import type { FitAddon } from "xterm-addon-fit";
+import { getTerminalFatalCloseMessage, isTerminalReadyFrame } from "../core/terminalReadiness";
+import type { Terminal } from "@xterm/xterm";
+import type { FitAddon } from "@xterm/addon-fit";
+import type { SearchAddon } from "@xterm/addon-search";
+import "@xterm/xterm/css/xterm.css";
+import { TerminalSearchBar, useTerminalSearch } from "./TerminalSearchBar";
 
 const MAX_PENDING_STDIN_CHARS = 64 * 1024;
 
@@ -26,10 +29,11 @@ interface XtermTerminalProps {
   fontSize?: number;
   showLineNumbers?: boolean;
   onConnectionReady?: (ready: boolean) => void;
+  onConnectionFatal?: (reason: string, code: number) => void;
 }
 
 const XtermTerminal = React.forwardRef<XtermTerminalHandle, XtermTerminalProps>(function XtermTerminal(
-  { wsUrl, className, onClear: _onClear, fontSize = 14, showLineNumbers, onConnectionReady },
+  { wsUrl, className, onClear: _onClear, fontSize = 14, showLineNumbers, onConnectionReady, onConnectionFatal },
   ref
 ) {
   const showLineNumbersOn = showLineNumbers !== false;
@@ -39,6 +43,7 @@ const XtermTerminal = React.forwardRef<XtermTerminalHandle, XtermTerminalProps>(
   const containerRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<TerminalInternal | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
+  const searchAddonRef = useRef<SearchAddon | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectRef = useRef<number | null>(null);
   const reconnectAttemptsRef = useRef(0);
@@ -53,6 +58,25 @@ const XtermTerminal = React.forwardRef<XtermTerminalHandle, XtermTerminalProps>(
   const termEpochRef = useRef(0);
   const terminalDisposedRef = useRef(true);
   const fontSizeRef = useRef(fontSize);
+  const onConnectionFatalRef = useRef(onConnectionFatal);
+
+  useEffect(() => {
+    onConnectionFatalRef.current = onConnectionFatal;
+  }, [onConnectionFatal]);
+
+  const focusTerminal = useCallback(() => {
+    terminalRef.current?.focus();
+  }, []);
+  const {
+    searchOpen,
+    searchQuery,
+    openSearch,
+    closeSearch,
+    handleQueryChange,
+    findNext,
+    findPrevious,
+    handleContainerKeyDownCapture,
+  } = useTerminalSearch({ searchAddonRef, onFocusTerminal: focusTerminal });
 
   const getTerminalTheme = useCallback(() => {
     try {
@@ -324,11 +348,10 @@ const XtermTerminal = React.forwardRef<XtermTerminalHandle, XtermTerminalProps>(
       if (!container.ownerDocument?.contains(container)) return;
 
       void Promise.all([
-        import(/* webpackChunkName: "xterm" */ "xterm"),
-        import(/* webpackChunkName: "xterm" */ "xterm-addon-fit"),
-        // @ts-ignore
-        import(/* webpackChunkName: "xterm" */ "xterm/css/xterm.css"),
-      ]).then(([{ Terminal }, { FitAddon }]) => {
+        import(/* webpackChunkName: "xterm" */ "@xterm/xterm"),
+        import(/* webpackChunkName: "xterm" */ "@xterm/addon-fit"),
+        import(/* webpackChunkName: "xterm" */ "@xterm/addon-search"),
+      ]).then(([{ Terminal }, { FitAddon }, { SearchAddon }]) => {
         if (disposed) return;
         if (!containerRef.current || terminalRef.current) return;
         const container = containerRef.current;
@@ -347,7 +370,9 @@ const XtermTerminal = React.forwardRef<XtermTerminalHandle, XtermTerminalProps>(
         });
 
       const fitAddon = new FitAddon();
+      const searchAddon = new SearchAddon();
       term.loadAddon(fitAddon);
+      term.loadAddon(searchAddon);
       try {
         term.open(container);
       } catch {
@@ -371,6 +396,7 @@ const XtermTerminal = React.forwardRef<XtermTerminalHandle, XtermTerminalProps>(
 
       terminalRef.current = term;
       fitAddonRef.current = fitAddon;
+      searchAddonRef.current = searchAddon;
       termEpochRef.current += 1;
       terminalDisposedRef.current = false;
       setTerminalReadyEpoch(termEpochRef.current);
@@ -382,6 +408,7 @@ const XtermTerminal = React.forwardRef<XtermTerminalHandle, XtermTerminalProps>(
         termEpochRef.current += 1;
         terminalRef.current = null;
         fitAddonRef.current = null;
+        searchAddonRef.current = null;
         setTerminalReadyEpoch(0);
         trace("terminal_cleanup_start");
         inputDisposable.dispose();
@@ -489,25 +516,20 @@ const XtermTerminal = React.forwardRef<XtermTerminalHandle, XtermTerminalProps>(
               clearTimers();
               trace("ws_close", { code: ev.code });
               if (disposed) return;
+              const fatalMessage = getTerminalFatalCloseMessage(ev.code);
+              if (fatalMessage) {
+                onConnectionFatalRef.current?.(fatalMessage, ev.code);
+                pendingInputRef.current = "";
+                if (!terminalDisposedRef.current && term?.element?.isConnected) {
+                  term.write(`\r\n${fatalMessage}\r\n`);
+                  scheduleRefreshGutter();
+                }
+                return;
+              }
               if (terminalDisposedRef.current) return;
               const termElement = term?.element;
               if (!termElement || !termElement.isConnected) return;
-              const fatalCodes = new Set([4401, 4403, 4404, 4500]);
               if (ev.code !== 1000) {
-                  if (fatalCodes.has(ev.code)) {
-                      if (ev.code === 4500) {
-                        term.write("\r\n终端附着失败（Code: 4500），请点击“运行”重建会话。\r\n");
-                      } else if (ev.code === 4401) {
-                        term.write("\r\n登录态失效（Code: 4401），请重新登录后再试。\r\n");
-                      } else if (ev.code === 4403) {
-                        term.write("\r\n无权访问该会话终端（Code: 4403）。\r\n");
-                      } else if (ev.code === 4404) {
-                        term.write("\r\n会话不存在或已结束（Code: 4404）。\r\n");
-                      }
-                      scheduleRefreshGutter();
-                      pendingInputRef.current = "";
-                      return;
-                  }
                   const attempts = reconnectAttemptsRef.current + 1;
                   reconnectAttemptsRef.current = attempts;
                   const delay = Math.min(8000, 500 * Math.pow(2, Math.min(attempts - 1, 4)));
@@ -625,10 +647,20 @@ const XtermTerminal = React.forwardRef<XtermTerminalHandle, XtermTerminalProps>(
 
   return (
     <div
-      className={className}
+      className={className ? `relative ${className}` : "relative"}
       style={{ height: "100%", width: "100%", overflow: "hidden", display: "flex", background: "var(--ws-color-bg)" }}
       onClick={() => terminalRef.current?.focus()}
+      onKeyDownCapture={handleContainerKeyDownCapture}
     >
+      <TerminalSearchBar
+        open={searchOpen}
+        query={searchQuery}
+        onOpen={openSearch}
+        onClose={closeSearch}
+        onQueryChange={handleQueryChange}
+        onFindNext={findNext}
+        onFindPrevious={findPrevious}
+      />
       {showLineNumbersOn ? (
         <div
           style={{
