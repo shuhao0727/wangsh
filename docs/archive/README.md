@@ -19,12 +19,14 @@
 | `testing/` | 按日期保留的详细测试证据 |
 | `releases/` | 早期发布说明与构建记录 |
 | `scripts/` | 脚本退出与归档记录 |
+| `features/` | 已退役功能的说明与 Prompt 归档 |
 
 ## 已归档正文
 
 | 文件 | 内容 |
 |---|---|
 | [testing/2026-12-03-release-233.md](testing/2026-12-03-release-233.md) | 2.3.3 直接升版生产切换（跳过 2.3.2）、CI 复核、配对备份、隔离迁移演练、Alembic `20261202_0001` 正式升级与切流健康核验 |
+| [features/chain_agent.md](features/chain_agent.md) | 学生问题链分析 Agent 指令文档（随 AI 智能体板块 2026-12 瘦身重构退役归档） |
 | [截至 2026-12-02 的测试批次记录](testing/2026-12-02-test-status-batches.md) | 原测试摘要全文，含三门课逐批验收、桌面 UI、发布与修复复验、历史门禁计数及未覆盖项 |
 | [testing/2026-12-02-release-231.md](testing/2026-12-02-release-231.md) | 2.3.1 本地手工构建与生产切换、六镜像局域网传输、配对备份隔离恢复，以及 32 个交互课堂部署后验收 |
 | [plans/2026-12-02-it-technology-interactive-labs.md](plans/2026-12-02-it-technology-interactive-labs.md) | 信息技术三门课 32 个交互情景实验台总方案（4 期全部完成，随 2.3.1 部署后归档） |

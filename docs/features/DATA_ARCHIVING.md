@@ -225,6 +225,6 @@ LIMIT 10;
 
 ## 相关文档
 
-- [Celery 异步分析任务](AI_AGENTS.md#深度分析异步任务)
+- [AI 智能体模块](AI_AGENTS.md)
 - [数据库性能指南](../development/DATABASE_PERFORMANCE_GUIDE.md)
 - [系统监控](../operations/MONITORING.md)

@@ -340,13 +340,12 @@ Dify 长流使用 Redis 分布式租约，默认每个智能体最多 20 条活�
 
 ### 统计分析
 
-- **热门问题分析**：识别高频问题
-- **学生问题链分析**：追踪学生提问路径
+- **热门问题分析**：识别课堂高频问题与生成性问题
 - **使用趋势**：按时间统计使用量
 
 ### AgentData 深度分析
 
-热点问题与学生问题链不再共用一套任务单分析逻辑：
+AgentData 管理工作区收口为「使用记录」与「热点问题分析」双视图；原学生问题链分析（`student_chains` / `chain_v2`）、多课时对比与 legacy 任务单写入路由已退役归档：
 
 - 热点问题分析生成 `hot_v2` 结果，先从 `znt_conversations` 联表 `sys_users` 构建事件，再区分教师/admin/super_admin 提问和学生问题，输出词云、热点主题、时序桶、教师锚点、爆发点、完整课程热点序列和证据索引。
 - `hot_v2` 的热点主统计使用质量筛选后的学生问题：原始问题保留在 `student_question_events` 和 `evidence_index` 中，并通过 `quality_label` / `quality_reason` 标记 `valid_question`、`prompt_echo`、`duplicate`、`off_track`、`too_short` 等状态；任务单回声、短时间重复、明显闲聊不会进入主题、词云和时间线。
@@ -357,12 +356,9 @@ Dify 长流使用 Redis 分布式租约，默认每个智能体最多 20 条活�
 - 学生问题的教师锚点不再只按最近时间匹配：关联分数由时间接近 `0.55`、语义词重合 `0.30`、同一会话 `0.15` 组成；允许学生问题早于教师问题最多 120 秒作为时钟误差容错，但会降低时间分。结果附带 `teacher_anchor_score`、`teacher_anchor_confidence`、`teacher_anchor_match_type` 和 `teacher_anchor_reason`。置信度阈值为 `high >= 0.70`、`medium >= 0.45`，低置信度只能作为待复核线索。
 - 主题附带 `hotness_components`、`hotness_explanation` 和 `score_basis`，时间桶/课程阶段保留教师锚点 ID、分数、置信度和原因。`teacher_anchor_match_count`、`teacher_anchor_coverage` 和 `teacher_anchor_confidence_distribution` 统一只基于 `included_in_analysis=true` 的有效学生事件计算；被质量筛选排除的事件仍保留在证据中，但不进入热点锚点统计。`teacher_anchor_coverage` 只表示可解释关联覆盖率，不代表教师教学效果或因果关系；对外保存的 `teacher_questions` / `teacher_mainline` 不包含用于匹配的内部词项。
 - 新生成的 `hot_v2` 结果额外保存 `analysis_audit`：明确记录分析原始事件数、原始学生事件数、有效问题数、排除事件数、教师锚点统计分母、匹配数、置信度统计总数和 `warnings`。`teacher_anchor_statistics_consistent=false` 或存在 warning 时，前端只提示复核，不自行修正后端口径；旧记录没有该字段时标记为“未记录”，不伪造审计结论。
-- 学生问题链分析生成 `chain_v2` 结果，以教师提问为主线锚点，按时间邻近、同会话顺序和术语相似度把学生问题归属到澄清、跟进、应用、调试、质疑、迁移、延伸、偏离等关系，输出 AI 主问题链、逐学生链路摘要、语义光束图节点/边/泳道和证据索引。
-- 分析提示词模板存放在 `agent_analysis_prompt_templates`，按 `hot_questions` / `student_chains` 分类管理，管理员可以新增、编辑、删除模板。
+- 分析提示词模板存放在 `agent_analysis_prompt_templates`，按 `hot_questions` 分类管理，管理员可以新增、编辑、删除模板。
 - v1 不引入向量数据库；当前以 SQL 结构化提取、规则聚类、时间关系和可追溯 evidence 为主，后续可在不改变结果契约的前提下增加 embedding 缓存。
-- legacy、热点和学生问题链三张分析表使用独立自增主键，不能用同一个整数 ID 跨表
-  猜测记录。legacy 路由只操作 legacy 表；typed 删除仅在业务字段、创建时间、任务单和
-  结果快照唯一匹配时清理 legacy 双写副本。
+- 热点分析独立使用 `hot_question_analyses` 主键；历史 `task_analyses` / `student_chain_analyses` 表结构保留但不提供写入、双写或兼容查询。
 
 ### 热点结果页的时间视图
 
@@ -371,49 +367,12 @@ Dify 长流使用 Redis 分布式租约，默认每个智能体最多 20 条活�
 - 教师提问在独立时间轨道定位，悬停显示原问；与学生提问的先后关系不代表因果关系。点击柱形查看该时段全部有效原问，点击折线仅查看迁移、延伸原问，也可通过时段选择框访问；旧记录只保存典型摘要时明确标注，不能还原全部原问或逐条分类。
 - 全程参与人数优先使用保存的去重摘要，必要时仅从完整有效事件按学生身份去重，不累加或取各桶人数最大值。说明、统计审计与任务单默认折叠，词云、评分、排行和长篇诊断退出主视图；底层分析结果保持原合同。
 - HTML、Markdown 导出与页面使用同一时间统计模型，保留时段、有效提问、其中生成性、参与人数及缺失数据说明；HTML 对动态文本进行转义。
-- 多课时对比页复用上述时间模型，按各记录首个有效时段计算相对分钟，不将稀疏桶序号当时间；Bloom 优先兼容旧总分布，否则汇总已保存桶分布，未保存的分布不伪造为零。概览、Bloom 横轴、时序图例与提示统一使用短标题及记录编号 `#id`，同前缀记录可独立识别和切换。**状态说明**：真实时间分钟与 Bloom 缺省保持 `null` 已自 2.2.5–2.2.8（`8be5c03`/`b9cbd53`）发布；按记录各自首个有效时段对齐（C-R1）、三处 `#id` 统一显示及 Bloom 桶分布汇总兜底（C-R2）已在本地工作区补齐实现。
 
-### 深度分析异步任务
+### 深度分析异步任务（已退役）
 
-热点问题和学生问题链各有独立 Celery 任务，复用上节的分析管线。以下是默认
-`/api/v1` 前缀下的完整路径，全部使用 `require_admin` 校验管理员权限：
+原基于 Celery 的深度分析异步接口（`/api/v1/ai-agents/analyses/hot-questions/async`、`/analyses/student-chains/async`、`/analyses/tasks*`）及对应后端模块 `analysis_async.py`、`tasks/agent_analysis.py` 已退役并移除；现行热点问题分析统一使用管理员同步/SSE 流式分析入口，具体接口契约以 [API 合同](../development/API.md) 为准。
 
-| 方法 | 路径 | 用途 |
-|---|---|---|
-| POST | `/api/v1/ai-agents/analyses/hot-questions/async` | 提交热点分析，返回 `task_id` 和 `pending` |
-| POST | `/api/v1/ai-agents/analyses/student-chains/async` | 提交学生问题链分析，返回 `task_id` 和 `pending` |
-| GET | `/api/v1/ai-agents/analyses/tasks/{task_id}` | 查询排队、进度、完成结果或失败信息 |
-| DELETE | `/api/v1/ai-agents/analyses/tasks/{task_id}` | 请求撤销尚未就绪的任务 |
-| GET | `/api/v1/ai-agents/analyses/tasks` | 列出已保存的分析记录 |
-
-两个提交接口都要求 `agent_id`、ISO 格式的 `start_at` 和 `end_at`；热点分析另要求
-`task_sheet`，并支持 `bucket_seconds`。问题链分析支持可选任务单与 `merge_threshold`。
-班级、教师标记、自定义提示词和标题等字段以路由 schema 与 [API 合同](../development/API.md)
-为准。提交时会把当前管理员 ID 传入任务的 `created_by`。
-
-查询状态返回 `pending`、`progress`、`completed` 或 `failed`。完成结果包含
-`analysis_id`，持久化结果分别进入 `HotQuestionAnalysis` 和 `StudentChainAnalysis`。
-仅收到 `task_id` 不代表模型调用或结果落库已经完成。
-
-取消接口在任务已就绪时返回 `success: false`；其他情况调用 Celery
-`revoke(terminate=True)`。撤销请求不能作为数据库已回滚、结果未写入或 worker 已停止的证明，
-需要结合最终任务状态与分析记录核验。
-
-当前 main 的列表接口读取数据库中的分析记录，不提供运行中队列清单。指定 `analysis_type` 为
-`hot_questions` 或 `student_chains` 时应用 `skip`、`limit`；未指定时分别取两类各
-`limit // 2` 条并合并。响应 `total` 是筛选集合完整计数。分页实现见下文“分析列表分页”，已随 2.2.5–2.2.8 发布；真实 PostgreSQL 验收以当前测试状态为准。
-
-运行依赖 Redis broker/result backend、Celery worker 和数据库；配置、启动、超时与运行检查
-统一遵循 [部署指南](../operations/DEPLOY.md)，不在本文复制启动命令。
-实现入口为 `backend/app/api/endpoints/agents/ai_agents/analysis_async.py` 和
-`backend/app/tasks/agent_analysis.py`，任务注册由 `backend/app/core/celery_app.py` 维护。
-维护用例 `backend/tests/ai_agents/test_async_analysis.py` 检查签名、路由与 schema；
-真实模型、队列进度、失败/撤销和落库仍需专项端到端验证，结果只记入
-[TEST_STATUS.md](../testing/TEST_STATUS.md)。
-
-数据库索引、归档与输入防护分别由 [数据库性能指南](../development/DATABASE_PERFORMANCE_GUIDE.md)、
-[DATA_ARCHIVING.md](DATA_ARCHIVING.md) 和 [XSS_PROTECTION.md](../security/XSS_PROTECTION.md) 维护。
-历史分析报告中的容量、提速倍数和缓存收益是当时的估算或快照，未经当前负载复跑不能作为性能承诺。
+数据库索引、归档与输入防护分别由 [数据库性能指南](../development/DATABASE_PERFORMANCE_GUIDE.md)、[DATA_ARCHIVING.md](DATA_ARCHIVING.md) 和 [XSS_PROTECTION.md](../security/XSS_PROTECTION.md) 维护，部署与运行检查遵循 [部署指南](../operations/DEPLOY.md)，实测状态见 [TEST_STATUS.md](../testing/TEST_STATUS.md)。
 
 ### 安全策略
 
@@ -450,10 +409,6 @@ Dify 长流使用 Redis 分布式租约，默认每个智能体最多 20 条活�
 - `xxx` 在"模型不存在类 404"或 `429/5xx` 时可回退尝试 `xxx:free`
 
 ---
-
-### 分析列表分页（2026-10-31 lucid 修正，已随 2.2.5–2.2.8 发布）
-
-`GET /api/v1/ai-agents/analyses/tasks` 的混合列表由数据库对两类元数据 `UNION ALL`，统一按 `created_at DESC NULLS LAST`、`type ASC`、`id DESC` 排序后执行 `skip`/`limit`；类型筛选使用相同次序。`total` 为筛选集合完整计数，空页也保留总数。`skip >= 0`、`1 <= limit <= 100`，每次两次 SQL，最多加载100条列表元数据，不加载分析正文。保留管理员共享可见范围、归档包含及未知类型回退混合的既有合同。稳定次序不保证并发变化时跨页快照，未据此宣称耗时提升。
 
 ## API 端点
 

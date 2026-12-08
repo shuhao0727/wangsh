@@ -53,7 +53,7 @@
 | 实时刷新 | [AUTO_REFRESH.md](features/AUTO_REFRESH.md) |
 | 数据归档 | [DATA_ARCHIVING.md](features/DATA_ARCHIVING.md) |
 
-测评分析提示词：[热点归类](features/assessment/hot_agent.md)、[问题链诊断](features/assessment/chain_agent.md)。
+测评分析提示词：[热点归类](features/assessment/hot_agent.md)。
 
 ## 前端与安全
 

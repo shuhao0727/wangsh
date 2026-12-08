@@ -65,7 +65,7 @@
 | 32 | 游戏上传客户端超时 | 上传使用 axios 默认 15 秒 | 该请求设置 10 分钟 timeout | 仅改客户端；网关 read_body/普通代理写超时仍为 30 秒，不能称慢速大包上传全链已解决 | [games.ts](../../frontend/src/services/it/games.ts)、[网关配置](../../gateway/Caddyfile) |
 | 33 | Vite 分包测试 | 调用旧 manualChunks API，当前 Vite 配置不再提供 | 改测 codeSplitting.groups、分组命中/优先级/懒加载边界 | 更新老测试适配实际构建接口，未删除预算断言 | [bundle-budget-lib.test.mjs](../../frontend/scripts/bundle-budget-lib.test.mjs) |
 | 34 | AI 伙伴请求测试 | 用例仍期待 timeout=65000，服务已经是 140000 | 断言更新为 140000 | 修复测试与实现不一致；服务本身的 140000 不是本轮新增 | [ai-partner-service.test.ts](../../frontend/ai-partner/src/ai-partner-service.test.ts) |
-| 35 | 后端测试清理 | 旧 bridge 测试、2 个未调用辅助函数、永久 skip 且 pass 的集成占位 | 随桥接删除对应测试；删 `_legacy_seed_token`、`_make_settling_gather` 和空壳集成类 | 保留在用回归测试；删除占位不代表补齐真实 Celery E2E | [XBK 测试](../../backend/tests/xbk/test_xbk_structure.py)、[refresh 测试](../../backend/tests/auth/test_refresh_token_rotation.py)、`backend/tests/pythonlab/test_pythonlab_v2_ws_behavior.py`（WS 测试，已随 Phase 2 退役）、[异步分析测试](../../backend/tests/ai_agents/test_async_analysis.py) |
+| 35 | 后端测试清理 | 旧 bridge 测试、2 个未调用辅助函数、永久 skip 且 pass 的集成占位 | 随桥接删除对应测试；删 `_legacy_seed_token`、`_make_settling_gather` 和空壳集成类 | 保留在用回归测试；删除占位不代表补齐真实 Celery E2E | [XBK 测试](../../backend/tests/xbk/test_xbk_structure.py)、[refresh 测试](../../backend/tests/auth/test_refresh_token_rotation.py)、`backend/tests/pythonlab/test_pythonlab_v2_ws_behavior.py`（WS 测试，已随 Phase 2 退役）、旧 `backend/tests/ai_agents/test_async_analysis.py` |
 | 36 | 测试配置与说明 | slow 未注册；README 引用不存在的用例和失实的 xfail 状态 | 注册 slow；删不存在文件引用并订正文案；Dify 测试说明改指当前台账 | 注册 marker 本身不会自动排除 slow；真实依赖用例仍有跳过范围 | [pytest.ini](../../backend/pytest.ini)、[backend/tests/README.md](../../backend/tests/README.md)、[Dify 测试](../../backend/tests/ai_agents/test_dify_bounded_history.py) |
 
 ## 四、CI、启动与运维脚本
@@ -259,7 +259,7 @@
 | C048 | M | [backend/scripts/smoke_group_discussion.py](../../backend/scripts/smoke_group_discussion.py) |
 | C049 | M | [backend/tests/README.md](../../backend/tests/README.md) |
 | C050 | U | [backend/tests/ai_agents/test_agent_endpoint_warning.py](../../backend/tests/ai_agents/test_agent_endpoint_warning.py) |
-| C051 | M | [backend/tests/ai_agents/test_async_analysis.py](../../backend/tests/ai_agents/test_async_analysis.py) |
+| C051 | M | 旧 `backend/tests/ai_agents/test_async_analysis.py` |
 | C052 | M | [backend/tests/ai_agents/test_dify_bounded_history.py](../../backend/tests/ai_agents/test_dify_bounded_history.py) |
 | C053 | M | [backend/tests/auth/test_refresh_token_rotation.py](../../backend/tests/auth/test_refresh_token_rotation.py) |
 | C054 | M | `backend/tests/pythonlab/test_pythonlab_v2_ws_behavior.py`（已退役） |
@@ -361,7 +361,7 @@
 | C150 | M | [docs/features/ML_BOOK.md](../features/ML_BOOK.md) |
 | C151 | M | [docs/features/PYTHONLAB.md](../features/PYTHONLAB.md) |
 | C152 | M | [docs/features/XBK.md](../features/XBK.md) |
-| C153 | M | [docs/features/assessment/chain_agent.md](../features/assessment/chain_agent.md) |
+| C153 | M | [docs/archive/features/chain_agent.md](../archive/features/chain_agent.md) |
 | C154 | M | [docs/features/assessment/hot_agent.md](../features/assessment/hot_agent.md) |
 | C155 | U | [docs/operations/CICD.md](../operations/CICD.md) |
 | C156 | U | [docs/operations/DEPLOY.md](../operations/DEPLOY.md) |

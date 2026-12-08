@@ -7,7 +7,6 @@ const realRepoRoot = fs.realpathSync(repoRoot);
 const assessmentOwner = "docs/features/ASSESSMENT.md";
 const assessmentPromptOwners = [
   "docs/features/assessment/hot_agent.md",
-  "docs/features/assessment/chain_agent.md",
 ];
 
 function listMarkdownFiles() {

@@ -10,8 +10,7 @@
 本文是自主检测系统的唯一长期 owner。它整合测评配置、题库、会话、画像、前端入口、
 AI Prompt 和验证入口；历史阶段计划不再作为当前行为依据。
 
-[`hot_agent.md`](assessment/hot_agent.md) 和
-[`chain_agent.md`](assessment/chain_agent.md) 保持独立运行的 prompt owner，不并入本文。
+[`hot_agent.md`](assessment/hot_agent.md) 保持独立运行的 prompt owner，不并入本文。
 
 ## 1. 功能边界
 
@@ -298,24 +297,15 @@ API 统一挂在 `backend/app/api/endpoints/assessment/` 下，完整路径前�
 - `backend/app/services/assessment/`
 - `frontend/src/services/assessment/`
 - [hot_agent.md](assessment/hot_agent.md) - 热点问题归类 Agent（回应 / 生成性 / 无关）
-- [chain_agent.md](assessment/chain_agent.md) - 学生问题链分析 Agent Prompt
 
 ---
 
 ## 附录：AI Agent Prompts
 
-本模块使用两个独立的 AI Agent 进行学习数据分析：
+本模块使用独立的热点问题归类 Agent 进行课堂提问归类分析（原问题链分析 Agent [`chain_agent.md`](../archive/features/chain_agent.md) 已随 2026-12 瘦身方案退役归档）：
 
 ### A1. 热点问题归类 Agent (hot_agent.md)
 - **职责**：逐条判断学生提问是在回应某个教师提问 Tn，还是与本课有关但教师没问过的生成性问题，或无关
 - **输入**：教学设计 / 任务单、教师提问 T1…Tn、学生提问记录
 - **输出**：逐条类别、细分与判断依据；计数和分阶段由程序完成，不输出教学建议
 - **详细文档**：[assessment/hot_agent.md](assessment/hot_agent.md)
-
-### A2. 问题链分析 Agent (chain_agent.md)
-- **职责**：追踪学生思维过程、分析学习路径演化
-- **输入**：学生问题序列、任务单、教师提问
-- **输出**：认知建构分析、学习障碍诊断、个性化建议
-- **详细文档**：[assessment/chain_agent.md](assessment/chain_agent.md)
-
-这两个 Agent 的 Prompt 保持独立维护，不并入主文档，以便灵活调整和版本管理。

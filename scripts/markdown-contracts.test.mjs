@@ -53,7 +53,6 @@ function runFixture(candidate, summaryLines, setup) {
       "> Owner：assessment",
       "",
       "[hot](assessment/hot_agent.md)",
-      "[chain](assessment/chain_agent.md)",
       "",
     ].join("\n"),
   );
@@ -61,11 +60,6 @@ function runFixture(candidate, summaryLines, setup) {
     fixtureRoot,
     "docs/features/assessment/hot_agent.md",
     "# Hot Agent\n",
-  );
-  writeFixtureFile(
-    fixtureRoot,
-    "docs/features/assessment/chain_agent.md",
-    "# Chain Agent\n",
   );
   const summary = summaryLines.join("\n");
   writeFixtureFile(
@@ -112,12 +106,12 @@ test("pytest's local README is allowed only when excluded from the document set"
   const candidate = "# Candidate\n\n> 状态：active\n> Owner：docs\n";
   const cacheReadme = "backend/.pytest_cache/README.md";
   const setup = (root) => writeFixtureFile(root, cacheReadme, "# pytest cache\n");
-  const local = runFixture(candidate, ["11 files / 3 links / 0 missing"], (root) => {
+  const local = runFixture(candidate, ["10 files / 2 links / 0 missing"], (root) => {
     setup(root);
     writeFixtureFile(root, ".gitignore", ".pytest_cache/\n");
   });
   assert.equal(local.status, 0, local.stderr);
-  const deliverable = runFixture(candidate, ["12 files / 3 links / 0 missing"], setup);
+  const deliverable = runFixture(candidate, ["11 files / 2 links / 0 missing"], setup);
   assert.notEqual(deliverable.status, 0);
   assert.match(deliverable.stderr, /backend\/\.pytest_cache\/README\.md: generated Markdown/);
 });
@@ -125,7 +119,7 @@ test("pytest's local README is allowed only when excluded from the document set"
 test("rejects absolute links that escape the repository", () => {
   const result = runFixture(
     "# Candidate\n\n> 状态：active\n> Owner：docs\n\n[outside](/etc/passwd)\n",
-    ["11 files / 4 links / 0 missing"],
+    ["10 files / 3 links / 0 missing"],
   );
 
   assert.notEqual(result.status, 0);
@@ -195,7 +189,7 @@ test("requires the exact derived Markdown summary", () => {
 test("rejects documents recreated in the retired Docker directory", () => {
   const result = runFixture(
     "# Candidate\n\n> 状态：active\n> Owner：docs\n",
-    ["12 files / 3 links / 0 missing"],
+    ["11 files / 2 links / 0 missing"],
     (fixtureRoot) => {
       writeFixtureFile(
         fixtureRoot,
@@ -213,7 +207,7 @@ test("rejects documents recreated in the retired Docker directory", () => {
 test("includes Chinese archive filenames in the Markdown summary", () => {
   const result = runFixture(
     "# Candidate\n\n> 状态：active\n> Owner：docs\n",
-    ["12 files / 4 links / 0 missing"],
+    ["11 files / 3 links / 0 missing"],
     (fixtureRoot) => {
       writeFixtureFile(
         fixtureRoot,
@@ -228,13 +222,13 @@ test("includes Chinese archive filenames in the Markdown summary", () => {
   );
 
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`.trim());
-  assert.match(result.stdout, /12 files \/ 4 links \/ 0 missing/);
+  assert.match(result.stdout, /11 files \/ 3 links \/ 0 missing/);
 });
 
 test("rejects Chinese archive files missing from the archive index", () => {
   const result = runFixture(
     "# Candidate\n\n> 状态：active\n> Owner：docs\n",
-    ["12 files / 3 links / 0 missing"],
+    ["11 files / 2 links / 0 missing"],
     (fixtureRoot) => {
       writeFixtureFile(
         fixtureRoot,
@@ -262,7 +256,7 @@ test("checks reference-style links", () => {
       "[passwd]: /etc/passwd",
       "",
     ].join("\n"),
-    ["11 files / 3 links / 0 missing", "11 files / 4 links / 0 missing"],
+    ["10 files / 2 links / 0 missing", "10 files / 3 links / 0 missing"],
   );
 
   assert.notEqual(result.status, 0);
@@ -284,7 +278,7 @@ test("ignores links in tilde-fenced and inline code", () => {
       "`[inline](/definitely-missing-inline)`",
       "",
     ].join("\n"),
-    ["11 files / 3 links / 0 missing", "11 files / 5 links / 0 missing"],
+    ["10 files / 2 links / 0 missing", "10 files / 4 links / 0 missing"],
   );
 
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`.trim());

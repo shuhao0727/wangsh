@@ -1,8 +1,9 @@
 # 学生问题链分析 Agent — 指令文档
 
-> 状态：active
+> 状态：archived
 > Owner：assessment
 > 最近复核：2026-11-02
+> 归档说明：学生问题链分析（`chain_v2` / `student-chains`）已于 2026-12 AI 智能体板块瘦身重构退役，见 [AI 智能体板块重构计划](../../plans/2026-12-08-ai-agents-redesign.md)。本文保留供历史追溯，不再作为现行契约。
 
 ## 角色定义
 

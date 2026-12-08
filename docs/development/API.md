@@ -319,8 +319,7 @@ AI 与小组讨论 SSE 复用持续会话校验，其供应商及并发错误另
 
 ## AI 分析/对话 SSE 的设置阶段错误码
 
-`POST /api/v1/ai-agents/stream`、`POST /api/v1/ai-agents/analysis/hot-questions/stream`、
-`POST /api/v1/ai-agents/analysis/student-chains/stream`、`POST /api/v1/ai-agents/analysis/task-analyses/stream`
+`POST /api/v1/ai-agents/stream`、`POST /api/v1/ai-agents/analysis/hot-questions/stream`
 在**响应开始之前**完成的检查（智能体是否存在、是否停用、端点/密钥是否配置、熔断状态、
 提示词模板是否存在等）失败时，**直接返回对应的 4xx/5xx 状态码**，不再先发 `200` 再在流里塞
 `event: error` 帧。
@@ -526,18 +525,13 @@ PythonLab WS 接入历史说明（2026-09-09 新增，Phase 2 已退役）：原
 | GET | `/ai-agents/analysis/hot-questions/{analysis_id}` | 热点问题分析详情 | 管理员 |
 | POST | `/ai-agents/analysis/hot-questions/stream` | 创建热点问题分析并逐条归类（SSE） | 管理员 |
 | DELETE | `/ai-agents/analysis/hot-questions/{analysis_id}` | 删除热点问题分析记录 | 管理员 |
-| GET | `/ai-agents/analysis/student-chains` | 学生问题链分析 | 管理员 |
-| GET | `/ai-agents/analysis/student-chains/{analysis_id}` | 学生问题链分析详情 | 管理员 |
-| POST | `/ai-agents/analysis/student-chains/stream` | 创建学生问题链深度分析（SSE） | 管理员 |
-| DELETE | `/ai-agents/analysis/student-chains/{analysis_id}` | 删除学生问题链分析记录 | 管理员 |
-| GET | `/ai-agents/analysis/trends` | 最近分析趋势汇总 | 管理员 |
+| GET | `/ai-agents/analysis/trends` | 最近分析趋势汇总（仅 `hot_questions`） | 管理员 |
 | GET | `/ai-agents/analysis/prompt-templates` | 分析提示词模板列表 | 管理员 |
 | POST | `/ai-agents/analysis/prompt-templates` | 创建分析提示词模板 | 管理员 |
 | PUT | `/ai-agents/analysis/prompt-templates/{template_id}` | 更新分析提示词模板 | 管理员 |
 | DELETE | `/ai-agents/analysis/prompt-templates/{template_id}` | 删除分析提示词模板 | 管理员 |
 | POST | `/ai-agents/admin/export/conversations` | 导出对话 | 管理员 |
 | GET | `/ai-agents/admin/export/hot-questions` | 导出热门问题 | 管理员 |
-| GET | `/ai-agents/admin/export/student-chains` | 导出学生链 | 管理员 |
 
 上表未逐一展开、但已注册的补充端点（均见 `backend/app/api/endpoints/agents/ai_agents/`）：
 
@@ -545,19 +539,8 @@ PythonLab WS 接入历史说明（2026-09-09 新增，Phase 2 已退役）：原
 |------|------|------|------|
 | POST | `/ai-agents/{agent_id}/reveal-api-key` | 二次校验管理员密码后返回明文 API Key | 超级管理员 |
 | GET | `/ai-agents/analysis/hot-questions/live` | 热点实时分桶 | 管理员 |
-| GET | `/ai-agents/analysis/student-chains/live` | 学生问题链实时会话 | 管理员 |
-| POST | `/ai-agents/analysis/task-analysis` | 任务分析（即时） | 管理员 |
-| GET/POST | `/ai-agents/analysis/task-analyses` | 任务分析列表 / 保存 | 管理员 |
-| GET/DELETE | `/ai-agents/analysis/task-analyses/{analysis_id}` | 任务分析详情 / 删除 | 管理员 |
-| POST | `/ai-agents/analysis/task-analyses/stream` | 任务分析 SSE | 管理员 |
-| POST | `/ai-agents/analyses/hot-questions/async` | 异步热点分析 | 管理员 |
-| POST | `/ai-agents/analyses/student-chains/async` | 异步学生链分析 | 管理员 |
-| GET | `/ai-agents/analyses/tasks` | 异步任务列表 | 管理员 |
-| GET/DELETE | `/ai-agents/analyses/tasks/{task_id}` | 异步任务状态 / 取消 | 管理员 |
-| GET | `/ai-agents/analysis/trends`、`/ai-agents/trends` | 分析趋势汇总（两个注册路径） | 管理员 |
 
-> 注：`GET /ai-agents/active` 使用 `require_registered_user`，`POST /ai-agents/usage` 亦为正式登录用户
-> （`crud.py:123`、`usage.py:121`）。
+> 注：`GET /ai-agents/` 使用 `require_registered_user`（仅返回 `visibility='student'` 且激活的智能体），`POST /ai-agents/usage` 亦为正式登录用户；`POST /ai-agents/stream` 对停用或管理员仅见（`backend_only`）的智能体按权限拦截（非管理员返回 `403` `agent_forbidden`）。
 
 认证边界（2026-09-15）：
 - `/api/v1/ai-agents` 下所有路由均要求服务端认证；“是”表示仅允许正式登录角色 `student`、`teacher`、`admin`、`super_admin`，历史 `guest` 角色不属于正式登录用户。
@@ -617,19 +600,15 @@ PythonLab WS 接入历史说明（2026-09-09 新增，Phase 2 已退役）：原
   忽略），并以服务端接收时间作为记录时间（忽略客户端 `used_at`），用于防止伪造
   归属和客户端时钟错误。
 - 小组讨论组号锁在加入成功后才会生效；失败请求（如组号格式错误）不会写入锁，避免“失败后被锁组号”。
-- 热点问题与学生问题链已拆分为两个深度分析流。热点结果使用 `analysis_version=hot_v2`，包含 `word_cloud`、`themes`、`timeline_buckets`、`teacher_questions`、`course_hotspot_sequence` 和 `evidence_index`。学生问题链结果使用 `analysis_version=chain_v2`，包含 `teacher_mainline`、`ai_main_question_chain`、`student_question_chains`、`beam_nodes`、`beam_edges`、`lanes` 和 `evidence_index`。
+- 热点问题深度分析生成 `analysis_version=hot_v2`，包含 `word_cloud`、`themes`、`timeline_buckets`、`teacher_questions`、`course_hotspot_sequence` 和 `evidence_index`。（原学生问题链 `student-chains` / `chain_v2` 与 legacy `task-analyses` 写路由已退役归档，仅保留历史表结构不 `DROP`。）
 - `hot_v2.themes` 的主题输出 `commonness_score`、`difficulty_signal_score`、`persistence_score`、`hotness_score` 和 `heat_profile`；`timeline_buckets` 额外输出 `volume_signal`、`growth_signal`、`student_diversity_signal`、`burst_score` 和 `burst_reasons`。这些字段是可解释排序信号，旧的 `is_burst`、180 秒分桶和 1.8 倍爆发阈值保持兼容。
 - `hot_v2` 的学生事件输出 `teacher_anchor_id`、`teacher_anchor_question`、`teacher_anchor_score`、`teacher_anchor_confidence`、`teacher_anchor_match_type`、`teacher_anchor_reason` 和 `trigger_delay_seconds`。关联分数固定按时间接近 `0.55`、语义词重合 `0.30`、同一会话 `0.15` 计算，置信度阈值为 `high >= 0.70`、`medium >= 0.45`；最多容忍学生问题早于教师问题 120 秒，但会降低时间分。`summary.teacher_anchor_coverage` 是关联覆盖率，不是教学效果或因果证明。
 - `hot_v2.analysis_audit` 是结构化统计口径审计信息，包含 `audit_version`、`raw_event_count`、`raw_student_event_count`、`valid_question_count`、`excluded_event_count`、`teacher_anchor_denominator`、`teacher_anchor_match_count`、`teacher_anchor_coverage`、`teacher_anchor_confidence_total`、`teacher_anchor_statistics_consistent` 和 `warnings`。新结果应以该字段为准判断统计是否自洽；旧结果可能缺少该字段，客户端必须显示“未记录”而不能伪造审计结论。
-- `themes` 额外返回 `hotness_components`、`hotness_explanation` 和 `score_basis`；`timeline_buckets`、`course_hotspot_sequence` 保存最可信教师锚点的 ID、分数、置信度和原因。对外的 `teacher_questions` / `teacher_mainline` 只保留稳定字段 `id`、`message_id`、`time`、`question`、`source`、`user_name`，不暴露匹配用的内部词项。
-- `POST /ai-agents/analysis/hot-questions/stream` 与 `POST /ai-agents/analysis/student-chains/stream` 支持 `analysis_agent_id` 与 `prompt_template_id`。后端会先生成确定性结构化证据，再调用所选分析智能体；未配置 API Endpoint/API Key 时不会丢失基础结构化结果。
+- `themes` 额外返回 `hotness_components`、`hotness_explanation` 和 `score_basis`；`timeline_buckets`、`course_hotspot_sequence` 保存最可信教师锚点的 ID、分数、置信度和原因。对外的 `teacher_questions` 只保留稳定字段 `id`、`message_id`、`time`、`question`、`source`、`user_name`，不暴露匹配用的内部词项。
+- `POST /ai-agents/analysis/hot-questions/stream` 支持 `analysis_agent_id` 与 `prompt_template_id`。后端会先生成确定性结构化证据，再调用所选分析智能体；未配置 API Endpoint/API Key 时不会丢失基础结构化结果。
   - 热点问题：智能体按教学设计与教师提问 T1…Tn 逐条归类学生提问（回应型 / 生成性 / 无关及细分），结果保存在 `question_classification`，状态在 `classification_status`（`completed` / `partial` / `empty` / `skipped`）。计数由程序完成；不再生成 `deep_analysis` 教学诊断。合同见 [热点问题归类 Agent](../features/assessment/hot_agent.md)。
-  - 学生问题链：仍调用诊断智能体生成并保存 `deep_analysis`，以 `deep_analysis_status` 标记完成或跳过原因。
-  - 两者都返回 `analysis_agent` 标记智能体名称、模型与状态。
-- legacy `GET/DELETE /ai-agents/task-analysis/{analysis_id}` 只接受
-  `task_analyses.id`，不会再用裸整数 ID 跨热点/问题链表猜测记录。热点和学生问题链
-  必须使用各自 typed 详情/删除端点；typed 删除只在完整快照唯一匹配时清理 legacy
-  双写副本，歧义记录会安全保留。后台详情链接显式指定类型时，只读取对应详情接口。旧式无类型链接先查旧任务记录，仅在 404 时按视图回退。读取失败的记录不可导出。
+  - 返回 `analysis_agent` 标记智能体名称、模型与状态。
+- 热点分析详情和删除统一走 `/ai-agents/analysis/hot-questions/{analysis_id}`；读取失败的记录不可导出。
 - 小组讨论班级归属策略：
   - 学生调用 `/ai-agents/group-discussion/join` 时，班级以登录态 `class_name` 为准；跨班级请求会被拒绝（`403`）。
   - 管理员新建/加入未显式传 `class_name` 时，后端优先使用管理员账号自身 `class_name`；若两者都为空则返回 `422`。前端创建表单已改为班级必填。

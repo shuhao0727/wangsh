@@ -8,9 +8,9 @@
 
 - 更新日期：2026-12-08
 - 当前分支：`feat/ai-agents-redesign`（独立工作树 `/Users/wsh/orca/workspaces/wangsh/智能体板块`，规划基线 `main` `8113065f`）
-- 当前阶段：**Phase 1 实施中（Phase 0 计划基线已定稿）**
-- 下一步：按 Step 1.1（安全/RBAC/退役 analysis_async）→ Step 1.2（50 人并发排雷）→ Step 1.3（P0 故障与数据失真修复）顺序推进
-- 阻塞项：无
+- 当前阶段：**Phase 1 与 Phase 2 核心改造已落地并准备合入 `main`（待合入后联调验证与压测）**
+- 下一步：合入 `main` 并完成空库迁移演练（`20261208_0002` / `20261208_0003`）与跨模块全量门禁，随后视课堂需求推进 Phase 3 教学增值与真实 PG 16 + Redis 7 并发/双浏览器实测
+- 阻塞项：无（真机并发栈与 Chrome/WebKit 实测待合入联调窗口执行）
 - 关联台账项：[项目整理台账](project-consolidation.md) 中的 `SSRF-ANA-01`、`PERF-01`、`HOT-01`、`DIFY-01`、`ACCEPT-02`、`ARCH-01`、`GD-JOIN-429-01`、`PRIV-02`/`PRIV-04` 及已随 2.2.9–2.4.2 落地待收口项
 
 ---
@@ -54,7 +54,7 @@
 开工前已逐项核对全仓依赖、测试合同与部署约束，各阶段改造须严格遵守以下 8 条边界：
 
 1. **Markdown 合约硬编码 `chain_agent.md` 与文档统计**：
-   - [check-markdown-contracts.mjs](../../scripts/check-markdown-contracts.mjs) 硬编码校验 [hot_agent.md](../features/assessment/hot_agent.md) 与 [chain_agent.md](../features/assessment/chain_agent.md) 存在，且 `docs/testing/TEST_STATUS.md` 锁死 `files / links / 0 missing` 计数。
+   - [check-markdown-contracts.mjs](../../scripts/check-markdown-contracts.mjs) 硬编码校验 [hot_agent.md](../features/assessment/hot_agent.md) 与 [chain_agent.md](../archive/features/chain_agent.md)（已随 Step 2.3 归档），且 `docs/testing/TEST_STATUS.md` 锁死 `files / links / 0 missing` 计数。
    - **对策**：Phase 2 退役 `chain_agent` 时，必须同步更新该检查脚本、对应脚本测试、[ASSESSMENT.md](../features/ASSESSMENT.md)、归档索引及 `TEST_STATUS.md`。
 2. **后端路由/SSE 隔离测试与生产冒烟强绑定**：
    - `backend/tests/ai_agents/test_stream_session_asgi_isolated.py`、`test_sse_setup_error_status_asgi_isolated.py`、`test_async_analysis.py` 显式断言即将退役的分析与异步路由；`scripts/prod-smoke/run.py`（`group-discussion-flow`）与 `frontend/scripts/prod-smoke-ui.mjs`（`admin-group-discussion`）依赖管理员小组讨论路径。
@@ -166,5 +166,7 @@
 
 ## 变更日志
 
+- 2026-12-08：完成 Phase 2 实施并准备分批合入 `main`：新增 `znt_conversation_sessions` 会话头表与流式原子落库（迁移重编为 `20261208_0002`）、`znt_agents.visibility` 可见性隔离（迁移重编为 `20261208_0003`）并同步 `bootstrap_db.py`、完成深度分析与巨型前端组件瘦身及 `chain_agent` 退役归档。
+- 2026-12-08：完成 Phase 1（Step 1.1 安全/RBAC/退役 `analysis_async`、Step 1.2 50 人并发排雷、Step 1.3 前后端 P0 故障与数据失真修复）及本地全量单测与静态/构建门禁验证（待用户确认提交后推进 Phase 2）。
 - 2026-12-08：评审收口 6 项实施细节（Phase 1 直接退役 analysis_async、前移 usage 缓存 clear_pattern 去 SCAN、明确 visibility 后端流式鉴权与管理端接口拆分、敲定 znt_conversation_sessions 会话头表与流式取消保护、对齐 pubsub 通知补拉与开关、收紧 Phase 1 大文件改动面），提交计划基线并启动 Phase 1。
 - 2026-12-08：基于 `main`（`8113065f`）切出 `feat/ai-agents-redesign` 分支（独立工作树 `/Users/wsh/orca/workspaces/wangsh/智能体板块`），完成全链路评估与 Phase 0 重整瘦身计划建档，锁定深度分析瘦身、小组讨论收归 `admin/super_admin` 及三阶段实施路线。
