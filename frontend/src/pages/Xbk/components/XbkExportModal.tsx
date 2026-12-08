@@ -15,6 +15,8 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { formatXbkClassName } from "../className";
 import type { XbkGrade } from "../grades";
+import { triggerBlobDownload } from "../utils/download";
+import { extractXbkAsyncErrorMessage } from "../utils/error";
 
 interface XbkExportModalProps {
   open: boolean;
@@ -23,7 +25,7 @@ interface XbkExportModalProps {
   onCancel: () => void;
   filters: {
     year?: string;
-    term?: "上学期" | "下学期";
+    term?: string;
     grade?: XbkGrade;
     class_name?: string;
   };
@@ -39,8 +41,8 @@ const EXPORT_META: Record<
     description:
       "按班级分工作表，学生可在表中填写课程代码；用于下发、回收后整册回导。",
     points: [
-      "年级/班级筛选生效时只导出匹配班级；用于整册回导前请清除年级和班级筛选。",
-      "课程目录工作表包含全部有效课程及其限报人数。",
+      "年级/班级筛选生效时只导出匹配班级工作表，并支持按同范围直接回导校对。",
+      "课程目录工作表包含适用课程及其适用年级、限报人数。",
     ],
   },
   distribution: {
@@ -64,6 +66,7 @@ export const XbkExportModal: React.FC<XbkExportModalProps> = ({
 }) => {
   const meta = EXPORT_META[exportType];
   const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const exportLock = useRef(false);
   const session = useRef(0);
@@ -73,44 +76,18 @@ export const XbkExportModal: React.FC<XbkExportModalProps> = ({
   useEffect(() => {
     mounted.current = true;
     session.current += 1;
+    setExportError(null);
     return () => {
       mounted.current = false;
       session.current += 1;
     };
-  }, [open, filters.year, filters.term, filters.grade, filters.class_name]);
+  }, [open, exportType, filters.year, filters.term, filters.grade, filters.class_name]);
 
-  const getErrorMsg = async (e: unknown): Promise<string> => {
-    const response = (
-      e as { response?: { status?: number; data?: unknown } } | null
-    )?.response;
-    const fallback =
-      response?.status === 401
-        ? "登录已过期，请重新登录后导出"
-        : response?.status === 403
-          ? "没有导出权限，请使用管理员账号登录"
-          : "导出失败，请检查网络或登录状态后重试";
-    try {
-      const data =
-        response?.data instanceof Blob
-          ? JSON.parse(await response.data.text())
-          : response?.data;
-      const detail = (data as { detail?: unknown } | null)?.detail;
-      if (Array.isArray(detail)) {
-        return (
-          detail
-            .map((err) =>
-              typeof err?.msg === "string" ? err.msg : JSON.stringify(err),
-            )
-            .filter(Boolean)
-            .join("; ") || fallback
-        );
-      }
-      if (detail && typeof detail === "object") return JSON.stringify(detail);
-      return typeof detail === "string" && detail.trim() ? detail : fallback;
-    } catch {
-      return fallback;
-    }
-  };
+  const getErrorMsg = (e: unknown): Promise<string> =>
+    extractXbkAsyncErrorMessage(e, "导出失败，请检查网络或登录状态后重试", {
+      unauthorized: "登录已过期，请重新登录后导出",
+      forbidden: "没有导出权限，请使用管理员账号登录",
+    });
 
   const handleCancel = () => {
     if (!exportLock.current) onCancel();
@@ -125,6 +102,7 @@ export const XbkExportModal: React.FC<XbkExportModalProps> = ({
 
     exportLock.current = true;
     const exportSession = session.current;
+    setExportError(null);
     setExporting(true);
     try {
       const blob = await xbkDataApi.exportTables({
@@ -135,21 +113,21 @@ export const XbkExportModal: React.FC<XbkExportModalProps> = ({
         class_name: filters.class_name,
       });
       if (exportSession !== session.current) return;
-      const filename = `xbk_${exportType}_${filters.year}_${filters.term}_${filters.grade || "all"}.xlsx`;
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
+      const scopeSuffix = [
+        filters.grade || "all",
+        filters.class_name || "",
+      ]
+        .filter(Boolean)
+        .join("_");
+      const filename = `xbk_${exportType}_${filters.year}_${filters.term}_${scopeSuffix}.xlsx`;
+      triggerBlobDownload(blob, filename);
       showMessage.success("导出成功");
       onCancel();
     } catch (e: unknown) {
       if (exportSession !== session.current) return;
       const message = await getErrorMsg(e);
       if (exportSession !== session.current) return;
+      setExportError(message);
       showMessage.error(message);
     } finally {
       exportLock.current = false;
@@ -171,6 +149,15 @@ export const XbkExportModal: React.FC<XbkExportModalProps> = ({
               <AlertTitle>请选择具体的学年和学期</AlertTitle>
               <AlertDescription>
                 导出操作必须先在筛选栏选择具体的学年和学期，当前不能提交导出。
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          {exportError ? (
+            <Alert variant="destructive" role="alert">
+              <AlertTitle>导出未完成</AlertTitle>
+              <AlertDescription className="whitespace-pre-wrap break-words">
+                {exportError}
               </AlertDescription>
             </Alert>
           ) : null}

@@ -10,6 +10,11 @@ export const getCurrentAcademicYear = (date = new Date()): string => {
   return formatAcademicYear(startYear);
 };
 
+export const getCurrentTerm = (date = new Date()): "上学期" | "下学期" => {
+  const month = date.getMonth() + 1;
+  return month >= 2 && month <= 7 ? "下学期" : "上学期";
+};
+
 /**
  * 把用户输入的学年规范化成 YYYY-YYYY。
  * 与后端 `backend/app/utils/academic_year.py` 保持一致：

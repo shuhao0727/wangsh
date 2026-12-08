@@ -3,8 +3,8 @@ import {
   BookOpen,
   ChevronRight,
   FileText,
-  FolderCode,
   Laptop,
+  LayoutGrid,
   MessagesSquare,
 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -42,9 +42,9 @@ const MODULES = [
     id: "personal-programs",
     flagKey: "personal_programs_nav_enabled",
     title: "个人程序",
-    desc: "校本课工作台",
+    desc: "独立应用与实用工具",
     path: "/personal-programs",
-    icon: FolderCode,
+    icon: LayoutGrid,
     tone: "violet",
   },
   {

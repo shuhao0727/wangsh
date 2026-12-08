@@ -44,7 +44,9 @@ export type {
 export { xbkPublicConfigApi, xbkDataApi } from "./xbk";
 export type {
   XbkPublicConfig,
+  XbkPublicMode,
   XbkScope,
+  XbkStudentStatus,
   XbkExportType,
   XbkExportScope,
   XbkListResponse,
@@ -52,12 +54,28 @@ export type {
   XbkCourseRow,
   XbkSelectionRow,
   XbkCourseResultRow,
+  XbkCourseSelectionWorkbookChangedAction,
+  XbkCourseSelectionWorkbookChangedRow,
+  XbkCourseSelectionWorkbookConfirmParams,
+  XbkCourseSelectionWorkbookConfirmResponse,
+  XbkCourseSelectionWorkbookConfirmStatus,
+  XbkCourseSelectionWorkbookPreviewParams,
+  XbkCourseSelectionWorkbookPreviewResponse,
   XbkMeta,
   XbkImportPreview,
   XbkImportResult,
   XbkSummary,
   XbkCourseStatItem,
   XbkClassStatItem,
+  XbkCapacityMatrixResponse,
+  XbkPublicLookupRequest,
+  XbkPublicLookupResponse,
+  XbkBatchSelectionRequest,
+  XbkBatchSelectionResponse,
+  XbkBatchTransferRequest,
+  XbkBatchTransferResponse,
+  XbkPeriodCloneRequest,
+  XbkPeriodCloneResponse,
 } from "./xbk";
 
 export { systemMetricsApi } from "./system/typstMetrics";

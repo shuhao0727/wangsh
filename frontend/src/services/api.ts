@@ -50,6 +50,10 @@ const identityPending = (marker?: string | null) => {
   try { return JSON.parse(marker || "null")?.phase === "pending"; }
   catch { return false; }
 };
+export const hasSettledSharedSession = (): boolean => {
+  try { return JSON.parse(readSharedIdentity()?.marker || "null")?.phase === "settled"; }
+  catch { return false; }
+};
 let remoteLoginPending = identityPending(observedIdentity?.marker);
 const syncSharedIdentity = () => {
   const current = readSharedIdentity();
@@ -393,6 +397,28 @@ export const authTokenStorage = {
   },
 };
 
+const readBlobErrorPayload = async (
+  data: unknown,
+): Promise<{ detailCode?: string; detailText?: string } | null> => {
+  if (!(data instanceof Blob)) {
+    const obj = data as { detail?: { code?: unknown } } | null;
+    const code = typeof obj?.detail?.code === "string" ? obj.detail.code : undefined;
+    return { detailCode: code, detailText: readAuthExpiredDetailFromUnknown(data) };
+  }
+  try {
+    const text = await data.text();
+    const parsed = JSON.parse(text) as { detail?: { code?: unknown } } | null;
+    const code =
+      typeof parsed?.detail?.code === "string" ? parsed.detail.code : undefined;
+    return {
+      detailCode: code,
+      detailText: readAuthExpiredDetailFromUnknown(parsed),
+    };
+  } catch {
+    return null;
+  }
+};
+
 const extractErrorDetail = (err?: ApiError): unknown => {
   return extractAuthErrorDetail(err);
 };
@@ -567,6 +593,13 @@ const createApiClient = (): AxiosInstance => {
 
       // 防止无限重试
       if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
+        const blobOrJsonPayload = await readBlobErrorPayload(error.response.data);
+        if (
+          typeof blobOrJsonPayload?.detailCode === "string" &&
+          blobOrJsonPayload.detailCode.startsWith("XBK_WORKBOOK_PREVIEW_TOKEN_")
+        ) {
+          return Promise.reject(error);
+        }
         if (!isAuthEndpoint(originalRequest.url)) {
           const latestToken = getStoredAccessToken() || getCookieToken();
           const requestToken = readRequestToken(originalRequest);
@@ -580,7 +613,8 @@ const createApiClient = (): AxiosInstance => {
         }
 
         const hadAuthContext = Boolean(getStoredAccessToken() || getCookieToken());
-        const originalDetail = extractErrorDetail(error as ApiError);
+        const originalDetail =
+          blobOrJsonPayload?.detailText ?? extractErrorDetail(error as ApiError);
         originalRequest._retry = true;
 
         // 访客（从未登录过）收到 401 时，直接拒绝，不尝试 refresh

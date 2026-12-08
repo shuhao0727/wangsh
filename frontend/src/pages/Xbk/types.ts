@@ -2,6 +2,7 @@
  * XBK 模块类型定义
  */
 import type { XbkGrade } from "./grades";
+import type { XbkStudentStatus } from "@/services/xbk";
 
 /** 年级字段：后端为自由文本，前端标准值为 XBK_GRADES；历史数据可能含其他值 */
 export type XbkGradeValue = XbkGrade | (string & {});
@@ -15,6 +16,7 @@ export interface XbkStudent {
   student_no: string;
   name: string;
   gender?: string;
+  status?: XbkStudentStatus;
   is_deleted: boolean;
   created_at: string;
   updated_at: string;
@@ -48,7 +50,24 @@ export interface XbkSelection {
   updated_at: string;
 }
 
-export type XbkTab = 'course_results' | 'students' | 'courses' | 'selections' | 'unselected' | 'suspended';
+export type XbkTab =
+  | "course_results"
+  | "students"
+  | "courses"
+  | "unselected"
+  | "suspended"
+  | "analytics";
+
+export interface XbkFilterState {
+  year?: string;
+  term?: string;
+  grade?: XbkGrade;
+  class_name?: string;
+  search_text?: string;
+  status?: XbkStudentStatus;
+  course_code?: string;
+  selection_status?: "selected" | "unselected" | "suspended";
+}
 
 export interface XbkPagination {
   page: number;

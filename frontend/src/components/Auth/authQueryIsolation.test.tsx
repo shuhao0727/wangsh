@@ -14,7 +14,8 @@ vi.mock("@services/api", () => ({
   subscribeAuthIdentityChange: vi.fn(() => () => {}),
   AUTH_EXPIRED_EVENT: "ws:auth-expired", clearPersistedAuthExpiredDetail: vi.fn(),
   extractAuthErrorDetail: vi.fn(() => ""), getPersistedAuthExpiredDetail: vi.fn(() => null),
-  getStoredAccessToken: vi.fn(() => null), getCookieToken: vi.fn(() => null), notifyAuthExpired: vi.fn(),
+  getStoredAccessToken: vi.fn(() => null), getCookieToken: vi.fn(() => null),
+  hasSettledSharedSession: vi.fn(() => false), notifyAuthExpired: vi.fn(),
 }));
 
 function deferred<T>() {

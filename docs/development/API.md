@@ -292,7 +292,7 @@ ASGI middleware 在 FastAPI/Starlette 表单解析前约束请求头和表单请
 `431`，预声明或累计请求体超限返回 `413`，等待下一段请求体数据超时返回 `408`。路由预算为：
 
 - `/auth/login`：16 KiB；
-- `/users/import`、`/xbk/import/preview`、`/xbk/import`：12 MiB；
+- `/users/import`、`/xbk/import/preview`、`/xbk/import`、`/xbk/course-selection-workbook/preview`、`/xbk/course-selection-workbook/confirm`：12 MiB；
 - `/informatics/typst-notes/*/assets`：6 MiB；
 - `/admin/it/games`：502 MiB 请求预算，业务层仍保留 500 MiB 文件上限；
 - 其他未登记的 `POST/PUT/PATCH` 表单：2 MiB。
@@ -756,39 +756,50 @@ PythonLab WS 接入历史说明（2026-09-09 新增，Phase 2 已退役）：原
 
 | 方法 | 路径 | 说明 | 认证 |
 |------|------|------|------|
-| GET | `/xbk/data/students` | 获取学生列表 | 管理员 |
-| POST | `/xbk/data/students` | 创建学生 | 管理员 |
-| PUT | `/xbk/data/students/{student_id}` | 更新学生 | 管理员 |
+| GET | `/xbk/data/students` | 获取学生列表（支持 `status=active\|suspended\|exempt`） | 教职工/管理员，或 `full_roster` 公开 |
+| POST | `/xbk/data/students` | 创建学生（含 `status`） | 管理员 |
+| PUT | `/xbk/data/students/{student_id}` | 更新学生（切换为 `suspended`/`exempt` 时级联软删活跃选课；改名同步活跃选课姓名） | 管理员 |
 | DELETE | `/xbk/data/students/{student_id}` | 删除学生 | 管理员 |
-| GET | `/xbk/data/courses` | 获取课程列表 | 管理员 |
+| GET | `/xbk/data/courses` | 获取课程列表（支持 `grade IS NULL` 全年级课程兼容匹配） | 教职工/管理员，或公开开启 |
 | POST | `/xbk/data/courses` | 创建课程 | 管理员 |
 | PUT | `/xbk/data/courses/{course_id}` | 更新课程 | 管理员 |
 | DELETE | `/xbk/data/courses/{course_id}` | 删除课程 | 管理员 |
-| GET | `/xbk/data/selections` | 获取选课列表 | 管理员 |
+| GET | `/xbk/data/selections` | 获取选课列表（支持 `course_code`/`selection_status`；返回 `student_status`） | 教职工/管理员，或 `full_roster` 公开 |
 | POST | `/xbk/data/selections` | 创建选课 | 管理员 |
 | PUT | `/xbk/data/selections/{selection_id}` | 更新选课 | 管理员 |
+| PUT | `/xbk/data/selections/by-student` | 按 `(year, term, student_no)` 直接选课/调课/置为「未选」 | 管理员 |
 | DELETE | `/xbk/data/selections/{selection_id}` | 删除选课 | 管理员 |
-| GET | `/xbk/data/course-results` | 获取课程成绩 | 管理员 |
-| GET | `/xbk/data/meta` | 学年、学期、班级候选项；按需传 `scope=filter` 获取级联筛选选项 | 公开开关开启或管理员 |
-| DELETE | `/xbk/data` | 清空所有数据 | 管理员 |
+| GET | `/xbk/data/course-results` | 获取课程结果总表（支持 `course_code`/`selection_status`） | 教职工/管理员，或 `full_roster` 公开 |
+| POST | `/xbk/data/selections/batch` | 批量选课（`assign` / `swap` / `reassign_course` / `auto_assign`，支持 `dry_run`） | 管理员 |
+| POST | `/xbk/data/students/batch-transfer` | 批量转班（`on_capacity_conflict=reject\|unselect`，支持 `dry_run`） | 管理员 |
+| POST | `/xbk/data/periods/clone` | 跨学年/学期复制学生与课程（支持 `promote_grade` 与 `dry_run`） | 管理员 |
+| GET | `/xbk/data/meta` | 学年、学期、班级候选项；按需传 `scope=filter` 获取级联筛选选项 | 公开开启或教职工/管理员 |
+| DELETE | `/xbk/data` | 清空指定周期数据 | 管理员 |
 
-补充说明（2026-03-24）：
-- `GET /xbk/data/selections` 可能包含 `id=0` 的虚拟行（用于展示未选课/休学等状态），该类虚拟行不对应真实选课主键。
-- `PUT/DELETE /xbk/data/selections/{selection_id}` 仅适用于真实记录（`selection_id > 0`）。
-- 权限修正：`/xbk/data` 与 `/xbk/analysis` 的 **GET 读取**使用 `require_xbk_access`
-  （公开开关开启时允许匿名读取，否则仅 admin/super_admin）；同组 **POST/PUT/DELETE 写操作**
-  使用 `require_admin`。见 `backend/app/api/endpoints/xbk/_common.py:23` 与
-  `students.py:36,62`、`analysis.py:81`、`bulk_ops.py:71`。
+补充说明（2026-12-08 更新）：
+- `GET /xbk/data/selections` 与 `/xbk/data/course-results` 的虚拟行按 `XbkStudent.status` 区分：在读未选输出 `course_code="未选"`，休学输出 `"休学"`，免修输出 `"免修"`（`id=0`）；已移除原“缺选课行即判定休学或其他”的混用口径。
+- 权限分层（`backend/app/api/endpoints/xbk/_common.py`）：
+  - `require_xbk_catalog_access`（`/xbk/data/courses`、`/xbk/data/meta`、`/xbk/analysis/summary`、`/xbk/analysis/course-stats`、`/xbk/public/lookup`）：`STAFF_ROLES`（`teacher`/`admin`/`super_admin`）始终可访问；公开开启（`enabled=true`）后访客与学生也可访问。
+  - `require_xbk_roster_access`（名册/明细/分布统计）：`STAFF_ROLES` 始终可只读访问；匿名/学生仅在 `enabled=true && public_mode=="full_roster"` 时可访问，默认 `"self_lookup"` 模式下返回 `403`。
+  - 写操作及 `/xbk/data/selections/by-student`、`selections/batch`、`students/batch-transfer`、`periods/clone` 统一要求 `require_admin`。
 
 ### 统计分析（/xbk/analysis）
 
 | 方法 | 路径 | 说明 | 认证 |
 |------|------|------|------|
-| GET | `/xbk/analysis/summary` | 总体摘要 | 管理员 |
-| GET | `/xbk/analysis/course-stats` | 课程统计 | 管理员 |
-| GET | `/xbk/analysis/class-stats` | 班级统计 | 管理员 |
-| GET | `/xbk/analysis/students-with-empty-selection` | 空选课学生 | 管理员 |
-| GET | `/xbk/analysis/students-without-selection` | 未选课学生 | 管理员 |
+| GET | `/xbk/analysis/summary` | 总体摘要（含 `active_students`/`exempt_count`/`completion_rate`/`overbooked_bucket_count`） | `require_xbk_catalog_access` |
+| GET | `/xbk/analysis/course-stats` | 课程统计（含适用年级、剩余名额、满员率等） | `require_xbk_catalog_access` |
+| GET | `/xbk/analysis/class-stats` | 班级统计（含已选/未选/休学免修/完成率） | `require_xbk_roster_access` |
+| GET | `/xbk/analysis/capacity-matrix` | 班级 × 课程容量热力矩阵 | `require_xbk_roster_access` |
+| GET | `/xbk/analysis/students-with-empty-selection` | 在读未选学生列表（支持可选 `search_text`/`page`/`size`） | `require_xbk_roster_access` |
+| GET | `/xbk/analysis/students-without-selection` | 休学/免修学生名单（支持可选 `search_text`/`page`/`size`） | `require_xbk_roster_access` |
+
+### 自助查课（/xbk/public）
+
+| 方法 | 路径 | 说明 | 认证 |
+|------|------|------|------|
+| POST | `/xbk/public/lookup` | 凭 `year + term + student_no + name` 精确核对本人选课（含双层滑窗限流防枚举） | `require_xbk_catalog_access` |
+| GET | `/xbk/public/my-selection` | 已登录学生按账号关联学号一键查询本周期选课 | 登录用户（需已开放或教职工） |
 
 ### 导入导出（/xbk）
 
@@ -825,10 +836,10 @@ PythonLab WS 接入历史说明（2026-09-09 新增，Phase 2 已退役）：原
 
 | 方法 | 路径 | 说明 | 认证 |
 |------|------|------|------|
-| GET | `/xbk/public-config` | 获取公开配置 | 否 |
-| PUT | `/xbk/public-config` | 更新公开配置 | 超级管理员 |
+| GET | `/xbk/public-config` | 获取公开配置（`enabled` 与 `public_mode`） | 否 |
+| PUT | `/xbk/public-config` | 更新公开配置（`enabled` 与 `public_mode=self_lookup\|full_roster`） | 超级管理员 |
 
-> 公开开关开启后匿名用户可读取全量学生名册与选课数据，因此写权限与系统功能开关一致，仅 `super_admin` 可切换。
+> 默认 `self_lookup` 模式下公开仅允许本人精确查课与非 PII 课程目录；仅显式切换为 `full_roster` 后匿名用户方可浏览全量名册，写权限仍限 `super_admin`。
 
 ## 十一、点名系统（/xxjs）
 

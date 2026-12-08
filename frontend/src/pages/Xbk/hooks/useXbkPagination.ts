@@ -5,9 +5,9 @@ export const DEFAULT_PAGINATION: Record<XbkTab, XbkPagination> = {
   course_results: { page: 1, size: 50, total: 0 },
   students: { page: 1, size: 50, total: 0 },
   courses: { page: 1, size: 50, total: 0 },
-  selections: { page: 1, size: 50, total: 0 },
   unselected: { page: 1, size: 50, total: 0 },
   suspended: { page: 1, size: 50, total: 0 },
+  analytics: { page: 1, size: 50, total: 0 },
 };
 
 export const useXbkPagination = () => {

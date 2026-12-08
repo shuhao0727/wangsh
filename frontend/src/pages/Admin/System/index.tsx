@@ -1,5 +1,7 @@
 import { showMessage } from "@/lib/toast";
 import React, { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/hooks/queries/queryKeys";
 import { Activity, Compass, Database, Globe, RefreshCw, Server, Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -100,6 +102,7 @@ const MetricRow: React.FC<{
 };
 
 const AdminSystem: React.FC = () => {
+  const queryClient = useQueryClient();
   const [loading, setLoading] = useState(true);
   const [health, setHealth] = useState<SystemHealthData | null>(null);
   const [settings, setSettings] = useState<SystemSettingsData | null>(null);
@@ -166,6 +169,7 @@ const AdminSystem: React.FC = () => {
     try {
       await featureFlagsApi.save({ key: item.flagKey, value: { enabled: checked } });
       setNavVisibleMap((prev) => ({ ...prev, [item.path]: checked }));
+      void queryClient.invalidateQueries({ queryKey: queryKeys.personalPrograms.navStatus() });
       showMessage.success(`${item.label}${checked ? "已设为可见" : "已设为隐藏"}`);
     } catch (e: unknown) {
       const err = e as { response?: { data?: { detail?: unknown } }; message?: string };

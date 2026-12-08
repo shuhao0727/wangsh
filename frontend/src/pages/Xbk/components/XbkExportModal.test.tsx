@@ -115,10 +115,14 @@ describe("XBK export filters", () => {
     });
     expect(downloads).toHaveLength(1);
     expect(downloads[0].download).toBe(
-      `xbk_${type}_2027-2028_下学期_高二.xlsx`,
+      `xbk_${type}_2027-2028_下学期_高二_2.xlsx`,
     );
-    expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith(
-      "blob:xbk-export",
+    await waitFor(
+      () =>
+        expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith(
+          "blob:xbk-export",
+        ),
+      { timeout: 2500 },
     );
   });
 
@@ -185,12 +189,13 @@ describe("XBK export errors", () => {
     [{ response: { status: 401 } }, "登录已过期，请重新登录后导出"],
     [{ response: { status: 403 } }, "没有导出权限，请使用管理员账号登录"],
     [{ response: { data: { detail: "导出参数无效" } } }, "导出参数无效"],
-    [new Error("Network Error"), "导出失败，请检查网络或登录状态后重试"],
-  ])("shows a useful non-Blob error", async (error, message) => {
+    [new Error("Network Error"), "网络连接失败，请检查网络或服务状态后重试"],
+  ])("shows a useful non-Blob error and inline alert", async (error, message) => {
     vi.mocked(xbkDataApi.exportTables).mockRejectedValueOnce(error);
     setup();
     fireEvent.click(submit());
     await waitFor(() => expect(showMessage.error).toHaveBeenCalledWith(message));
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
     expect(downloads).toHaveLength(0);
     expect(submit()).toBeEnabled();
   });

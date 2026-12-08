@@ -639,7 +639,7 @@ describe("XBK import submission", () => {
     expect(importButton()).toBeDisabled();
     fireEvent.click(importButton());
     expect(xbkDataApi.importData).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    fireEvent.click(screen.getByRole("button", { name: "完成" }));
     expect(view.props.onCancel).toHaveBeenCalledOnce();
   });
 
@@ -679,5 +679,68 @@ describe("XBK import submission", () => {
     expect(
       screen.getByRole("button", { name: "选择 Excel 文件" }),
     ).toBeEnabled();
+  });
+
+  it("shows all returned preview errors, decodes template Blob errors, and keeps result open across period sync", async () => {
+    const manyErrors = Array.from({ length: 7 }, (_, i) => ({
+      row: i + 2,
+      errors: [`第${i + 2}个错误原因`],
+    }));
+    vi.mocked(xbkDataApi.previewImport).mockResolvedValueOnce(
+      preview({
+        total_rows: 8,
+        valid_rows: 1,
+        invalid_rows: 7,
+        total_errors: 7,
+        errors: manyErrors,
+        preview: [{ 学年: "2025-2026", 学期: "下学期", 姓名: "测试学生" }],
+      }),
+    );
+    vi.mocked(xbkDataApi.importData).mockResolvedValueOnce({
+      total_rows: 8,
+      processed: 1,
+      inserted: 1,
+      updated: 0,
+      skipped: 7,
+      invalid: 7,
+      total_errors: 7,
+      applied_year: "2025-2026",
+      applied_term: "下学期",
+      errors: manyErrors,
+    });
+    const errorBlob = new Blob([JSON.stringify({ detail: "模板目录权限不足" })], {
+      type: "application/json",
+    });
+    Object.defineProperty(errorBlob, "text", {
+      value: vi.fn().mockResolvedValue(JSON.stringify({ detail: "模板目录权限不足" })),
+    });
+    vi.mocked(xbkDataApi.downloadTemplate).mockRejectedValueOnce({
+      response: { status: 403, data: errorBlob },
+    });
+
+    const view = setup();
+    fireEvent.click(screen.getByRole("button", { name: "下载学生名单模板" }));
+    await waitFor(() =>
+      expect(showMessage.error).toHaveBeenCalledWith("模板目录权限不足"),
+    );
+
+    choose();
+    await ready();
+    expect(screen.getByText(/第8个错误原因/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "复制错误明细" })).toBeInTheDocument();
+
+    fireEvent.click(importButton());
+    await waitFor(() =>
+      expect(view.props.onSuccess).toHaveBeenCalledWith({
+        year: "2025-2026",
+        term: "下学期",
+        grade: "高一",
+      }),
+    );
+    view.update({
+      filters: { year: "2025-2026", term: "下学期", grade: "高一" },
+    });
+    expect(screen.getByText(/导入完成：处理 1 行/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "完成" })).toBeInTheDocument();
   });
 });

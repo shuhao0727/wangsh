@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { config } from "@services/config";
 import HomePage from "./index";
@@ -109,4 +109,54 @@ it("顶部保持精简，不渲染冗余营销文案与重复行动按钮", () =
   expect(screen.queryByRole("button", { name: /浏览信息技术/ })).toBeNull();
   expect(screen.queryByText(/方向键移动 · 空格或回车编辑/)).toBeNull();
   expect(screen.queryByText(/点亮像素或给 0 添一横/)).toBeNull();
+});
+
+function OutletContextWrapper({
+  navFlagVisibility,
+}: {
+  navFlagVisibility: Record<string, boolean | undefined>;
+}) {
+  return <Outlet context={{ navFlagVisibility }} />;
+}
+
+it("学习入口根据父布局传递的导航开关状态显示或隐藏个人程序卡片", () => {
+  const hiddenView = render(
+    <MemoryRouter initialEntries={["/home"]}>
+      <Routes>
+        <Route
+          element={
+            <OutletContextWrapper
+              navFlagVisibility={{ personal_programs_nav_enabled: false }}
+            />
+          }
+        >
+          <Route path="/home" element={<HomePage />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  const hiddenNav = within(screen.getByRole("navigation", { name: "学习入口" }));
+  expect(hiddenNav.queryByRole("link", { name: /个人程序/ })).toBeNull();
+  expect(hiddenNav.getByRole("link", { name: /AI 智能体/ })).toBeInTheDocument();
+  hiddenView.unmount();
+
+  render(
+    <MemoryRouter initialEntries={["/home"]}>
+      <Routes>
+        <Route
+          element={
+            <OutletContextWrapper
+              navFlagVisibility={{ personal_programs_nav_enabled: true }}
+            />
+          }
+        >
+          <Route path="/home" element={<HomePage />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  const visibleNav = within(screen.getByRole("navigation", { name: "学习入口" }));
+  expect(visibleNav.getByRole("link", { name: /个人程序/ })).toBeInTheDocument();
 });

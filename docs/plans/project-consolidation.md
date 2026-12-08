@@ -38,10 +38,10 @@
 | UI-02 | 入口与开关关系待定：首页无 ai-partner 游戏入口（AI 智能体入口存在）；feature flag 全关时 `/it-technology` 无应用入口 | frontend | **2026-11-05 默认：维持现状用名与入口**；开关关系与"AI 伙伴/AI 智能体"用名如需变更另行提出。前端失败态缺陷另见 UI-03 |
 | UI-03 | 公开启动器把 flag 请求失败伪装为"管理员未开启"，错误/重试分支不可达；点名班级选择器把加载失败与教师 403 显示为空态 | frontend | 失败→错误态+重试；教师 403→"无权限"；保留 fail-closed |
 | UI-04 | P3 【2.2.8 审查验收中发现，早于区间】`/admin/it-technology` 对 admin 开放（`IT_TECHNOLOGY_MANAGEMENT_ROLES = ADMIN_ROLES`），但 PythonLab 智能体配置弹窗打开时读 `GET /system/feature-flags`，该接口要求超级管理员（`feature_flags.py:58-61`），普通管理员得到 403、弹窗字段为空；保存同样需要超级管理员。2026-11-05 开发栈合成管理员实测 | frontend + 权限 | 老大决定：入口只对超级管理员显示，或放开该 flag 的读取；未决前维持现状 |
-| XBK-01 | 名册页无勾选/批量调班动作；Excel 导入 upsert 可更新班级并经容量重验 | xbk + 产品 | **2026-11-05 默认：不新增交互式批量调班**，Excel 导入为官方批量路径；出现真实需求另行提出 |
+| XBK-01 | 名册页无勾选/批量调班动作；Excel 导入 upsert 可更新班级并经容量重验 | xbk + 产品 | **2026-11-05 默认：维持手工/导入路线**；**2026-12-08 `feat/personal-programs-refactor`（独立 worktree 已实现，待合入部署）**：后端新增 `POST /xbk/data/students/batch-transfer`（支持 `reject`/`unselect` 容量冲突策略与 `dry_run`），前端名册与选课总表支持多选勾选并联动 `XbkBatchOpsModal` 批量转班/选课/学期复制 |
 | PYLAB-01 | 普通 Pyodide 运行路径无执行期限（手动停止/重置可用） | pythonlab + 产品 | **2026-11-05 默认：不设执行上限，保留现有手动停止**；验证停止控件后按此写关闭条件。如需期限另行提出；**2026-12-08 `feat/pythonlab-redesign`（分支已提交/未合入部署）**：Phase 1 已新增 `15s` 普通运行超时（`RUN_TIMEOUT_MS`）与 `2000 步 / 8s` trace 熔断及热重启能力，待合入并部署生产后按现状关闭 |
 | PYLAB-02 | **多名学生无法同时调试**：调试容器固定发布宿主 `127.0.0.1:5678:5678`（`docker.py` debug 分支的 `-p`，`cd868f8` 引入，早于 2.2.2，生产 2.2.8 受影响），同机第二个调试容器 `docker run` 报 `port is already allocated`，学生看到"运行环境启动失败，请联系老师检查配置"。2026-11-05 provider 层真实 Docker 复现：u990001 成功、u990002 失败。**本地已修（`98f1c46`，已推送 origin/main）**：`-p 127.0.0.1::5678` + debugpy `--listen 127.0.0.1`（后者防修复后同 bridge 调试容器互连）；pytest 472/60 skipped；provider 层双用户同时启动、各自 DAP initialize 成功、仅回环监听 | pythonlab | 2026-11-05 开发栈两名合成学生同时调试 soak 各 6/6、三项 PythonLab smoke 通过。2026-11-06 随 2.2.9 部署（服务器合成栈双人调试 6/6 通过）；**在生产验证两名学生同时调试**后关闭；debug 容器网络隔离见下方 PYLAB-NET-01；**2026-12-08 `feat/pythonlab-redesign`（分支已提交/未合入部署）**：Phase 1 + Phase 2 已全面迁移至浏览器本地 Pyodide Web Worker 并移除 `pythonlab-worker`、`pythonlab-sandbox` 与 `/sessions`/`/ws`，合入部署后关闭 |
-| PROGRAM-01 | 个人程序页实为 XBK 应用入口 | frontend + 产品 | **2026-11-05 默认：维持双入口现状**，删除未定义的"统一"目标，按现状验收；如需合页或学生代码库另行提出 |
+| PROGRAM-01 | 个人程序页实为 XBK 应用入口 | frontend + 产品 | **2026-11-05 默认：维持双入口现状**，保留作为未来独立程序统一入口；**2026-12-08 `feat/personal-programs-refactor`（独立 worktree 已实现，待合入部署）**：完成 `PERSONAL_PROGRAMS` 注册表、`EntrySearch` 实时状态联动、`/admin/personal-programs` 分级公开模式切换（`self_lookup`/`full_roster`）、及 XBK C1 工作台重构与自助查课视图 |
 | DIANMING-01 | 随机点名无持久历史；教师调用名单接口固定 403（`DIANMING.md` 已记载教师—班级授权尚未建立） | it + 产品 | **2026-11-05 默认：记录=本次抽取结果，不持久化**；教师点名维持管理员专用并在台账注明。如需持久历史或教师授权另行提出 |
 | WORKER-01 | ~~`user: "0:0"` 把 worker 提成 root~~ 已于 `09fb1db`（2026-11-03）移除，worker 改 appuser + `group_add`；`09fb1db` 已进入 2.2.6–2.2.8 构建源。**生产时间线**：2.2.2 部署期间 worker 为 root（`git show 2.2.2:docker-compose.yml` 第 314 行为 `user: "0:0"`），2.2.5/2.2.6/2.2.7 从未部署生产，2.2.8 切换后才以 appuser 运行。**2026-11-05 现场核验**：生产 `wangsh-pythonlab-worker` 实际 `User=1000:1000 GroupAdd=[0 984]`，与仓库定义一致 | ops + backend | **uid 提权部分已关闭**（2026-11-05）。残余 docker.sock 架构风险转入 SOCKET-01 |
 | SOCKET-01 | backend 与 PythonLab worker 均挂载 `/var/run/docker.sock`（`docker-compose.yml:219/:328`，dev `:134/:252`）；socket 等于宿主 root 等价能力，是非 root 化后仍存在的架构风险 | ops + backend | 按[工程治理](../development/ENGINEERING_GOVERNANCE.md) 周期性审计表（每半年 Docker socket 复查）评估；若引入 socket 代理等缓解方案，先核实宿主兼容与授权；2026-11-19 本机只读核对：开发 Compose 的 6608、8000、5433、6379、8081 均发布到所有地址（IPv4/IPv6），不等于外网可达。需确认实际访问范围再调整，未改绑定或重启；**2026-12-08 `feat/pythonlab-redesign`（分支已提交/未合入部署）**：Phase 2 已从 Compose（prod/dev）、Dockerfile、部署与模拟脚本中彻底移除 `/var/run/docker.sock` 与 `pythonlab-worker`/`pythonlab-sandbox`，合入并部署生产确认无残留挂载后关闭 |
@@ -119,7 +119,7 @@
 | UI-02 | B | 首页无 AI 伙伴入口已由代码确认；feature flag 与登录页缓存需产品/复现 |
 | XBK-01 | B | 批量调班流程未实现，需产品确认 |
 | PYLAB-01 | B | 普通 Pyodide 死循环终止期限需产品确认 |
-| PROGRAM-01 | B | 个人程序入口/代码库语义需产品确认 |
+| PROGRAM-01 | B | 个人程序定位已确认为面向 1 -> N 独立应用入口，`feat/personal-programs-refactor` 落地可扩展注册表与门控闭环 |
 | DIANMING-01 | B | 点名记录是否持久化需产品确认 |
 
 A 类本轮无待改代码项；DIFY-02 已核验为非缺陷并关闭；D 类已于 2026-11-03 修复。B/C 类保留原编号、owner 与关闭条件，等待确认或真实数据。

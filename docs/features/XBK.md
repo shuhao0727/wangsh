@@ -355,12 +355,11 @@ CSV/Excel 输入解析和预览/执行共同使用的整文件校验 helper 位�
 
 ### 权限控制
 
-- **公开模式**（Feature Flag `xbk_public_enabled` 为 true）：所有用户可查看数据，管理员可编辑
-- **非公开模式**：仅 `admin` / `super_admin` 角色可访问
-- 修改操作（增删改、导入导出）始终需要管理员权限
-- 前端页面门控读取的是 `/xbk/public-config` 的 `enabled`：未开启时非管理员页面显示“未开放”，
-  管理员也只能看到同一提示，需先在“个人程序”管理页或公开配置接口开启后使用
-  （`frontend/src/pages/Xbk/index.tsx:454-474`、`backend/app/api/endpoints/xbk/_common.py:23-36`）。
+- **公开模式**（Feature Flag `xbk_public_enabled` 为 true）：所有用户（含未登录访客）可查看数据，管理员可编辑
+- **非公开模式**：仅 `admin` / `super_admin` 角色可访问；前端 `/xbk` 与 `/personal-programs` 对齐后端口径，关闭态允许管理员直接进入维护并展示状态条，非管理员显示“暂未开放”并提供返回 `/personal-programs` 入口
+- **配置异常门控**：公开开关读取失败时前端展示错误态与重试入口，不伪装为“未开放”
+- 修改操作（增删改、导入导出）始终需要管理员权限，公开开关切换仅限 `super_admin`
+  （`frontend/src/pages/Xbk/index.tsx`、`backend/app/api/endpoints/xbk/_common.py:24-37`、`backend/app/api/endpoints/xbk/public_config.py:19-28`）。
 
 ---
 
@@ -455,8 +454,10 @@ CSV/Excel 输入解析和预览/执行共同使用的整文件校验 helper 位�
 ### 管理后台
 
 - `/xbk` -- XBK 唯一页面入口（`frontend/src/App.tsx`，BasicLayout）。页面同时承担公开查看
-  与管理操作：未开启公开开关时显示“未开放”，管理员仍可在同一页面使用编辑、导入导出功能
+  与管理操作：未开启公开开关时仅管理员可直接进入并显示“当前前台未开放，仅管理员可见与维护”状态条
+  （`super_admin` 另展示“前往程序管理”按钮），管理员可直接在同页面执行编辑与导入导出
   （`canEdit = auth.isAdmin()`）。仓库中**不存在** `/admin/xbk` 路由，原先记为该路径的写法已更正。
+- `/admin/personal-programs` -- 个人程序入口管理页（仅 `super_admin`），基于统一注册表控制各独立程序的前台开放开关并提示隐私边界。
 
 **6 个 Tab 页签**：
 
@@ -471,7 +472,8 @@ CSV/Excel 输入解析和预览/执行共同使用的整文件校验 helper 位�
 
 ### 公开页面
 
-- `/xbk` -- 公开选课查看页面（BasicLayout，需 Feature Flag `xbk_public_enabled` 开启；关闭时页面显示“未开放”）
+- `/personal-programs` -- 个人程序统一目录页（基于 `frontend/src/features/personal-programs/registry.ts`，面向 1 → N 扩展；非公开状态下对 `admin` / `super_admin` 显示“仅管理员可见”入口）
+- `/xbk` -- 公开选课查看页面（BasicLayout，需 Feature Flag `xbk_public_enabled` 开启；关闭时非管理员显示“暂未开放”，管理员可直接进入维护）
 
 ### 核心组件
 
@@ -597,3 +599,34 @@ CSV/Excel 输入解析和预览/执行共同使用的整文件校验 helper 位�
 ### 批量调班边界（2026-10-31）
 
 现有学生名册支持单行编辑和按合同导入更新。本批真实名册没有多选与批量调班动作，定向源码亦无该流程；原验收清单6.6按 XBK-01 保留功能缺口，不以批量导入更新班级冒充已实现该操作。
+
+---
+
+## 2026-12-08 个人程序与 XBK 重构补充（`feat/personal-programs-refactor`，本地分支待合入与迁移部署）
+
+> **部署与迁移状态声明**：本节记录本工作树源码实现，**迁移 `20261208_0001_xbk_status_and_selection_unique` 尚未在生产数据库执行**，合入并发布时须按标准迁移流程先执行 Alembic 升级。
+
+### A1. 学籍状态解耦与退课重选约束修复
+
+- 新增候选迁移 `backend/alembic/versions/20261208_0001_xbk_status_and_selection_unique.py`（`down_revision = "20261206_0001"`）：
+  1. 删除阻断退课后重选旧课的四列非部分唯一约束 `uq_xbk_selections_year_term_student_no_course_code`（同人同学期单条活跃选课继续由部分唯一索引 `uq_xbk_selections_active_period_student` 保障）；
+  2. 为 `xbk_students` 增加 `status VARCHAR(20) NOT NULL DEFAULT 'active'` 及 CHECK 约束 `('active', 'suspended', 'exempt')`。
+- “未选”（`status = 'active'` 且无非空有效选课）与“休学/免修”（`status IN ('suspended', 'exempt')`）彻底解耦：不再以“是否缺少选课行”推算休学，学生列表支持 `"状态"` 列（在读/休学/免修）；变更为休学或免修时自动级联软删除该学期原有效选课，改名同步更新活跃选课展示姓名，休学/免修学生不可直接分配课程（返回 `409`）。
+- 修复导出精确 `class_name` 匹配（避免 `1班` 误命中 `11班`）及 `grade IS NULL` 全年级适用课程在年级筛选下的统计/列表可见性。
+
+### A2. 分级公开访问与教职工只读开放
+
+- `xbk_public_enabled` 与 `/api/v1/xbk/public-config` 扩展 `public_mode: "self_lookup" | "full_roster"`（默认 `"self_lookup"`）：
+  - **`self_lookup`（推荐默认）**：未登录访客与学生仅可查看不含学生 PII 的课程目录/汇总统计，或通过 `POST /api/v1/xbk/public/lookup`（精确核对 `year + term + student_no + name`，双层滑窗限流防枚举）与 `GET /api/v1/xbk/public/my-selection` 查询本人选课结果；全校名册与明细端点返回 `403`。
+  - **`full_roster`**：需超级管理员显式在 `/admin/personal-programs` 切换并确认风险提示，方允许匿名只读浏览全部名册与总表。
+- 已认证 `teacher` 角色（`STAFF_ROLES`）在前台关闭（`enabled = false`）时也可进入只读工作台与统计分析视图；导入/导出/增删改及教务批量操作仍要求管理员权限（`require_admin`）。
+
+### R3 v2 范围工作簿与教务高阶 API
+
+- 选课工作簿导出升级为 v2（兼容 v1 导入解析）：`_xbk_meta` 记录 `scope_grade` 与 `scope_class`，支持按年级/班级范围导出与同范围直接回导校对，班级表课程目录带年级适用标记，预览阶段校验学生与所选课程年级匹配；`/xbk/course-selection-workbook/{preview,confirm}` 请求体预算统一调整为 12 MiB（`STANDARD_IMPORT_BUDGET`）。
+- 新增教务高级接口：按学号选课/调课（`PUT /xbk/data/selections/by-student`）、批量选课/原子对调/按课改选/自动分配（`POST /xbk/data/selections/batch`）、批量转班与容量冲突裁决（`POST /xbk/data/students/batch-transfer`）、跨学期复制与自动升年级（`POST /xbk/data/periods/clone`）以及班级 × 课程容量热力矩阵（`GET /xbk/analysis/capacity-matrix`）。
+
+### 前端工作台与个人程序改造
+
+- **个人程序（`PERSONAL_PROGRAMS` 注册表）**：`/personal-programs` 与 `EntrySearch` 统一按实时开关与角色过滤，`/admin/personal-programs` 支持骨架屏、导航隐藏联动提示与 `self_lookup`/`full_roster` 模式切换，`useAuth` 仅在同浏览器存在 `settled` 会话标记时于个人程序子路径探测会话。
+- **XBK C1 玉露清岚工作台**：主页面重构为门控壳层（`Xbk/index.tsx`）、公共自助查课视图（`XbkPublicLookupView`）与管理工作台（`XbkWorkbench` + `useXbkFilters` URL 双向同步 + TanStack Query `keepPreviousData`）；原分析弹窗改为内联工作区页签（`XbkAnalyticsView` + 懒加载 `XbkAnalyticsCharts` ECharts SVG 与容量热力矩阵）；工具栏收敛为“导入 / 导出 / 教务工具”分组菜单并新增多选批量选课/转班/学期复制操作（`XbkBatchOpsModal`）。

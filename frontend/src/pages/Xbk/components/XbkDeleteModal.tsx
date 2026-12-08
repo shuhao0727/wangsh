@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { formatXbkClassName } from "../className";
 import type { XbkGrade } from "../grades";
+import { extractXbkErrorMessage } from "../utils/error";
 
 interface XbkDeleteModalProps {
   open: boolean;
@@ -29,7 +30,7 @@ interface XbkDeleteModalProps {
   onSuccess: () => void;
   filters: {
     year?: string;
-    term?: "上学期" | "下学期";
+    term?: string;
     grade?: XbkGrade;
     class_name?: string;
   };
@@ -63,23 +64,9 @@ export const XbkDeleteModal: React.FC<XbkDeleteModalProps> = ({
     return () => {
       session.current += 1;
     };
-  }, [open]);
+  }, [open, filters.year, filters.term, filters.grade, filters.class_name]);
 
-  const getErrorMsg = (e: unknown, defaultMsg: string): string => {
-    const detail = (e as { response?: { data?: { detail?: unknown } } } | null)
-      ?.response?.data?.detail;
-    if (Array.isArray(detail)) {
-      return (
-        detail
-          .map((err) =>
-            typeof err?.msg === "string" ? err.msg : JSON.stringify(err),
-          )
-          .join("; ") || defaultMsg
-      );
-    }
-    if (detail && typeof detail === "object") return JSON.stringify(detail);
-    return typeof detail === "string" && detail ? detail : defaultMsg;
-  };
+  const getErrorMsg = extractXbkErrorMessage;
 
   const handleCancel = () => {
     if (!deleteLock.current) onCancel();

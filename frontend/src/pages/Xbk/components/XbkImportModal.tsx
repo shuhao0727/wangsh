@@ -24,7 +24,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
+import { Copy, Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
+import { copyTextSafe } from "@/lib/clipboard";
 import { xbkDataApi } from "@services";
 import type { XbkImportPreview, XbkImportResult, XbkScope } from "@services";
 import {
@@ -33,6 +34,10 @@ import {
   normalizeAcademicYear,
 } from "../academicYear";
 import { XBK_GRADES } from "../grades";
+import { triggerBlobDownload } from "../utils/download";
+import { extractXbkAsyncErrorMessage, extractXbkErrorMessage } from "../utils/error";
+
+const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
 
 /** 年级“不设置”在 Radix Select 中的哨兵值（Select 不接受 undefined 作为 value） */
 const GRADE_UNSET = "__unset__";
@@ -42,8 +47,8 @@ interface XbkImportModalProps {
   /** 导入对象：由点击的按钮决定，弹窗内不再提供切换 */
   scope: XbkScope;
   onCancel: () => void;
-  /** 导入成功时回传弹窗实际使用的学年/学期，供上层同步筛选栏 */
-  onSuccess: (applied: { year?: string; term?: string }) => void;
+  /** 导入成功时回传实际写入的学年/学期与选定年级，供上层同步筛选栏 */
+  onSuccess: (applied: { year?: string; term?: string; grade?: (typeof XBK_GRADES)[number] }) => void;
   filters: {
     year?: string;
     term?: string;
@@ -62,10 +67,10 @@ const SCOPE_META: Record<
     label: "学生名单",
     description:
       "导入或更新学生名册。同一学年、学期内按学号识别学生，已存在则更新，不存在则新增。",
-    fields: "学年、学期、年级、班级、学号、姓名、性别",
+    fields: "学年、学期、年级、班级、学号、姓名、性别、状态（可选：在读/休学/免修）",
     notes: [
       "学号须在同一学期跨年级、跨班级唯一，不能使用班内序号。",
-      "已有选课记录的学生不会被删除，仅更新名册字段。",
+      "若状态改为休学或免修，系统会自动退掉该学生本学期原选课；已有其他记录不删除。",
     ],
   },
   courses: {
@@ -76,7 +81,7 @@ const SCOPE_META: Record<
       "学年、学期、年级、课程代码、课程名称、课程负责人、限报人数、上课地点",
     notes: [
       "课程代码在同一学年、学期内必须唯一。",
-      "调小限报人数不会清退已选该课的学生，需另行处理超额选课。",
+      "调小限报人数若低于任一班级当前已选人数，将被系统拒绝，需先调整超额选课后再修改限额。",
     ],
   },
   selections: {
@@ -111,6 +116,7 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
     null,
   );
   const [importing, setImporting] = useState(false);
+  const [downloadingTemplate, setDownloadingTemplate] = useState(false);
   // 学年使用本地草稿态：只有完整合法时才写入 committedYear，避免逐字符触发预检
   const [yearDraft, setYearDraft] = useState(filters.year ?? "");
   const [committedYear, setCommittedYear] = useState(filters.year);
@@ -124,6 +130,15 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const previewRequest = useRef(0);
   const importLock = useRef(false);
+  const templateDownloadLock = useRef(false);
+  const appliedSyncRef = useRef<{
+    year?: string;
+    term?: string;
+  } | null>(null);
+  const prevOpenScopeRef = useRef<{ open: boolean; scope: XbkScope }>({
+    open,
+    scope,
+  });
   const session = useRef(0);
   const context = useMemo(
     () => ({
@@ -206,8 +221,21 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
   };
 
   useEffect(() => {
+    const prev = prevOpenScopeRef.current;
+    const isReopenOrScopeChange = !prev.open || !open || prev.scope !== scope;
+    prevOpenScopeRef.current = { open, scope };
+
+    if (!isReopenOrScopeChange && appliedSyncRef.current) {
+      const synced = appliedSyncRef.current;
+      appliedSyncRef.current = null;
+      if (filters.year === synced.year && filters.term === synced.term) {
+        return;
+      }
+    }
+    appliedSyncRef.current = null;
     session.current += 1;
     setImportScope(scope);
+    setSkipInvalid(true);
     setYearDraft(filters.year ?? "");
     setCommittedYear(filters.year);
     setImportTerm(filters.term || "上学期");
@@ -222,40 +250,37 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
     };
   }, [open, scope, filters.year, filters.term, filters.grade]);
 
-  const getErrorMsg = (e: unknown, defaultMsg: string): string => {
-    const detail = (e as { response?: { data?: { detail?: unknown } } } | null)
-      ?.response?.data?.detail;
-    if (Array.isArray(detail)) {
-      return (
-        detail
-          .map((err) =>
-            typeof err?.msg === "string" ? err.msg : JSON.stringify(err),
-          )
-          .join("; ") || defaultMsg
-      );
-    }
-    if (detail && typeof detail === "object") return JSON.stringify(detail);
-    return typeof detail === "string" && detail ? detail : defaultMsg;
-  };
-
   const handleDownloadTemplate = async () => {
-    if (importLock.current) return;
+    if (importLock.current || templateDownloadLock.current) return;
+    templateDownloadLock.current = true;
+    setDownloadingTemplate(true);
     try {
       const blob = await xbkDataApi.downloadTemplate({
         scope: importScope,
-        grade: selectedGrade,
       });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `xbk_${importScope}_template.xlsx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
+      triggerBlobDownload(blob, `xbk_${importScope}_template.xlsx`);
     } catch (e: unknown) {
-      showMessage.error(getErrorMsg(e, "下载模板失败（需要管理员登录）"));
+      showMessage.error(
+        await extractXbkAsyncErrorMessage(e, "下载模板失败，请检查登录状态或网络后重试", {
+          forbidden: "没有下载模板权限，请使用管理员账号登录",
+        }),
+      );
+    } finally {
+      templateDownloadLock.current = false;
+      setDownloadingTemplate(false);
     }
+  };
+
+  const handleCopyErrors = async (
+    rows: { row: number; errors: string[] }[],
+  ) => {
+    const text = rows
+      .map((item) => `第 ${item.row} 行：${item.errors.join("；")}`)
+      .join("\n");
+    if (!text) return;
+    const copied = await copyTextSafe(text);
+    if (copied) showMessage.success(`已复制 ${rows.length} 条错误明细`);
+    else showMessage.error("复制失败，请手动选中复制");
   };
 
   const yearInvalid =
@@ -288,7 +313,7 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
           setPreviewContext(context);
         } catch (e: unknown) {
           if (!active || request !== previewRequest.current) return;
-          const message = getErrorMsg(
+          const message = extractXbkErrorMessage(
             e,
             "预检失败，请检查文件或网络后重新选择文件",
           );
@@ -348,11 +373,27 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
       showMessage.success(
         `导入完成：处理 ${res.processed} 行（新增 ${res.inserted}，更新 ${res.updated}，无效 ${res.invalid}）`,
       );
-      // 回传弹窗实际使用的学年/学期，供上层同步筛选栏后重载
-      onSuccess({ year: context.year, term: context.term });
+      const previewRow = preview?.preview?.[0] as
+        | Record<string, unknown>
+        | undefined;
+      const appliedYear =
+        res.applied_year ??
+        (typeof previewRow?.["学年"] === "string" ? previewRow["学年"] : undefined) ??
+        context.year;
+      const appliedTerm =
+        res.applied_term ??
+        (typeof previewRow?.["学期"] === "string" ? previewRow["学期"] : undefined) ??
+        context.term;
+      appliedSyncRef.current = { year: appliedYear, term: appliedTerm };
+      // 回传实际写入的学年/学期与选定年级，供上层同步筛选栏后重载；弹窗保持打开直到点击完成
+      onSuccess({
+        year: appliedYear,
+        term: appliedTerm,
+        grade: selectedGrade,
+      });
     } catch (e: unknown) {
       if (importSession !== session.current) return;
-      const message = getErrorMsg(e, "导入失败，请检查网络或登录状态后重试");
+      const message = extractXbkErrorMessage(e, "导入失败，请检查网络或登录状态后重试");
       setError(message);
       showMessage.error(message);
     } finally {
@@ -499,19 +540,27 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
                   2026）会自动补全。
                 </AlertDescription>
               </Alert>
+            ) : yearPending ? (
+              <p className="mt-2 text-xs text-warning">
+                按回车或移出学年输入框即可自动补全学年并开始预检
+              </p>
             ) : null}
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-text-tertiary">
-                文件含“学年 / 学期 / 年级”列时以文件为准，缺失时使用此处填写的内容。
+                文件含“学年 / 学期”列时以文件为准；若此处选择了年级，文件中的年级列须与此处一致，导入多年级文件请选择“不设置”。
               </p>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={handleDownloadTemplate}
-                disabled={importing}
+                disabled={importing || downloadingTemplate}
               >
-                <Download className="h-3.5 w-3.5" />
+                {downloadingTemplate ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
                 下载{meta.label}模板
               </Button>
             </div>
@@ -532,12 +581,14 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
                 // Cancelling the native picker preserves the last selected file.
                 if (!file) return;
                 clearPreview();
-                if (!/\.(xlsx|xls|csv)$/i.test(file.name) || file.size === 0) {
+                if (!/\.(xlsx|xls|csv)$/i.test(file.name) || file.size === 0 || file.size > MAX_IMPORT_BYTES) {
                   setImportFile(null);
                   setError(
                     file.size === 0
                       ? "文件为空，请选择包含数据的 Excel 或 CSV 文件"
-                      : "仅支持 .xlsx、.xls 或 .csv 文件，请选择正确的导入文件",
+                      : file.size > MAX_IMPORT_BYTES
+                        ? "导入文件不能超过 10 MiB，请拆分文件"
+                        : "仅支持 .xlsx、.xls 或 .csv 文件，请选择正确的导入文件",
                   );
                   return;
                 }
@@ -623,25 +674,48 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
               }
             >
               <AlertTitle>
-                共 {preview.total_rows} 行：可导入 {preview.valid_rows} 行，错误{" "}
-                {preview.invalid_rows} 行
+                共 {preview.total_rows} 行：可导入 {preview.valid_rows} 行
+                {preview.valid_rows > 0
+                  ? `（新增 ${preview.insert_count ?? 0}，更新 ${preview.update_count ?? 0}）`
+                  : null}
+                ，错误 {preview.invalid_rows} 行
               </AlertTitle>
               <AlertDescription>
                 {preview.total_rows === 0 ? (
                   <p>文件仅包含表头或空内容，请填写数据后再导入。</p>
                 ) : preview.invalid_rows > 0 ? (
-                  <div className="space-y-1">
-                    {!skipInvalid ? (
-                      <p>请修正错误行，或勾选“跳过错误行并继续导入”。</p>
-                    ) : null}
-                    {preview.errors.slice(0, 5).map((e) => (
-                      <p key={e.row}>
-                        第 {e.row} 行：{e.errors.join("；")}
-                      </p>
-                    ))}
-                    {preview.errors.length > 5 ? (
-                      <p>…更多错误请修正后重新预检</p>
-                    ) : null}
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {!skipInvalid ? (
+                        <p>请修正错误行，或勾选“跳过错误行并继续导入”。</p>
+                      ) : (
+                        <p>
+                          共检测到 {preview.total_errors ?? preview.invalid_rows} 条错误行
+                          {preview.total_errors && preview.total_errors > preview.errors.length
+                            ? `（展示前 ${preview.errors.length} 条）`
+                            : ""}
+                        </p>
+                      )}
+                      {preview.errors.length > 0 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 px-2 text-xs"
+                          onClick={() => void handleCopyErrors(preview.errors)}
+                        >
+                          <Copy className="h-3 w-3" />
+                          复制错误明细
+                        </Button>
+                      )}
+                    </div>
+                    <div className="max-h-48 space-y-1 overflow-y-auto rounded border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-2 text-xs">
+                      {preview.errors.map((e) => (
+                        <p key={e.row}>
+                          第 {e.row} 行：{e.errors.join("；")}
+                        </p>
+                      ))}
+                    </div>
                   </div>
                 ) : (
                   <p>预检通过，可以导入</p>
@@ -651,11 +725,14 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
           ) : null}
 
           {previewContext === context && previewRows.length ? (
-            <DataTable
-              table={previewTable}
-              className="max-h-96"
-              tableClassName="min-w-full"
-            />
+            <div className="space-y-1.5">
+              <p className="text-xs text-text-tertiary">仅展示前 10 行预览</p>
+              <DataTable
+                table={previewTable}
+                className="max-h-96"
+                tableClassName="min-w-full"
+              />
+            </div>
           ) : null}
 
           {importResult ? (
@@ -665,6 +742,36 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
                 {importResult.inserted}，更新 {importResult.updated}，无效{" "}
                 {importResult.invalid}）
               </AlertTitle>
+              {importResult.errors.length > 0 ? (
+                <AlertDescription className="mt-2 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span>
+                      已跳过/失败 {importResult.total_errors ?? importResult.invalid} 条记录
+                      {importResult.total_errors &&
+                      importResult.total_errors > importResult.errors.length
+                        ? `（展示前 ${importResult.errors.length} 条）`
+                        : ""}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => void handleCopyErrors(importResult.errors)}
+                    >
+                      <Copy className="h-3 w-3" />
+                      复制错误明细
+                    </Button>
+                  </div>
+                  <div className="max-h-48 space-y-1 overflow-y-auto rounded border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-2 text-xs">
+                    {importResult.errors.map((e) => (
+                      <p key={e.row}>
+                        第 {e.row} 行：{e.errors.join("；")}
+                      </p>
+                    ))}
+                  </div>
+                </AlertDescription>
+              ) : null}
             </Alert>
           ) : null}
 
@@ -678,7 +785,7 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
             </p>
             <p>• 字段要求：{meta.fields}。</p>
             <p>
-              • 年级为可选标签：留空时使用文件中的“年级”列；两者都没有则导入失败。
+              • 年级为可选标签：留空时使用文件中的“年级”列；均未填写时课程按“不限年级”导入，学生名册后续导出选课表前需补齐年级。
             </p>
             {meta.notes.map((note) => (
               <p key={note}>• {note}</p>
@@ -694,7 +801,7 @@ export const XbkImportModal: React.FC<XbkImportModalProps> = ({
             onClick={handleCancel}
             disabled={importing}
           >
-            取消
+            {importResult ? "完成" : "取消"}
           </Button>
           <Button
             type="button"

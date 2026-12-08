@@ -150,4 +150,32 @@ export const queryKeys = {
     logs: (id: number, page: number, size: number) =>
       [...queryKeys.itGames.all, "logs", id, page, size] as const,
   },
+
+  // ── Personal Programs ──
+  personalPrograms: {
+    all: ["personal-programs"] as const,
+    statuses: () => [...queryKeys.personalPrograms.all, "statuses"] as const,
+    configs: () => [...queryKeys.personalPrograms.all, "configs"] as const,
+    navStatus: () => [...queryKeys.personalPrograms.all, "nav-status"] as const,
+  },
+
+  // ── XBK（校本课选课系统） ──
+  xbk: {
+    all: ["xbk"] as const,
+    publicConfig: () => [...queryKeys.xbk.all, "public-config"] as const,
+    meta: (params: Record<string, unknown>) => [...queryKeys.xbk.all, "meta", params] as const,
+    summary: (params: Record<string, unknown>) => [...queryKeys.xbk.all, "summary", params] as const,
+    list: (tab: string, params: Record<string, unknown>) =>
+      [...queryKeys.xbk.all, "list", tab, params] as const,
+    courseStats: (params: Record<string, unknown>) =>
+      [...queryKeys.xbk.all, "course-stats", params] as const,
+    classStats: (params: Record<string, unknown>) =>
+      [...queryKeys.xbk.all, "class-stats", params] as const,
+    capacityMatrix: (params: Record<string, unknown>) =>
+      [...queryKeys.xbk.all, "capacity-matrix", params] as const,
+    unselected: (params: Record<string, unknown>) =>
+      [...queryKeys.xbk.all, "unselected", params] as const,
+    suspended: (params: Record<string, unknown>) =>
+      [...queryKeys.xbk.all, "suspended", params] as const,
+  },
 } as const;

@@ -14,8 +14,10 @@ import {
   getPersistedAuthExpiredDetail,
   getStoredAccessToken,
   getCookieToken,
+  hasSettledSharedSession,
   notifyAuthExpired,
 } from "@services/api";
+import { PERSONAL_PROGRAMS } from "@/features/personal-programs/registry";
 import { showMessage } from "@/lib/toast";
 import { logger } from "@services/logger";
 import { AuthQueryScope } from "@components/Auth/AuthQueryScope";
@@ -361,11 +363,18 @@ const useAuthController = () => {
       } catch {
       }
       const currentPath = window.location.pathname;
+      const isPersonalProgramPath =
+        currentPath.startsWith("/personal-programs") ||
+        PERSONAL_PROGRAMS.some(
+          (program) =>
+            currentPath === program.route || currentPath.startsWith(`${program.route}/`),
+        );
       const shouldProbeSession =
         currentPath.startsWith("/admin") ||
         currentPath.startsWith("/task-analysis") ||
         (currentPath.startsWith("/it-technology/open-lesson/") &&
-          currentPath.endsWith("/teacher"));
+          currentPath.endsWith("/teacher")) ||
+        (isPersonalProgramPath && hasSettledSharedSession());
       // 新标签打开后台时可能只有 HttpOnly Cookie、没有可读 token；
       // 对受保护路径额外探测一次 /auth/me 以恢复会话。
       if (token || shouldProbeSession) {

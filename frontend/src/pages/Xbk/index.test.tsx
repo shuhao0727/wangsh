@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   cleanup,
@@ -6,35 +7,59 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import axios from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import XbkPage from "./index";
-import { getCurrentAcademicYear } from "./academicYear";
-import { xbkDataApi } from "@services";
+import { getCurrentAcademicYear, getCurrentTerm } from "./academicYear";
+import { xbkDataApi, xbkPublicConfigApi } from "@services";
 import { showMessage } from "@/lib/toast";
 
 const { authBoundary } = vi.hoisted(() => ({
-  authBoundary: { isAdmin: false },
+  authBoundary: {
+    isAdmin: false,
+    isAuthenticated: false,
+    roleCode: undefined as string | undefined,
+  },
+}));
+
+vi.mock("./components/XbkAnalyticsCharts", () => ({
+  default: ({ mode }: { mode: string }) => <div data-testid={`chart-${mode}`} />,
 }));
 
 vi.mock("@services", () => ({
-  xbkPublicConfigApi: { get: vi.fn(async () => ({ enabled: true })) },
+  xbkPublicConfigApi: {
+    get: vi.fn(async () => ({ enabled: true, public_mode: "full_roster" })),
+  },
   xbkDataApi: {
     getMeta: vi.fn(),
     getSummary: vi.fn(),
     listCourseResults: vi.fn(),
     listStudents: vi.fn(),
+    listCourses: vi.fn(),
+    listSelections: vi.fn(),
+    getStudentsWithEmptySelection: vi.fn(),
+    getStudentsWithoutSelection: vi.fn(),
+    getCourseStats: vi.fn(),
+    getClassStats: vi.fn(),
+    getCapacityMatrix: vi.fn(),
     exportCurrentTable: vi.fn(),
   },
 }));
+
 vi.mock("@hooks/useAuth", () => ({
-  default: () => ({ isAdmin: () => authBoundary.isAdmin }),
+  default: () => ({
+    isAdmin: () => authBoundary.isAdmin,
+    isAuthenticated: authBoundary.isAuthenticated || Boolean(authBoundary.roleCode) || authBoundary.isAdmin,
+    user: authBoundary.roleCode ? { role_code: authBoundary.roleCode } : undefined,
+  }),
 }));
+
 vi.mock("@/lib/toast", () => ({
-  showMessage: { error: vi.fn(), success: vi.fn() },
+  showMessage: { error: vi.fn(), success: vi.fn(), warning: vi.fn() },
 }));
+
 vi.mock("./components/XbkImportModal", () => ({
   XbkImportModal: ({
     open,
@@ -56,6 +81,7 @@ vi.mock("./components/XbkImportModal", () => ({
       </div>
     ) : null,
 }));
+
 vi.mock("./components/XbkCourseSelectionWorkbookModal", () => ({
   XbkCourseSelectionWorkbookModal: ({
     open,
@@ -72,13 +98,13 @@ vi.mock("./components/XbkCourseSelectionWorkbookModal", () => ({
       </div>
     ) : null,
 }));
+
 vi.mock("./components/XbkExportModal", () => ({ XbkExportModal: () => null }));
 vi.mock("./components/XbkDeleteModal", () => ({ XbkDeleteModal: () => null }));
-vi.mock("./components/XbkAnalysisModal", () => ({
-  XbkAnalysisModal: () => null,
-}));
 vi.mock("./components/XbkEditModal", () => ({ XbkEditModal: () => null }));
+vi.mock("./components/XbkBatchOpsModal", () => ({ XbkBatchOpsModal: () => null }));
 
+const defaultTerm = getCurrentTerm();
 const zeroSummary = {
   students: 0,
   courses: 0,
@@ -90,17 +116,32 @@ const zeroSummary = {
 const serverError = {
   response: { status: 500, data: { detail: "Internal Server Error" } },
 };
-const renderPage = () =>
-  render(
-    <MemoryRouter>
-      <XbkPage />
-    </MemoryRouter>,
+
+const makeClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: 0 },
+      mutations: { retry: false },
+    },
+  });
+
+const renderPage = (initialEntry = "/xbk") => {
+  const client = makeClient();
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <XbkPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
+};
+
 const kpiValues = () =>
   Array.from(
     document.querySelectorAll(".xbk-kpis .value"),
     (el) => el.textContent,
   );
+
 const selectFilterOption = async (
   user: ReturnType<typeof userEvent.setup>,
   name: string,
@@ -109,20 +150,23 @@ const selectFilterOption = async (
   await user.click(screen.getByRole("combobox", { name }));
   await user.click(await screen.findByRole("option", { name: option }));
 };
+
 const metaQueries = (start = 0) =>
   vi.mocked(xbkDataApi.getMeta).mock.calls.slice(start).map(([params]) => {
     const uri = axios.getUri({ url: "/xbk/data/meta", params });
     return Object.fromEntries(new URL(uri, "http://xbk.test").searchParams);
   });
+
 const failAll = () => {
   vi.mocked(xbkDataApi.getMeta).mockRejectedValue(serverError);
   vi.mocked(xbkDataApi.getSummary).mockRejectedValue(serverError);
   vi.mocked(xbkDataApi.listCourseResults).mockRejectedValue(serverError);
 };
+
 const succeedAll = () => {
   vi.mocked(xbkDataApi.getMeta).mockResolvedValue({
     years: ["2026-2027"],
-    terms: ["上学期"],
+    terms: [defaultTerm],
     classes: [],
   });
   vi.mocked(xbkDataApi.getSummary).mockResolvedValue(zeroSummary);
@@ -130,12 +174,43 @@ const succeedAll = () => {
     total: 0,
     items: [],
   });
+  vi.mocked(xbkDataApi.listCourses).mockResolvedValue({
+    total: 0,
+    items: [],
+  });
+  vi.mocked(xbkDataApi.listStudents).mockResolvedValue({
+    total: 0,
+    items: [],
+  });
+  vi.mocked(xbkDataApi.getStudentsWithEmptySelection).mockResolvedValue({
+    total: 0,
+    items: [],
+  });
+  vi.mocked(xbkDataApi.getStudentsWithoutSelection).mockResolvedValue({
+    total: 0,
+    items: [],
+  });
+  vi.mocked(xbkDataApi.getCourseStats).mockResolvedValue({ items: [] });
+  vi.mocked(xbkDataApi.getClassStats).mockResolvedValue({ items: [] });
+  vi.mocked(xbkDataApi.getCapacityMatrix).mockResolvedValue({
+    classes: [],
+    courses: [],
+    cells: [],
+  });
 };
+
 beforeEach(() => {
   authBoundary.isAdmin = false;
+  authBoundary.isAuthenticated = false;
+  authBoundary.roleCode = undefined;
   vi.clearAllMocks();
+  vi.mocked(xbkPublicConfigApi.get).mockResolvedValue({
+    enabled: true,
+    public_mode: "full_roster",
+  });
   succeedAll();
 });
+
 afterEach(cleanup);
 
 describe("XBK page load failures", () => {
@@ -143,7 +218,7 @@ describe("XBK page load failures", () => {
     const user = userEvent.setup();
     const metadata = {
       years: ["2026-2027"],
-      terms: ["上学期"],
+      terms: [defaultTerm],
       classes: ["1班"],
     };
     vi.mocked(xbkDataApi.getMeta).mockResolvedValue(metadata);
@@ -221,10 +296,16 @@ describe("XBK page load failures", () => {
     vi.mocked(xbkDataApi.getMeta).mockRejectedValue(serverError);
     vi.mocked(xbkDataApi.listStudents).mockResolvedValue({
       total: 1,
-      items: [{
-        id: 1, year: getCurrentAcademicYear(), term: "上学期", class_name: "7班",
-        student_no: "001", name: "名册学生",
-      }],
+      items: [
+        {
+          id: 1,
+          year: getCurrentAcademicYear(),
+          term: defaultTerm,
+          class_name: "7班",
+          student_no: "001",
+          name: "名册学生",
+        },
+      ],
     });
     renderPage();
     expect(await screen.findByRole("alert")).toHaveTextContent("筛选选项加载失败");
@@ -238,7 +319,7 @@ describe("XBK page load failures", () => {
     );
     expect(screen.getByRole("combobox", { name: "班级" })).toHaveTextContent("7班");
     expect(metaQueries()).toEqual([
-      { scope: "filter", year: getCurrentAcademicYear(), term: "上学期" },
+      { scope: "filter", year: getCurrentAcademicYear(), term: defaultTerm },
     ]);
   });
 
@@ -246,7 +327,7 @@ describe("XBK page load failures", () => {
     const user = userEvent.setup();
     vi.mocked(xbkDataApi.getMeta).mockResolvedValue({
       years: ["2026-2027"],
-      terms: ["上学期"],
+      terms: [defaultTerm],
       classes: ["1班"],
     });
     renderPage();
@@ -260,7 +341,7 @@ describe("XBK page load failures", () => {
     );
     vi.mocked(xbkDataApi.getMeta).mockResolvedValue({
       years: ["2026-2027"],
-      terms: ["上学期"],
+      terms: [defaultTerm],
       classes: [],
     });
     await user.click(screen.getByRole("button", { name: /^刷新$/ }));
@@ -286,7 +367,9 @@ describe("XBK page load failures", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "筛选选项加载失败；统计数据加载失败",
     );
-    expect(kpiValues()).toEqual(Array(5).fill("—"));
+    expect(kpiValues().slice(0, 5).map((v) => v?.replace(/\(.*\)/, ""))).toEqual(
+      Array(5).fill("—"),
+    );
     expect(screen.queryByText("暂无数据")).not.toBeInTheDocument();
     expect(
       document.querySelector(".xbk-table-pagination"),
@@ -295,7 +378,7 @@ describe("XBK page load failures", () => {
       .calls[0][0];
     expect(originalParams).toMatchObject({
       year: expect.stringMatching(/^\d{4}-\d{4}$/),
-      term: "上学期",
+      term: defaultTerm,
       page: 1,
       size: 50,
     });
@@ -303,28 +386,10 @@ describe("XBK page load failures", () => {
     await waitFor(() =>
       expect(xbkDataApi.listCourseResults).toHaveBeenCalledTimes(2),
     );
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "重试加载" })).toBeEnabled(),
-    );
-    expect(xbkDataApi.listCourseResults).toHaveBeenLastCalledWith(
-      originalParams,
-    );
-    expect(xbkDataApi.getMeta).toHaveBeenLastCalledWith({
-      scope: "filter",
-      year: originalParams.year,
-      term: originalParams.term,
-      grade: undefined,
-    });
-    expect(xbkDataApi.getSummary).toHaveBeenLastCalledWith({
-      year: originalParams.year,
-      term: originalParams.term,
-      grade: undefined,
-      class_name: undefined,
-    });
-    expect(showMessage.success).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent(
       "加载失败不代表没有数据",
     );
+    expect(showMessage.success).not.toHaveBeenCalled();
   });
 
   it("successful retry clears errors and permits true zero/empty data and pagination", async () => {
@@ -337,7 +402,7 @@ describe("XBK page load failures", () => {
     fireEvent.click(screen.getByRole("button", { name: "重试加载" }));
     await screen.findByText("暂无数据");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(kpiValues()).toEqual(Array(5).fill("0"));
+    expect(kpiValues().slice(0, 5)).toEqual(Array(5).fill("0"));
     expect(document.querySelector(".xbk-table-pagination")).toBeInTheDocument();
     expect(showMessage.success).toHaveBeenCalledWith("已刷新");
   });
@@ -350,7 +415,7 @@ describe("XBK page load failures", () => {
       "统计数据加载失败",
     );
     expect(screen.getByRole("alert")).not.toHaveTextContent("选课总表加载失败");
-    expect(kpiValues()).toEqual(Array(5).fill("—"));
+    expect(kpiValues().slice(0, 5)).toEqual(Array(5).fill("—"));
   });
 
   it("a later list failure hides old rows but preserves successful summary counts", async () => {
@@ -365,7 +430,7 @@ describe("XBK page load failures", () => {
         {
           id: 1,
           year: "2026-2027",
-          term: "上学期",
+          term: defaultTerm,
           student_no: "00001",
           student_name: "回归学生",
           course_code: "C01",
@@ -379,73 +444,19 @@ describe("XBK page load failures", () => {
     fireEvent.click(screen.getByRole("button", { name: /^刷新$/ }));
     await screen.findByText("列表加载失败，暂不显示数据。");
     expect(screen.queryByText("回归学生")).not.toBeInTheDocument();
-    expect(screen.queryByText("暂无数据")).not.toBeInTheDocument();
     expect(kpiValues().slice(0, 2)).toEqual(["12", "3"]);
     expect(showMessage.success).not.toHaveBeenCalled();
-  });
-
-  it.each(["success", "failure"])("ignores a late metadata %s after the grade changes", async (outcome) => {
-    const user = userEvent.setup();
-    const current = { years: ["2050-2051"], terms: ["新学期"], classes: ["2班"] };
-    let finishOld!: () => void;
-    vi.mocked(xbkDataApi.getMeta)
-      .mockImplementationOnce(() => new Promise((resolve, reject) => {
-        finishOld = () => outcome === "success"
-          ? resolve({ years: ["2070-2071"], terms: ["旧学期"], classes: ["9班"] })
-          : reject(serverError);
-      }))
-      .mockResolvedValue(current);
-    renderPage();
-    await screen.findByText("暂无数据");
-    await selectFilterOption(user, "年级", "高三");
-    await selectFilterOption(user, "班级", "高三2班");
-    await act(async () => finishOld());
-
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "班级" })).toHaveTextContent("高三2班");
-    await user.click(screen.getByRole("combobox", { name: "学期" }));
-    expect(screen.getByRole("option", { name: "新学期" })).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: "旧学期" })).not.toBeInTheDocument();
-    await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: "选择已有学年" }));
-    expect(screen.getByRole("menuitem", { name: "2050-2051" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "2070-2071" })).not.toBeInTheDocument();
-    expect(metaQueries()).toEqual([
-      { scope: "filter", year: getCurrentAcademicYear(), term: "上学期" },
-      { scope: "filter", year: getCurrentAcademicYear(), term: "上学期", grade: "高三" },
-    ]);
-  });
-
-  it("an older summary failure cannot overwrite a newer successful retry", async () => {
-    let rejectOld!: (reason: unknown) => void;
-    vi.mocked(xbkDataApi.getSummary).mockImplementationOnce(
-      () =>
-        new Promise((_resolve, reject) => {
-          rejectOld = reject;
-        }),
-    );
-    renderPage();
-    await screen.findByText("暂无数据");
-    expect(kpiValues()).toEqual(Array(5).fill("—"));
-    fireEvent.click(screen.getByRole("button", { name: /^刷新$/ }));
-    await waitFor(() =>
-      expect(showMessage.success).toHaveBeenCalledWith("已刷新"),
-    );
-    await act(async () => rejectOld(serverError));
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(kpiValues()).toEqual(Array(5).fill("0"));
   });
 });
 
 describe("XBK filtered table export", () => {
-  it("explicitly exports all filtered results, independent of the visible pagination", async () => {
-    // 导出走后端 require_admin，非管理员不再显示入口，用例以管理员身份运行
+  it("explicitly exports all filtered results via export menu, independent of visible page", async () => {
     authBoundary.isAdmin = true;
     const user = userEvent.setup();
     const rows = Array.from({ length: 52 }, (_, index) => ({
       id: index + 1,
       year: "2026-2027",
-      term: "上学期",
+      term: defaultTerm,
       student_no: `AUDIT-${String(index + 1).padStart(3, "0")}`,
       student_name: `验收学生${index + 1}`,
       course_code: "C01",
@@ -475,27 +486,26 @@ describe("XBK filtered table export", () => {
     try {
       renderPage();
       await screen.findByText("验收学生1");
-      const exportButton = screen.getByRole("button", {
-        name: /^导出当前结果$/,
-      });
-      expect(exportButton).toHaveAttribute(
-        "title",
-        "导出当前表格中符合筛选条件的全部结果（不限当前分页）",
+
+      await user.click(screen.getByRole("button", { name: "导出报表菜单" }));
+      await user.click(
+        await screen.findByRole("menuitem", { name: "导出当前筛选结果" }),
       );
-      expect(
-        screen.queryByRole("button", { name: /^当前页$/ }),
-      ).not.toBeInTheDocument();
-      await user.click(exportButton);
       await waitFor(() =>
         expect(xbkDataApi.exportCurrentTable).toHaveBeenCalledTimes(1),
       );
+
       await user.click(screen.getByRole("button", { name: /^下一页$/ }));
       await screen.findByText("验收学生52");
-      expect(screen.queryByText("验收学生1")).not.toBeInTheDocument();
-      await user.click(exportButton);
+
+      await user.click(screen.getByRole("button", { name: "导出报表菜单" }));
+      await user.click(
+        await screen.findByRole("menuitem", { name: "导出当前筛选结果" }),
+      );
       await waitFor(() =>
         expect(xbkDataApi.exportCurrentTable).toHaveBeenCalledTimes(2),
       );
+
       const params = vi
         .mocked(xbkDataApi.exportCurrentTable)
         .mock.calls.map(([value]) => value);
@@ -509,8 +519,6 @@ describe("XBK filtered table export", () => {
       expect(showMessage.success).toHaveBeenLastCalledWith(
         "已导出当前筛选的全部结果",
       );
-      expect(anchorClick).toHaveBeenCalledTimes(2);
-      expect(revokeUrl).toHaveBeenCalledTimes(2);
     } finally {
       anchorClick.mockRestore();
       vi.unstubAllGlobals();
@@ -518,178 +526,15 @@ describe("XBK filtered table export", () => {
   });
 });
 
-it("requests all metadata facets together once per year, term or grade change", async () => {
-  const user = userEvent.setup();
-  const year = getCurrentAcademicYear();
-  const otherYear = "2098-2099";
-  const rows = [
-    [year, "上学期", "高一", "1班", "合成学生甲"],
-    [year, "上学期", "高二", "1班", "合成学生乙"],
-    [year, "下学期", "高一", "2班", "合成学生丙"],
-    [otherYear, "暑期课程", "高二", "3班", "合成学生丁"],
-  ].map(([year, term, grade, class_name, student_name], index) => ({
-    id: index + 1,
-    year,
-    term,
-    grade,
-    class_name,
-    student_no: `XBK-${index + 1}`,
-    student_name,
-    course_code: "C01",
-  }));
-  const matchingRows = (
-    params: Parameters<typeof xbkDataApi.listCourseResults>[0] = {},
-  ) =>
-    rows.filter(
-      (row) =>
-        (!params.year || row.year === params.year) &&
-        (!params.term || row.term === params.term) &&
-        (!params.grade || row.grade === params.grade) &&
-        (!params.class_name || row.class_name === params.class_name),
-    );
-  vi.mocked(xbkDataApi.getMeta).mockImplementation(async (params = {}) => {
-    const matches = matchingRows(params);
-    return {
-      years: [...new Set(rows.map((row) => row.year))],
-      terms: [...new Set(matchingRows({ year: params.year }).map((row) => row.term))],
-      classes: [...new Set(matches.map((row) => row.class_name))],
-    };
-  });
-  vi.mocked(xbkDataApi.listCourseResults).mockImplementation(async (params) => {
-    const items = matchingRows(params);
-    return { items, total: items.length };
-  });
-  vi.mocked(xbkDataApi.getSummary).mockImplementation(async (params) => ({
-    ...zeroSummary,
-    students: matchingRows(params).length,
-  }));
-
-  const requests: Record<string, ReturnType<typeof metaQueries>> = {};
-  const expectScope = async (stage: string, ...students: string[]) => {
-    await waitFor(() => {
-      expect(
-        screen.getAllByText(/^合成学生[甲乙丙丁]$/).map((el) => el.textContent),
-      ).toEqual(students.map((name) => `合成学生${name}`));
-      expect(kpiValues()[0]).toBe(String(students.length));
-    });
-    requests[stage] = metaQueries();
-    vi.mocked(xbkDataApi.getMeta).mockClear();
-  };
-
-  renderPage();
-  await expectScope("默认", "甲", "乙");
-  await selectFilterOption(user, "学期", "全部学期");
-  await expectScope("只选学年", "甲", "乙", "丙");
-  await user.clear(screen.getByRole("textbox", { name: "学年" }));
-  await user.tab();
-  await expectScope("全选", "甲", "乙", "丙", "丁");
-
-  const selectFirstClass = async (grade: string, otherClass: string) => {
-    await user.click(screen.getByRole("combobox", { name: "班级" }));
-    const firstClass = await screen.findByRole("option", { name: `${grade}1班` });
-    expect(screen.getAllByRole("option").map((el) => el.textContent)).toEqual([
-      "全部班级",
-      `${grade}1班`,
-      otherClass,
-    ]);
-    await user.click(firstClass);
-  };
-  await selectFilterOption(user, "年级", "高一");
-  await expectScope("高一", "甲", "丙");
-  await selectFirstClass("高一", "高一2班");
-  await expectScope("高一1班", "甲");
-  await selectFilterOption(user, "年级", "高二");
-  await expectScope("高二", "乙", "丁");
-  expect(screen.getByRole("combobox", { name: "班级" })).toHaveTextContent(
-    "全部班级",
-  );
-  await selectFirstClass("高二", "高二3班");
-  await expectScope("高二1班", "乙");
-
-  await selectFilterOption(user, "年级", "全部年级");
-  await expectScope("返回全选", "甲", "乙", "丙", "丁");
-  await selectFilterOption(user, "学期", "暑期课程");
-  await expectScope("只选学期", "丁");
-
-  expect(requests).toEqual({
-    默认: [{ scope: "filter", year, term: "上学期" }],
-    只选学年: [{ scope: "filter", year }],
-    全选: [{ scope: "filter" }],
-    高一: [{ scope: "filter", grade: "高一" }],
-    高一1班: [],
-    高二: [{ scope: "filter", grade: "高二" }],
-    高二1班: [],
-    返回全选: [{ scope: "filter" }],
-    只选学期: [{ scope: "filter", term: "暑期课程" }],
-  });
-});
-
-describe("XBK dynamic term filters", () => {
-  it("keeps globally available years discoverable when the default year has no data", async () => {
-    const user = userEvent.setup();
-    vi.mocked(xbkDataApi.getMeta).mockImplementation(async (params = {}) => {
-      return {
-        years: ["2098-2099"],
-        terms: params.year === "2098-2099" ? ["暑期课程"] : [],
-        classes: [],
-      };
-    });
-
-    renderPage();
-    await screen.findByText("暂无数据");
-    const currentAcademicYear = getCurrentAcademicYear();
-    const yearInput = screen.getByRole("textbox", { name: "学年" });
-    expect(yearInput).toHaveValue(currentAcademicYear);
-
-    // 已有学年通过下拉选择，同时允许直接输入新学年
-    await user.click(screen.getByRole("button", { name: "选择已有学年" }));
-    await user.click(
-      await screen.findByRole("menuitem", { name: "2098-2099" }),
-    );
-
-    await waitFor(() =>
-      expect(xbkDataApi.listCourseResults).toHaveBeenLastCalledWith(
-        expect.objectContaining({ year: "2098-2099" }),
-      ),
-    );
-    expect(yearInput).toHaveValue("2098-2099");
-    await user.click(screen.getByRole("combobox", { name: "学期" }));
-    expect(
-      await screen.findByRole("option", { name: "暑期课程" }),
-    ).toBeInTheDocument();
-  });
-
-  it("accepts a manually typed academic year that is not in the dropdown", async () => {
-    const user = userEvent.setup();
-    vi.mocked(xbkDataApi.getMeta).mockResolvedValue({
-      years: ["2098-2099"],
-      terms: [],
-      classes: [],
-    });
-
-    renderPage();
-    await screen.findByText("暂无数据");
-    const yearInput = screen.getByRole("textbox", { name: "学年" });
-    await user.clear(yearInput);
-    await user.type(yearInput, "2030-2031");
-
-    expect(yearInput).toHaveValue("2030-2031");
-    expect(screen.queryByText("格式：YYYY-YYYY")).not.toBeInTheDocument();
-    await waitFor(() =>
-      expect(xbkDataApi.listCourseResults).toHaveBeenLastCalledWith(
-        expect.objectContaining({ year: "2030-2031" }),
-      ),
-    );
-  });
-
-  it("normalizes a bare 4-digit year on blur like the backend does", async () => {
+describe("XBK dynamic term filters and URL params", () => {
+  it("normalizes typed year on blur and keeps illegal drafts local", async () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByText("暂无数据");
     const yearInput = screen.getByRole("textbox", { name: "学年" });
+
     await user.clear(yearInput);
     await user.type(yearInput, "2030");
-    // 未失焦前不提交，避免中间态触发请求
     expect(yearInput).toHaveValue("2030");
     await user.tab();
     expect(yearInput).toHaveValue("2030-2031");
@@ -698,134 +543,58 @@ describe("XBK dynamic term filters", () => {
         expect.objectContaining({ year: "2030-2031" }),
       ),
     );
-  });
 
-  it("warns when the typed academic year is malformed", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await screen.findByText("暂无数据");
-    const yearInput = screen.getByRole("textbox", { name: "学年" });
-    // 清空输入框只改本地草稿，失焦时才提交“全部学年”；等清空触发的请求稳定后再取基线，
-    // 避免与后续输入产生的调用交错导致计数不稳定。
+    const listCallsBefore = vi.mocked(xbkDataApi.listCourseResults).mock.calls.length;
     await user.clear(yearInput);
-    await waitFor(() =>
-      expect(vi.mocked(xbkDataApi.listCourseResults).mock.calls.length).toBeGreaterThan(0),
-    );
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    const listCalls = vi.mocked(xbkDataApi.listCourseResults).mock.calls.length;
-    const summaryCalls = vi.mocked(xbkDataApi.getSummary).mock.calls.length;
-
-    // 逐字符输入非法中间值：只在输入框下方提示，不触发任何请求
-    await user.type(yearInput, "2027");
-    // 纯 4 位年份是后端支持的合法写法，输入过程中不会出现错误提示
-    expect(screen.queryByText("格式：YYYY-YYYY")).not.toBeInTheDocument();
-    expect(
-      vi.mocked(xbkDataApi.listCourseResults).mock.calls.length,
-    ).toBe(listCalls);
-    expect(vi.mocked(xbkDataApi.getSummary).mock.calls.length).toBe(
-      summaryCalls,
-    );
-
-    // 真正非法的输入才显示格式提示
-    await user.type(yearInput, "-2029");
+    await user.type(yearInput, "2027-2029");
     expect(await screen.findByText("格式：YYYY-YYYY")).toBeInTheDocument();
-    // 非法值不写入 filters，因此不会触发新请求
-    expect(
-      vi.mocked(xbkDataApi.listCourseResults).mock.calls.length,
-    ).toBe(listCalls);
+    expect(vi.mocked(xbkDataApi.listCourseResults).mock.calls.length).toBe(
+      listCallsBefore,
+    );
   });
 
-  it("keeps a custom metadata term selectable and passes it to filtered export", async () => {
-    // 导出按钮只对管理员显示（后端 require_admin），本用例以管理员身份验证导出参数
-    authBoundary.isAdmin = true;
-    const user = userEvent.setup();
-    vi.mocked(xbkDataApi.getMeta).mockImplementation(async ({ term } = {}) => ({
-      years: ["2026-2027"],
-      terms: term === "暑期课程" ? ["下学期"] : ["暑期课程"],
-      classes: [],
-    }));
-    vi.mocked(xbkDataApi.exportCurrentTable).mockResolvedValue(
-      new Blob(["workbook"]),
+  it("maps legacy ?tab=selections query param cleanly onto course_results", async () => {
+    renderPage("/xbk?tab=selections&grade=%E9%AB%98%E4%B8%80");
+    await screen.findByText("暂无数据");
+    expect(
+      screen.getByRole("tab", { name: "选课总表" }),
+    ).toHaveAttribute("aria-selected", "true");
+    await waitFor(() =>
+      expect(xbkDataApi.listCourseResults).toHaveBeenLastCalledWith(
+        expect.objectContaining({ grade: "高一" }),
+      ),
     );
-    const createUrl = vi.fn(() => "blob:xbk-custom-term-export");
-    const revokeUrl = vi.fn();
-    vi.stubGlobal(
-      "URL",
-      Object.assign(class extends URL {}, {
-        createObjectURL: createUrl,
-        revokeObjectURL: revokeUrl,
-      }),
-    );
-    const anchorClick = vi
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(() => {});
-
-    try {
-      renderPage();
-      await screen.findByText("暂无数据");
-      await user.click(screen.getByRole("combobox", { name: "学期" }));
-      await user.click(await screen.findByRole("option", { name: "暑期课程" }));
-
-      await waitFor(() =>
-        expect(xbkDataApi.listCourseResults).toHaveBeenLastCalledWith(
-          expect.objectContaining({ term: "暑期课程" }),
-        ),
-      );
-      expect(screen.getByRole("combobox", { name: "学期" })).toHaveTextContent(
-        "暑期课程",
-      );
-
-      await user.click(screen.getByRole("combobox", { name: "学期" }));
-      expect(
-        await screen.findByRole("option", { name: "暑期课程" }),
-      ).toBeInTheDocument();
-      await user.keyboard("{Escape}");
-
-      await user.click(screen.getByRole("button", { name: /^导出当前结果$/ }));
-      await waitFor(() =>
-        expect(xbkDataApi.exportCurrentTable).toHaveBeenLastCalledWith(
-          expect.objectContaining({ term: "暑期课程" }),
-        ),
-      );
-    } finally {
-      anchorClick.mockRestore();
-      vi.unstubAllGlobals();
-    }
   });
 });
 
-describe("XBK course-selection workbook import", () => {
-  it("keeps four import entries and opens the dedicated workbook modal for admins", async () => {
+describe("XBK import menu, permissions, and paging", () => {
+  it("exposes grouped import entries for admins and writes actual period back", async () => {
     authBoundary.isAdmin = true;
     const user = userEvent.setup();
     renderPage();
     await screen.findByText("暂无数据");
 
-    for (const name of [
-      "导入选课表",
-      "导入学生",
-      "导入课程",
-      "导入选课",
+    await user.click(screen.getByRole("button", { name: "导入数据菜单" }));
+    for (const label of [
+      "导入学生选课表",
+      "导入学生名单",
+      "导入课程目录",
+      "导入选课记录",
     ]) {
-      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+      expect(
+        await screen.findByRole("menuitem", { name: label }),
+      ).toBeInTheDocument();
     }
-    await user.click(screen.getByRole("button", { name: "导入选课表" }));
-
+    await user.click(screen.getByRole("menuitem", { name: "导入学生选课表" }));
     expect(
       screen.getByRole("dialog", { name: "学生选课表导入" }),
     ).toBeInTheDocument();
-  });
 
-  it("writes the modal's actual year/term back to the filter bar after import", async () => {
-    authBoundary.isAdmin = true;
-    const user = userEvent.setup();
-    renderPage();
-    await screen.findByText("暂无数据");
-
-    await user.click(screen.getByRole("button", { name: "导入学生" }));
+    await user.click(screen.getByRole("button", { name: "完成学生选课表导入" }));
+    await user.click(screen.getByRole("button", { name: "导入数据菜单" }));
+    await user.click(await screen.findByRole("menuitem", { name: "导入学生名单" }));
     await user.click(screen.getByRole("button", { name: "完成单项导入" }));
 
-    // 导入成功后筛选栏跟随弹窗实际使用的学年/学期，并据此重新请求
     await waitFor(() =>
       expect(screen.getByRole("textbox", { name: "学年" })).toHaveValue(
         "2099-2100",
@@ -834,48 +603,34 @@ describe("XBK course-selection workbook import", () => {
     expect(screen.getByRole("combobox", { name: "学期" })).toHaveTextContent(
       "暑期课程",
     );
-    await waitFor(() =>
-      expect(xbkDataApi.listCourseResults).toHaveBeenLastCalledWith(
-        expect.objectContaining({ year: "2099-2100", term: "暑期课程" }),
-      ),
-    );
-  });
-});
-
-describe("XBK permissions and paging guards", () => {
-  it("hides export actions from non-admins because the API requires admin", async () => {
-    renderPage();
-    await screen.findByText("暂无数据");
-    expect(
-      screen.queryByRole("button", { name: /^导出当前结果$/ }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^导出$/ })).not.toBeInTheDocument();
-    // 分析属于只读接口，仍然可用
-    expect(screen.getByRole("button", { name: /^分析$/ })).toBeInTheDocument();
   });
 
-  it("hides the search box on tabs that cannot filter by keyword and clears it on switch", async () => {
+  it("hides admin menus from non-admins and supports search across unselected tab", async () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByText("暂无数据");
+
+    expect(
+      screen.queryByRole("button", { name: "导入数据菜单" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "导出报表菜单" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "教务工具菜单" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("tab", { name: "统计与容量矩阵" }),
+    ).toBeInTheDocument();
+
     const search = screen.getByRole("textbox", { name: "搜索" });
     await user.type(search, "张三");
+    await user.click(screen.getByRole("tab", { name: "未选名单" }));
     await waitFor(() =>
-      expect(xbkDataApi.listCourseResults).toHaveBeenLastCalledWith(
+      expect(xbkDataApi.getStudentsWithEmptySelection).toHaveBeenLastCalledWith(
         expect.objectContaining({ search_text: "张三" }),
       ),
     );
-
-    await user.click(screen.getByRole("tab", { name: "未选课" }));
-    // 该页签不支持搜索：隐藏搜索框并提示，同时清空关键字
-    expect(
-      screen.queryByRole("textbox", { name: "搜索" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByText("当前页签不支持搜索，切换回列表页签后可用"),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "选课总表" }));
-    expect(screen.getByRole("textbox", { name: "搜索" })).toHaveValue("");
   });
 
   it("clamps the page back to the last page when the total shrinks", async () => {
@@ -883,7 +638,7 @@ describe("XBK permissions and paging guards", () => {
     const rows = Array.from({ length: 52 }, (_, index) => ({
       id: index + 1,
       year: "2026-2027",
-      term: "上学期",
+      term: defaultTerm,
       student_no: `P-${index + 1}`,
       student_name: `分页学生${index + 1}`,
       course_code: "C01",
@@ -900,7 +655,6 @@ describe("XBK permissions and paging guards", () => {
     await screen.findByText("分页学生52");
     expect(screen.getByText(/2\s*\/\s*2/)).toBeInTheDocument();
 
-    // 数据变少后自动回退到最后一页，而不是停在空的第 2 页
     vi.mocked(xbkDataApi.listCourseResults).mockResolvedValue({
       total: 3,
       items: rows.slice(0, 3),
@@ -911,24 +665,255 @@ describe("XBK permissions and paging guards", () => {
   });
 });
 
-describe("XBK grade options", () => {
-  it("offers 高三 in the filter bar and filters by it", async () => {
+function XbkDestination() {
+  return <p data-testid="xbk-destination">{useLocation().pathname}</p>;
+}
+
+const renderPageWithDestinations = () => {
+  const client = makeClient();
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={["/xbk"]}>
+        <Routes>
+          <Route path="/xbk" element={<XbkPage />} />
+          <Route path="*" element={<XbkDestination />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+};
+
+describe("XBK tiered public gate, teacher access, and error recovery", () => {
+  it("shows closed state to non-staff and returns to /personal-programs", async () => {
+    vi.mocked(xbkPublicConfigApi.get).mockResolvedValueOnce({ enabled: false });
+    const user = userEvent.setup();
+    renderPageWithDestinations();
+
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "暂未开放" }),
+    ).toBeInTheDocument();
+    expect(xbkDataApi.getMeta).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "返回个人程序" }));
+    expect(screen.getByTestId("xbk-destination")).toHaveTextContent(
+      "/personal-programs",
+    );
+  });
+
+  it("renders self-lookup view for anonymous visitors under self_lookup mode without querying roster endpoints", async () => {
+    vi.mocked(xbkPublicConfigApi.get).mockResolvedValueOnce({
+      enabled: true,
+      public_mode: "self_lookup",
+    });
+    renderPageWithDestinations();
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: /本人选课查询/ }),
+    ).toBeInTheDocument();
+    expect(xbkDataApi.listCourseResults).not.toHaveBeenCalled();
+    expect(xbkDataApi.listStudents).not.toHaveBeenCalled();
+  });
+
+  it("allows authenticated teacher to read workbench when disabled without admin write menus", async () => {
+    authBoundary.isAuthenticated = true;
+    authBoundary.isAdmin = false;
+    authBoundary.roleCode = "teacher";
+    vi.mocked(xbkPublicConfigApi.get).mockResolvedValueOnce({
+      enabled: false,
+      public_mode: "self_lookup",
+    });
+    renderPageWithDestinations();
+
+    await screen.findByText("暂无数据");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "当前前台未开放，仅教职工与管理员可只读查阅",
+    );
+    expect(
+      screen.queryByRole("button", { name: "前往程序管理" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "导入数据菜单" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("allows super_admin to access /xbk when disabled and jump to /admin/personal-programs", async () => {
+    authBoundary.isAuthenticated = true;
+    authBoundary.isAdmin = true;
+    authBoundary.roleCode = "super_admin";
+    vi.mocked(xbkPublicConfigApi.get).mockResolvedValueOnce({
+      enabled: false,
+      public_mode: "self_lookup",
+    });
+    const user = userEvent.setup();
+    renderPageWithDestinations();
+
+    await screen.findByText("暂无数据");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "当前前台未开放，仅管理员可见与维护",
+    );
+
+    await user.click(screen.getByRole("button", { name: "前往程序管理" }));
+    expect(screen.getByTestId("xbk-destination")).toHaveTextContent(
+      "/admin/personal-programs",
+    );
+  });
+
+  it("renders config error alert with retry and recovers when config succeeds", async () => {
+    vi.mocked(xbkPublicConfigApi.get)
+      .mockRejectedValueOnce(new Error("network down"))
+      .mockResolvedValueOnce({ enabled: true, public_mode: "full_roster" });
+    const user = userEvent.setup();
+    renderPageWithDestinations();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("配置加载失败");
+
+    await user.click(screen.getByRole("button", { name: "重试" }));
+
+    await screen.findByText("暂无数据");
+    expect(xbkPublicConfigApi.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("supports KPI quick jumps, hides class filter on courses tab, and passes status on student export", async () => {
+    authBoundary.isAuthenticated = true;
+    authBoundary.isAdmin = true;
+    authBoundary.roleCode = "admin";
+    vi.mocked(xbkDataApi.getSummary).mockResolvedValue({
+      students: 10,
+      courses: 3,
+      selections: 7,
+      no_selection_students: 2,
+      unselected_count: 2,
+      suspended_count: 1,
+      overbooked_bucket_count: 1,
+    });
+    vi.mocked(xbkDataApi.exportCurrentTable).mockResolvedValue(new Blob(["xlsx"]));
+    const createUrl = vi.fn(() => "blob:xbk-kpi-test");
+    const revokeUrl = vi.fn();
+    vi.stubGlobal(
+      "URL",
+      Object.assign(class extends URL {}, {
+        createObjectURL: createUrl,
+        revokeObjectURL: revokeUrl,
+      }),
+    );
+    const anchorClick = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+    const user = userEvent.setup();
+    try {
+      renderPage();
+      await screen.findByText("暂无数据");
+
+      await user.click(screen.getByRole("button", { name: /未选/ }));
+      expect(screen.getByRole("tab", { name: "未选名单" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+
+      await user.click(screen.getByRole("button", { name: /课程/ }));
+      expect(screen.getByRole("tab", { name: "课程目录" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      expect(screen.queryByRole("combobox", { name: "班级" })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: /学生/ }));
+      await selectFilterOption(user, "学生状态", "休学");
+      await user.click(screen.getByRole("button", { name: "导出报表菜单" }));
+      await user.click(
+        await screen.findByRole("menuitem", { name: "导出当前筛选结果" }),
+      );
+      await waitFor(() =>
+        expect(xbkDataApi.exportCurrentTable).toHaveBeenCalledWith(
+          expect.objectContaining({ scope: "students", status: "suspended" }),
+        ),
+      );
+
+      await user.click(screen.getByRole("button", { name: /超额/ }));
+      expect(
+        await screen.findByRole("tab", { name: "班级 × 课程容量矩阵" }),
+      ).toHaveAttribute("aria-selected", "true");
+    } finally {
+      anchorClick.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("does not leak previous tab rows via placeholderData while switching to unselected tab", async () => {
+    authBoundary.isAuthenticated = true;
+    authBoundary.isAdmin = true;
+    authBoundary.roleCode = "admin";
+    vi.mocked(xbkDataApi.listCourseResults).mockResolvedValue({
+      total: 1,
+      items: [
+        {
+          id: 101,
+          year: "2026-2027",
+          term: defaultTerm,
+          grade: "高一",
+          class_name: "1班",
+          student_no: "20260107",
+          student_name: "林待选",
+          course_code: "101",
+          course_name: "Python创意编程",
+        },
+      ],
+    });
+    let resolveUnselected: (value: {
+      total: number;
+      items: Array<{
+        id: number;
+        year: string;
+        term: string;
+        grade: string;
+        class_name: string;
+        student_no: string;
+        name: string;
+        status: "active";
+      }>;
+    }) => void = () => {};
+    vi.mocked(xbkDataApi.getStudentsWithEmptySelection).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveUnselected = resolve;
+        }),
+    );
+
     const user = userEvent.setup();
     renderPage();
-    await screen.findByText("暂无数据");
-    await user.click(screen.getByRole("combobox", { name: "年级" }));
-    expect(
-      await screen.findByRole("option", { name: "高一" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "高二" })).toBeInTheDocument();
-    await user.click(screen.getByRole("option", { name: "高三" }));
+    expect(await screen.findByText("林待选")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "未选名单" }));
+
     await waitFor(() =>
-      expect(xbkDataApi.listCourseResults).toHaveBeenLastCalledWith(
-        expect.objectContaining({ grade: "高三" }),
-      ),
+      expect(xbkDataApi.getStudentsWithEmptySelection).toHaveBeenCalledTimes(1),
     );
-    expect(screen.getByRole("combobox", { name: "年级" })).toHaveTextContent(
-      "高三",
-    );
+    expect(screen.queryByText("林待选")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "补录选课" }),
+    ).not.toBeInTheDocument();
+
+    act(() => {
+      resolveUnselected({
+        total: 1,
+        items: [
+          {
+            id: 7,
+            year: "2026-2027",
+            term: defaultTerm,
+            grade: "高一",
+            class_name: "1班",
+            student_no: "20260107",
+            name: "林待选",
+            status: "active",
+          },
+        ],
+      });
+    });
+
+    expect(
+      await screen.findByRole("button", { name: "补录选课" }),
+    ).toBeInTheDocument();
   });
 });

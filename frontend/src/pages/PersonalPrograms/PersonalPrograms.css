@@ -1,13 +1,12 @@
 /* ============================================
  * C1 · 玉露清岚（Dew Mist）个人程序工作区
- * 单层极简壳层 + 发丝底线页头 + 全幅扁平通栏目录
+ * 单层极简壳层 + 发丝底线页头 + 可扩展程序目录
  * ============================================ */
 
 .pp-page {
   width: 100%;
   max-width: calc(var(--ws-shell-max-width) - 2 * var(--ws-space-3));
   margin-inline: auto;
-  margin-top: calc(var(--ws-space-3) * -1);
   display: flex;
   flex-direction: column;
   color: var(--ws-color-text);
@@ -18,7 +17,7 @@
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
-  min-height: calc(100dvh - var(--ws-header-height) - var(--ws-space-5) - 0.125rem);
+  min-height: calc(100dvh - var(--ws-header-height) - var(--ws-space-3) - var(--ws-space-5) - 0.125rem);
   overflow: hidden;
   border-radius: var(--ws-radius-lg);
   border: var(--ws-border-width) solid var(--ws-color-border-secondary);
@@ -29,7 +28,6 @@
 /* 顶部 56 单位发丝底线页头（14 * --ws-space-unit） */
 .pp-header {
   flex: none;
-  height: calc(var(--ws-space-unit) * 14);
   min-height: calc(var(--ws-space-unit) * 14);
   display: flex;
   align-items: center;
@@ -66,13 +64,59 @@
   text-overflow: ellipsis;
 }
 
-/* 纯白画布：零内部套娃卡片 */
+/* 纯白画布 */
 .pp-stage {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--ws-color-surface);
+}
+
+.pp-partial-alert {
+  margin: calc(var(--ws-space-unit) * 4) calc(var(--ws-space-unit) * 6) 0;
+  padding: calc(var(--ws-space-unit) * 2.5) calc(var(--ws-space-unit) * 4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ws-space-3);
+  border-radius: var(--ws-radius-sm);
+  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-warning) 28%, var(--ws-color-border));
+  background: var(--ws-color-warning-soft);
+  font-size: var(--ws-text-sm);
+  color: var(--ws-color-text);
+}
+
+.pp-toolbar {
+  padding: calc(var(--ws-space-unit) * 4) calc(var(--ws-space-unit) * 6) 0;
+}
+
+.pp-search-wrap {
+  position: relative;
+  max-width: 22rem;
+}
+
+.pp-search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0.9375rem;
+  height: 0.9375rem;
+  color: var(--ws-color-text-tertiary);
+  pointer-events: none;
+}
+
+.pp-page .pp-search-input {
+  padding-inline-start: var(--ws-search-input-padding-start);
+}
+
+.pp-search-empty {
+  padding: calc(var(--ws-space-unit) * 10) calc(var(--ws-space-unit) * 6);
+  text-align: center;
+  font-size: var(--ws-text-sm);
+  color: var(--ws-color-text-secondary);
 }
 
 .pp-list {
@@ -96,35 +140,20 @@
 .pp-list-item:nth-child(n + 5) { animation-delay: 0.19s; }
 
 /* ============================================
- * 全幅扁平通栏程序目录行（柔玉悬停光泽 + 图标微弹）
+ * C1 扁平程序目录行（发丝边框 + 玉露顶缘微光）
  * ============================================ */
 .pp-row {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: calc(var(--ws-space-unit) * 3.5);
-  padding-block: calc(var(--ws-space-unit) * 4);
-  padding-inline: calc(var(--ws-space-unit) * 6);
-  border: 0;
-  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  transition: background-color 0.18s ease, box-shadow 0.22s var(--ws-ease-out-expo);
-}
-
-.pp-row:not(.pp-row--skeleton):hover {
-  background: color-mix(in srgb, var(--ws-color-primary-soft) 36%, var(--ws-color-surface));
-  box-shadow: inset 0.1875rem 0 0 color-mix(in srgb, var(--ws-color-primary) 65%, transparent);
-}
-
-.pp-row--featured {
-  position: relative;
-  overflow: hidden;
+  padding-block: calc(var(--ws-space-unit) * 4.5);
+  padding-inline: calc(var(--ws-space-unit) * 5.5);
   border: var(--ws-border-width) solid var(--ws-color-border-secondary);
   border-radius: var(--ws-radius-md);
   background: var(--ws-dawn-card-glow);
-  padding-block: calc(var(--ws-space-unit) * 5);
-  padding-inline: calc(var(--ws-space-unit) * 5.5);
+  box-shadow: none;
   transition:
     transform 0.28s var(--ws-ease-spring),
     border-color 0.2s ease,
@@ -132,7 +161,7 @@
     background-color 0.2s ease;
 }
 
-.pp-row--featured::before {
+.pp-row:not(.pp-row--skeleton)::before {
   content: "";
   position: absolute;
   inset-inline: 0;
@@ -147,59 +176,14 @@
   opacity: 0.85;
 }
 
-.pp-row--featured:hover {
+.pp-row:not(.pp-row--skeleton):hover {
   transform: translateY(-0.125rem);
   border-color: color-mix(in srgb, var(--ws-color-primary) 34%, var(--ws-color-border));
   box-shadow: 0 0.75rem 1.75rem -1rem color-mix(in srgb, var(--ws-color-primary) 28%, transparent);
 }
 
-.pp-row-tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: calc(var(--ws-space-unit) * 1.5);
-  margin-top: calc(var(--ws-space-unit) * 1);
-}
-
-.pp-row-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.125rem 0.5rem;
-  border-radius: 999rem;
-  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 16%, var(--ws-color-border-secondary));
-  background: color-mix(in srgb, var(--ws-color-surface) 88%, var(--ws-color-primary-soft));
-  font-size: var(--ws-text-xs);
-  line-height: 1.45;
-  color: var(--ws-color-text-secondary);
-}
-
-.pp-woodland-horizon {
-  margin-top: auto;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-height: 7rem;
-  overflow: hidden;
-  pointer-events: none;
-  user-select: none;
-}
-
-.pp-woodland-svg {
-  display: block;
-  width: 100%;
-  height: 7rem;
-}
-
-.pp-woodland-caption {
-  position: absolute;
-  inset-inline: 0;
-  bottom: calc(var(--ws-space-unit) * 3);
-  margin: 0;
-  text-align: center;
-  font-size: var(--ws-text-xs);
-  letter-spacing: 0.03em;
-  color: var(--ws-color-text-tertiary);
+.pp-row--skeleton {
+  background: var(--ws-color-surface);
 }
 
 /* 左侧 40 单位翡翠淡底圆角应用图标 */
@@ -216,8 +200,32 @@
   transition: transform 0.32s var(--ws-ease-spring), border-color 0.2s ease, background-color 0.2s ease;
 }
 
+.pp-row[data-tone="info"] .pp-row-icon {
+  border-color: color-mix(in srgb, var(--ws-color-info) 18%, transparent);
+  background: var(--ws-color-info-soft);
+  color: var(--ws-color-info);
+}
+
+.pp-row[data-tone="violet"] .pp-row-icon {
+  border-color: color-mix(in srgb, var(--ws-color-violet) 18%, transparent);
+  background: var(--ws-color-violet-soft);
+  color: var(--ws-color-violet);
+}
+
+.pp-row[data-tone="indigo"] .pp-row-icon {
+  border-color: color-mix(in srgb, var(--ws-color-indigo) 18%, transparent);
+  background: var(--ws-color-indigo-soft);
+  color: var(--ws-color-indigo);
+}
+
+.pp-row[data-tone="warning"] .pp-row-icon {
+  border-color: color-mix(in srgb, var(--ws-color-warning) 20%, transparent);
+  background: var(--ws-color-warning-soft);
+  color: var(--ws-color-warning);
+}
+
 .pp-row:not(.pp-row--skeleton):hover .pp-row-icon {
-  transform: scale(1.1) rotate(-4deg);
+  transform: scale(1.08) rotate(-4deg);
   border-color: color-mix(in srgb, var(--ws-color-primary) 34%, transparent);
 }
 
@@ -227,7 +235,7 @@
   stroke-width: 1.85;
 }
 
-/* 中间程序名称、纯文本等宽代号与简介 */
+/* 中间程序名称、代号、权限状态与能力标签 */
 .pp-row-body {
   flex: 1 1 auto;
   min-width: 0;
@@ -238,7 +246,7 @@
 
 .pp-row-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   gap: calc(var(--ws-space-unit) * 2);
   min-width: 0;
@@ -268,6 +276,28 @@
   color: var(--ws-color-text-tertiary);
 }
 
+.pp-row-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.0625rem 0.4375rem;
+  border-radius: 999rem;
+  font-size: var(--ws-text-xs);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.pp-row-status--admin {
+  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-warning) 28%, transparent);
+  background: var(--ws-color-warning-soft);
+  color: var(--ws-color-warning);
+}
+
+.pp-row-status--mode {
+  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 24%, transparent);
+  background: var(--ws-color-primary-soft);
+  color: var(--ws-color-primary);
+}
+
 .pp-row-desc {
   margin: 0;
   font-size: var(--ws-text-sm);
@@ -275,7 +305,27 @@
   color: var(--ws-color-text-secondary);
 }
 
-/* 右侧紧凑双操作按钮组（统一零阴影、零位移） */
+.pp-row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--ws-space-unit) * 1.5);
+  margin-top: calc(var(--ws-space-unit) * 0.5);
+}
+
+.pp-row-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999rem;
+  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 16%, var(--ws-color-border-secondary));
+  background: color-mix(in srgb, var(--ws-color-surface) 88%, var(--ws-color-primary-soft));
+  font-size: var(--ws-text-xs);
+  line-height: 1.45;
+  color: var(--ws-color-text-secondary);
+}
+
+/* 右侧紧凑双操作按钮组 */
 .pp-row-actions {
   flex: none;
   display: flex;
@@ -325,8 +375,38 @@
   box-shadow: none;
 }
 
+/* 底部林间天际线（仅目录 <= 2 项时显示） */
+.pp-woodland-horizon {
+  margin-top: auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 7rem;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.pp-woodland-svg {
+  display: block;
+  width: 100%;
+  height: 7rem;
+}
+
+.pp-woodland-caption {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--ws-space-unit) * 3);
+  margin: 0;
+  text-align: center;
+  font-size: var(--ws-text-xs);
+  letter-spacing: 0.03em;
+  color: var(--ws-color-text-tertiary);
+}
+
 /* ============================================
- * 加载态骨架屏（与扁平通栏行 1:1 对应）
+ * 加载态骨架屏
  * ============================================ */
 .pp-page .pp-skeleton-icon {
   width: 2.5rem;
@@ -361,7 +441,7 @@
 }
 
 /* ============================================
- * 未开放空态 & 错误态：直接居中于纯白画布，无外框套娃
+ * 未开放空态 & 错误态：居中于纯白画布，无外框套娃
  * ============================================ */
 .pp-state {
   flex: 1 1 auto;
@@ -442,10 +522,21 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pp-list-item {
+    animation: none;
+  }
+
   .pp-row,
+  .pp-row-icon,
   .pp-row-title,
   .pp-page .pp-manage-btn,
-  .pp-page .pp-action-secondary {
+  .pp-page .pp-action-secondary,
+  .pp-page .pp-action-primary {
     transition: none;
+  }
+
+  .pp-row:not(.pp-row--skeleton):hover,
+  .pp-row:not(.pp-row--skeleton):hover .pp-row-icon {
+    transform: none;
   }
 }

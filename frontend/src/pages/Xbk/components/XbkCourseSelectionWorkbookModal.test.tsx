@@ -25,4 +25,42 @@ describe("XBK R3 modal",()=>{
  it("structures server errors",async()=>{vi.mocked(xbkDataApi.previewCourseSelectionWorkbook).mockRejectedValue({response:{data:{detail:{code:"XBK_WORKBOOK_CAPACITY_CONFLICT",message:"容量不足",issues:[{sheet:"高一15班",row:8,student_no:"S001",reason:"无剩余名额"}]}}}});setup();choose();expect(await screen.findByText("容量不足")).toBeInTheDocument();expect(screen.getByText(/XBK_WORKBOOK_CAPACITY_CONFLICT/)).toBeInTheDocument();expect(screen.getByText(/工作表 高一15班.*第 8 行.*无剩余名额/)).toBeInTheDocument();});
  it("locks duplicate confirm clicks",async()=>{const d=deferred<ReturnType<typeof result>>();vi.mocked(xbkDataApi.confirmCourseSelectionWorkbook).mockReturnValue(d.promise);setup();choose();await screen.findByText("变更预览");fireEvent.click(confirm());fireEvent.click(screen.getByRole("button",{name:"正在确认…"}));expect(xbkDataApi.confirmCourseSelectionWorkbook).toHaveBeenCalledTimes(1);await act(async()=>d.resolve(result()));});
  it("invalidates old token on file/filter changes and isolates closed generations",async()=>{const old=deferred<ReturnType<typeof preview>>();vi.mocked(xbkDataApi.previewCourseSelectionWorkbook).mockReturnValueOnce(old.promise).mockResolvedValueOnce(preview({changed:2,preview_token:"new.token"}));const v=setup();choose(file("旧.xlsx"));fireEvent.click(screen.getByRole("button",{name:"取消"}));v.update({open:false});v.update({open:true});choose(file("新.xlsx"));expect(await screen.findByText("变更 2")).toBeInTheDocument();await act(async()=>old.resolve(preview({changed:99})));expect(screen.queryByText("变更 99")).not.toBeInTheDocument();v.update({filters:{year:"2027-2028",term:"下学期"}});expect(screen.queryByText("变更预览")).not.toBeInTheDocument();expect(confirm()).toBeDisabled();});
+ it("invalidates token and reveals re-preview button on confirm error, and renders suggestions details", async () => {
+   vi.mocked(xbkDataApi.previewCourseSelectionWorkbook).mockResolvedValueOnce(preview());
+   vi.mocked(xbkDataApi.confirmCourseSelectionWorkbook).mockRejectedValueOnce({
+     response: {
+       status: 401,
+       data: {
+         detail: {
+           code: "XBK_WORKBOOK_PREVIEW_TOKEN_EXPIRED",
+           message: "预览已过期，请重新预览",
+           issues: [
+             {
+               sheet: "高一1班",
+               row: 2,
+               student_no: "S001",
+               course_code: "101",
+               message: "超出课程限额",
+               details: {
+                 grade: "高一",
+                 class_name: "1班",
+                 used: 2,
+                 quota: 2,
+                 suggestions: [{ course_code: "103", course_name: "机器人控制", remaining: 1 }],
+               },
+             },
+           ],
+         },
+       },
+     },
+   });
+   setup();
+   choose(file("选课表.xlsx"));
+   expect(await screen.findByText("变更预览")).toBeInTheDocument();
+   fireEvent.click(confirm());
+   expect(await screen.findByText("预览已过期，请重新预览")).toBeInTheDocument();
+   expect(screen.getByText(/推荐余量课程：103 机器人控制（余 1）/)).toBeInTheDocument();
+   expect(confirm()).toBeDisabled();
+   expect(screen.getByRole("button", { name: "重新预览" })).toBeEnabled();
+ });
 });

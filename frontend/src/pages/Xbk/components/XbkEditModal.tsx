@@ -1,13 +1,14 @@
 import { showMessage } from "@/lib/toast";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { xbkDataApi } from "@services";
-import type { XbkMeta } from "@services";
+import { xbkDataApi, type XbkMeta, type XbkStudentStatus } from "@services";
 import { isValidAcademicYear } from "../academicYear";
 import { XBK_GRADES, isXbkGrade, type XbkGrade } from "../grades";
+import { extractXbkErrorMessage } from "../utils/error";
 import { Loader2 } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -45,7 +46,7 @@ interface XbkEditModalProps {
   meta: XbkMeta;
   filters: {
     year?: string;
-    term?: "上学期" | "下学期";
+    term?: string;
     grade?: XbkGrade;
   };
 }
@@ -59,6 +60,7 @@ type FormValues = {
   student_no: string;
   name: string;
   gender: "男" | "女" | "";
+  status: XbkStudentStatus;
   course_code: string;
   course_name: string;
   teacher: string;
@@ -74,6 +76,7 @@ const EMPTY_FORM: FormValues = {
   student_no: "",
   name: "",
   gender: "",
+  status: "active",
   course_code: "",
   course_name: "",
   teacher: "",
@@ -90,12 +93,15 @@ const baseFormSchema = z.object({
   student_no: z.string(),
   name: z.string(),
   gender: z.union([z.literal("男"), z.literal("女"), z.literal("")]),
+  status: z.enum(["active", "suspended", "exempt"]),
   course_code: z.string(),
   course_name: z.string(),
   teacher: z.string(),
   quota: z.union([z.number(), z.literal("")]),
   location: z.string(),
 });
+
+const RESERVED_COURSE_CODES = new Set(["未选", "休学", "免修"]);
 
 export const XbkEditModal: React.FC<XbkEditModalProps> = ({
   open,
@@ -109,6 +115,8 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
   filters,
 }) => {
   const [saving, setSaving] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const savingLock = useRef(false);
   /**
    * 枚举外旧值兼容：历史数据的 grade 可能是“中一”等不在 XBK_GRADES 中的文本。
    * 记录当前记录的原始值，编辑时允许原样保留，但禁止再手工改成其他非法值。
@@ -173,11 +181,18 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
             });
           }
         } else if (kind === "courses") {
-          if (!values.course_code.trim()) {
+          const trimmedCode = values.course_code.trim();
+          if (!trimmedCode) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
               path: ["course_code"],
               message: "请输入课程代码",
+            });
+          } else if (RESERVED_COURSE_CODES.has(trimmedCode)) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              path: ["course_code"],
+              message: "课程代码不能使用系统保留字（未选、休学、免修）",
             });
           }
           if (!values.course_name.trim()) {
@@ -188,11 +203,11 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
             });
           }
           const quotaNum = Number(values.quota);
-          if (values.quota === "" || Number.isNaN(quotaNum)) {
+          if (values.quota === "" || Number.isNaN(quotaNum) || !Number.isInteger(quotaNum)) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
               path: ["quota"],
-              message: "请输入限报人数",
+              message: "请输入 0-999 的非负整数",
             });
           } else if (quotaNum < 0 || quotaNum > 999) {
             ctx.addIssue({
@@ -229,39 +244,45 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
   const { reset } = form;
   useEffect(() => {
     if (!open) return;
+    setSubmitError(null);
+    savingLock.current = false;
     const base = initialValues || {};
     reset({
       ...EMPTY_FORM,
-      year: String(base.year || filters.year || ""),
-      term: String(base.term || filters.term || ""),
-      grade: String(base.grade || filters.grade || ""),
+      year: String(mode === "edit" ? (base.year ?? "") : (base.year || filters.year || "")),
+      term: String(mode === "edit" ? (base.term ?? "") : (base.term || filters.term || "")),
+      grade: String(mode === "edit" ? (base.grade ?? "") : (base.grade || filters.grade || "")),
       class_name: String(base.class_name || ""),
       student_no: String(base.student_no || ""),
       name: String(base.name || ""),
       gender: (base.gender || "") as "男" | "女" | "",
+      status:
+        base.status === "suspended" || base.status === "exempt"
+          ? base.status
+          : "active",
       course_code: String(base.course_code || ""),
       course_name: String(base.course_name || ""),
       teacher: String(base.teacher || ""),
       quota: typeof base.quota === "number" ? base.quota : base.quota ? Number(base.quota) : "",
       location: String(base.location || ""),
     });
-  }, [open, initialValues, filters.grade, filters.term, filters.year, reset]);
-
-  const getErrorMsg = (e: any, defaultMsg: string) => {
-    const detail = e?.response?.data?.detail;
-    if (Array.isArray(detail)) return detail.map((err: any) => err.msg).join("; ");
-    if (typeof detail === "object") return JSON.stringify(detail);
-    return detail || defaultMsg;
-  };
+  }, [open, mode, initialValues, filters.grade, filters.term, filters.year, reset]);
 
   const handleSave = async (values: FormValues) => {
+    if (savingLock.current) return;
+    if (mode === "edit" && kind !== "selections" && targetId == null) {
+      setSubmitError("缺少目标记录标识，无法保存修改");
+      return;
+    }
+    savingLock.current = true;
     const common = {
       year: values.year.trim(),
       term: values.term,
-      grade: values.grade || undefined,
+      grade: values.grade ? values.grade : mode === "edit" ? null : undefined,
     };
 
     setSaving(true);
+    setSubmitError(null);
     try {
       if (kind === "students") {
         const payload = {
@@ -270,6 +291,7 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
           student_no: values.student_no.trim(),
           name: values.name.trim(),
           gender: values.gender || undefined,
+          status: values.status,
         };
         if (mode === "create") {
           await xbkDataApi.createStudent(payload);
@@ -291,23 +313,21 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
           await xbkDataApi.updateCourse(targetId, payload);
         }
       } else {
-        const payload = {
-          ...common,
+        await xbkDataApi.upsertSelectionByStudent({
+          year: common.year,
+          term: common.term,
           student_no: values.student_no.trim(),
-          name: values.name.trim() || undefined,
-          course_code: values.course_code.trim(),
-        };
-        if (mode === "create") {
-          await xbkDataApi.createSelection(payload);
-        } else if (targetId != null) {
-          await xbkDataApi.updateSelection(targetId, payload);
-        }
+          course_code: values.course_code.trim() || "未选",
+        });
       }
       showMessage.success("保存成功");
       onSuccess();
-    } catch (e: any) {
-      showMessage.error(getErrorMsg(e, "保存失败（需要管理员登录）"));
+    } catch (e: unknown) {
+      const msg = extractXbkErrorMessage(e, "保存失败（需要管理员登录）");
+      setSubmitError(msg);
+      showMessage.error(msg);
     } finally {
+      savingLock.current = false;
       setSaving(false);
     }
   };
@@ -318,10 +338,19 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
     return mode === "create" ? "新增选课记录" : "编辑选课记录";
   };
 
-  const termOptions = meta.terms?.length ? meta.terms : ["上学期", "下学期"];
+  const isLockedSelectionIdentity =
+    kind === "selections" && (mode === "edit" || Boolean(initialValues?.student_no));
+
+  const termOptions = useMemo(() => {
+    const base = meta.terms?.length ? meta.terms : ["上学期", "下学期"];
+    const extra = [initialValues?.term, filters.term]
+      .map((item) => (typeof item === "string" ? item.trim() : ""))
+      .filter(Boolean);
+    return Array.from(new Set([...base, ...extra]));
+  }, [filters.term, initialValues?.term, meta.terms]);
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
+    <Dialog open={open} onOpenChange={(next) => !next && !saving && onCancel()}>
       <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{getTitle()}</DialogTitle>
@@ -332,7 +361,7 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4 [&_input]:h-[var(--ws-control-height)] [&_input]:text-sm">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className={kind === "selections" ? "grid grid-cols-1 gap-4 md:grid-cols-2" : "grid grid-cols-1 gap-4 md:grid-cols-3"}>
               <FormField
                 control={form.control}
                 name="year"
@@ -344,6 +373,7 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
                         inputMode="numeric"
                         placeholder="例如 2026-2027"
                         maxLength={9}
+                        disabled={isLockedSelectionIdentity}
                         {...field}
                       />
                     </FormControl>
@@ -358,7 +388,11 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>学期</FormLabel>
-                    <Select value={field.value || undefined} onValueChange={field.onChange}>
+                    <Select
+                      value={field.value || undefined}
+                      onValueChange={field.onChange}
+                      disabled={isLockedSelectionIdentity}
+                    >
                       <FormControl>
                         <SelectTrigger className="h-[var(--ws-control-height)] text-sm">
                           <SelectValue placeholder="请选择学期" />
@@ -377,42 +411,44 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="grade"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>年级</FormLabel>
-                    <Select
-                      value={field.value || "__none__"}
-                      onValueChange={(v) =>
-                        field.onChange(v === "__none__" ? "" : (v as XbkGrade))
-                      }
-                    >
-                      <FormControl>
-                        <SelectTrigger className="h-[var(--ws-control-height)] text-sm">
-                          <SelectValue placeholder="选择年级" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="__none__">不设置</SelectItem>
-                        {XBK_GRADES.map((grade) => (
-                          <SelectItem key={grade} value={grade}>
-                            {grade}
-                          </SelectItem>
-                        ))}
-                        {/* 枚举外旧值：保留在下拉里，避免打开即显示为空、保存时被清掉 */}
-                        {legacyGrade ? (
-                          <SelectItem value={legacyGrade}>
-                            {legacyGrade}（历史值）
-                          </SelectItem>
-                        ) : null}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {kind !== "selections" ? (
+                <FormField
+                  control={form.control}
+                  name="grade"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>年级</FormLabel>
+                      <Select
+                        value={field.value || "__none__"}
+                        onValueChange={(v) =>
+                          field.onChange(v === "__none__" ? "" : (v as XbkGrade))
+                        }
+                      >
+                        <FormControl>
+                          <SelectTrigger className="h-[var(--ws-control-height)] text-sm">
+                            <SelectValue placeholder="选择年级" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="__none__">不设置</SelectItem>
+                          {XBK_GRADES.map((grade) => (
+                            <SelectItem key={grade} value={grade}>
+                              {grade}
+                            </SelectItem>
+                          ))}
+                          {/* 枚举外旧值：保留在下拉里，避免打开即显示为空、保存时被清掉 */}
+                          {legacyGrade ? (
+                            <SelectItem value={legacyGrade}>
+                              {legacyGrade}（历史值）
+                            </SelectItem>
+                          ) : null}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              ) : null}
             </div>
 
             {kind === "students" ? (
@@ -477,6 +513,31 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
                           <SelectItem value="__none__">不设置</SelectItem>
                           <SelectItem value="男">男</SelectItem>
                           <SelectItem value="女">女</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>学籍状态</FormLabel>
+                      <Select
+                        value={field.value}
+                        onValueChange={(v) => field.onChange(v as XbkStudentStatus)}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="h-[var(--ws-control-height)] text-sm">
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="active">在读</SelectItem>
+                          <SelectItem value="suspended">休学（将退掉本学期有效选课）</SelectItem>
+                          <SelectItem value="exempt">免修（将退掉本学期有效选课）</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -573,25 +634,29 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
                       <FormItem>
                         <FormLabel>学号</FormLabel>
                         <FormControl>
-                          <Input {...field} />
+                          <Input disabled={isLockedSelectionIdentity} {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>姓名</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  {initialValues?.name || initialValues?.grade ? (
+                    <div className="space-y-1.5">
+                      <span className="text-sm font-medium text-text-base">名册信息（自动同步）</span>
+                      <div className="flex h-[var(--ws-control-height)] items-center rounded-md border border-border bg-surface-2 px-3 text-sm text-text-secondary">
+                        {[initialValues?.grade, initialValues?.class_name, initialValues?.name]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <span className="text-sm font-medium text-text-base">说明</span>
+                      <div className="flex h-[var(--ws-control-height)] items-center rounded-md border border-border bg-surface-2 px-3 text-xs text-text-tertiary">
+                        年级与姓名按学生名册自动同步
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <FormField
                   control={form.control}
@@ -600,13 +665,18 @@ export const XbkEditModal: React.FC<XbkEditModalProps> = ({
                     <FormItem>
                       <FormLabel>课程代码</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input placeholder="输入课程代码（如 101，退选可填 未选）" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               </>
+            )}
+            {submitError && (
+              <Alert variant="destructive" role="alert">
+                <AlertDescription>{submitError}</AlertDescription>
+              </Alert>
             )}
             <DialogFooter className="border-t border-[var(--ws-color-border-secondary)] pt-4">
               <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={saving}>

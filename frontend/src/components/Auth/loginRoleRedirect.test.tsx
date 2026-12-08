@@ -29,6 +29,7 @@ vi.mock("@services/api", () => ({
   getPersistedAuthExpiredDetail: vi.fn(() => null),
   getStoredAccessToken,
   getCookieToken: vi.fn(() => null),
+  hasSettledSharedSession: vi.fn(() => false),
   notifyAuthExpired: vi.fn(),
 }));
 

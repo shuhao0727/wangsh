@@ -100,7 +100,7 @@ describe("XBK request contracts", () => {
     expect(api.client.post).toHaveBeenCalledTimes(1);
     const [path, body, config] = vi.mocked(api.client.post).mock.calls[0];
     expect(path).toBe("/xbk/course-selection-workbook/preview");
-    expect(config).toBeUndefined();
+    expect(config).toEqual({ timeout: 120_000 });
     expect(body).toBeInstanceOf(FormData);
     expect(Array.from((body as FormData).keys())).toEqual([
       "year",
@@ -136,7 +136,7 @@ describe("XBK request contracts", () => {
     expect(api.client.post).toHaveBeenCalledTimes(1);
     const [path, body, config] = vi.mocked(api.client.post).mock.calls[0];
     expect(path).toBe("/xbk/course-selection-workbook/confirm");
-    expect(config).toBeUndefined();
+    expect(config).toEqual({ timeout: 120_000 });
     expect(body).toBeInstanceOf(FormData);
     expect(Array.from((body as FormData).keys())).toEqual([
       "year",

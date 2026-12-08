@@ -9,6 +9,10 @@ vi.mock("@services", () => ({
   xbkDataApi: {
     createStudent: vi.fn(),
     updateStudent: vi.fn(),
+    createCourse: vi.fn(),
+    updateCourse: vi.fn(),
+    upsertSelectionByStudent: vi.fn(),
+    updateSelection: vi.fn(),
   },
 }));
 vi.mock("@/lib/toast", () => ({
@@ -50,6 +54,10 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(xbkDataApi.updateStudent).mockResolvedValue({} as never);
   vi.mocked(xbkDataApi.createStudent).mockResolvedValue({} as never);
+  vi.mocked(xbkDataApi.createCourse).mockResolvedValue({} as never);
+  vi.mocked(xbkDataApi.updateCourse).mockResolvedValue({} as never);
+  vi.mocked(xbkDataApi.upsertSelectionByStudent).mockResolvedValue({} as never);
+  vi.mocked(xbkDataApi.updateSelection).mockResolvedValue({} as never);
 });
 afterEach(() => {
   cleanup();
@@ -118,5 +126,108 @@ describe("XBK edit modal grade enum", () => {
         expect.objectContaining({ grade: "高二" }),
       ),
     );
+  });
+
+  it("clears grade to null on edit, rejects reserved course codes, and always uses upsertSelectionByStudent for selections", async () => {
+    const user = userEvent.setup();
+    setup();
+    await selectGrade("不设置");
+    await user.click(screen.getByRole("button", { name: "保存" }));
+    await waitFor(() =>
+      expect(xbkDataApi.updateStudent).toHaveBeenCalledWith(
+        7,
+        expect.objectContaining({ grade: null }),
+      ),
+    );
+
+    cleanup();
+    setup({
+      kind: "courses",
+      mode: "create",
+      targetId: null,
+      initialValues: { year: "2026-2027", term: "上学期", quota: 5 },
+    });
+    await user.type(screen.getByLabelText("课程代码"), "未选");
+    await user.type(screen.getByLabelText("课程名称"), "测试课");
+    await user.click(screen.getByRole("button", { name: "保存" }));
+    expect(
+      await screen.findByText("课程代码不能使用系统保留字（未选、休学、免修）"),
+    ).toBeInTheDocument();
+    expect(xbkDataApi.createCourse).not.toHaveBeenCalled();
+
+    cleanup();
+    vi.mocked(xbkDataApi.upsertSelectionByStudent).mockRejectedValueOnce({
+      response: { data: { detail: "名额已满" } },
+    });
+    setup({
+      kind: "selections",
+      mode: "edit",
+      targetId: 99,
+      initialValues: {
+        year: "2026-2027",
+        term: "上学期",
+        student_no: "S009",
+        name: "陈同学",
+        course_code: "101",
+      },
+    });
+    await user.click(screen.getByRole("button", { name: "保存" }));
+    await waitFor(() =>
+      expect(xbkDataApi.upsertSelectionByStudent).toHaveBeenCalledWith({
+        year: "2026-2027",
+        term: "上学期",
+        student_no: "S009",
+        course_code: "101",
+      }),
+    );
+    expect(xbkDataApi.updateSelection).not.toHaveBeenCalled();
+    expect(await screen.findByRole("alert")).toHaveTextContent("名额已满");
+  });
+
+  it("preserves universal grade=null when editing a course under an active grade filter and locks selection identity", async () => {
+    const user = userEvent.setup();
+    setup({
+      kind: "courses",
+      mode: "edit",
+      targetId: 104,
+      filters: { year: "2026-2027", term: "上学期", grade: "高一" },
+      initialValues: {
+        year: "2026-2027",
+        term: "上学期",
+        grade: null,
+        course_code: "104",
+        course_name: "数字媒体与排版设计",
+        teacher: "赵老师",
+        quota: 4,
+        location: "美术教室305",
+      },
+    });
+    expect(screen.getAllByRole("combobox")[1]).toHaveTextContent("不设置");
+    await user.click(screen.getByRole("button", { name: "保存" }));
+    await waitFor(() =>
+      expect(xbkDataApi.updateCourse).toHaveBeenCalledWith(
+        104,
+        expect.objectContaining({ grade: null, course_code: "104" }),
+      ),
+    );
+
+    cleanup();
+    setup({
+      kind: "selections",
+      mode: "edit",
+      targetId: 99,
+      initialValues: {
+        year: "2026-2027",
+        term: "上学期",
+        grade: "高一",
+        class_name: "1班",
+        student_no: "S009",
+        name: "陈同学",
+        course_code: "101",
+      },
+    });
+    expect(screen.queryByRole("textbox", { name: "姓名" })).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue("S009")).toBeDisabled();
+    expect(screen.getByText("高一 · 1班 · 陈同学")).toBeInTheDocument();
   });
 });

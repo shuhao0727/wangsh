@@ -11,7 +11,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  AppWindow,
   ArrowUpRight,
   Bot,
   ChevronDown,
@@ -21,6 +20,7 @@ import {
   FileText,
   Laptop,
   LayoutDashboard,
+  LayoutGrid,
   ListOrdered,
   LogOut,
   Menu,
@@ -69,7 +69,7 @@ const adminMenuSections: AdminMenuSection[] = [
       { key: "/admin/it-technology", icon: <Laptop className="h-4 w-4" />, label: "信息科技" },
       { key: "/admin/informatics", icon: <Code2 className="h-4 w-4" />, label: "信息学竞赛" },
       { key: "/admin/articles", icon: <FileText className="h-4 w-4" />, label: "文章管理" },
-      { key: "/admin/personal-programs", icon: <AppWindow className="h-4 w-4" />, label: "个人程序" },
+      { key: "/admin/personal-programs", icon: <LayoutGrid className="h-4 w-4" />, label: "个人程序" },
     ],
   },
   {

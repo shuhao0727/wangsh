@@ -51,7 +51,9 @@ export default defineConfig({
       "src/hooks/useAppMeta.metadata.test.tsx",
       "src/layouts/*.test.tsx",
       "src/pages/Home/**/*.test.{ts,tsx}",
+      "src/features/personal-programs/**/*.test.{ts,tsx}",
       "src/pages/PersonalPrograms/**/*.test.{ts,tsx}",
+      "src/pages/Admin/PersonalPrograms/**/*.test.{ts,tsx}",
       "src/pages/Admin/Dashboard/index.permissions.test.tsx",
       // 测试连接结果以后端 data.success 判定（FE-TEST-01），防止失败被显示成成功。
       "src/pages/Admin/AIAgents/**/*.test.{ts,tsx}",

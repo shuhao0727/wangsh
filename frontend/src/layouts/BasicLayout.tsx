@@ -23,6 +23,7 @@ import { PageTransitionShell } from "@/components/Common/PageTransitionShell";
 import { logger } from "@services/logger";
 import { featureFlagsApi } from "@/services/system/featureFlags";
 import { NAV_VISIBILITY_ITEMS } from "@/constants/navVisibility";
+import { PERSONAL_PROGRAMS } from "@/features/personal-programs/registry";
 
 import { getAuthExpiredReason } from "@/lib/auth-expired";
 
@@ -45,6 +46,10 @@ const NAV_ITEMS = [
   { key: "/personal-programs", icon: LayoutGrid, label: "个人程序", alias: "个人项目" },
   { key: "/articles", icon: FileText, label: "文章" },
 ];
+
+export interface BasicLayoutOutletContext {
+  navFlagVisibility: Record<string, boolean | undefined>;
+}
 
 const BasicLayout: React.FC = () => {
   const navigate = useNavigate();
@@ -102,8 +107,25 @@ const BasicLayout: React.FC = () => {
     visibleNavItems.push({ key: '/admin/dashboard', icon: PanelsTopLeft, label: '管理后台' });
   }
 
-  const isNavItemActive = (key: string) =>
-    location.pathname === key || location.pathname.startsWith(key + "/");
+  const navFlagVisibility = NAV_VISIBILITY_ITEMS.reduce<Record<string, boolean | undefined>>(
+    (acc, item) => {
+      acc[item.flagKey] = navVisibleMap[item.path];
+      return acc;
+    },
+    {},
+  );
+
+  const isNavItemActive = (key: string) => {
+    if (location.pathname === key || location.pathname.startsWith(key + "/")) return true;
+    if (key === "/personal-programs") {
+      return PERSONAL_PROGRAMS.some(
+        (program) =>
+          location.pathname === program.route ||
+          location.pathname.startsWith(`${program.route}/`),
+      );
+    }
+    return false;
+  };
 
 
   return (
@@ -133,6 +155,7 @@ const BasicLayout: React.FC = () => {
                 <NavLink
                   key={item.key}
                   to={item.key}
+                  aria-current={isActive ? "page" : undefined}
                   className={cn(
                     "nav-item appearance-none border-0",
                     isActive && "nav-item-active"
@@ -188,7 +211,7 @@ const BasicLayout: React.FC = () => {
           </div>
         ) : null}
         <PageTransitionShell key={location.pathname} variant="slide-up">
-          <Outlet />
+          <Outlet context={{ navFlagVisibility } satisfies BasicLayoutOutletContext} />
         </PageTransitionShell>
       </main>
     </div>

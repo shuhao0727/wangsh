@@ -18,6 +18,16 @@ import { Input } from '@/components/ui/input';
 import { articleApi } from '@/services/wz/articles';
 import { publicTypstNotesApi } from '@/services/informatics/publicTypstNotes';
 import { useWoodlandPreferences } from '@/features/woodland/preferences';
+import {
+  ADMIN_ROLES,
+  STAFF_ROLES,
+  canAccessRoles,
+} from '@/components/Auth/roleAccess';
+import {
+  PERSONAL_PROGRAMS,
+  readAllPersonalProgramStatuses,
+  type ProgramFlagStatus,
+} from '@/features/personal-programs/registry';
 
 interface Entry {
   key: string;
@@ -44,20 +54,26 @@ interface AdminQuickDestination {
   label: string;
   keywords: string;
   teacherAllowed?: boolean;
+  superAdminOnly?: boolean;
 }
+
+const PROGRAM_KEYWORDS = PERSONAL_PROGRAMS.map(
+  p => `${p.name}${p.shortName}${p.code}${p.keywords.join('')}`,
+).join('');
 
 const ADMIN_QUICK_DESTINATIONS: readonly AdminQuickDestination[] = [
   { key: '/admin/dashboard', label: '状态概览', keywords: '仪表盘监控健康dashboard', teacherAllowed: true },
   { key: '/admin/users', label: '用户管理', keywords: '账号学生教师角色users' },
-  { key: '/admin/articles', label: '文章管理', keywords: '专栏草稿发布分类articles' },
+  { key: '/admin/articles', label: '文章管理', keywords: '专栏草稿发布分类articles', superAdminOnly: true },
+  { key: '/admin/personal-programs', label: '个人程序管理', keywords: `个人程序开关应用personalprograms${PROGRAM_KEYWORDS}`, superAdminOnly: true },
   { key: '/admin/ai-agents', label: 'AI智能体管理', keywords: '模型配置助教agents' },
   { key: '/admin/agent-data', label: '智能体数据', keywords: '对话记录热点问题链讨论agentdata' },
   { key: '/admin/classroom-interaction', label: '课堂互动', keywords: '投票填空随堂classroom' },
   { key: '/admin/classroom-plan', label: '课堂计划', keywords: '步骤编排流程plan' },
   { key: '/admin/assessment', label: '自适应测评', keywords: '题库测评统计assessment' },
-  { key: '/admin/it-technology', label: '信息科技管理', keywords: '课程公开课点名游戏pythonlab', teacherAllowed: true },
+  { key: '/admin/it-technology', label: '信息科技管理', keywords: '课程公开课随机点名游戏pythonlab', teacherAllowed: true },
   { key: '/admin/informatics', label: '信息学管理', keywords: 'typst讲义笔记github同步informatics', teacherAllowed: true },
-  { key: '/admin/system', label: '系统设置', keywords: '导航开关可见性配置system' },
+  { key: '/admin/system', label: '系统设置', keywords: '导航开关可见性配置system', superAdminOnly: true },
 ];
 
 interface CommandItem {
@@ -95,12 +111,14 @@ export function EntrySearch({
   const [articlesLoading, setArticlesLoading] = useState(false);
   const [noteHits, setNoteHits] = useState<QuickNoteHit[]>([]);
   const [notesLoading, setNotesLoading] = useState(false);
+  const [programStatuses, setProgramStatuses] = useState<Record<string, ProgramFlagStatus> | null>(null);
   const navigate = useNavigate();
   const prefs = useWoodlandPreferences();
   const listRef = useRef<HTMLElement | null>(null);
 
   const term = normalize(query);
   const hasItEntry = useMemo(() => entries.some(item => item.key === '/it-technology'), [entries]);
+  const hasPersonalProgramsEntry = useMemo(() => entries.some(item => item.key === '/personal-programs'), [entries]);
   const hasArticlesEntry = useMemo(() => entries.some(item => item.key === '/articles'), [entries]);
   const hasInformaticsEntry = useMemo(() => entries.some(item => item.key === '/informatics'), [entries]);
   const hasAdminEntry = useMemo(() => entries.some(item => item.key.startsWith('/admin')), [entries]);
@@ -114,17 +132,37 @@ export function EntrySearch({
     [entries, term],
   );
 
+  const programMatches = useMemo(() => {
+    if (!hasPersonalProgramsEntry || !term) return [];
+    return PERSONAL_PROGRAMS.filter(program => {
+      const status = programStatuses?.[program.id];
+      if (!status || status === 'error') return false;
+      if (status === 'disabled') {
+        const policy = program.accessPolicy.whenDisabled;
+        if (policy === 'hidden') return false;
+        const allowed = policy === 'staff_only'
+          ? canAccessRoles(roleCode, STAFF_ROLES)
+          : canAccessRoles(roleCode, ADMIN_ROLES);
+        if (!allowed) return false;
+      }
+      return normalize(
+        `${program.name}${program.shortName}${program.code}${program.route}${program.keywords.join('')}`,
+      ).includes(term);
+    });
+  }, [hasPersonalProgramsEntry, programStatuses, roleCode, term]);
+
   const adminMatches = useMemo(() => {
     if (!hasAdminEntry || !term) return [];
     return ADMIN_QUICK_DESTINATIONS.filter(dest => {
       if (isTeacherOnly && !dest.teacherAllowed) return false;
+      if (dest.superAdminOnly && roleCode !== 'super_admin') return false;
       if (matches.some(m => m.key === dest.key)) return false;
       return normalize(`${dest.label}${dest.keywords}${dest.key}`).includes(term);
     }).map(dest => ({
       ...dest,
       href: isTeacherOnly && dest.key === '/admin/it-technology' ? '/admin/it-technology?view=knn' : dest.key,
     }));
-  }, [hasAdminEntry, isTeacherOnly, matches, term]);
+  }, [hasAdminEntry, isTeacherOnly, matches, roleCode, term]);
 
   const catalog = term && hasItEntry
     ? `/it-technology?${new URLSearchParams({ q: query.trim() })}`
@@ -263,12 +301,30 @@ export function EntrySearch({
     };
   }, [hasInformaticsEntry, open, query]);
 
+  useEffect(() => {
+    if (!open || !hasPersonalProgramsEntry) return;
+    let cancelled = false;
+    void readAllPersonalProgramStatuses()
+      .then(statuses => {
+        if (!cancelled) setProgramStatuses(statuses);
+      })
+      .catch(() => {
+        if (!cancelled) setProgramStatuses({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasPersonalProgramsEntry, open]);
+
   const showItQuickShortcuts = !term && hasItEntry;
 
   const flatCommands = useMemo<CommandItem[]>(() => {
     const items: CommandItem[] = [];
     for (const item of matches) {
       items.push({ id: `nav:${item.key}`, kind: 'link', href: item.key });
+    }
+    for (const program of programMatches) {
+      items.push({ id: `program:${program.id}`, kind: 'link', href: program.route });
     }
     for (const dest of adminMatches) {
       items.push({ id: `admin:${dest.key}`, kind: 'link', href: dest.href });
@@ -295,7 +351,7 @@ export function EntrySearch({
       items.push({ id: act.id, kind: 'action', onRun: act.onRun });
     }
     return items;
-  }, [adminMatches, articleHits, catalog, envActions, matches, noteHits, showItQuickShortcuts]);
+  }, [adminMatches, articleHits, catalog, envActions, matches, noteHits, programMatches, showItQuickShortcuts]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -318,6 +374,7 @@ export function EntrySearch({
 
   const hasAnyResult =
     matches.length > 0 ||
+    programMatches.length > 0 ||
     adminMatches.length > 0 ||
     Boolean(catalog) ||
     showItQuickShortcuts ||
@@ -422,6 +479,35 @@ export function EntrySearch({
                   );
                 })}
               </div>
+            </div>
+          )}
+
+          {programMatches.length > 0 && (
+            <div className="entry-group">
+              <span className="entry-group-label">个人程序</span>
+              {programMatches.map(program => {
+                const itemId = `program:${program.id}`;
+                const ProgramIcon = program.icon;
+                return (
+                  <Link
+                    key={program.id}
+                    to={program.route}
+                    data-active={activeId === itemId ? 'true' : undefined}
+                    onMouseEnter={() => {
+                      const idx = flatCommands.findIndex(c => c.id === itemId);
+                      if (idx >= 0) setActiveIndex(idx);
+                    }}
+                    onClick={() => setOpen(false)}
+                  >
+                    <span className="entry-item-main">
+                      <ProgramIcon className="entry-item-icon" aria-hidden="true" />
+                      <span className="entry-item-title">{program.name}</span>
+                      <span className="entry-item-tag">{program.code}</span>
+                    </span>
+                    <ArrowUpRight className="entry-item-arrow" aria-hidden="true" />
+                  </Link>
+                );
+              })}
             </div>
           )}
 

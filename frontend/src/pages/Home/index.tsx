@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
+import type { BasicLayoutOutletContext } from "@layouts/BasicLayout";
 import { ArrowUpRight, Database, Rocket, Sparkles } from "lucide-react";
 import useAuth from "@hooks/useAuth";
 import useAppMeta from "@hooks/useAppMeta";
@@ -195,6 +196,7 @@ function DewStageGlyph({ stageIndex }: { stageIndex: 0 | 1 | 2 | 3 }) {
 
 export default function HomePage() {
   const auth = useAuth();
+  const outletContext = useOutletContext<BasicLayoutOutletContext | null>();
   const { version } = useAppMeta();
   const { soundEnabled, animalsEnabled } = useWoodlandPreferences();
   const [charmBurst, setCharmBurst] = useState(0);
@@ -250,6 +252,14 @@ export default function HomePage() {
     { title: "Dify AI", href: config.difyUrl.trim(), icon: Rocket },
     { title: "NAS", href: config.nasUrl.trim(), icon: Database },
   ].filter(link => Boolean(link.href));
+
+  const visibleFlags = outletContext?.navFlagVisibility
+    ? Object.fromEntries(
+        Object.entries(outletContext.navFlagVisibility).filter(
+          (entry): entry is [string, boolean] => typeof entry[1] === "boolean",
+        ),
+      )
+    : undefined;
 
   return (
     <div className="learning-home">
@@ -349,7 +359,7 @@ export default function HomePage() {
           </div>
         </header>
 
-        <HomeModules />
+        <HomeModules visibleFlags={visibleFlags} />
 
         <DigitNetwork />
 

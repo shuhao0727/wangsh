@@ -169,4 +169,12 @@ describe('queryKeys', () => {
       expect(queryKeys.itGames.logs(7, 1, 50)).toEqual(['it-games', 'logs', 7, 1, 50]);
     });
   });
+
+  // ── personalPrograms ──
+  describe('personalPrograms', () => {
+    it('keeps status reads under personal-programs namespace', () => {
+      expect(queryKeys.personalPrograms.all).toEqual(['personal-programs']);
+      expect(queryKeys.personalPrograms.statuses()).toEqual(['personal-programs', 'statuses']);
+    });
+  });
 });
