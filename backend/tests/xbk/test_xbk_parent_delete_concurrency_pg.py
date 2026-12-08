@@ -66,14 +66,12 @@ async def seed(engine, *, year=YEAR, term=TERM, existing=False):
         db.add_all([student, course])
         original = None
         if existing:
-            db.add_all([
-                XbkStudent(year=year, term=term, student_no="S0", name="Before",
-                           class_name="Class 0", grade="G0", is_deleted=False),
+            db.add(
                 XbkCourse(year=year, term=term, course_code="C0", course_name="Before",
-                          quota=3, grade="G0", is_deleted=False),
-            ])
-            original = XbkSelection(year=year, term=term, student_no="S0", name="Before",
-                                    course_code="C0", grade="G0", is_deleted=False)
+                          quota=3, grade="G1", is_deleted=False),
+            )
+            original = XbkSelection(year=year, term=term, student_no="S1", name="Alice",
+                                    course_code="C0", grade="G1", is_deleted=False)
             db.add(original)
         await db.commit()
         return student.id, course.id, original.id if original else None
@@ -427,8 +425,8 @@ def test_update_rechecks_child_deleted_while_validating_new_parents():
             try:
                 await asyncio.wait_for(ready.wait(), 4)
                 async with AsyncSession(engine, expire_on_commit=False) as db:
-                    original_student = (await db.scalars(select(XbkStudent).where(XbkStudent.student_no == "S0"))).one()
-                    await students.delete_student(original_student.id, db, {"id": 1})
+                    original_course = (await db.scalars(select(XbkCourse).where(XbkCourse.course_code == "C0"))).one()
+                    await courses.delete_course(original_course.id, db, {"id": 1})
             finally:
                 release.set()
                 result = (await asyncio.wait_for(asyncio.gather(task, return_exceptions=True), 7))[0]
@@ -436,7 +434,7 @@ def test_update_rechecks_child_deleted_while_validating_new_parents():
             assert result.status_code == 404
             async with AsyncSession(engine) as db:
                 original = await db.get(XbkSelection, ids[2])
-                assert original.is_deleted and original.student_no == "S0"
+                assert original.is_deleted and original.course_code == "C0"
             assert await assert_no_orphans(engine) == []
     asyncio.run(case())
 
@@ -479,10 +477,10 @@ def test_parent_lock_order_spans_batches_and_reverse_file_rows():
                 await file.close()
             assert len(locked_ids["xbk_students"]) == 502
             assert locked_ids["xbk_students"] == sorted(locked_ids["xbk_students"])
-            # 两阶段设计：先按学号/班级发现（普通 select，不加锁），再统一对学生加一次锁，
+            # 两阶段设计：先按学号/班级发现（普通 select，不加锁），再按 500 行分块全局升序对学生加锁，
             # 最后锁课程。发现阶段不加锁可避免边发现边加锁造成的死锁风险，
-            # 因此学生表只出现一次。
-            assert tables == ["xbk_students", "xbk_courses"]
+            # 且 502 行跨越 500 行边界分两批连续加锁，不与课程表交错。
+            assert tables == ["xbk_students", "xbk_students", "xbk_courses"]
             assert len(await assert_no_orphans(engine)) == 502
     asyncio.run(case())
 
