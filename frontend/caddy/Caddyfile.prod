@@ -3,8 +3,8 @@
 		level INFO
 	}
 
-	# 启用 Gzip 压缩
-	encode gzip
+	# 启用 Zstd 与 Gzip 压缩
+	encode zstd gzip
 
 	# 安全响应头
 	header {
@@ -32,7 +32,7 @@
 	# 公开课独立 HTML 与资源必须命中真实文件，且入口 HTML 不使用长期缓存，
 	# 避免更新时引用已替换的资源，或把缺失的模块回退到 WangSh SPA。
 	#
-	# 两个容易踩的点（实测 caddy 2.8.4）：
+	# 两个容易踩的点（实测 caddy 2.8.4 / 2.11.9）：
 	#   1. 只写 `/games/ai-partner/*` 时，尾部带斜线的 `/games/ai-partner/`
 	#      会落到 `try_files {path} =404` 的目录分支变成 404；必须同时匹配裸路径，
 	#      并用 `{path}/index.html` 让目录回到它自己的 index。

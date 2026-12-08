@@ -87,7 +87,7 @@ RUN npm run build
 # ============================================
 # 生产运行阶段（使用 Caddy 作为 Web 服务器）
 # ============================================
-FROM caddy:latest AS production
+FROM public.ecr.aws/docker/library/caddy:2.11.9-alpine AS production
 
 # 复制构建产物到 Caddy 目录
 COPY --from=builder /app/build /usr/share/caddy

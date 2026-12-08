@@ -14,7 +14,7 @@
 		timeouts {
 			read_header 5s
 			# read_body 是「整次上传」的硬截止，且是服务器级、无法按路径放宽
-			# （Caddy v2.8.4 无路由级 timeouts 指令）。保持 30s 是有意的取舍：
+			# （Caddy v2 无路由级 timeouts 指令）。保持 30s 是有意的取舍：
 			# 放宽会同步扩大 slowloris 窗口。502 MiB 请求预算需约 17.6 MB/s，
 			# 更慢的链路仍可能超时，应由调用方压缩包体。
 			read_body 30s
@@ -46,8 +46,8 @@
 		level INFO
 	}
 
-	# 启用 Gzip 压缩，显著减少传输体积
-	encode gzip
+	# 启用 Zstd 与 Gzip 压缩，显著减少传输体积
+	encode zstd gzip
 
 	# 安全响应头（基础响应头；-Server 会触发 deferred，在收到上游响应后写入）
 	header {

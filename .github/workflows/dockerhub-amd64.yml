@@ -160,7 +160,7 @@ jobs:
           push: true
           build-args: |
             NODE_IMAGE=docker.io/library/node:24-alpine
-            CADDY_IMAGE=docker.io/library/caddy:2-alpine
+            CADDY_IMAGE=docker.io/library/caddy:2.11.9-alpine
             REACT_APP_VERSION=${{ env.SOURCE_VERSION }}
           tags: |
             docker.io/shuhao07/wangsh-frontend:${{ env.STAGING_TAG }}
@@ -173,7 +173,7 @@ jobs:
           platforms: linux/amd64
           push: true
           build-args: |
-            CADDY_IMAGE=docker.io/library/caddy:2.8.4
+            CADDY_IMAGE=docker.io/library/caddy:2.11.9-alpine
           tags: |
             docker.io/shuhao07/wangsh-gateway:${{ env.STAGING_TAG }}
 

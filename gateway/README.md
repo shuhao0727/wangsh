@@ -19,7 +19,7 @@ owner: ops
 
 ## 生产候选治理
 
-`Caddyfile` 只使用项目当前 Caddy 镜像（默认 `caddy:2.8.4`）提供的原生能力，不依赖第三方模块。
+`Caddyfile` 只使用项目当前 Caddy 镜像（默认 `caddy:2.11.9-alpine`）提供的原生能力，不依赖第三方模块。
 
 ### 全站请求体上限
 

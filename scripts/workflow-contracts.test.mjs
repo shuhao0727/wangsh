@@ -2221,3 +2221,143 @@ test("frontend chart dependencies keep ECharts range and lockfile major aligned 
     "unused echarts-wordcloud lockfile entry should remain removed",
   );
 });
+
+test("CI validates Caddyfile in workflow_call, empty/zero base, and gateway diff paths", () => {
+  const workflow = read(".github/workflows/ci-quality.yml");
+  const gatewayDockerfile = read("gateway/Dockerfile");
+  const expectedCaddyVersion =
+    gatewayDockerfile.match(/^ARG\s+CADDY_IMAGE=[^\n]*?caddy:([0-9]+\.[0-9]+\.[0-9]+-alpine)/m)?.[1] ?? "";
+  assert.ok(expectedCaddyVersion, "gateway/Dockerfile is missing explicit Caddy alpine tag");
+
+  const stepMatch = workflow.match(
+    /- name: gateway caddyfile validation\n([\s\S]*?)(?=\n      - name: compose config validation)/,
+  );
+  assert.ok(stepMatch, "ci-quality.yml is missing gateway caddyfile validation step");
+  const stepBlock = stepMatch[1];
+  assert.ok(
+    stepBlock.includes(`CADDY_IMAGE: docker.io/library/caddy:${expectedCaddyVersion}`),
+    `CI CADDY_IMAGE must stay aligned with gateway/Dockerfile (${expectedCaddyVersion})`,
+  );
+  assert.match(stepBlock, /sudo apt-get update && sudo apt-get install -y ripgrep/);
+  assert.match(stepBlock, /bash gateway\/tests\/test_caddy_config\.sh/);
+
+  const runMatch = stepBlock.match(/run: \|\n([\s\S]+)$/);
+  assert.ok(runMatch, "gateway caddyfile validation step must use run: |");
+  const stepScript = runMatch[1].replace(/^ {10}/gm, "");
+
+  function runCaddyCiStep({ eventName, prBaseSha = "", pushBeforeSha = "", gitDiffOutput = "", hasRg = true }) {
+    const dir = mkdtempSync(join(tmpdir(), "wangsh-ci-caddy-contract-"));
+    try {
+      const binDir = join(dir, "bin");
+      const gatewayTestsDir = join(dir, "gateway", "tests");
+      const markerFile = join(dir, "ran-caddy.marker");
+      const sudoLog = join(dir, "sudo.log");
+      mkdirSync(binDir, { recursive: true });
+      mkdirSync(gatewayTestsDir, { recursive: true });
+
+      writeExecutable(
+        join(gatewayTestsDir, "test_caddy_config.sh"),
+        `#!/usr/bin/env bash\nset -euo pipefail\nprintf 'executed\\n' > '${markerFile}'\n`,
+      );
+      writeExecutable(
+        join(binDir, "git"),
+        `#!/usr/bin/env bash
+set -euo pipefail
+if [[ "\${1:-}" == "cat-file" ]]; then
+  exit 0
+fi
+if [[ "\${1:-}" == "diff" ]]; then
+  printf '%s' "\${MOCK_GIT_DIFF:-}"
+  exit 0
+fi
+exit 0
+`,
+      );
+      writeExecutable(
+        join(binDir, "docker"),
+        `#!/usr/bin/env bash
+printf '27.0.0\\n'
+`,
+      );
+      writeExecutable(
+        join(binDir, "sudo"),
+        `#!/usr/bin/env bash
+printf '%s\\n' "$*" >> '${sudoLog}'
+if [[ "$*" == *"install -y ripgrep"* ]]; then
+  cat <<'EOF' > '${join(binDir, "rg")}'
+#!/usr/bin/env bash
+printf 'ripgrep 14.1.0\\n'
+EOF
+  chmod +x '${join(binDir, "rg")}'
+fi
+`,
+      );
+      if (hasRg) {
+        writeExecutable(
+          join(binDir, "rg"),
+          `#!/usr/bin/env bash\nprintf 'ripgrep 14.1.0\\n'\n`,
+        );
+      }
+
+      const result = spawnSync("bash", ["-euo", "pipefail", "-c", stepScript], {
+        cwd: dir,
+        env: {
+          ...process.env,
+          PATH: `${binDir}:/usr/bin:/bin`,
+          EVENT_NAME: eventName,
+          PR_BASE_SHA: prBaseSha,
+          PUSH_BEFORE_SHA: pushBeforeSha,
+          MOCK_GIT_DIFF: gitDiffOutput,
+        },
+        encoding: "utf8",
+      });
+      const markerExists = (() => {
+        try {
+          return readFileSync(markerFile, "utf8").trim() === "executed";
+        } catch {
+          return false;
+        }
+      })();
+      const sudoInvoked = (() => {
+        try {
+          return readFileSync(sudoLog, "utf8");
+        } catch {
+          return "";
+        }
+      })();
+      return { ...result, markerExists, sudoInvoked };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  const wfCall = runCaddyCiStep({ eventName: "workflow_call", hasRg: false });
+  assert.equal(wfCall.status, 0, wfCall.stderr);
+  assert.equal(wfCall.markerExists, true, "workflow_call must run Caddyfile validation");
+  assert.match(wfCall.sudoInvoked, /apt-get update/);
+  assert.match(wfCall.sudoInvoked, /apt-get install -y ripgrep/);
+
+  const zeroPush = runCaddyCiStep({
+    eventName: "push",
+    pushBeforeSha: "0".repeat(40),
+  });
+  assert.equal(zeroPush.status, 0, zeroPush.stderr);
+  assert.equal(zeroPush.markerExists, true, "all-zero before SHA must run Caddyfile validation");
+
+  const matchingPr = runCaddyCiStep({
+    eventName: "pull_request",
+    prBaseSha: "abc1234",
+    gitDiffOutput: "gateway/Caddyfile\n",
+  });
+  assert.equal(matchingPr.status, 0, matchingPr.stderr);
+  assert.equal(matchingPr.markerExists, true, "PR touching gateway/ must run Caddyfile validation");
+
+  const unrelatedPr = runCaddyCiStep({
+    eventName: "pull_request",
+    prBaseSha: "abc1234",
+    gitDiffOutput: "",
+  });
+  assert.equal(unrelatedPr.status, 0, unrelatedPr.stderr);
+  assert.equal(unrelatedPr.markerExists, false, "PR without gateway/SSE/budget changes should skip");
+  assert.match(unrelatedPr.stdout, /跳过 Caddy 配置校验/);
+});

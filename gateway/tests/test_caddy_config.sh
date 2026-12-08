@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 CONFIG="${ROOT_DIR}/gateway/Caddyfile"
-CADDY_IMAGE="${CADDY_IMAGE:-caddy:2.8.4}"
+CADDY_IMAGE="${CADDY_IMAGE:-caddy:2.11.9-alpine}"
 
 # server 级 write 必须是 0：write_timeout 是整个连接的绝对写截止时间，
 # 30s（显式写或取默认 30s）会在第 3 个后端 keepalive 之前切断 SSE 长连接

@@ -300,7 +300,7 @@ services:
   # Caddy 服务 (仅用于生产/模拟生产，开发时可不启动)
   # 开发时直接访问 http://localhost:6608，API 通过 Vite proxy 转发
   caddy:
-    image: public.ecr.aws/docker/library/caddy:2-alpine
+    image: public.ecr.aws/docker/library/caddy:2.11.9-alpine
     container_name: wangsh-caddy
     profiles:
       - gateway

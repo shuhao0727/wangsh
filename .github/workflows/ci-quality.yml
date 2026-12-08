@@ -60,6 +60,41 @@ jobs:
           do
             bash -n "$script"
           done
+      - name: gateway caddyfile validation
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          CADDY_IMAGE: docker.io/library/caddy:2.11.9-alpine
+        run: |
+          should_run=0
+          if [ "$EVENT_NAME" = "workflow_call" ]; then
+            should_run=1
+          else
+            BASE=""
+            if [ "$EVENT_NAME" = "pull_request" ]; then
+              BASE="$PR_BASE_SHA"
+            elif [ "$EVENT_NAME" = "push" ]; then
+              BASE="$PUSH_BEFORE_SHA"
+            fi
+            if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+              should_run=1
+            elif ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+              should_run=1
+            elif [ -n "$(git diff --name-only "$BASE"...HEAD -- gateway/ backend/app/core/request_budget.py frontend/src/)" ]; then
+              should_run=1
+            fi
+          fi
+          if [ "$should_run" -eq 0 ]; then
+            echo "无网关或 SSE/预算相关改动，跳过 Caddy 配置校验"
+            exit 0
+          fi
+          if ! command -v rg >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y ripgrep
+          fi
+          rg --version | head -n 1
+          docker version --format '{{.Server.Version}}'
+          bash gateway/tests/test_caddy_config.sh
       - name: compose config validation
         run: |
           docker compose --env-file .env.example -f docker-compose.yml config --quiet
