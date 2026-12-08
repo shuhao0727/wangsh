@@ -72,10 +72,22 @@ describe("PythonLabWorkspace 集成交互契约", () => {
     expect(editor.value).toContain("a, b = b, a");
   });
 
-  it("支持点击结构积木插入代码与切换三种布局预设", () => {
-    render(<PythonLabWorkspace initialId="var_swap" />);
+  it("默认左侧展示代码与终端，右侧默认选中自动流程图，并支持切换标签与三种布局预设", () => {
+    render(<PythonLabWorkspace initialId="var_swap" backHref="/it-technology" />);
     const editor = screen.getByLabelText("mock-python-editor") as HTMLTextAreaElement;
     const before = editor.value;
+
+    const backLink = screen.getByRole("link", { name: "返回信息科技目录" });
+    expect(backLink).toHaveAttribute("href", "/it-technology");
+
+    expect(screen.getByRole("tab", { name: "自动流程图" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("region", { name: "终端与输入输出" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /内存与变量/ }));
+    expect(screen.getByRole("tab", { name: /内存与变量/ })).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(screen.getByRole("tab", { name: "流程图 + 变量" }));
+    expect(screen.getByRole("tab", { name: "流程图 + 变量" })).toHaveAttribute("aria-selected", "true");
 
     fireEvent.click(screen.getByRole("button", { name: "+for" }));
     expect(editor.value).not.toBe(before);
@@ -84,10 +96,12 @@ describe("PythonLabWorkspace 集成交互契约", () => {
     const codingBtn = screen.getByRole("button", { name: "专注编程" });
     fireEvent.click(codingBtn);
     expect(codingBtn).toHaveAttribute("aria-pressed", "true");
-    expect(screen.queryByRole("tab", { name: "内存与变量" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "自动流程图" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("mock-python-editor")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "终端与输入输出" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "投屏演示" }));
-    expect(screen.getByRole("tab", { name: "内存与变量" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "自动流程图" })).toBeInTheDocument();
   });
 
   it("支持在案例抽屉切换案例并在 AI 助教执行优化 Diff 应用与回滚", async () => {
@@ -125,5 +139,41 @@ describe("PythonLabWorkspace 集成交互契约", () => {
         "# restored original\nprint(1)\n",
       );
     });
+  });
+
+  it("支持展开教科版分类积木面板插入代码、筛选找错/填空任务并切换流程图语义与图例", async () => {
+    render(<PythonLabWorkspace initialId="bubble_sort" />);
+    const editor = screen.getByLabelText("mock-python-editor") as HTMLTextAreaElement;
+
+    // 1. 展开全部积木面板，切换至常用数据结构并插入栈积木
+    const allSnippetsBtn = screen.getByRole("button", { name: /全部积木/ });
+    fireEvent.click(allSnippetsBtn);
+    expect(screen.getByRole("region", { name: "教科版分类结构积木面板" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /常用数据结构/ }));
+    fireEvent.click(screen.getByRole("button", { name: /栈（入栈 \/ 出栈）/ }));
+    expect(editor.value).toContain("stack.append(10)");
+
+    // 2. 流程图语义切换与 GB/T 1526 符号图例展开/关闭
+    const codeModeBtn = screen.getByRole("button", { name: "原始代码" });
+    fireEvent.click(codeModeBtn);
+    expect(codeModeBtn).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "教科版语义" }));
+    expect(screen.getByRole("button", { name: "教科版语义" })).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "图例" }));
+    expect(screen.getByRole("region", { name: "GB/T 1526 流程图符号图例" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "关闭流程图符号图例" }));
+    expect(screen.queryByRole("region", { name: "GB/T 1526 流程图符号图例" })).not.toBeInTheDocument();
+
+    // 3. 在案例抽屉筛选「找错排错」并切换至偶数累加差一错误，验证自测按钮与思路提示
+    fireEvent.click(screen.getByRole("button", { name: "课标案例" }));
+    fireEvent.click(await screen.findByRole("button", { name: "找错排错" }));
+    fireEvent.click(await screen.findByText("【找错】偶数累加差一错误"));
+
+    expect(screen.getByRole("button", { name: /自测验证 \(3\)/ })).toBeInTheDocument();
+    const hintBtn = screen.getByRole("button", { name: "思路提示" });
+    fireEvent.click(hintBtn);
+    expect(screen.getByText(/range\(1, n \+ 1\)/)).toBeInTheDocument();
   });
 });

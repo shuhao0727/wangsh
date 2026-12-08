@@ -25,6 +25,7 @@
   background: transparent;
   box-shadow: none;
   text-align: left;
+  text-decoration: none;
   color: inherit;
   cursor: pointer;
   animation: ws-stagger-in 0.42s var(--ws-ease-out-expo) both;

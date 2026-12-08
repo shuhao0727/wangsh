@@ -77,6 +77,8 @@ interface EntryProps {
 function ResourceEntry({ item, progress, groupLabel, asResult, onRollCall }: EntryProps) {
   const { icon: Icon, book } = item;
   const isDisabled = item.available === false;
+  const isExternalUrl = Boolean(item.href && /^https?:\/\//i.test(item.href));
+  const opensNewTab = Boolean(item.newTab || isExternalUrl);
   const metaId = `it-meta-${item.id}`;
   const progressPercent = progress && progress.overall > 0 ? Math.min(100, Math.round(progress.overall)) : 0;
 
@@ -128,7 +130,11 @@ function ResourceEntry({ item, progress, groupLabel, asResult, onRollCall }: Ent
       ) : asResult ? (
         <>
           <span className="it-result-group">{groupLabel}</span>
-          <ChevronRight className="it-entry-arrow" aria-hidden="true" />
+          {opensNewTab ? (
+            <ArrowUpRight className="it-entry-arrow" aria-hidden="true" />
+          ) : (
+            <ChevronRight className="it-entry-arrow" aria-hidden="true" />
+          )}
         </>
       ) : item.group === 'lessons' ? (
         <span className="it-lesson-trailing" aria-hidden="true">
@@ -153,6 +159,8 @@ function ResourceEntry({ item, progress, groupLabel, asResult, onRollCall }: Ent
             <ArrowUpRight className="it-entry-arrow" aria-hidden="true" />
           </span>
         </span>
+      ) : opensNewTab ? (
+        <ArrowUpRight className="it-entry-arrow" aria-hidden="true" />
       ) : (
         <ChevronRight className="it-entry-arrow" aria-hidden="true" />
       )}
@@ -179,7 +187,6 @@ function ResourceEntry({ item, progress, groupLabel, asResult, onRollCall }: Ent
       </button>
     );
   }
-  const isExternalUrl = /^https?:\/\//i.test(item.href);
   if (isExternalUrl) {
     return (
       <a
@@ -187,6 +194,7 @@ function ResourceEntry({ item, progress, groupLabel, asResult, onRollCall }: Ent
         href={item.href}
         target="_blank"
         rel="noopener noreferrer"
+        title="在新标签页打开"
       >
         {content}
       </a>
@@ -199,6 +207,7 @@ function ResourceEntry({ item, progress, groupLabel, asResult, onRollCall }: Ent
       to={item.href}
       target={item.newTab ? '_blank' : undefined}
       rel={item.newTab ? 'noopener noreferrer' : undefined}
+      title={item.newTab ? '在新标签页打开' : undefined}
     >
       {content}
     </Link>
@@ -211,6 +220,7 @@ function ResourceEntry({ item, progress, groupLabel, asResult, onRollCall }: Ent
         to={item.teacherHref}
         target="_blank"
         rel="noopener noreferrer"
+        title="在新标签页打开教师端"
         className="flex shrink-0 items-center justify-center rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 text-xs font-medium text-[var(--ws-color-text-secondary)] transition-colors hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)] hover:text-[var(--ws-color-primary)]"
         aria-label={`${item.title} 教师端`}
       >
@@ -284,6 +294,7 @@ function LessonCard({ item, showCategory }: { item: DirectoryResource; showCateg
       href={item.href}
       target="_blank"
       rel="noopener noreferrer"
+      title="在新标签页打开"
       className="it-lesson-card flex-1"
       style={style}
       aria-label={item.title}
@@ -296,6 +307,7 @@ function LessonCard({ item, showCategory }: { item: DirectoryResource; showCateg
       to={item.href}
       target={item.newTab ? '_blank' : undefined}
       rel={item.newTab ? 'noopener noreferrer' : undefined}
+      title={item.newTab ? '在新标签页打开' : undefined}
       className="it-lesson-card flex-1"
       style={style}
       aria-label={item.title}
@@ -313,6 +325,7 @@ function LessonCard({ item, showCategory }: { item: DirectoryResource; showCateg
         to={item.teacherHref}
         target="_blank"
         rel="noopener noreferrer"
+        title="在新标签页打开教师端"
         className="flex shrink-0 items-center justify-center rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 text-xs font-medium text-[var(--ws-color-text-secondary)] transition-colors hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)] hover:text-[var(--ws-color-primary)]"
         aria-label={`${item.title} 教师端`}
       >

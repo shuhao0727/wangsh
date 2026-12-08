@@ -289,9 +289,9 @@ def __py_run_plain_v2(code, stdin_lines=None, has_sab=False, input_hook=None, ra
     finally:
         builtins.input = original_input
 
-def __py_trace_code(code, stdin_lines=None, max_steps=2000, random_seed=None):
+def __py_trace_code(code, stdin_lines=None, max_steps=5000, random_seed=None):
     lines = list(stdin_lines) if stdin_lines is not None else []
-    max_limit = max(10, min(int(max_steps or 2000), 5000))
+    max_limit = max(10, min(int(max_steps or 5000), 10000))
     stdin_state = {"idx": 0}
 
     try:
@@ -456,5 +456,114 @@ def __py_trace_code(code, stdin_lines=None, max_steps=2000, random_seed=None):
         "truncated": state["truncated"],
         "truncateReason": state["truncateReason"],
         "error": error_info,
+    }, ensure_ascii=False, allow_nan=False)
+
+def _pylab_norm_stdout(text):
+    lines = [ln.rstrip() for ln in str(text or "").replace("\\r\\n", "\\n").split("\\n")]
+    while lines and lines[0] == "":
+        lines.pop(0)
+    while lines and lines[-1] == "":
+        lines.pop()
+    return "\\n".join(lines)
+
+def __py_run_check_cases(code, cases_json, max_ticks=30000):
+    cases = json.loads(cases_json or "[]")
+    try:
+        compiled = compile(code, "<main>", "exec")
+    except SyntaxError as exc:
+        msg = f"{exc.__class__.__name__} (第 {int(getattr(exc, 'lineno', 1) or 1)} 行): {exc.msg or exc}"
+        return json.dumps({
+            "ok": False,
+            "compileError": msg,
+            "passedCount": 0,
+            "totalCount": len(cases),
+            "results": [],
+        }, ensure_ascii=False, allow_nan=False)
+
+    tick_limit = max(100, min(int(max_ticks or 30000), 100000))
+    results = []
+    passed_count = 0
+
+    for item in cases:
+        cid = str(item.get("id", ""))
+        label = str(item.get("label", cid or "测试"))
+        lines = list(item.get("stdinLines") or [])
+        expected_raw = str(item.get("expectedStdout", ""))
+        stdin_state = {"idx": 0}
+        tick_state = {"count": 0}
+
+        stdout_buf = io.StringIO()
+        stderr_buf = io.StringIO()
+        old_stdout = sys.stdout
+        old_stderr = sys.stderr
+        old_input = builtins.input
+        old_trace = sys.gettrace()
+
+        def input_quiet(prompt=""):
+            idx = stdin_state["idx"]
+            if idx < len(lines):
+                val = str(lines[idx])
+                stdin_state["idx"] = idx + 1
+                return val
+            raise _PyLabNeedsInput(str(prompt or ""), idx)
+
+        def tick_trace(frame, event, arg):
+            if frame.f_code.co_filename != "<main>":
+                return None
+            if event in ("call", "line"):
+                tick_state["count"] += 1
+                if tick_state["count"] > tick_limit:
+                    sys.settrace(None)
+                    raise _PyLabStepLimit()
+            return tick_trace
+
+        err_text = None
+        timed_out = False
+        need_more_input = False
+
+        builtins.input = input_quiet
+        sys.stdout = stdout_buf
+        sys.stderr = stderr_buf
+        try:
+            g = {"__name__": "__main__"}
+            sys.settrace(tick_trace)
+            exec(compiled, g, g)
+        except _PyLabNeedsInput:
+            need_more_input = True
+            err_text = "输入数据不足：代码调用 input() 的次数多于该用例提供的输入行数。"
+        except _PyLabStepLimit:
+            timed_out = True
+            err_text = f"执行步数超过 {tick_limit} 步，可能存在死循环。"
+        except BaseException as exc:
+            err_text = f"{exc.__class__.__name__}: {exc}"
+        finally:
+            sys.settrace(old_trace)
+            builtins.input = old_input
+            sys.stdout = old_stdout
+            sys.stderr = old_stderr
+
+        actual_raw = stdout_buf.getvalue()
+        actual_norm = _pylab_norm_stdout(actual_raw)
+        expected_norm = _pylab_norm_stdout(expected_raw)
+        passed = (err_text is None) and (actual_norm == expected_norm)
+        if passed:
+            passed_count += 1
+
+        results.append({
+            "id": cid,
+            "label": label,
+            "passed": passed,
+            "actualStdout": actual_norm,
+            "expectedStdout": expected_norm,
+            "error": err_text,
+            "timedOut": timed_out,
+            "needMoreInput": need_more_input,
+        })
+
+    return json.dumps({
+        "ok": True,
+        "passedCount": passed_count,
+        "totalCount": len(cases),
+        "results": results,
     }, ensure_ascii=False, allow_nan=False)
 `;

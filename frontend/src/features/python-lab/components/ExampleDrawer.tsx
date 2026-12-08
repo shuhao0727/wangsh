@@ -1,5 +1,6 @@
-import React, { useMemo, useRef, useState } from "react";
-import { Download, FilePlus2, Upload } from "lucide-react";
+import type React from "react";
+import { useMemo, useRef, useState } from "react";
+import { Bug, CheckCircle2, Download, FilePlus2, PenLine, Sparkles, Upload } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -8,7 +9,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { PYTHON_CURRICULUM_MODULES, PYTHON_LAB_EXAMPLES } from "../curriculum/examples";
-import type { CurriculumModule, PythonLabExample } from "../types";
+import type { CurriculumModule, ExampleKind, PythonLabExample } from "../types";
 
 export interface ExampleDrawerProps {
   open: boolean;
@@ -20,6 +21,28 @@ export interface ExampleDrawerProps {
   onImportCode: (code: string, filename: string) => void;
 }
 
+const KIND_FILTERS: Array<{ value: "all" | ExampleKind; label: string }> = [
+  { value: "all", label: "全部模式" },
+  { value: "demo", label: "典例演示" },
+  { value: "debug", label: "找错排错" },
+  { value: "challenge", label: "填空自检" },
+];
+
+const KIND_META: Record<ExampleKind, { label: string; className: string }> = {
+  demo: {
+    label: "典例演示",
+    className: "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]",
+  },
+  debug: {
+    label: "找错排错",
+    className: "bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)]",
+  },
+  challenge: {
+    label: "填空自检",
+    className: "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]",
+  },
+};
+
 export const ExampleDrawer: React.FC<ExampleDrawerProps> = ({
   open,
   onOpenChange,
@@ -30,12 +53,16 @@ export const ExampleDrawer: React.FC<ExampleDrawerProps> = ({
   onImportCode,
 }) => {
   const [activeModule, setActiveModule] = useState<"全部" | CurriculumModule>("全部");
+  const [activeKind, setActiveKind] = useState<"all" | ExampleKind>("all");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const filtered = useMemo(() => {
-    if (activeModule === "全部") return PYTHON_LAB_EXAMPLES;
-    return PYTHON_LAB_EXAMPLES.filter((item) => item.module === activeModule);
-  }, [activeModule]);
+    return PYTHON_LAB_EXAMPLES.filter((item) => {
+      if (activeModule !== "全部" && item.module !== activeModule) return false;
+      if (activeKind !== "all" && item.kind !== activeKind) return false;
+      return true;
+    });
+  }, [activeKind, activeModule]);
 
   const handleExportPy = () => {
     const blob = new Blob([currentCode], { type: "text/x-python;charset=utf-8" });
@@ -60,9 +87,9 @@ export const ExampleDrawer: React.FC<ExampleDrawerProps> = ({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="left" className="flex w-full max-w-md flex-col gap-3 p-4 sm:max-w-lg">
         <SheetHeader className="text-left">
-          <SheetTitle>高中信息科技 Python 课标案例库</SheetTitle>
+          <SheetTitle>教科版高中信息科技 Python 微实验库</SheetTitle>
           <SheetDescription>
-            覆盖顺序、分支、循环、常用数据结构与经典算法共 {PYTHON_LAB_EXAMPLES.length} 个课堂案例，修改代码会自动本地保存。
+            覆盖必修 1《数据与计算》与选必 1《数据与数据结构》共 {PYTHON_LAB_EXAMPLES.length} 个案例（含典例演示、找错排错与填空自检），修改代码自动本地保存。
           </SheetDescription>
         </SheetHeader>
 
@@ -106,7 +133,32 @@ export const ExampleDrawer: React.FC<ExampleDrawerProps> = ({
           </button>
         </div>
 
-        {/* 课标模块筛选 */}
+        {/* 实验模式筛选 */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {KIND_FILTERS.map((opt) => {
+            const active = activeKind === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setActiveKind(opt.value)}
+                className={`inline-flex items-center gap-1 rounded-sm border px-2 py-1 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                    : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary hover:text-text-base"
+                }`}
+              >
+                {opt.value === "demo" && <Sparkles className="h-3 w-3" aria-hidden="true" />}
+                {opt.value === "debug" && <Bug className="h-3 w-3" aria-hidden="true" />}
+                {opt.value === "challenge" && <PenLine className="h-3 w-3" aria-hidden="true" />}
+                <span>{opt.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 教科版课标模块筛选 */}
         <div className="flex flex-wrap gap-1.5">
           {(["全部", ...PYTHON_CURRICULUM_MODULES] as const).map((mod) => {
             const active = activeModule === mod;
@@ -129,45 +181,63 @@ export const ExampleDrawer: React.FC<ExampleDrawerProps> = ({
 
         {/* 案例卡片列表 */}
         <div className="flex-1 space-y-2 overflow-y-auto pr-1">
-          {filtered.map((item) => {
-            const selected = item.id === currentExampleId;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  onSelectExample(item);
-                  onOpenChange(false);
-                }}
-                className={`w-full rounded-md border p-3 text-left transition-colors ${
-                  selected
-                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)]"
-                    : "border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] hover:border-[var(--ws-color-primary)]"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-text-base">{item.title}</span>
-                  <span className="shrink-0 rounded-sm bg-[var(--ws-color-surface-2)] px-1.5 py-0.5 text-xs text-text-secondary">
-                    {item.level}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-text-secondary">{item.tip}</p>
-                <div className="mt-2 flex flex-wrap gap-1">
-                  <span className="rounded-sm bg-[var(--ws-color-info-soft)] px-1.5 py-0.5 text-xs text-[var(--ws-color-info)]">
-                    {item.module}
-                  </span>
-                  {item.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-sm bg-[var(--ws-color-surface-2)] px-1.5 py-0.5 text-xs text-text-tertiary"
-                    >
-                      {tag}
+          {filtered.length === 0 ? (
+            <div className="rounded-md border border-dashed border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] p-6 text-center text-xs text-text-tertiary">
+              当前筛选条件下暂无案例，请切换模块或实验模式查看。
+            </div>
+          ) : (
+            filtered.map((item) => {
+              const selected = item.id === currentExampleId;
+              const kindMeta = KIND_META[item.kind];
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectExample(item);
+                    onOpenChange(false);
+                  }}
+                  className={`w-full rounded-md border p-3 text-left transition-colors ${
+                    selected
+                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)]"
+                      : "border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] hover:border-[var(--ws-color-primary)]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-text-base">{item.title}</span>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <span className={`rounded-sm px-1.5 py-0.5 text-xs font-medium ${kindMeta.className}`}>
+                        {kindMeta.label}
+                      </span>
+                      <span className="rounded-sm bg-[var(--ws-color-surface-2)] px-1.5 py-0.5 text-xs text-text-secondary">
+                        {item.level}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="mt-1 text-xs text-text-secondary">{item.tip}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-1">
+                    <span className="rounded-sm bg-[var(--ws-color-info-soft)] px-1.5 py-0.5 text-xs text-[var(--ws-color-info)]">
+                      {item.textbookUnit ?? item.module}
                     </span>
-                  ))}
-                </div>
-              </button>
-            );
-          })}
+                    {item.selfCheckCases && item.selfCheckCases.length > 0 && (
+                      <span className="inline-flex items-center gap-0.5 rounded-sm bg-[var(--ws-color-success-soft)] px-1.5 py-0.5 text-xs text-[var(--ws-color-success)]">
+                        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                        <span>含 {item.selfCheckCases.length} 组自测</span>
+                      </span>
+                    )}
+                    {item.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-sm bg-[var(--ws-color-surface-2)] px-1.5 py-0.5 text-xs text-text-tertiary"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </button>
+              );
+            })
+          )}
         </div>
       </SheetContent>
     </Sheet>

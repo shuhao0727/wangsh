@@ -1,4 +1,4 @@
-import type { FlowBlock, FlowScope } from "../types";
+import type { FlowBlock, FlowScope, FlowchartLabelMode } from "../types";
 
 export type NodeShape = "pill" | "rect" | "parallelogram" | "diamond" | "subroutine";
 
@@ -15,6 +15,7 @@ export type LayoutNode = {
     | "return"
     | "jump"
     | "try";
+  role?: "loop_init" | "loop_step";
   shape: NodeShape;
   label: string;
   fullLabel: string;
@@ -79,18 +80,42 @@ const PILL_H = 38;
 const V_SPACE = 32;
 const H_COL_SPACE = 44;
 const RAIL_MARGIN = 30;
+const LOOP_ENTRY_GAP = 16;
 const CANVAS_PAD = 28;
+
+function pickLabel(block: FlowBlock, labelMode: FlowchartLabelMode): string {
+  if (labelMode === "code" && block.rawLabel) {
+    return block.rawLabel;
+  }
+  return block.label;
+}
 
 function estimateTextW(text: string): number {
   let w = 0;
   for (const ch of text) {
-    w += ch.charCodeAt(0) > 127 ? 13 : 7.5;
+    w += ch.charCodeAt(0) > 127 ? 13 : 7.6;
   }
   return w;
 }
 
-function clampBoxW(label: string, minW = 136, maxW = 264, extra = 34): number {
+function clampBoxW(label: string, minW = 140, maxW = 340, extra = 36): number {
   return Math.round(Math.min(maxW, Math.max(minW, estimateTextW(label) + extra)));
+}
+
+function fitLabelToBox(text: string, boxW: number, horizontalPad: number): string {
+  const maxTextW = Math.max(40, boxW - horizontalPad);
+  if (estimateTextW(text) <= maxTextW) return text;
+  let w = 0;
+  let out = "";
+  for (const ch of text) {
+    const cw = ch.charCodeAt(0) > 127 ? 13 : 7.6;
+    if (w + cw > maxTextW - 10) {
+      return `${out}…`;
+    }
+    w += cw;
+    out += ch;
+  }
+  return out;
 }
 
 function shiftFragment(frag: Fragment, dx: number, dy: number): Fragment {
@@ -143,8 +168,13 @@ function makeEdge(
   return { id, fromId, toId, points, kind, label, labelPos };
 }
 
-function layoutBlock(block: FlowBlock, edgeCounter: { n: number }): Fragment {
+function layoutBlock(
+  block: FlowBlock,
+  edgeCounter: { n: number },
+  labelMode: FlowchartLabelMode,
+): Fragment {
   const nextEdgeId = () => `e_${++edgeCounter.n}`;
+  const label = pickLabel(block, labelMode);
 
   if (block.kind === "action" || block.kind === "io" || block.kind === "subroutine") {
     const shape: NodeShape =
@@ -153,12 +183,14 @@ function layoutBlock(block: FlowBlock, edgeCounter: { n: number }): Fragment {
         : block.kind === "subroutine"
           ? "subroutine"
           : "rect";
-    const boxW = clampBoxW(block.label, 140, 268, shape === "parallelogram" ? 50 : 34);
+    const isPara = shape === "parallelogram";
+    const boxW = clampBoxW(label, isPara ? 148 : 144, 340, isPara ? 56 : 36);
+    const displayLabel = fitLabelToBox(label, boxW, isPara ? 52 : 28);
     const node: LayoutNode = {
       id: block.id,
       kind: block.kind,
       shape,
-      label: block.label,
+      label: displayLabel,
       fullLabel: block.fullLabel,
       line: block.line,
       endLine: block.endLine,
@@ -184,29 +216,30 @@ function layoutBlock(block: FlowBlock, edgeCounter: { n: number }): Fragment {
   }
 
   if (block.kind === "return") {
-    const boxW = clampBoxW(block.label, 132, 250, 34);
+    const boxW = clampBoxW(label, 136, 300, 36);
+    const displayLabel = fitLabelToBox(label, boxW, 28);
     const node: LayoutNode = {
       id: block.id,
       kind: "return",
-      shape: "pill",
-      label: block.label,
+      shape: "rect",
+      label: displayLabel,
       fullLabel: block.fullLabel,
       line: block.line,
       endLine: block.endLine,
       cx: 0,
-      cy: PILL_H / 2,
+      cy: NODE_H / 2,
       boxW,
-      boxH: PILL_H,
+      boxH: NODE_H,
     };
     return {
       minX: -boxW / 2,
       maxX: boxW / 2,
-      spanY: PILL_H,
+      spanY: NODE_H,
       entryId: node.id,
       entryX: 0,
       entryY: 0,
       exits: [],
-      returnPorts: [{ nodeId: node.id, x: 0, y: PILL_H, kind: "jump" }],
+      returnPorts: [{ nodeId: node.id, x: 0, y: NODE_H, kind: "jump" }],
       breakPorts: [],
       continuePorts: [],
       nodes: [node],
@@ -215,12 +248,13 @@ function layoutBlock(block: FlowBlock, edgeCounter: { n: number }): Fragment {
   }
 
   if (block.kind === "jump") {
-    const boxW = clampBoxW(block.label, 148, 220, 32);
+    const boxW = clampBoxW(label, 148, 260, 34);
+    const displayLabel = fitLabelToBox(label, boxW, 26);
     const node: LayoutNode = {
       id: block.id,
       kind: "jump",
       shape: "rect",
-      label: block.label,
+      label: displayLabel,
       fullLabel: block.fullLabel,
       line: block.line,
       endLine: block.endLine,
@@ -247,13 +281,14 @@ function layoutBlock(block: FlowBlock, edgeCounter: { n: number }): Fragment {
   }
 
   if (block.kind === "branch") {
-    const boxW = clampBoxW(block.label, 168, 290, 68);
+    const boxW = clampBoxW(label, 178, 336, 78);
+    const displayLabel = fitLabelToBox(label, boxW, 74);
     const diamondCy = DIAMOND_H / 2;
     const diamond: LayoutNode = {
       id: block.id,
       kind: "branch",
       shape: "diamond",
-      label: block.label,
+      label: displayLabel,
       fullLabel: block.fullLabel,
       line: block.line,
       endLine: block.endLine,
@@ -264,7 +299,7 @@ function layoutBlock(block: FlowBlock, edgeCounter: { n: number }): Fragment {
     };
 
     const hasElse = block.elseBody.length > 0;
-    const thenFragRaw = layoutBlocks(block.thenBody, edgeCounter);
+    const thenFragRaw = layoutBlocks(block.thenBody, edgeCounter, labelMode);
 
     if (!hasElse) {
       // 单分支 if：then 保持在中心主轴，否沿右侧包绕到底部汇合
@@ -359,7 +394,7 @@ function layoutBlock(block: FlowBlock, edgeCounter: { n: number }): Fragment {
     }
 
     // 双分支 if / else (含 elif 级联)
-    const elseFragRaw = layoutBlocks(block.elseBody, edgeCounter);
+    const elseFragRaw = layoutBlocks(block.elseBody, edgeCounter, labelMode);
     const leftW = thenFragRaw ? thenFragRaw.maxX - thenFragRaw.minX : 80;
     const rightW = elseFragRaw ? elseFragRaw.maxX - elseFragRaw.minX : 80;
 
@@ -474,13 +509,40 @@ function layoutBlock(block: FlowBlock, edgeCounter: { n: number }): Fragment {
   }
 
   if (block.kind === "loop") {
-    const boxW = clampBoxW(block.label, 174, 300, 70);
-    const diamondCy = DIAMOND_H / 2;
+    const showInit = labelMode === "textbook" && Boolean(block.initLabel);
+    const showStep = labelMode === "textbook" && Boolean(block.stepLabel);
+    const initW = showInit ? clampBoxW(block.initLabel!, 128, 280, 34) : 0;
+    const stepW = showStep ? clampBoxW(block.stepLabel!, 128, 280, 34) : 0;
+    const boxW = clampBoxW(label, 178, 336, 78);
+    const displayLabel = fitLabelToBox(label, boxW, 74);
+
+    const initNode: LayoutNode | null = showInit
+      ? {
+          id: `${block.id}__init`,
+          kind: "action",
+          role: "loop_init",
+          shape: "rect",
+          label: fitLabelToBox(block.initLabel!, initW, 26),
+          fullLabel: block.initLabel!,
+          line: block.line,
+          endLine: block.line,
+          cx: 0,
+          cy: NODE_H / 2,
+          boxW: initW,
+          boxH: NODE_H,
+        }
+      : null;
+
+    const diamondTop = initNode ? NODE_H + V_SPACE : LOOP_ENTRY_GAP;
+    const loopMergeY = initNode ? NODE_H + Math.round(V_SPACE / 2) : 0;
+    const diamondCy = diamondTop + DIAMOND_H / 2;
+    const diamondBottom = diamondTop + DIAMOND_H;
+
     const diamond: LayoutNode = {
       id: block.id,
       kind: "loop",
       shape: "diamond",
-      label: block.label,
+      label: displayLabel,
       fullLabel: block.fullLabel,
       line: block.line,
       endLine: block.endLine,
@@ -490,17 +552,78 @@ function layoutBlock(block: FlowBlock, edgeCounter: { n: number }): Fragment {
       boxH: DIAMOND_H,
     };
 
-    const bodyFragRaw = layoutBlocks(block.body, edgeCounter);
-    const bodyTop = DIAMOND_H + V_SPACE;
+    const bodyFragRaw = layoutBlocks(block.body, edgeCounter, labelMode);
+    const bodyTop = diamondBottom + V_SPACE;
     const bodyFrag = bodyFragRaw ? shiftFragment(bodyFragRaw, 0, bodyTop) : null;
-    const bodyBottom = bodyFrag ? bodyTop + bodyFrag.spanY : DIAMOND_H + V_SPACE;
+    const bodyBottom = bodyFrag ? bodyTop + bodyFrag.spanY : diamondBottom;
 
-    const leftRailX = Math.min(-boxW / 2, bodyFrag ? bodyFrag.minX : -boxW / 2) - RAIL_MARGIN;
-    const rightRailX = Math.max(boxW / 2, bodyFrag ? bodyFrag.maxX : boxW / 2) + RAIL_MARGIN;
-    const backBusY = bodyBottom + 18;
+    const hasLoopBackTargets = bodyFrag
+      ? bodyFrag.exits.length > 0 || bodyFrag.continuePorts.length > 0
+      : true;
+    const stepTop = bodyFrag ? bodyBottom + V_SPACE : diamondBottom + V_SPACE;
+    const stepNode: LayoutNode | null =
+      showStep && hasLoopBackTargets
+        ? {
+            id: `${block.id}__step`,
+            kind: "action",
+            role: "loop_step",
+            shape: "rect",
+            label: fitLabelToBox(block.stepLabel!, stepW, 26),
+            fullLabel: block.stepLabel!,
+            line: block.line,
+            endLine: block.line,
+            cx: 0,
+            cy: stepTop + NODE_H / 2,
+            boxW: stepW,
+            boxH: NODE_H,
+          }
+        : null;
+
+    const leftRailX =
+      Math.min(
+        -boxW / 2,
+        initNode ? -initW / 2 : 0,
+        stepNode ? -stepW / 2 : 0,
+        bodyFrag ? bodyFrag.minX : -boxW / 2,
+      ) - RAIL_MARGIN;
+    const rightRailX =
+      Math.max(
+        boxW / 2,
+        initNode ? initW / 2 : 0,
+        stepNode ? stepW / 2 : 0,
+        bodyFrag ? bodyFrag.maxX : boxW / 2,
+      ) + RAIL_MARGIN;
+
+    const backBusY = stepNode
+      ? stepTop + NODE_H + 18
+      : bodyFrag
+        ? bodyBottom + 18
+        : diamondBottom + V_SPACE + 16;
     const exitJoinY = backBusY + 22;
 
+    const nodes: LayoutNode[] = [
+      ...(initNode ? [initNode] : []),
+      diamond,
+      ...(bodyFrag?.nodes ?? []),
+      ...(stepNode ? [stepNode] : []),
+    ];
     const edges: LayoutEdge[] = [];
+
+    if (initNode) {
+      edges.push(
+        makeEdge(
+          nextEdgeId(),
+          initNode.id,
+          diamond.id,
+          [
+            { x: 0, y: NODE_H },
+            { x: 0, y: diamondTop },
+          ],
+          "normal",
+        ),
+      );
+    }
+
     if (bodyFrag) {
       edges.push(
         makeEdge(
@@ -508,50 +631,81 @@ function layoutBlock(block: FlowBlock, edgeCounter: { n: number }): Fragment {
           diamond.id,
           bodyFrag.entryId,
           [
-            { x: 0, y: DIAMOND_H },
+            { x: 0, y: diamondBottom },
             { x: bodyFrag.entryX, y: bodyFrag.entryY },
           ],
           "true",
           "是",
-          { x: 14, y: Math.round((DIAMOND_H + bodyTop) / 2) },
+          { x: 14, y: Math.round((diamondBottom + bodyTop) / 2) },
         ),
       );
       edges.push(...bodyFrag.edges);
 
-      for (const ex of bodyFrag.exits) {
+      if (stepNode) {
+        const preStepPorts = [...bodyFrag.exits, ...bodyFrag.continuePorts];
+        for (const p of preStepPorts) {
+          edges.push(
+            makeEdge(
+              nextEdgeId(),
+              p.nodeId,
+              stepNode.id,
+              orthoPoints(p.x, p.y, 0, stepTop),
+              p.kind === "normal" ? "normal" : "jump",
+              p.label,
+            ),
+          );
+        }
         edges.push(
           makeEdge(
             nextEdgeId(),
-            ex.nodeId,
+            stepNode.id,
             diamond.id,
             [
-              { x: ex.x, y: ex.y },
-              { x: ex.x, y: backBusY },
+              { x: 0, y: stepTop + NODE_H },
+              { x: 0, y: backBusY },
               { x: leftRailX, y: backBusY },
-              { x: leftRailX, y: diamondCy },
-              { x: -boxW / 2, y: diamondCy },
+              { x: leftRailX, y: loopMergeY },
+              { x: 0, y: loopMergeY },
             ],
             "loop_back",
           ),
         );
-      }
+      } else {
+        for (const ex of bodyFrag.exits) {
+          edges.push(
+            makeEdge(
+              nextEdgeId(),
+              ex.nodeId,
+              diamond.id,
+              [
+                { x: ex.x, y: ex.y },
+                { x: ex.x, y: backBusY },
+                { x: leftRailX, y: backBusY },
+                { x: leftRailX, y: loopMergeY },
+                { x: 0, y: loopMergeY },
+              ],
+              "loop_back",
+            ),
+          );
+        }
 
-      for (const cont of bodyFrag.continuePorts) {
-        edges.push(
-          makeEdge(
-            nextEdgeId(),
-            cont.nodeId,
-            diamond.id,
-            [
-              { x: cont.x, y: cont.y },
-              { x: cont.x, y: cont.y + 12 },
-              { x: leftRailX, y: cont.y + 12 },
-              { x: leftRailX, y: diamondCy },
-              { x: -boxW / 2, y: diamondCy },
-            ],
-            "loop_back",
-          ),
-        );
+        for (const cont of bodyFrag.continuePorts) {
+          edges.push(
+            makeEdge(
+              nextEdgeId(),
+              cont.nodeId,
+              diamond.id,
+              [
+                { x: cont.x, y: cont.y },
+                { x: cont.x, y: cont.y + 12 },
+                { x: leftRailX, y: cont.y + 12 },
+                { x: leftRailX, y: loopMergeY },
+                { x: 0, y: loopMergeY },
+              ],
+              "loop_back",
+            ),
+          );
+        }
       }
 
       for (const brk of bodyFrag.breakPorts) {
@@ -571,6 +725,36 @@ function layoutBlock(block: FlowBlock, edgeCounter: { n: number }): Fragment {
           ),
         );
       }
+    } else if (stepNode) {
+      edges.push(
+        makeEdge(
+          nextEdgeId(),
+          diamond.id,
+          stepNode.id,
+          [
+            { x: 0, y: diamondBottom },
+            { x: 0, y: stepTop },
+          ],
+          "true",
+          "是",
+          { x: 14, y: Math.round((diamondBottom + stepTop) / 2) },
+        ),
+      );
+      edges.push(
+        makeEdge(
+          nextEdgeId(),
+          stepNode.id,
+          diamond.id,
+          [
+            { x: 0, y: stepTop + NODE_H },
+            { x: 0, y: backBusY },
+            { x: leftRailX, y: backBusY },
+            { x: leftRailX, y: loopMergeY },
+            { x: 0, y: loopMergeY },
+          ],
+          "loop_back",
+        ),
+      );
     } else {
       edges.push(
         makeEdge(
@@ -578,15 +762,15 @@ function layoutBlock(block: FlowBlock, edgeCounter: { n: number }): Fragment {
           diamond.id,
           diamond.id,
           [
-            { x: 0, y: DIAMOND_H },
+            { x: 0, y: diamondBottom },
             { x: 0, y: backBusY },
             { x: leftRailX, y: backBusY },
-            { x: leftRailX, y: diamondCy },
-            { x: -boxW / 2, y: diamondCy },
+            { x: leftRailX, y: loopMergeY },
+            { x: 0, y: loopMergeY },
           ],
           "loop_back",
           "是",
-          { x: 14, y: DIAMOND_H + 14 },
+          { x: 14, y: diamondBottom + 14 },
         ),
       );
     }
@@ -613,26 +797,26 @@ function layoutBlock(block: FlowBlock, edgeCounter: { n: number }): Fragment {
       minX: leftRailX - 12,
       maxX: rightRailX + 12,
       spanY: exitJoinY,
-      entryId: diamond.id,
+      entryId: initNode ? initNode.id : diamond.id,
       entryX: 0,
-      entryY: 0,
+      entryY: initNode ? 0 : diamondTop,
       exits: [{ nodeId: diamond.id, x: 0, y: exitJoinY, kind: "normal" }],
       returnPorts: bodyFrag?.returnPorts ?? [],
       breakPorts: [],
       continuePorts: [],
-      nodes: [diamond, ...(bodyFrag?.nodes ?? [])],
+      nodes,
       edges,
     };
   }
 
   // try / except
-  const boxW = clampBoxW(block.label, 148, 240, 40);
+  const boxW = clampBoxW(label, 148, 280, 40);
   const headerH = NODE_H;
   const tryNode: LayoutNode = {
     id: block.id,
     kind: "try",
     shape: "rect",
-    label: block.label,
+    label: fitLabelToBox(label, boxW, 30),
     fullLabel: block.fullLabel,
     line: block.line,
     endLine: block.endLine,
@@ -641,8 +825,8 @@ function layoutBlock(block: FlowBlock, edgeCounter: { n: number }): Fragment {
     boxW,
     boxH: headerH,
   };
-  const tryFragRaw = layoutBlocks(block.tryBody, edgeCounter);
-  const handlerFragRaw = layoutBlocks(block.handlerBody, edgeCounter);
+  const tryFragRaw = layoutBlocks(block.tryBody, edgeCounter, labelMode);
+  const handlerFragRaw = layoutBlocks(block.handlerBody, edgeCounter, labelMode);
   const colTop = headerH + V_SPACE;
 
   if (!handlerFragRaw) {
@@ -749,12 +933,16 @@ function layoutBlock(block: FlowBlock, edgeCounter: { n: number }): Fragment {
   };
 }
 
-function layoutBlocks(blocks: FlowBlock[], edgeCounter: { n: number }): Fragment | null {
+function layoutBlocks(
+  blocks: FlowBlock[],
+  edgeCounter: { n: number },
+  labelMode: FlowchartLabelMode,
+): Fragment | null {
   if (blocks.length === 0) return null;
 
   let acc: Fragment | null = null;
   for (const block of blocks) {
-    const raw = layoutBlock(block, edgeCounter);
+    const raw = layoutBlock(block, edgeCounter, labelMode);
     if (!acc) {
       acc = raw;
       continue;
@@ -798,17 +986,25 @@ function layoutBlocks(blocks: FlowBlock[], edgeCounter: { n: number }): Fragment
   return acc;
 }
 
-export function layoutFlowScope(scope: FlowScope): FlowDiagramLayout {
+export type LayoutFlowScopeOptions = {
+  labelMode?: FlowchartLabelMode;
+};
+
+export function layoutFlowScope(
+  scope: FlowScope,
+  options: LayoutFlowScopeOptions = {},
+): FlowDiagramLayout {
+  const labelMode = options.labelMode ?? "textbook";
   const edgeCounter = { n: 0 };
   const startLabel = scope.id === "<module>" ? "开始" : scope.label;
-  const startW = clampBoxW(startLabel, 112, 240, 32);
+  const startW = clampBoxW(startLabel, 112, 280, 36);
   const endW = 112;
 
   const startNode: LayoutNode = {
     id: "__start__",
     kind: "start",
     shape: "pill",
-    label: startLabel,
+    label: fitLabelToBox(startLabel, startW, 28),
     fullLabel: startLabel,
     line: scope.startLine,
     endLine: scope.startLine,
@@ -818,7 +1014,7 @@ export function layoutFlowScope(scope: FlowScope): FlowDiagramLayout {
     boxH: PILL_H,
   };
 
-  const bodyRaw = layoutBlocks(scope.blocks, edgeCounter);
+  const bodyRaw = layoutBlocks(scope.blocks, edgeCounter, labelMode);
   const bodyTop = PILL_H + V_SPACE;
   const body = bodyRaw ? shiftFragment(bodyRaw, 0, bodyTop) : null;
 
@@ -853,13 +1049,26 @@ export function layoutFlowScope(scope: FlowScope): FlowDiagramLayout {
     edges.push(...body.edges);
 
     const terminalPorts = [...body.exits, ...body.returnPorts];
+    const mergeY = endTop - 14;
     for (const ex of terminalPorts) {
+      const points =
+        Math.abs(ex.x) < 0.5
+          ? [
+              { x: ex.x, y: ex.y },
+              { x: 0, y: endTop },
+            ]
+          : [
+              { x: ex.x, y: ex.y },
+              { x: ex.x, y: mergeY },
+              { x: 0, y: mergeY },
+              { x: 0, y: endTop },
+            ];
       edges.push(
         makeEdge(
           `e_${++edgeCounter.n}`,
           ex.nodeId,
           endNode.id,
-          orthoPoints(ex.x, ex.y, 0, endTop),
+          points,
           ex.kind,
           ex.label,
         ),

@@ -7,7 +7,7 @@ import {
   Laptop,
   MessagesSquare,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import "./HomeModules.css";
 
 const MODULES = [
@@ -63,7 +63,6 @@ interface HomeModulesProps {
 }
 
 export function HomeModules({ visibleFlags }: HomeModulesProps) {
-  const navigate = useNavigate();
   const visibleModules = MODULES.filter((mod) => visibleFlags?.[mod.flagKey] !== false);
 
   if (visibleModules.length === 0) return null;
@@ -76,12 +75,11 @@ export function HomeModules({ visibleFlags }: HomeModulesProps) {
       style={{ "--mod-cols": visibleModules.length } as CSSProperties}
     >
       {visibleModules.map(({ id, title, desc, path, icon: Icon, tone }) => (
-        <button
+        <Link
           key={id}
-          type="button"
+          to={path}
           className="home-module"
           data-tone={tone}
-          onClick={() => void navigate(path)}
         >
           <span className="home-module-icon" aria-hidden="true">
             <Icon strokeWidth={1.8} />
@@ -91,7 +89,7 @@ export function HomeModules({ visibleFlags }: HomeModulesProps) {
             <span className="home-module-desc">{desc}</span>
           </span>
           <ChevronRight className="home-module-arrow" strokeWidth={1.8} aria-hidden="true" />
-        </button>
+        </Link>
       ))}
     </nav>
   );

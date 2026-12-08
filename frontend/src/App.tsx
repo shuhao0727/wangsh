@@ -42,6 +42,7 @@ const ITTechnologyPage = lazy(() => import("./pages/ITTechnology"));
 const ITExamPage = lazy(() => import("./pages/ITTechnology/ITExamPage"));
 const ITTechnologyPythonLabPage = lazy(() => import("./pages/ITTechnology/PythonLab"));
 const QuietTreePage = lazy(() => import("./pages/ITTechnology/QuietTree"));
+const RollCallPage = lazy(() => import("./pages/ITTechnology/RollCallPage"));
 const MLFullPage = lazy(() => import("./pages/ITTechnology/MLFullPage"));
 const AIFullPage = lazy(() => import("./pages/ITTechnology/AIFullPage"));
 const AgentsFullPage = lazy(() => import("./pages/ITTechnology/AgentsFullPage"));
@@ -155,6 +156,9 @@ function App() {
             <Route path="/it-technology/ai" element={<PageErrorBoundary pageName="ai"><AIFullPage /></PageErrorBoundary>} />
             <Route path="/it-technology/agents" element={<PageErrorBoundary pageName="agents"><AgentsFullPage /></PageErrorBoundary>} />
             <Route path="/it-technology/quiet-tree" element={<PageErrorBoundary pageName="quiet-tree"><QuietTreePage /></PageErrorBoundary>} />
+            <Route path="/it-technology/roll-call" element={<PageErrorBoundary pageName="roll-call"><RollCallPage /></PageErrorBoundary>} />
+            <Route path="/it-technology/python-lab" element={<PageErrorBoundary pageName="python-lab"><ITTechnologyPythonLabPage /></PageErrorBoundary>} />
+            <Route path="/it-technology/python-lab/:id" element={<PageErrorBoundary pageName="python-lab"><ITTechnologyPythonLabPage /></PageErrorBoundary>} />
             <Route path="/it-technology/open-lesson/:code" element={<PageErrorBoundary pageName="open-lesson-player"><OpenLessonPlayerPage /></PageErrorBoundary>} />
             <Route path="/it-technology/open-lesson/:code/teacher" element={guarded(IT_TECHNOLOGY_MANAGEMENT_ROLES, <PageErrorBoundary pageName="open-lesson-teacher"><OpenLessonTeacherPage /></PageErrorBoundary>)} />
             <Route path="/task-analysis/new" element={guarded(ADMIN_ROLES, <PageErrorBoundary pageName="task-analysis-new"><TaskAnalysisNewPage /></PageErrorBoundary>)} />
@@ -178,8 +182,6 @@ function App() {
               <Route path="/it-technology" element={<PageErrorBoundary pageName="it-technology"><ITTechnologyPage /></PageErrorBoundary>} />
               <Route path="/it-technology/exam" element={<PageErrorBoundary pageName="it-exam"><ITExamPage /></PageErrorBoundary>} />
               <Route path="/it-technology/games" element={<PageErrorBoundary pageName="it-games-repo"><GamesRepoPage /></PageErrorBoundary>} />
-              <Route path="/it-technology/python-lab" element={<PageErrorBoundary pageName="python-lab"><ITTechnologyPythonLabPage /></PageErrorBoundary>} />
-              <Route path="/it-technology/python-lab/:id" element={<PageErrorBoundary pageName="python-lab"><ITTechnologyPythonLabPage /></PageErrorBoundary>} />
               <Route path="/personal-programs" element={<PageErrorBoundary pageName="personal-programs"><PersonalProgramsPage /></PageErrorBoundary>} />
               <Route path="/privacy" element={<AuthenticatedGuard><PageErrorBoundary pageName="privacy"><PrivacyPage /></PageErrorBoundary></AuthenticatedGuard>} />
               <Route path="/xbk" element={<PageErrorBoundary pageName="xbk"><XbkPage /></PageErrorBoundary>} />

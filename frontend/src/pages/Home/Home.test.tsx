@@ -55,7 +55,7 @@ it("学习入口按顶栏顺序前往五个原路由（包含信息科技与个�
   for (const [name, path] of modules) {
     const page = openHome();
     const nav = within(screen.getByRole("navigation", { name: "学习入口" }));
-    fireEvent.click(nav.getByRole("button", { name: new RegExp(name) }));
+    fireEvent.click(nav.getByRole("link", { name: new RegExp(name) }));
     expect(screen.getByText(path)).toBeInTheDocument();
     page.unmount();
   }

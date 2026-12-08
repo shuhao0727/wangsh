@@ -32,11 +32,24 @@ export type PyodideWorkerAnalyzeMessage = {
   requestId: number;
 };
 
+export type PyodideWorkerCheckCasesMessage = {
+  type: "checkCases";
+  code: string;
+  cases: Array<{
+    id: string;
+    label: string;
+    stdinLines: string[];
+    expectedStdout: string;
+  }>;
+  requestId: number;
+};
+
 export type PyodideWorkerInMessage =
   | PyodideWorkerInitMessage
   | PyodideWorkerRunMessage
   | PyodideWorkerTraceMessage
-  | PyodideWorkerAnalyzeMessage;
+  | PyodideWorkerAnalyzeMessage
+  | PyodideWorkerCheckCasesMessage;
 
 type OutMessage =
   | { type: "ready"; ok: boolean; error?: string }
@@ -58,11 +71,33 @@ type OutMessage =
       };
     }
   | { type: "traceResult"; runId: number; ok: boolean; data?: string; error?: string }
-  | { type: "analyzeResult"; requestId: number; ok: boolean; data?: string; error?: string };
+  | { type: "analyzeResult"; requestId: number; ok: boolean; data?: string; error?: string }
+  | { type: "checkCasesResult"; requestId: number; ok: boolean; data?: string; error?: string };
 
-declare const self: any;
+type PyProxyLike = {
+  destroy: () => void;
+};
 
-let pyodide: any = null;
+type PyodideRuntime = {
+  globals: {
+    get: (name: string) => (...args: unknown[]) => unknown;
+  };
+  toPy: (val: unknown) => PyProxyLike;
+  runPythonAsync: (code: string) => Promise<unknown>;
+  setStdout?: (opts: { write: (s: unknown) => number }) => void;
+  setStderr?: (opts: { write: (s: unknown) => number }) => void;
+};
+
+type WorkerScopeLike = {
+  postMessage: (message: OutMessage) => void;
+  onmessage: ((event: MessageEvent<PyodideWorkerInMessage>) => unknown) | null;
+  importScripts?: (...urls: string[]) => void;
+  loadPyodide?: (opts: { indexURL: string }) => Promise<PyodideRuntime>;
+};
+
+declare const self: WorkerScopeLike;
+
+let pyodide: PyodideRuntime | null = null;
 let sharedBuffer: SharedArrayBuffer | null = null;
 let ctrl: Int32Array | null = null;
 let inputText16: Uint16Array | null = null;
@@ -116,7 +151,7 @@ async function loadPyodideFrom(baseUrl: string) {
   };
 
   try {
-    (self as any).importScripts = importScriptsShim;
+    self.importScripts = importScriptsShim;
   } catch {
     // ignore
   }
@@ -131,8 +166,10 @@ async function loadPyodideFrom(baseUrl: string) {
     // ignore
   }
 
-  const pyodideModule = await import(/* @vite-ignore */ `${normalizedBase}pyodide.mjs`);
-  const loadPyodide = pyodideModule?.loadPyodide || (self as any).loadPyodide;
+  const pyodideModule = (await import(/* @vite-ignore */ `${normalizedBase}pyodide.mjs`)) as {
+    loadPyodide?: (opts: { indexURL: string }) => Promise<PyodideRuntime>;
+  };
+  const loadPyodide = pyodideModule?.loadPyodide || self.loadPyodide;
   if (typeof loadPyodide !== "function") {
     throw new Error("loadPyodide not found in pyodide.mjs");
   }
@@ -274,7 +311,7 @@ self.onmessage = async (event: MessageEvent<PyodideWorkerInMessage>) => {
           traceFn(
             message.code,
             stdinProxy,
-            message.maxSteps ?? 2000,
+            message.maxSteps ?? 5000,
             message.randomSeed ?? null,
           ),
         );
@@ -305,6 +342,23 @@ self.onmessage = async (event: MessageEvent<PyodideWorkerInMessage>) => {
       } catch (error: unknown) {
         post({
           type: "analyzeResult",
+          requestId: message.requestId,
+          ok: false,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+      return;
+    }
+
+    if (message.type === "checkCases") {
+      if (!pyodide) throw new Error("pyodide not ready");
+      const checkFn = pyodide.globals.get("__py_run_check_cases");
+      try {
+        const jsonText = String(checkFn(message.code, JSON.stringify(message.cases)));
+        post({ type: "checkCasesResult", requestId: message.requestId, ok: true, data: jsonText });
+      } catch (error: unknown) {
+        post({
+          type: "checkCasesResult",
           requestId: message.requestId,
           ok: false,
           error: error instanceof Error ? error.message : String(error),

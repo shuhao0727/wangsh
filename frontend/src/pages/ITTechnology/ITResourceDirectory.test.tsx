@@ -5,6 +5,7 @@ import { api } from '@/services/api';
 import { openLessonsApi, type OpenLessonsCatalog } from '@/services/it/openLessons';
 import type * as FeatureFlagsModule from '@/services/system/featureFlags';
 import ITTechnologyPage from './index';
+import RollCallPage from './RollCallPage';
 
 const { auth, getPublic, getProgress, listClasses, listStudents } = vi.hoisted(() => ({
   auth: { role: 'student' }, getPublic: vi.fn(), getProgress: vi.fn(), listClasses: vi.fn(), listStudents: vi.fn(),
@@ -63,18 +64,32 @@ describe('信息技术学习目录', () => {
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     }
     const tools = within(screen.getByRole('region', { name: '课堂工具' }));
-    expect(tools.getByRole('button', { name: '随机点名' })).toBeEnabled();
-    expect(tools.getByRole('link', { name: '安静树' })).toHaveAttribute('href', '/it-technology/quiet-tree');
-    expect(tools.getByRole('link', { name: 'Python 实验室' })).toHaveAttribute('href', '/it-technology/python-lab');
-    expect(tools.getByRole('link', { name: '思维导图' })).toHaveAttribute('href', '/mindmaps');
-    expect(tools.getByRole('link', { name: '游戏资源' })).toHaveAttribute('href', '/it-technology/games');
+    for (const [name, href] of [
+      ['随机点名', '/it-technology/roll-call'],
+      ['安静树', '/it-technology/quiet-tree'],
+      ['Python 实验室', '/it-technology/python-lab'],
+      ['思维导图', '/mindmaps'],
+    ] as const) {
+      const link = tools.getByRole('link', { name });
+      expect(link).toHaveAttribute('href', href);
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    }
+    const gameRepo = tools.getByRole('link', { name: '游戏资源' });
+    expect(gameRepo).toHaveAttribute('href', '/it-technology/games');
+    expect(gameRepo).not.toHaveAttribute('target', '_blank');
+
     const lessons = within(screen.getByRole('region', { name: '公开课' }));
-    expect(lessons.getByRole('link', { name: 'KNN 运动习惯采集' })).toHaveAttribute('href', '/games/knn');
-    expect(lessons.getByRole('link', { name: '密码锁破解' })).toHaveAttribute('href', '/games/lock-cracker');
-    const partner = lessons.getByRole('link', { name: '召唤一名AI同学' });
-    expect(partner).toHaveAttribute('href', '/games/ai-partner/index.html');
-    expect(partner).toHaveAttribute('target', '_blank');
-    expect(partner).toHaveAttribute('rel', 'noopener noreferrer');
+    for (const [name, href] of [
+      ['KNN 运动习惯采集', '/games/knn'],
+      ['密码锁破解', '/games/lock-cracker'],
+      ['召唤一名AI同学', '/games/ai-partner/index.html'],
+    ] as const) {
+      const link = lessons.getByRole('link', { name });
+      expect(link).toHaveAttribute('href', href);
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    }
   });
 
   it('兼容旧课程进度，一门课程进度获取失败时不隐藏入口或伪造进度', async () => {
@@ -141,17 +156,22 @@ describe('信息技术学习目录', () => {
 
   it.each([
     ['选择题库', 'choice'], ['操作题库', 'operation'], ['综合分析题', 'comprehensive'], ['模拟考试', 'mock'],
-  ])('点击%s进入对应会考标签', async (name, tab) => {
-    const router = showDirectory();
-    fireEvent.click(await screen.findByRole('link', { name }));
-    expect(await screen.findByText('会考路由')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/it-technology/exam');
-    expect(router.state.location.search).toBe(`?tab=${tab}`);
+  ])('%s入口指向对应会考标签并在新标签页打开', async (name, tab) => {
+    showDirectory();
+    const link = await screen.findByRole('link', { name });
+    expect(link).toHaveAttribute('href', `/it-technology/exam?tab=${tab}`);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
   it('从筛选结果点名、选班、返回目录时保留查询和其他参数', async () => {
     const router = showDirectory('/it-technology?source=home&category=tools&q=抽签');
-    fireEvent.click(await screen.findByRole('button', { name: '随机点名' }));
+    const rollCallLink = await screen.findByRole('link', { name: '随机点名' });
+    expect(rollCallLink).toHaveAttribute('href', '/it-technology/roll-call');
+    expect(rollCallLink).toHaveAttribute('target', '_blank');
+    await act(async () => {
+      await router.navigate('/it-technology?source=home&category=tools&q=抽签&view=rollcall');
+    });
     expect(new URLSearchParams(router.state.location.search).get('view')).toBe('rollcall');
     fireEvent.click(await screen.findByText('测试班'));
     expect(await screen.findByRole('heading', { name: '暂无学生' })).toBeInTheDocument();
@@ -345,5 +365,22 @@ describe('信息技术学习目录', () => {
     expect(screen.getByText('随机点名班级名单仅对已登录教师与管理员开放')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '前往登录' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '返回学习目录' })).toBeInTheDocument();
+  });
+
+  it('独立全屏点名页 RollCallPage 展示班级选择、管理入口与点名舞台', async () => {
+    auth.role = 'admin';
+    const rollCallRouter = createMemoryRouter([
+      { path: '/it-technology/roll-call', element: <RollCallPage /> },
+      { path: '/it-technology', element: <p>目录路由</p> },
+      { path: '/admin/it-technology', element: <p>管理路由</p> },
+    ], { initialEntries: ['/it-technology/roll-call'] });
+    render(<RouterProvider router={rollCallRouter} />);
+
+    expect(await screen.findByText('测试班')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '管理班级名单' })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('测试班'));
+    expect(await screen.findByRole('heading', { name: '暂无学生' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '返回选择' }));
+    expect(await screen.findByText('测试班')).toBeInTheDocument();
   });
 });

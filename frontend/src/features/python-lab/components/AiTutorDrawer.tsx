@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import type React from "react";
+import { useMemo, useState } from "react";
 import {
   Bug,
   Check,
@@ -18,6 +19,7 @@ import {
 } from "@/components/ui/sheet";
 import { pythonlabAiApi } from "@/services/pythonlab";
 import type { FriendlyPythonError } from "@/lib/python/errorTranslator";
+import type { ExampleKind, SelfCheckRunResult, TraceStep } from "../types";
 
 export interface AiTutorDrawerProps {
   open: boolean;
@@ -25,6 +27,12 @@ export interface AiTutorDrawerProps {
   code: string;
   friendlyError: FriendlyPythonError | null;
   stderrText: string;
+  stdoutText?: string;
+  exampleTitle?: string;
+  exampleKind?: ExampleKind;
+  exampleTip?: string;
+  currentStep?: TraceStep | null;
+  selfCheckResult?: SelfCheckRunResult | null;
   onApplyCode: (nextCode: string) => void;
 }
 
@@ -106,12 +114,92 @@ function readApiErrorText(err: unknown): string {
   );
 }
 
+function buildTutorContext(params: {
+  exampleTitle?: string;
+  exampleKind?: ExampleKind;
+  exampleTip?: string;
+  stdoutText?: string;
+  stderrText: string;
+  friendlyError: FriendlyPythonError | null;
+  currentStep?: TraceStep | null;
+  selfCheckResult?: SelfCheckRunResult | null;
+}): string {
+  const parts: string[] = [];
+  if (params.exampleTitle) {
+    const kindLabel =
+      params.exampleKind === "debug"
+        ? "找错排错微实验"
+        : params.exampleKind === "challenge"
+          ? "填空自检微实验"
+          : "课标典例演示";
+    parts.push(`【当前任务】${params.exampleTitle}（${kindLabel}）`);
+  }
+  if (params.exampleTip) {
+    parts.push(`【教学要点】${params.exampleTip}`);
+  }
+  if (params.currentStep) {
+    const activeFrame =
+      params.currentStep.frames.find((f) => f.isActive) ??
+      params.currentStep.frames[params.currentStep.frames.length - 1];
+    const vars = activeFrame
+      ? Object.entries(activeFrame.locals)
+          .slice(0, 8)
+          .map(([k, v]) => `${k}=${"repr" in v ? v.repr : v.typeName}`)
+          .join(", ")
+      : "";
+    parts.push(
+      `【单步断点快照】第 ${params.currentStep.line} 行 (${params.currentStep.funcName})${vars ? `，局部变量: ${vars}` : ""}`,
+    );
+  }
+  if (params.stdoutText && params.stdoutText.trim()) {
+    parts.push(`【最近输出】${params.stdoutText.trim().slice(0, 320)}`);
+  }
+  if (params.friendlyError) {
+    parts.push(
+      `【运行报错】第 ${params.friendlyError.line ?? "?"} 行 ${params.friendlyError.rawType}: ${params.friendlyError.rawMessage}`,
+    );
+  } else if (params.stderrText.trim()) {
+    parts.push(`【错误流】${params.stderrText.trim().slice(0, 320)}`);
+  }
+  if (params.selfCheckResult) {
+    if (params.selfCheckResult.compileError) {
+      parts.push(`【自测编译错误】${params.selfCheckResult.compileError}`);
+    } else {
+      const failed = params.selfCheckResult.results.filter((r) => !r.passed).slice(0, 2);
+      const summary = `通过 ${params.selfCheckResult.passedCount}/${params.selfCheckResult.totalCount} 组自测`;
+      const details = failed
+        .map(
+          (f) =>
+            `${f.label}: 期望「${f.expectedStdout}」，实际「${f.error || f.actualStdout || "空输出"}」`,
+        )
+        .join("；");
+      parts.push(`【本地自测结果】${summary}${details ? `（${details}）` : ""}`);
+    }
+  }
+  return parts.join("\n");
+}
+
+const SOCRATIC_SYSTEM_PROMPT = [
+  "你是一位面向中国高中《信息技术》（教科版必修1《数据与计算》与选必1《数据与数据结构》）的 Python 编程助教。",
+  "教学要求：",
+  "1. 使用课标内基础 Python 语法（input/print/int/float/round/if-elif-else/for range/while/list/dict/str/def/栈/队列）讲解，避免炫技或引入超纲第三方库。",
+  "2. 描述程序流程时结合国标流程图习惯（如赋值写作 a = 表达式、判断分支说明「是 / 否」走向）。",
+  "3. 在「找错排错」与「填空自检」任务中坚持苏格拉底三层引导：① 指出相关行号或自测症状 → ② 提出聚焦边界/条件的思考问题 → ③ 给出局部修改方向；除非学生明确追问最终答案，不要直接贴出完整代码。",
+  "4. 回复简洁清晰，条理分明。",
+].join("\n");
+
 export const AiTutorDrawer: React.FC<AiTutorDrawerProps> = ({
   open,
   onOpenChange,
   code,
   friendlyError,
   stderrText,
+  stdoutText = "",
+  exampleTitle,
+  exampleKind,
+  exampleTip,
+  currentStep = null,
+  selfCheckResult = null,
   onApplyCode,
 }) => {
   const [turns, setTurns] = useState<ChatTurn[]>([]);
@@ -136,14 +224,24 @@ export const AiTutorDrawer: React.FC<AiTutorDrawerProps> = ({
     setTurns(nextTurns);
 
     try {
+      const runtimeContext = buildTutorContext({
+        exampleTitle,
+        exampleKind,
+        exampleTip,
+        stdoutText,
+        stderrText,
+        friendlyError,
+        currentStep,
+        selfCheckResult,
+      });
+      const enrichedUserMsg = runtimeContext ? `${runtimeContext}\n\n${userMessage}` : userMessage;
       const payloadMessages = [
         {
           role: "system",
-          content:
-            "你是一位耐心的高中信息技术 Python 助教。请用简洁易懂的中文启发式解答，多引导思考逻辑和排查思路，避免直接长篇说教。",
+          content: SOCRATIC_SYSTEM_PROMPT,
         },
         ...turns.slice(-6).map((t) => ({ role: t.role, content: t.content })),
-        { role: "user", content: userMessage },
+        { role: "user", content: enrichedUserMsg },
       ];
       const res = await pythonlabAiApi.chatWithAI(payloadMessages, { silent: true });
       if (res.error) {
@@ -253,8 +351,34 @@ export const AiTutorDrawer: React.FC<AiTutorDrawerProps> = ({
             <span>AI 编程助教</span>
           </SheetTitle>
           <SheetDescription>
-            提供代码思路解释、报错启发式排查与优化对比回滚（基于后台智能体配置）。
+            遵循教科版高中课标范围，结合单步变量状态与本地自测提供启发式讲解、排错引导与优化对比回滚。
           </SheetDescription>
+          {(exampleTitle || currentStep || selfCheckResult) && (
+            <div className="mt-1 flex flex-wrap gap-1.5 pt-1 text-xs">
+              {exampleTitle && (
+                <span className="rounded-sm bg-[var(--ws-color-surface-2)] px-2 py-0.5 text-text-secondary">
+                  当前：{exampleTitle}
+                </span>
+              )}
+              {currentStep && (
+                <span className="rounded-sm bg-[var(--ws-color-primary-soft)] px-2 py-0.5 text-[var(--ws-color-primary)]">
+                  单步停驻第 {currentStep.line} 行
+                </span>
+              )}
+              {selfCheckResult && (
+                <span
+                  className={`rounded-sm px-2 py-0.5 ${
+                    selfCheckResult.ok &&
+                    selfCheckResult.passedCount === selfCheckResult.totalCount
+                      ? "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
+                      : "bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)]"
+                  }`}
+                >
+                  自测 {selfCheckResult.passedCount}/{selfCheckResult.totalCount}
+                </span>
+              )}
+            </div>
+          )}
         </SheetHeader>
 
         {/* 三大快捷能力按钮 */}

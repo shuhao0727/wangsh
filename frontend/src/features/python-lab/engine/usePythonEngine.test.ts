@@ -209,4 +209,74 @@ describe("usePythonEngine 调度与三层输入契约", () => {
     expect(result.current.hasValidFlow).toBe(true);
     expect(result.current.scopes[0].blocks).toHaveLength(1);
   });
+
+  it("runSelfChecks 在后台执行多组用例且不影响终端输出，并在超时后自动重建 Worker", async () => {
+    const workers: MockWorker[] = [];
+    const { result } = renderHook(() =>
+      usePythonEngine({
+        createWorker: () => {
+          const w = new MockWorker();
+          workers.push(w);
+          return w as unknown as Worker;
+        },
+      }),
+    );
+
+    await act(async () => {
+      workers[0].emit({ type: "ready", ok: true });
+    });
+
+    const cases = [
+      { id: "c1", label: "正常用例", stdin: "6\n", expectedStdout: "12" },
+      { id: "c2", label: "边界用例", stdin: "5\n", expectedStdout: "6" },
+    ];
+
+    let checkPromise!: Promise<Awaited<ReturnType<typeof result.current.runSelfChecks>>>;
+    await act(async () => {
+      checkPromise = result.current.runSelfChecks("print(12)", cases);
+    });
+
+    const checkReq = workers[0].posted.find(
+      (m) => (m as { type?: string }).type === "checkCases",
+    ) as { requestId: number; cases: Array<{ stdinLines: string[] }> };
+    expect(checkReq).toBeDefined();
+    expect(checkReq.cases[0].stdinLines).toEqual(["6"]);
+
+    await act(async () => {
+      workers[0].emit({
+        type: "checkCasesResult",
+        requestId: checkReq.requestId,
+        ok: true,
+        data: JSON.stringify({
+          ok: true,
+          passedCount: 1,
+          totalCount: 2,
+          results: [
+            { id: "c1", label: "正常用例", passed: true, actualStdout: "12", expectedStdout: "12" },
+            { id: "c2", label: "边界用例", passed: false, actualStdout: "12", expectedStdout: "6" },
+          ],
+        }),
+      });
+    });
+
+    const checkRes = await checkPromise;
+    expect(checkRes.ok).toBe(true);
+    expect(checkRes.passedCount).toBe(1);
+    expect(checkRes.totalCount).toBe(2);
+    expect(result.current.stdoutText).toBe("");
+
+    // 超时恢复测试
+    let timeoutPromise!: Promise<Awaited<ReturnType<typeof result.current.runSelfChecks>>>;
+    await act(async () => {
+      timeoutPromise = result.current.runSelfChecks("while True:\n    pass", cases);
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(6200);
+    });
+    const timeoutRes = await timeoutPromise;
+    expect(timeoutRes.ok).toBe(false);
+    expect(timeoutRes.compileError).toContain("超时");
+    expect(workers[0].terminated).toBe(true);
+    expect(workers.length).toBeGreaterThanOrEqual(2);
+  });
 });

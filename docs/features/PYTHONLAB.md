@@ -2,26 +2,26 @@
 
 > 状态：active
 > Owner：pythonlab
-> 最近复核：2026-12-08（Phase 1 + Phase 2 重构落地，待合入发布）
+> 最近复核：2026-12-08（Phase 1 + Phase 2 重构 + 教科版高中信息科技规范化升级，待合入发布）
 
 ---
 
 ## 一、定位与核心架构
 
-PythonLab 是面向高中信息技术的浏览器端 Python 教学与时间旅行调试实验室，采用「**浏览器本地 Pyodide Web Worker + 按需轻量后端 AI 辅助**」混合架构，不再依赖后端 Docker 容器、`debugpy` 或 WebSocket 长连接。
+PythonLab 是面向高中信息技术（教科版必修 1《数据与计算》+ 选择性必修 1《数据与数据结构》）的浏览器端 Python 教学与时间旅行调试实验室，采用「**浏览器本地 Pyodide Web Worker + 按需轻量后端 AI 辅助**」混合架构，不再依赖后端 Docker 容器、`debugpy` 或 WebSocket 长连接。
 
 ### 核心能力链路
 
 | 能力域 | 实现位置 | 核心机制 |
 |---|---|---|
-| 运行与调试引擎 | [usePythonEngine.ts](../../frontend/src/features/python-lab/engine/usePythonEngine.ts)、[pyodide.worker.ts](../../frontend/src/lib/python/pyodide.worker.ts) | 浏览器 Web Worker 加载 `/pyodide/` 运行时；`sys.settrace` 记录执行轨迹支持时间旅行回放 |
-| 执行防护与交互输入 | [pyodideStdIo.ts](../../frontend/src/lib/python/pyodideStdIo.ts)、[pythonTracerSource.ts](../../frontend/src/lib/python/pythonTracerSource.ts) | 单次运行超时 `15s`（`RUN_TIMEOUT_MS`）、Trace 轨迹采样上限 `2000` 步 / `8s`（`DEFAULT_MAX_STEPS` / `TRACE_TIMEOUT_MS`）；`SharedArrayBuffer` / `Atomics` 优先交互输入，降级支持预设 stdin |
+| 运行与调试引擎 | [usePythonEngine.ts](../../frontend/src/features/python-lab/engine/usePythonEngine.ts)、[pyodide.worker.ts](../../frontend/src/lib/python/pyodide.worker.ts) | 浏览器 Web Worker 加载 `/pyodide/` 运行时；`sys.settrace` 记录执行轨迹支持时间旅行回放，并支持浏览器本地多用例自测验证（`runSelfChecks` / `__py_run_check_cases`） |
+| 执行防护与交互输入 | [pyodideStdIo.ts](../../frontend/src/lib/python/pyodideStdIo.ts)、[pythonTracerSource.ts](../../frontend/src/lib/python/pythonTracerSource.ts) | 单次运行超时 `15s`（`RUN_TIMEOUT_MS`）、Trace 轨迹采样上限 `5000` 步 / `8s`（`DEFAULT_MAX_STEPS` / `TRACE_TIMEOUT_MS`）、本地自测上限 `30000` 步 / `6s`（`SELF_CHECK_TIMEOUT_MS`）；`SharedArrayBuffer` / `Atomics` 优先交互输入，降级支持预设 stdin |
 | 报错翻译与终端 | [errorTranslator.ts](../../frontend/src/lib/python/errorTranslator.ts)、[PythonTerminalPanel.tsx](../../frontend/src/features/python-lab/terminal/PythonTerminalPanel.tsx) | 中文报错解释与定位提示；交互输入、输出检索 |
-| 代码编辑器 | [MonacoPythonEditor.tsx](../../frontend/src/components/python/MonacoPythonEditor.tsx)、[LazyMonacoPythonEditor.tsx](../../frontend/src/components/python/LazyMonacoPythonEditor.tsx) | Monaco Python 编辑器、行断点高亮、行内变量注解与键盘焦点保护（[monacoKeyboardGuards.ts](../../frontend/src/components/python/monacoKeyboardGuards.ts)） |
-| 内存与轨迹可视化 | [MemoryVisualizer.tsx](../../frontend/src/features/python-lab/visualizer/MemoryVisualizer.tsx)、[TraceTimelineBar.tsx](../../frontend/src/features/python-lab/visualizer/TraceTimelineBar.tsx) | 帧栈、作用域变量与历史步骤时间轴（回到开头、上一步、自动慢放 0.5x/1x/2x、下一步、跳到断点） |
-| 单向 AST 流程图 | [pythonAstFlowSource.ts](../../frontend/src/lib/python/pythonAstFlowSource.ts)、[FlowchartSvg.tsx](../../frontend/src/features/python-lab/flowchart/FlowchartSvg.tsx)、[layout.ts](../../frontend/src/features/python-lab/flowchart/layout.ts) | Pyodide AST 生成 GB/T 1526 规范流程图（纯前端单向代码 → 流程图，不反向生成代码），支持点击节点跳转源码行 |
-| 课标案例与草稿 | [examples.ts](../../frontend/src/features/python-lab/curriculum/examples.ts)、[snippets.ts](../../frontend/src/features/python-lab/curriculum/snippets.ts)、[draftStorage.ts](../../frontend/src/features/python-lab/curriculum/draftStorage.ts) | 5 大课标模块（顺序与输入输出、分支结构、循环结构、常用数据结构、函数、递归与经典算法）共 17 个预置案例，本地草稿自动保存与一键还原 |
-| AI 学习助教 | [AiTutorDrawer.tsx](../../frontend/src/features/python-lab/components/AiTutorDrawer.tsx)、[pythonlab.ts](../../frontend/src/services/pythonlab.ts) | 右侧抽屉提供「解释 / 排错 / 优化 Diff 与回滚」，按需调用后端 `/api/v2/pythonlab/*` |
+| 代码编辑器 | [MonacoPythonEditor.tsx](../../frontend/src/components/python/MonacoPythonEditor.tsx)、[LazyMonacoPythonEditor.tsx](../../frontend/src/components/python/LazyMonacoPythonEditor.tsx) | Monaco Python 编辑器、行断点高亮、行内变量注解、光标行同步与键盘焦点保护（[monacoKeyboardGuards.ts](../../frontend/src/components/python/monacoKeyboardGuards.ts)） |
+| 内存与轨迹可视化 | [MemoryVisualizer.tsx](../../frontend/src/features/python-lab/visualizer/MemoryVisualizer.tsx)、[TraceTimelineBar.tsx](../../frontend/src/features/python-lab/visualizer/TraceTimelineBar.tsx)、[branchEval.ts](../../frontend/src/features/python-lab/flowchart/branchEval.ts) | 帧栈、作用域变量、单步判断框真假求值（`True → 是` / `False → 否`）与历史步骤时间轴（回到开头、上一步、自动慢放 0.5x/1x/2x、下一步、跳到断点） |
+| 教科版 GB/T 1526 流程图 | [pythonAstFlowSource.ts](../../frontend/src/lib/python/pythonAstFlowSource.ts)、[FlowchartSvg.tsx](../../frontend/src/features/python-lab/flowchart/FlowchartSvg.tsx)、[layout.ts](../../frontend/src/features/python-lab/flowchart/layout.ts) | Pyodide AST 单向生成严格 GB/T 1526 规范流程图（直角处理框、唯一圆角起止框、全实线流程线、循环回边汇入判断框上方干线、`a = 12` 赋值与 `for range()` 初值/判断/步长展开），支持「教科版语义 / 原始代码」切换、可折叠国标图例与双向源码行联动 |
+| 教科版积木与微实验 | [examples.ts](../../frontend/src/features/python-lab/curriculum/examples.ts)、[snippets.ts](../../frontend/src/features/python-lab/curriculum/snippets.ts)、[SnippetBar.tsx](../../frontend/src/features/python-lab/components/SnippetBar.tsx)、[ExampleDrawer.tsx](../../frontend/src/features/python-lab/components/ExampleDrawer.tsx)、[draftStorage.ts](../../frontend/src/features/python-lab/curriculum/draftStorage.ts) | 6 类 28 块教科版结构积木（支持分类浏览预览与光标缩进插入）；教科版 5 大模块 35 个微实验（27 典例演示 + 4 找错排错 + 4 填空自检）与浏览器本地多用例自测 |
+| 教科版苏格拉底 AI 助教 | [AiTutorDrawer.tsx](../../frontend/src/features/python-lab/components/AiTutorDrawer.tsx)、[pythonlab.ts](../../frontend/src/services/pythonlab.ts) | 右侧抽屉结合当前任务、单步变量快照、报错与自测差异，按高中课标语法提供启发式解释、三层引导排错与优化 Diff 回滚 |
 
 ---
 
@@ -49,7 +49,7 @@ Phase 2 已全面下线后端 Docker 沙箱（`pythonlab-worker`、`pythonlab-sa
 ## 三、UI 交互约束与浏览器验证规范
 
 1. **工具栏与时间轴按钮提示规范**：[TopToolbar.tsx](../../frontend/src/features/python-lab/components/TopToolbar.tsx) 与 [TraceTimelineBar.tsx](../../frontend/src/features/python-lab/visualizer/TraceTimelineBar.tsx) 中的紧凑调试按钮统一使用原生 `title` 与 `aria-label`，确保悬停提示与无障碍语义一致，避免悬浮弹层遮挡单步调试区域。
-2. **布局预设与大屏投影**：[PythonLabWorkspace.tsx](../../frontend/src/features/python-lab/PythonLabWorkspace.tsx) 支持「标准教学 / 投屏演示 / 专注编程」三种布局预设与字号调节，适应教室大屏与学生桌面分屏场景。
+2. **全屏独立布局与预设分屏**：`/it-technology/python-lab` 从信息科技目录默认新标签页打开，脱离主站顶栏全屏运行，顶栏左侧提供返回目录链接；[PythonLabWorkspace.tsx](../../frontend/src/features/python-lab/PythonLabWorkspace.tsx) 默认采用「左侧上代码编辑区 + 下终端输出与输入，右侧独占完整高度显示自动流程图」布局（可切换至「内存与变量」或「流程图 + 变量」上下同看），并支持「标准教学 / 投屏演示 / 专注编程（全宽代码 + 下方终端）」三种预设与字号调节，适应教室大屏与学生桌面操作。
 3. **双引擎真机验收**：涉及 PythonLab 工作区交互、Pyodide Worker 执行、时间旅行调试或 SVG 流程图的改动，需同步验证 Chrome 与 WebKit 双浏览器无报错、无横向溢出且断点/时间轴控件可交互。
 
 ---

@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import {
   AlertTriangle,
   FastForward,
@@ -9,12 +9,13 @@ import {
   SkipBack,
   SkipForward,
 } from "lucide-react";
-import type { TraceStep } from "../types";
+import type { FlowchartBranchEval, TraceStep } from "../types";
 
 export interface TraceTimelineBarProps {
   stepIndex: number;
   totalSteps: number;
   currentStep: TraceStep | null;
+  branchEval?: FlowchartBranchEval | null;
   playing: boolean;
   speed: 0.5 | 1 | 2;
   isStale: boolean;
@@ -45,6 +46,7 @@ export const TraceTimelineBar: React.FC<TraceTimelineBarProps> = ({
   stepIndex,
   totalSteps,
   currentStep,
+  branchEval = null,
   playing,
   speed,
   isStale,
@@ -157,7 +159,7 @@ export const TraceTimelineBar: React.FC<TraceTimelineBarProps> = ({
           </span>
         </div>
 
-        {/* 当前步骤状态标签 */}
+        {/* 当前步骤状态标签 + 判断框走向求值 */}
         {currentStep && (
           <span
             className={`shrink-0 rounded-sm px-2 py-0.5 text-xs font-medium ${
@@ -169,6 +171,18 @@ export const TraceTimelineBar: React.FC<TraceTimelineBarProps> = ({
             }`}
           >
             第 {currentStep.line} 行 · {EVENT_LABEL[currentStep.event]}
+          </span>
+        )}
+        {branchEval && (
+          <span
+            data-testid="trace-branch-eval"
+            className={`shrink-0 rounded-sm px-2 py-0.5 text-xs font-semibold ${
+              branchEval.outcome === "true"
+                ? "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
+                : "bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)]"
+            }`}
+          >
+            {branchEval.outcome === "true" ? "True → 是" : "False → 否"}
           </span>
         )}
       </div>

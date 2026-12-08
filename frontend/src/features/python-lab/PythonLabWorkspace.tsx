@@ -1,5 +1,17 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { GitBranch, Columns2, Cpu, Info } from "lucide-react";
+import type React from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Columns2,
+  Cpu,
+  FlaskConical,
+  GitBranch,
+  Info,
+  Lightbulb,
+  Loader2,
+  Sparkles,
+} from "lucide-react";
 import {
   LazyMonacoPythonEditor,
   type MonacoEditorActions,
@@ -16,6 +28,7 @@ import {
 } from "./curriculum/draftStorage";
 import { PYTHON_LAB_EXAMPLES, resolvePythonExample } from "./curriculum/examples";
 import { usePythonEngine } from "./engine/usePythonEngine";
+import { computeBranchEvaluation } from "./flowchart/branchEval";
 import { FlowchartSvg } from "./flowchart/FlowchartSvg";
 import { AiTutorDrawer } from "./components/AiTutorDrawer";
 import { ExampleDrawer } from "./components/ExampleDrawer";
@@ -26,17 +39,23 @@ import { PythonTerminalPanel } from "./terminal/PythonTerminalPanel";
 import { MemoryVisualizer } from "./visualizer/MemoryVisualizer";
 import { TraceTimelineBar } from "./visualizer/TraceTimelineBar";
 import { buildInlineVariableAnnotations } from "./visualizer/inlineAnnotations";
-import type { LayoutPreset, PythonLabExample, VisualizerTab } from "./types";
+import type {
+  LayoutPreset,
+  PythonLabExample,
+  SelfCheckRunResult,
+  VisualizerTab,
+} from "./types";
 
 export interface PythonLabWorkspaceProps {
   initialId?: string;
   onSelectId?: (nextId: string) => void;
+  backHref?: string;
 }
 
 const PRESET_DEFAULT_H_RATIO: Record<LayoutPreset, number> = {
   teaching: 52,
   projector: 50,
-  coding: 65,
+  coding: 52,
 };
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -51,6 +70,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
   initialId,
   onSelectId,
+  backHref,
 }) => {
   const initialPrefs = useMemo(() => loadPythonLabPrefs(), []);
 
@@ -84,10 +104,12 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
   const [layoutPreset, setLayoutPreset] = useState<LayoutPreset>(initialPrefs.layoutPreset);
   const [visualizerTab, setVisualizerTab] = useState<VisualizerTab>(initialPrefs.visualizerTab);
   const [hRatio, setHRatio] = useState<number>(PRESET_DEFAULT_H_RATIO[initialPrefs.layoutPreset]);
-  const [vRatio, setVRatio] = useState<number>(60);
+  const [editorTerminalRatio, setEditorTerminalRatio] = useState<number>(64);
+  const [rightSplitRatio, setRightSplitRatio] = useState<number>(56);
 
   const [breakpoints, setBreakpoints] = useState<Array<{ line: number; enabled: boolean }>>([]);
   const [revealLine, setRevealLine] = useState<number | null>(null);
+  const [cursorLine, setCursorLine] = useState<number | null>(1);
   const [stepIndex, setStepIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<0.5 | 1 | 2>(1);
@@ -95,6 +117,9 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
   const [exampleDrawerOpen, setExampleDrawerOpen] = useState(false);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"plain" | "trace">("plain");
+  const [hintExpanded, setHintExpanded] = useState(false);
+  const [checkResult, setCheckResult] = useState<SelfCheckRunResult | null>(null);
+  const [checkDetailOpen, setCheckDetailOpen] = useState(false);
 
   const [isDesktop, setIsDesktop] = useState<boolean>(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
@@ -117,8 +142,10 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
     subscriptHints,
     flowTruncated,
     hasValidFlow,
+    isChecking,
     runCode,
     traceCode,
+    runSelfChecks,
     submitInput,
     stopExecution,
     analyzeCode,
@@ -251,6 +278,11 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
     setStepIndex(steps.length - 1);
   }, [breakpoints, clampedStepIdx, isTraceMode, steps]);
 
+  const handleCodeChange = useCallback((nextCode: string) => {
+    setCode(nextCode);
+    setCheckResult(null);
+  }, []);
+
   const handleSelectExample = useCallback(
     (example: PythonLabExample) => {
       setPlaying(false);
@@ -259,6 +291,10 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
       clearOutputs();
       setBreakpoints([]);
       setRevealLine(1);
+      setCursorLine(1);
+      setHintExpanded(false);
+      setCheckResult(null);
+      setCheckDetailOpen(false);
       setIsScratch(false);
       setCurrentExample(example);
       const draft = loadExampleDraft(example.id);
@@ -275,6 +311,10 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
     clearTrace();
     clearOutputs();
     setBreakpoints([]);
+    setCursorLine(1);
+    setHintExpanded(false);
+    setCheckResult(null);
+    setCheckDetailOpen(false);
     setIsScratch(true);
     setCode('# 自由实验脚本\nprint("开始编写你的 Python 程序吧！")\n');
     setPresetStdin("");
@@ -288,6 +328,10 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
       clearTrace();
       clearOutputs();
       setBreakpoints([]);
+      setCursorLine(1);
+      setHintExpanded(false);
+      setCheckResult(null);
+      setCheckDetailOpen(false);
       setIsScratch(true);
       setCode(importedCode);
     },
@@ -300,6 +344,9 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
     setCode(currentExample.code);
     setPresetStdin(currentExample.presetStdin ?? "");
     clearTrace();
+    setCheckResult(null);
+    setCheckDetailOpen(false);
+    setHintExpanded(false);
     setViewMode("plain");
   }, [clearTrace, currentExample, isScratch]);
 
@@ -399,6 +446,20 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
       ? null
       : friendlyError;
 
+  const selfCheckCases = useMemo(
+    () => (!isScratch ? (currentExample.selfCheckCases ?? []) : []),
+    [currentExample.selfCheckCases, isScratch],
+  );
+  const exampleHintText = !isScratch ? (currentExample.bugHint || currentExample.solutionHint) : undefined;
+  const isBusy = phase === "running" || phase === "tracing" || phase === "waiting_input";
+
+  const handleRunSelfChecks = useCallback(async () => {
+    if (selfCheckCases.length === 0) return;
+    const res = await runSelfChecks(code, selfCheckCases);
+    setCheckResult(res);
+    setCheckDetailOpen(true);
+  }, [code, runSelfChecks, selfCheckCases]);
+
   const editorPane = (
     <section
       aria-label="Python 代码编辑区"
@@ -410,21 +471,167 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
         onJumpToSyntaxError={handleJumpToLine}
       />
 
-      {!isScratch && layoutPreset !== "projector" && (
-        <div className="flex items-center gap-1.5 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-dawn-soft)] px-3 py-1 text-xs text-text-secondary">
-          <Info className="h-3.5 w-3.5 shrink-0 text-[var(--ws-color-primary)]" aria-hidden="true" />
-          <span className="truncate">{currentExample.tip}</span>
+      {!isScratch && (layoutPreset !== "projector" || selfCheckCases.length > 0) && (
+        <div className="border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-dawn-soft)] px-3 py-1.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 text-text-secondary">
+              <Info className="h-3.5 w-3.5 shrink-0 text-[var(--ws-color-primary)]" aria-hidden="true" />
+              {currentExample.textbookUnit && (
+                <span className="hidden shrink-0 rounded-sm bg-[var(--ws-color-surface)] px-1.5 py-0.5 text-text-secondary lg:inline-block">
+                  {currentExample.textbookUnit}
+                </span>
+              )}
+              {currentExample.kind === "debug" && (
+                <span className="shrink-0 rounded-sm bg-[var(--ws-color-warning-soft)] px-1.5 py-0.5 font-medium text-[var(--ws-color-warning)]">
+                  找错排错
+                </span>
+              )}
+              {currentExample.kind === "challenge" && (
+                <span className="shrink-0 rounded-sm bg-[var(--ws-color-success-soft)] px-1.5 py-0.5 font-medium text-[var(--ws-color-success)]">
+                  填空自检
+                </span>
+              )}
+              <span className="truncate">{currentExample.tip}</span>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              {exampleHintText && (
+                <button
+                  type="button"
+                  aria-expanded={hintExpanded}
+                  onClick={() => setHintExpanded((v) => !v)}
+                  className={`inline-flex h-6 items-center gap-1 rounded-sm border px-2 text-xs font-medium transition-colors ${
+                    hintExpanded
+                      ? "border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)]"
+                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary hover:text-text-base"
+                  }`}
+                >
+                  <Lightbulb className="h-3 w-3" aria-hidden="true" />
+                  <span>思路提示</span>
+                </button>
+              )}
+
+              {selfCheckCases.length > 0 && (
+                <button
+                  type="button"
+                  disabled={isChecking || isBusy}
+                  onClick={() => void handleRunSelfChecks()}
+                  className="inline-flex h-6 items-center gap-1 rounded-sm border border-[var(--ws-color-primary)] bg-[var(--ws-color-surface)] px-2 text-xs font-semibold text-[var(--ws-color-primary)] transition-colors hover:bg-[var(--ws-color-primary-soft)] disabled:opacity-50"
+                >
+                  {isChecking ? (
+                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <FlaskConical className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  <span>{isChecking ? "自测中..." : `自测验证 (${selfCheckCases.length})`}</span>
+                </button>
+              )}
+
+              {checkResult && (
+                <button
+                  type="button"
+                  aria-expanded={checkDetailOpen}
+                  onClick={() => setCheckDetailOpen((v) => !v)}
+                  className={`inline-flex h-6 items-center gap-1 rounded-sm px-2 text-xs font-semibold ${
+                    checkResult.ok && checkResult.passedCount === checkResult.totalCount
+                      ? "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]"
+                      : "bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)]"
+                  }`}
+                >
+                  {checkResult.ok && checkResult.passedCount === checkResult.totalCount ? (
+                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                  ) : (
+                    <AlertCircle className="h-3 w-3" aria-hidden="true" />
+                  )}
+                  <span>
+                    {checkResult.passedCount}/{checkResult.totalCount} 通过
+                  </span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {hintExpanded && exampleHintText && (
+            <div className="mt-1.5 rounded-sm border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] px-2.5 py-1.5 text-xs text-text-base">
+              <span className="font-semibold text-[var(--ws-color-warning)]">教材提示：</span>
+              {exampleHintText}
+            </div>
+          )}
+
+          {checkDetailOpen && checkResult && (
+            <div
+              role="region"
+              aria-label="自测用例详情"
+              className="mt-1.5 max-h-36 space-y-1 overflow-y-auto rounded-sm border border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] p-2"
+            >
+              {checkResult.compileError ? (
+                <div className="flex items-center justify-between gap-2 text-xs text-[var(--ws-color-error)]">
+                  <span>语法错误导致无法自测：{checkResult.compileError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setAiDrawerOpen(true)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-[var(--ws-color-primary)] px-2 py-0.5 text-xs font-medium text-[var(--ws-color-primary)]"
+                  >
+                    <Sparkles className="h-3 w-3" aria-hidden="true" />
+                    <span>请 AI 排查</span>
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {checkResult.results.map((item, idx) => (
+                    <div
+                      key={item.id}
+                      className={`flex flex-wrap items-center justify-between gap-2 rounded-sm px-2 py-1 text-xs ${
+                        item.passed
+                          ? "bg-[var(--ws-color-success-soft)] text-text-base"
+                          : "bg-[var(--ws-color-error-soft)] text-text-base"
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1 font-medium">
+                        {item.passed ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[var(--ws-color-success)]" aria-hidden="true" />
+                        ) : (
+                          <AlertCircle className="h-3.5 w-3.5 text-[var(--ws-color-error)]" aria-hidden="true" />
+                        )}
+                        <span>
+                          用例 {idx + 1} · {item.label}
+                        </span>
+                      </span>
+                      {!item.passed && (
+                        <span className="font-mono text-xs text-[var(--ws-color-error)]">
+                          期望「{item.expectedStdout}」，实际「{item.error || item.actualStdout || "无输出"}」
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                  {checkResult.passedCount < checkResult.totalCount && (
+                    <div className="flex justify-end pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setAiDrawerOpen(true)}
+                        className="inline-flex items-center gap-1 rounded-sm border border-[var(--ws-color-secondary)] bg-[var(--ws-color-violet-soft)] px-2 py-0.5 text-xs font-medium text-[var(--ws-color-secondary)] hover:opacity-90"
+                      >
+                        <Sparkles className="h-3 w-3" aria-hidden="true" />
+                        <span>让 AI 助教结合失败用例引导排查</span>
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         </div>
       )}
 
       <div className="flex-1 min-h-0">
         <LazyMonacoPythonEditor
           value={code}
-          onChange={setCode}
+          onChange={handleCodeChange}
           activeLine={isTraceMode && !isTraceStale ? (currentStep?.line ?? null) : null}
           revealLine={revealLine}
           breakpoints={breakpoints}
           onToggleBreakpoint={handleToggleBreakpoint}
+          onCursorLineChange={setCursorLine}
           syntaxErrors={syntaxErrors}
           inlineAnnotations={inlineAnnotations}
           fontSize={effectiveFontSize}
@@ -439,6 +646,14 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
     return [{ id: "<module>", label: "主程序", startLine: 1, blocks: [] }];
   }, [hasValidFlow, scopes]);
 
+  const branchEval = useMemo(
+    () =>
+      isTraceMode && !isTraceStale
+        ? computeBranchEvaluation(effectiveScopes, selectedScopeId, steps, clampedStepIdx)
+        : null,
+    [clampedStepIdx, effectiveScopes, isTraceStale, isTraceMode, selectedScopeId, steps],
+  );
+
   const visualizerPane = (
     <section
       aria-label="执行可视化与流程图"
@@ -448,6 +663,7 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
         stepIndex={clampedStepIdx}
         totalSteps={steps.length}
         currentStep={currentStep}
+        branchEval={branchEval}
         playing={playing}
         speed={speed}
         isStale={isTraceStale}
@@ -482,21 +698,6 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
           <button
             type="button"
             role="tab"
-            aria-selected={visualizerTab === "memory"}
-            onClick={() => setVisualizerTab("memory")}
-            className={`inline-flex h-7 items-center gap-1 rounded-sm px-2.5 text-xs font-medium transition-colors ${
-              visualizerTab === "memory"
-                ? "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                : "text-text-secondary hover:text-text-base"
-            }`}
-          >
-            <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>内存与变量</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
             aria-selected={visualizerTab === "flowchart"}
             onClick={() => setVisualizerTab("flowchart")}
             className={`inline-flex h-7 items-center gap-1 rounded-sm px-2.5 text-xs font-medium transition-colors ${
@@ -512,6 +713,27 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
           <button
             type="button"
             role="tab"
+            aria-selected={visualizerTab === "memory"}
+            onClick={() => setVisualizerTab("memory")}
+            className={`inline-flex h-7 items-center gap-1 rounded-sm px-2.5 text-xs font-medium transition-colors ${
+              visualizerTab === "memory"
+                ? "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                : "text-text-secondary hover:text-text-base"
+            }`}
+          >
+            <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>内存与变量</span>
+            {isTraceMode && visualizerTab !== "memory" && (
+              <span
+                aria-hidden="true"
+                className="ml-0.5 inline-block h-1.5 w-1.5 rounded-full bg-[var(--ws-color-primary)]"
+              />
+            )}
+          </button>
+
+          <button
+            type="button"
+            role="tab"
             aria-selected={visualizerTab === "split"}
             onClick={() => setVisualizerTab("split")}
             className={`inline-flex h-7 items-center gap-1 rounded-sm px-2.5 text-xs font-medium transition-colors ${
@@ -521,7 +743,7 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
             }`}
           >
             <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>分屏同看</span>
+            <span>流程图 + 变量</span>
           </button>
         </div>
 
@@ -532,6 +754,22 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
 
       {/* 可视化内容 */}
       <div className="flex-1 min-h-0 overflow-hidden">
+        {visualizerTab === "flowchart" && (
+          <FlowchartSvg
+            scopes={effectiveScopes}
+            selectedScopeId={selectedScopeId}
+            onSelectScope={setSelectedScopeId}
+            activeLine={isTraceMode && !isTraceStale ? (currentStep?.line ?? null) : null}
+            cursorLine={isTraceMode ? null : cursorLine}
+            visitedLines={visitedLines}
+            branchEval={branchEval}
+            prevStep={prevStep}
+            hasSyntaxError={syntaxErrors.length > 0}
+            truncated={flowTruncated}
+            onSelectLine={handleJumpToLine}
+          />
+        )}
+
         {visualizerTab === "memory" && (
           <MemoryVisualizer
             currentStep={currentStep}
@@ -541,42 +779,39 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
           />
         )}
 
-        {visualizerTab === "flowchart" && (
-          <FlowchartSvg
-            scopes={effectiveScopes}
-            selectedScopeId={selectedScopeId}
-            onSelectScope={setSelectedScopeId}
-            activeLine={isTraceMode && !isTraceStale ? (currentStep?.line ?? null) : null}
-            visitedLines={visitedLines}
-            hasSyntaxError={syntaxErrors.length > 0}
-            truncated={flowTruncated}
-            onSelectLine={handleJumpToLine}
-          />
-        )}
-
         {visualizerTab === "split" && (
-          <div className="grid h-full min-h-0 grid-cols-1 divide-y divide-[var(--ws-color-border-secondary)] xl:grid-cols-2 xl:divide-x xl:divide-y-0">
-            <div className="min-h-0 overflow-hidden">
+          <SplitPane
+            direction="vertical"
+            ratio={rightSplitRatio}
+            defaultRatio={56}
+            minRatio={25}
+            maxRatio={75}
+            onRatioChange={setRightSplitRatio}
+            ariaLabel="调整流程图与内存变量比例"
+            first={
+              <FlowchartSvg
+                scopes={effectiveScopes}
+                selectedScopeId={selectedScopeId}
+                onSelectScope={setSelectedScopeId}
+                activeLine={isTraceMode && !isTraceStale ? (currentStep?.line ?? null) : null}
+                cursorLine={isTraceMode ? null : cursorLine}
+                visitedLines={visitedLines}
+                branchEval={branchEval}
+                prevStep={prevStep}
+                hasSyntaxError={syntaxErrors.length > 0}
+                truncated={flowTruncated}
+                onSelectLine={handleJumpToLine}
+              />
+            }
+            second={
               <MemoryVisualizer
                 currentStep={currentStep}
                 prevStep={prevStep}
                 subscriptHints={subscriptHints}
                 onSelectLine={handleJumpToLine}
               />
-            </div>
-            <div className="min-h-0 overflow-hidden">
-              <FlowchartSvg
-                scopes={effectiveScopes}
-                selectedScopeId={selectedScopeId}
-                onSelectScope={setSelectedScopeId}
-                activeLine={isTraceMode && !isTraceStale ? (currentStep?.line ?? null) : null}
-                visitedLines={visitedLines}
-                hasSyntaxError={syntaxErrors.length > 0}
-                truncated={flowTruncated}
-                onSelectLine={handleJumpToLine}
-              />
-            </div>
-          </div>
+            }
+          />
         )}
       </div>
     </section>
@@ -602,12 +837,27 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
     />
   );
 
+  const leftWorkPane = (
+    <SplitPane
+      direction="vertical"
+      ratio={editorTerminalRatio}
+      defaultRatio={64}
+      minRatio={34}
+      maxRatio={80}
+      onRatioChange={setEditorTerminalRatio}
+      ariaLabel="调整代码编辑区与终端输出比例"
+      first={editorPane}
+      second={terminalPane}
+    />
+  );
+
   return (
     <div
       data-testid="pythonlab-workspace"
       className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[var(--ws-color-bg)] text-text-base"
     >
       <TopToolbar
+        backHref={backHref}
         currentExample={currentExample}
         isScratch={isScratch}
         isModified={isModified}
@@ -628,17 +878,7 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
       <div className="flex-1 min-h-0 overflow-hidden">
         {isDesktop ? (
           layoutPreset === "coding" ? (
-            <SplitPane
-              direction="horizontal"
-              ratio={hRatio}
-              defaultRatio={PRESET_DEFAULT_H_RATIO.coding}
-              minRatio={35}
-              maxRatio={78}
-              onRatioChange={setHRatio}
-              ariaLabel="调整编辑器与终端比例"
-              first={editorPane}
-              second={terminalPane}
-            />
+            leftWorkPane
           ) : (
             <SplitPane
               direction="horizontal"
@@ -647,30 +887,18 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
               minRatio={30}
               maxRatio={72}
               onRatioChange={setHRatio}
-              ariaLabel="调整左侧代码与右侧可视化比例"
-              first={editorPane}
-              second={
-                <SplitPane
-                  direction="vertical"
-                  ratio={vRatio}
-                  defaultRatio={60}
-                  minRatio={28}
-                  maxRatio={76}
-                  onRatioChange={setVRatio}
-                  ariaLabel="调整可视化与终端比例"
-                  first={visualizerPane}
-                  second={terminalPane}
-                />
-              }
+              ariaLabel="调整左侧代码终端与右侧流程图比例"
+              first={leftWorkPane}
+              second={visualizerPane}
             />
           )
         ) : (
           <div className="flex h-full flex-col divide-y divide-[var(--ws-color-border)] overflow-y-auto">
             <div className="min-h-72 shrink-0">{editorPane}</div>
+            <div className="min-h-56 shrink-0">{terminalPane}</div>
             {layoutPreset !== "coding" && (
               <div className="min-h-80 shrink-0">{visualizerPane}</div>
             )}
-            <div className="min-h-56 shrink-0">{terminalPane}</div>
           </div>
         )}
       </div>
@@ -691,7 +919,13 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
         code={code}
         friendlyError={friendlyError}
         stderrText={stderrText}
-        onApplyCode={setCode}
+        stdoutText={terminalStdout}
+        exampleTitle={isScratch ? "自由空白脚本" : currentExample.title}
+        exampleKind={isScratch ? "demo" : currentExample.kind}
+        exampleTip={isScratch ? undefined : currentExample.tip}
+        currentStep={currentStep}
+        selfCheckResult={checkResult}
+        onApplyCode={handleCodeChange}
       />
 
       {/* 供屏幕阅读器与键盘无障碍读取的隐藏案例总数 */}

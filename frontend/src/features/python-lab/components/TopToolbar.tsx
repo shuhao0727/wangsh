@@ -1,5 +1,7 @@
-import React from "react";
+import type React from "react";
+import { Link, useInRouterContext } from "react-router-dom";
 import {
+  ArrowLeft,
   BookOpen,
   Footprints,
   Minus,
@@ -12,6 +14,7 @@ import {
 import type { EnginePhase, LayoutPreset, PythonLabExample } from "../types";
 
 export interface TopToolbarProps {
+  backHref?: string;
   currentExample: PythonLabExample | null;
   isScratch: boolean;
   isModified: boolean;
@@ -30,12 +33,13 @@ export interface TopToolbarProps {
 }
 
 const PRESET_OPTIONS: Array<{ value: LayoutPreset; label: string; title: string }> = [
-  { value: "teaching", label: "标准教学", title: "左代码 + 右上可视化 / 右下终端" },
-  { value: "projector", label: "投屏演示", title: "自动放大字号，适合教室大屏" },
-  { value: "coding", label: "专注编程", title: "宽编辑器 + 下方终端" },
+  { value: "teaching", label: "标准教学", title: "左代码与终端 + 右侧自动流程图" },
+  { value: "projector", label: "投屏演示", title: "大字号投屏（左代码与终端 + 右侧流程图）" },
+  { value: "coding", label: "专注编程", title: "全宽代码编辑器 + 下方终端，隐藏右侧流程图" },
 ];
 
 export const TopToolbar: React.FC<TopToolbarProps> = ({
+  backHref,
   currentExample,
   isScratch,
   isModified,
@@ -52,13 +56,37 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   onFontSizeChange,
   onToggleAiDrawer,
 }) => {
+  const inRouter = useInRouterContext();
   const isBusy = phase === "running" || phase === "tracing" || phase === "waiting_input";
   const isBooting = phase === "booting";
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] px-3 py-2 sm:px-4">
-      {/* 左侧：课标案例选择 + 当前标题 + 还原模板 */}
+      {/* 左侧：返回目录 + 课标案例选择 + 当前标题 + 还原模板 */}
       <div className="flex min-w-0 flex-wrap items-center gap-2">
+        {backHref &&
+          (inRouter ? (
+            <Link
+              to={backHref}
+              title="返回信息科技目录"
+              aria-label="返回信息科技目录"
+              className="inline-flex h-8 items-center gap-1 rounded-sm border border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] px-2 text-xs font-medium text-text-secondary transition-colors hover:border-[var(--ws-color-primary)] hover:text-[var(--ws-color-primary)]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">目录</span>
+            </Link>
+          ) : (
+            <a
+              href={backHref}
+              title="返回信息科技目录"
+              aria-label="返回信息科技目录"
+              className="inline-flex h-8 items-center gap-1 rounded-sm border border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] px-2 text-xs font-medium text-text-secondary transition-colors hover:border-[var(--ws-color-primary)] hover:text-[var(--ws-color-primary)]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">目录</span>
+            </a>
+          ))}
+
         <button
           type="button"
           onClick={onOpenExamples}

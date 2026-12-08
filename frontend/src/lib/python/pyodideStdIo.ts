@@ -1,9 +1,15 @@
+export type PyodideStdIoRuntime = {
+  setStdout?: (opts: { write: (s: unknown) => number }) => void;
+  setStderr?: (opts: { write: (s: unknown) => number }) => void;
+  runPythonAsync?: (code: string) => Promise<unknown>;
+};
+
 export type PyodideStdIoInstaller = {
   flush: () => Promise<void>;
 };
 
 export function installPyodideStdIo(params: {
-  pyodide: any;
+  pyodide: PyodideStdIoRuntime | null;
   onStdout: (s: string) => void;
   onStderr: (s: string) => void;
 }): PyodideStdIoInstaller {

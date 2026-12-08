@@ -41,11 +41,11 @@ const APPS: DirectoryResource[] = [
   },
   {
     id: 'it_python_lab', flagKey: 'it_python_lab_enabled', group: 'tools',
-    title: 'Python 实验室', meta: '在线编程 · 可视化单步调试', icon: Code, href: '/it-technology/python-lab',
+    title: 'Python 实验室', meta: '在线编程 · 可视化单步调试', icon: Code, href: '/it-technology/python-lab', newTab: true,
   },
   {
     id: 'it_dianming', flagKey: 'it_dianming_enabled', group: 'tools',
-    title: '随机点名', meta: '班级随机抽签', icon: Volume2, href: null,
+    title: '随机点名', meta: '班级随机抽签', icon: Volume2, href: '/it-technology/roll-call', newTab: true,
   },
   {
     id: 'it_quiet_tree', flagKey: 'it_quiet_tree_enabled', group: 'tools',
@@ -57,11 +57,11 @@ const APPS: DirectoryResource[] = [
   },
   {
     id: 'it_mindmap', flagKey: 'it_mindmap_enabled', group: 'tools',
-    title: '思维导图', meta: '知识结构绘制', icon: GitBranch, href: '/mindmaps',
+    title: '思维导图', meta: '知识结构绘制', icon: GitBranch, href: '/mindmaps', newTab: true,
   },
   {
     id: 'it_open_knn', flagKey: 'it_game_lock_cracker_enabled', group: 'lessons',
-    title: 'KNN 运动习惯采集', meta: '运动数据采集', icon: ClipboardList, href: '/games/knn',
+    title: 'KNN 运动习惯采集', meta: '运动数据采集', icon: ClipboardList, href: '/games/knn', newTab: true,
   },
   {
     id: 'it_open_ai_partner', flagKey: 'it_game_lock_cracker_enabled', group: 'lessons',
@@ -69,23 +69,23 @@ const APPS: DirectoryResource[] = [
   },
   {
     id: 'it_open_lock_cracker', flagKey: 'it_game_lock_cracker_enabled', group: 'lessons',
-    title: '密码锁破解', meta: '枚举法实验', icon: LockKeyhole, href: '/games/lock-cracker',
+    title: '密码锁破解', meta: '枚举法实验', icon: LockKeyhole, href: '/games/lock-cracker', newTab: true,
   },
   {
     id: 'it_exam_choice', flagKey: 'it_exam_enabled', group: 'exams',
-    title: '选择题库', meta: '防重抽题与解析', icon: ClipboardCheck, href: '/it-technology/exam?tab=choice',
+    title: '选择题库', meta: '防重抽题与解析', icon: ClipboardCheck, href: '/it-technology/exam?tab=choice', newTab: true,
   },
   {
     id: 'it_exam_operation', flagKey: 'it_exam_enabled', group: 'exams',
-    title: '操作题库', meta: 'Python / Excel / Access', icon: Code, href: '/it-technology/exam?tab=operation',
+    title: '操作题库', meta: 'Python / Excel / Access', icon: Code, href: '/it-technology/exam?tab=operation', newTab: true,
   },
   {
     id: 'it_exam_comprehensive', flagKey: 'it_exam_enabled', group: 'exams',
-    title: '综合分析题', meta: '情境案例综合分析', icon: Layers, href: '/it-technology/exam?tab=comprehensive',
+    title: '综合分析题', meta: '情境案例综合分析', icon: Layers, href: '/it-technology/exam?tab=comprehensive', newTab: true,
   },
   {
     id: 'it_exam_mock', flagKey: 'it_exam_enabled', group: 'exams',
-    title: '模拟考试', meta: '限时综合练习', icon: Clock, href: '/it-technology/exam?tab=mock',
+    title: '模拟考试', meta: '限时综合练习', icon: Clock, href: '/it-technology/exam?tab=mock', newTab: true,
   },
 ];
 

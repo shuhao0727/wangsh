@@ -93,6 +93,7 @@ export type FlowBlock =
       line: number;
       endLine: number;
       label: string;
+      rawLabel?: string;
       fullLabel: string;
     }
   | {
@@ -102,6 +103,7 @@ export type FlowBlock =
       line: number;
       endLine: number;
       label: string;
+      rawLabel?: string;
       fullLabel: string;
     }
   | {
@@ -111,6 +113,7 @@ export type FlowBlock =
       line: number;
       endLine: number;
       label: string;
+      rawLabel?: string;
       fullLabel: string;
     }
   | {
@@ -119,6 +122,7 @@ export type FlowBlock =
       line: number;
       endLine: number;
       label: string;
+      rawLabel?: string;
       fullLabel: string;
       thenBody: FlowBlock[];
       elseBody: FlowBlock[];
@@ -130,6 +134,9 @@ export type FlowBlock =
       line: number;
       endLine: number;
       label: string;
+      rawLabel?: string;
+      initLabel?: string;
+      stepLabel?: string;
       fullLabel: string;
       body: FlowBlock[];
     }
@@ -139,6 +146,7 @@ export type FlowBlock =
       line: number;
       endLine: number;
       label: string;
+      rawLabel?: string;
       fullLabel: string;
     }
   | {
@@ -148,6 +156,7 @@ export type FlowBlock =
       line: number;
       endLine: number;
       label: string;
+      rawLabel?: string;
       fullLabel: string;
     }
   | {
@@ -156,10 +165,21 @@ export type FlowBlock =
       line: number;
       endLine: number;
       label: string;
+      rawLabel?: string;
       fullLabel: string;
       tryBody: FlowBlock[];
       handlerBody: FlowBlock[];
     };
+
+export type FlowchartLabelMode = "textbook" | "code";
+
+export type FlowchartBranchEval = {
+  blockId: string;
+  line: number;
+  outcome: "true" | "false";
+  label: string;
+  condition: string;
+};
 
 export type FlowScope = {
   id: string;
@@ -193,21 +213,53 @@ export type AnalyzeResult = {
 export type LayoutPreset = "teaching" | "projector" | "coding";
 export type VisualizerTab = "memory" | "flowchart" | "split";
 export type CurriculumModule =
-  | "顺序与输入输出"
-  | "分支结构"
-  | "循环结构"
-  | "常用数据结构"
-  | "函数、递归与经典算法";
+  | "必修1 · 顺序与解析"
+  | "必修1 · 选择结构"
+  | "必修1 · 循环与枚举"
+  | "选必1 · 字符串与线性表"
+  | "选必1 · 函数与经典算法";
 export type PythonLabLevel = "入门" | "基础" | "进阶";
+export type ExampleKind = "demo" | "debug" | "challenge";
+
+export type SelfCheckCase = {
+  id: string;
+  label: string;
+  stdin: string;
+  expectedStdout: string;
+};
+
+export type SelfCheckCaseResult = {
+  id: string;
+  label: string;
+  passed: boolean;
+  actualStdout: string;
+  expectedStdout: string;
+  error?: string;
+  timedOut?: boolean;
+  needMoreInput?: boolean;
+};
+
+export type SelfCheckRunResult = {
+  ok: boolean;
+  compileError?: string;
+  passedCount: number;
+  totalCount: number;
+  results: SelfCheckCaseResult[];
+};
 
 export type PythonLabExample = {
   id: string;
   module: CurriculumModule;
+  kind: ExampleKind;
+  textbookUnit?: string;
   title: string;
   level: PythonLabLevel;
   tags: string[];
   tip: string;
+  bugHint?: string;
+  solutionHint?: string;
   presetStdin?: string;
+  selfCheckCases?: SelfCheckCase[];
   code: string;
 };
 

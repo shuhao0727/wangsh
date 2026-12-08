@@ -5,6 +5,8 @@ import type {
   EnginePhase,
   FlowScope,
   PendingInputRequest,
+  SelfCheckCase,
+  SelfCheckRunResult,
   SubscriptHint,
   SyntaxIssue,
   TraceResult,
@@ -13,7 +15,8 @@ import type {
 export const PYODIDE_BASE_URL = "/pyodide/";
 export const RUN_TIMEOUT_MS = 15_000;
 export const TRACE_TIMEOUT_MS = 8_000;
-export const DEFAULT_MAX_STEPS = 2000;
+export const SELF_CHECK_TIMEOUT_MS = 6_000;
+export const DEFAULT_MAX_STEPS = 5000;
 export const ANALYZE_DEBOUNCE_MS = 350;
 
 const CTRL_HEADER_I32_LEN = 64;
@@ -116,6 +119,7 @@ export function usePythonEngine(options: UsePythonEngineOptions = {}) {
   const [subscriptHints, setSubscriptHints] = useState<SubscriptHint[]>([]);
   const [flowTruncated, setFlowTruncated] = useState(false);
   const [hasValidFlow, setHasValidFlow] = useState(false);
+  const [isChecking, setIsChecking] = useState(false);
 
   const workerRef = useRef<Worker | null>(null);
   const readyRef = useRef(false);
@@ -124,6 +128,10 @@ export function usePythonEngine(options: UsePythonEngineOptions = {}) {
 
   const activeRunIdRef = useRef(0);
   const analyzeReqIdRef = useRef(0);
+  const checkReqIdRef = useRef(0);
+  const pendingChecksRef = useRef(
+    new Map<number, { resolve: (res: SelfCheckRunResult) => void; timer: number }>(),
+  );
   const timeoutRef = useRef<number | null>(null);
   const analyzeTimerRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
@@ -179,8 +187,26 @@ export function usePythonEngine(options: UsePythonEngineOptions = {}) {
     onStderrRef.current?.(chunk);
   }, []);
 
+  const resolvePendingChecksAsCancelled = useCallback((reason: string) => {
+    for (const [, pending] of pendingChecksRef.current.entries()) {
+      window.clearTimeout(pending.timer);
+      pending.resolve({
+        ok: false,
+        compileError: reason,
+        passedCount: 0,
+        totalCount: 0,
+        results: [],
+      });
+    }
+    pendingChecksRef.current.clear();
+    if (mountedRef.current) {
+      setIsChecking(false);
+    }
+  }, []);
+
   const terminateWorker = useCallback(() => {
     clearExecTimer();
+    resolvePendingChecksAsCancelled("运行环境已重置，自测未完成。");
     if (workerRef.current) {
       try {
         workerRef.current.terminate();
@@ -191,12 +217,44 @@ export function usePythonEngine(options: UsePythonEngineOptions = {}) {
     }
     readyRef.current = false;
     bootPromiseRef.current = null;
-  }, [clearExecTimer]);
+  }, [clearExecTimer, resolvePendingChecksAsCancelled]);
 
   const handleWorkerMessage = useCallback(
     (event: MessageEvent<WorkerMsg>) => {
       if (!mountedRef.current) return;
       const msg = event.data || {};
+
+      if (msg.type === "checkCasesResult") {
+        const reqId = typeof msg.requestId === "number" ? msg.requestId : -1;
+        const pending = pendingChecksRef.current.get(reqId);
+        if (!pending) return;
+        pendingChecksRef.current.delete(reqId);
+        window.clearTimeout(pending.timer);
+        setIsChecking(pendingChecksRef.current.size > 0);
+        if (!msg.ok || !msg.data) {
+          pending.resolve({
+            ok: false,
+            compileError: msg.error || "自测执行失败",
+            passedCount: 0,
+            totalCount: 0,
+            results: [],
+          });
+          return;
+        }
+        try {
+          const parsed = JSON.parse(msg.data) as SelfCheckRunResult;
+          pending.resolve(parsed);
+        } catch {
+          pending.resolve({
+            ok: false,
+            compileError: "解析自测结果失败",
+            passedCount: 0,
+            totalCount: 0,
+            results: [],
+          });
+        }
+        return;
+      }
 
       if (msg.type === "analyzeResult") {
         if (msg.requestId !== analyzeReqIdRef.current) return;
@@ -615,6 +673,58 @@ export function usePythonEngine(options: UsePythonEngineOptions = {}) {
     void ensureReady().catch(() => {});
   }, [emitStderr, ensureReady, terminateWorker]);
 
+  const runSelfChecks = useCallback(
+    async (code: string, cases: SelfCheckCase[]): Promise<SelfCheckRunResult> => {
+      if (cases.length === 0) {
+        return { ok: true, passedCount: 0, totalCount: 0, results: [] };
+      }
+      const requestId = ++checkReqIdRef.current;
+      setIsChecking(true);
+      try {
+        const worker = await ensureReady();
+        return await new Promise<SelfCheckRunResult>((resolve) => {
+          const timer = window.setTimeout(() => {
+            pendingChecksRef.current.delete(requestId);
+            setIsChecking(false);
+            terminateWorker();
+            void ensureReady().catch(() => {});
+            resolve({
+              ok: false,
+              compileError: `自测执行超时（超过 ${Math.round(SELF_CHECK_TIMEOUT_MS / 1000)} 秒未结束，可能存在死循环），已自动中止。`,
+              passedCount: 0,
+              totalCount: cases.length,
+              results: [],
+            });
+          }, SELF_CHECK_TIMEOUT_MS);
+
+          pendingChecksRef.current.set(requestId, { resolve, timer });
+          worker.postMessage({
+            type: "checkCases",
+            code,
+            requestId,
+            cases: cases.map((c) => ({
+              id: c.id,
+              label: c.label,
+              stdinLines: splitPresetStdin(c.stdin),
+              expectedStdout: c.expectedStdout,
+            })),
+          });
+        });
+      } catch (err) {
+        setIsChecking(false);
+        const msg = err instanceof Error ? err.message : String(err);
+        return {
+          ok: false,
+          compileError: msg,
+          passedCount: 0,
+          totalCount: cases.length,
+          results: [],
+        };
+      }
+    },
+    [ensureReady, terminateWorker],
+  );
+
   const analyzeCode = useCallback(
     (code: string, immediate = false) => {
       if (analyzeTimerRef.current !== null) {
@@ -679,10 +789,12 @@ export function usePythonEngine(options: UsePythonEngineOptions = {}) {
     subscriptHints,
     flowTruncated,
     hasValidFlow,
+    isChecking,
     supportsSab: Boolean(sabRef.current.sharedBuffer),
     ensureReady,
     runCode,
     traceCode,
+    runSelfChecks,
     submitInput,
     stopExecution,
     analyzeCode,

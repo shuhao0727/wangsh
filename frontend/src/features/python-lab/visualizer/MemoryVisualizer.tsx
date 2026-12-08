@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import type React from "react";
+import { useMemo, useState } from "react";
 import { ArrowUp, Layers, Link2 } from "lucide-react";
 import type { HeapObject, SubscriptHint, TraceFrame, TraceStep, TraceValue } from "../types";
 import { formatShortValue } from "./inlineAnnotations";

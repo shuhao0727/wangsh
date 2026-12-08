@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type React from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Terminal as XTerm } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
@@ -244,7 +245,8 @@ export const PythonTerminalPanel: React.FC<PythonTerminalPanelProps> = ({
   };
 
   return (
-    <div
+    <section
+      aria-label="终端与输入输出"
       className="flex h-full min-h-0 flex-col bg-[var(--ws-color-surface)]"
       onKeyDownCapture={handleContainerKeyDownCapture}
     >
@@ -411,6 +413,6 @@ export const PythonTerminalPanel: React.FC<PythonTerminalPanelProps> = ({
           <p className="mt-0.5 text-text-secondary">排查建议：{friendlyError.suggestion}</p>
         </div>
       )}
-    </div>
+    </section>
   );
 };

@@ -2,7 +2,7 @@ import type { LayoutPreset, VisualizerTab } from "../types";
 
 const LAST_EXAMPLE_KEY = "ws_pythonlab_last_example_v2";
 const DRAFTS_KEY = "ws_pythonlab_drafts_v2";
-const PREFS_KEY = "ws_pythonlab_prefs_v2";
+const PREFS_KEY = "ws_pythonlab_prefs_v3";
 const CUSTOM_SCRATCH_ID = "__scratch__";
 
 export type PythonLabPrefs = {
@@ -14,7 +14,7 @@ export type PythonLabPrefs = {
 const DEFAULT_PREFS: PythonLabPrefs = {
   fontSize: 14,
   layoutPreset: "teaching",
-  visualizerTab: "memory",
+  visualizerTab: "flowchart",
 };
 
 export const SCRATCH_EXAMPLE_ID = CUSTOM_SCRATCH_ID;
@@ -89,9 +89,9 @@ export function loadPythonLabPrefs(): PythonLabPrefs {
         ? parsed.layoutPreset
         : "teaching";
     const visualizerTab: VisualizerTab =
-      parsed.visualizerTab === "flowchart" || parsed.visualizerTab === "split"
+      parsed.visualizerTab === "memory" || parsed.visualizerTab === "split"
         ? parsed.visualizerTab
-        : "memory";
+        : "flowchart";
     return { fontSize, layoutPreset, visualizerTab };
   } catch {
     return DEFAULT_PREFS;
