@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.informatics.github_sync_run import InformaticsGithubSyncRun
 from app.models.informatics.github_sync_source import InformaticsGithubSyncSource
 from app.models.informatics.typst_note import TypstNote
+from app.services.informatics.typst_note_state import has_custom_toc
 
 MANIFEST_MARKER = "待删清单："
 TOKEN_MARKER = "确认令牌："
@@ -434,10 +435,10 @@ def bind_moved_sources(
 
 
 def note_has_local_only_edits(note: Optional[TypstNote]) -> bool:
-    """检测 GitHub 同步从不写入、仅可能来自后台手工编辑的字段（历史遗留未失活记录兜底）。"""
+    """检测 GitHub 同步从不写入或偏离源码目录推导的后台手工编辑字段。"""
     if note is None:
         return False
-    return bool((note.summary or "").strip()) or bool(note.toc)
+    return bool((note.summary or "").strip()) or has_custom_toc(note)
 
 
 def is_pair_sync_writable(
@@ -456,18 +457,14 @@ async def fetch_live_source_and_note(
 ) -> Tuple[Optional[InformaticsGithubSyncSource], Optional[TypstNote]]:
     fresh_source = (
         await db.execute(
-            select(InformaticsGithubSyncSource)
-            .where(InformaticsGithubSyncSource.id == source_id)
-            .with_for_update()
-            .execution_options(populate_existing=True)
+            select(InformaticsGithubSyncSource).where(InformaticsGithubSyncSource.id == source_id)
+            .with_for_update().execution_options(populate_existing=True)
         )
     ).scalar_one_or_none()
     fresh_note = (
         await db.execute(
-            select(TypstNote)
-            .where(TypstNote.id == note_id)
-            .with_for_update()
-            .execution_options(populate_existing=True)
+            select(TypstNote).where(TypstNote.id == note_id)
+            .with_for_update().execution_options(populate_existing=True)
         )
     ).scalar_one_or_none()
     return fresh_source, fresh_note

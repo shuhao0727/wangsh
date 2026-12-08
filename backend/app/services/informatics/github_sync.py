@@ -1,12 +1,9 @@
 import base64
-import mimetypes
-import posixpath
-import re
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
-from urllib.parse import quote, urlparse
+from urllib.parse import quote
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,131 +12,35 @@ from app.core.config import settings
 from app.core.http_client import get_http_client
 from app.models.informatics.github_sync_run import InformaticsGithubSyncRun
 from app.models.informatics.github_sync_setting import InformaticsGithubSyncSetting
-from app.models.informatics.github_sync_source import InformaticsGithubSyncSource
 from app.models.informatics.typst_note import TypstNote
 from app.services.informatics.github_sync_atomic import (
-    MassDeleteConfirmationRequiredError, _git_blob_sha, check_dry_run_existing_changed,
-    create_new_note_atomically, enforce_mass_delete_manifest, fetch_live_pair_no_lock,
-    format_sync_error_summary, note_has_local_only_edits, reconcile_verified_deletions,
-    relocate_colliding_sources_atomically, sync_existing_note_atomically, sync_note_images_verified,
+    MassDeleteConfirmationRequiredError, _git_blob_sha, enforce_mass_delete_manifest,  # noqa: F401
+    note_has_local_only_edits, relocate_colliding_sources_atomically,  # noqa: F401
+    sync_note_images_verified,  # noqa: F401
 )
-from app.services.informatics.github_sync_manifest import bind_moved_sources, verify_confirmation_run
+from app.services.informatics.github_sync_helpers import (  # noqa: F401
+    auth_headers as _auth_headers,
+    build_note_files as _build_note_files,
+    category_from_path as _category_from_path,
+    extract_image_refs as _extract_image_refs,
+    guess_mime as _guess_mime,
+    masked_token as _masked_token,
+    normalize_imported_typst_content as _normalize_imported_typst_content,
+    parse_repo_from_url,
+    sync_target,
+    title_from_typst as _title_from_typst,
+)
+from app.services.informatics.github_sync_manifest import bind_moved_sources, verify_confirmation_run  # noqa: F401
+from app.services.informatics.github_sync_runner import (
+    SyncRunAccumulator, execute_sync_pipeline, finalize_sync_run_failure,
+)
 from app.utils.agent_secrets import decrypt_api_key, encrypt_api_key, last4, try_decrypt_api_key  # noqa: F401  有意回导，非未使用导入
-from app.services.informatics.typst_maintenance import run_typst_maintenance
 from app.utils.cache import cache
-from app.utils.typst_asset_validation import normalize_asset_path
 
 from loguru import logger
 
 _LOCAL_SYNC_LOCKS: Dict[str, str] = {}
 _RELEASE_LOCK_LUA = "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end return 0"
-
-
-def parse_repo_from_url(repo_url: str) -> Tuple[str, str]:
-    s = (repo_url or "").strip()
-    if s.startswith("git@github.com:"):
-        raw = s.split("git@github.com:", 1)[1]
-    else:
-        p = urlparse(s)
-        raw = p.path.lstrip("/")
-    raw = raw[:-4] if raw.endswith(".git") else raw
-    parts = [x for x in raw.split("/") if x]
-    if len(parts) < 2:
-        raise ValueError("GitHub 仓库地址无效")
-    return parts[0], parts[1]
-
-
-def _auth_headers(token: str) -> Dict[str, str]:
-    return {
-        "Accept": "application/vnd.github+json",
-        "Authorization": f"Bearer {token}",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "wangsh-github-sync",
-    }
-
-
-def _masked_token(encrypted: Optional[str]) -> str:
-    if not encrypted:
-        return ""
-    try:
-        plain = try_decrypt_api_key(encrypted)
-        return f"********{last4(plain)}" if plain else "********(密钥未配置)"
-    except Exception:
-        return "********"
-
-
-def _title_from_typst(content: str, fallback_path: str) -> str:
-    base = posixpath.basename((fallback_path or "").strip())
-    stem = base.rsplit(".", 1)[0] if "." in base else base
-    if stem:
-        return stem[:200]
-    first_h1 = ""
-    for line in (content or "").splitlines():
-        m1 = re.match(r"^\s*=\s+(.+?)\s*$", line)
-        if m1:
-            first_h1 = m1.group(1).strip()
-            break
-    return first_h1[:200] if first_h1 else "untitled"
-
-
-def _category_from_path(path: str) -> str:
-    norm = (path or "").strip()
-    if not norm.startswith("chapters/"):
-        return ""
-    parts = norm.split("/")
-    if len(parts) >= 2:
-        return parts[1]
-    return ""
-
-
-def _guess_mime(path: str) -> str:
-    mime, _ = mimetypes.guess_type(path)
-    return mime or "application/octet-stream"
-
-
-def _extract_image_refs(content: str, source_path: str) -> List[str]:
-    refs = re.findall(r'image\(\s*["\']([^"\']+)["\']', content or "")
-    base = posixpath.dirname(source_path or "main.typ") or "."
-    out: List[str] = []
-    for ref in refs:
-        if "://" in ref:
-            continue
-        joined = posixpath.normpath(posixpath.join(base, ref))
-        if joined.startswith("../"):
-            continue
-        if not joined.startswith("image/"):
-            continue
-        try:
-            out.append(normalize_asset_path(joined))
-        except Exception:
-            continue
-    return sorted(set(out))
-
-
-def _normalize_imported_typst_content(content: str, source_path: str) -> str:
-    s = content or ""
-    s = re.sub(r'(#import\s+)(["\'])(?:\./|(?:\.\./)+)?style/my_style\.typ(["\'])', r'\1\2style/my_style.typ\3', s)
-    base = posixpath.dirname(source_path or "main.typ") or "."
-
-    def _replace_image_ref(m: re.Match) -> str:
-        q = m.group(1)
-        ref = m.group(2)
-        joined = posixpath.normpath(posixpath.join(base, ref))
-        while joined.startswith("../"):
-            joined = joined[3:]
-        if joined.startswith("image/"):
-            return f'image({q}{joined}{q}'
-        return m.group(0)
-
-    s = re.sub(r'image\(\s*(["\'])([^"\']+)\1', _replace_image_ref, s)
-    return s
-
-
-def _build_note_files(content: str, repo_style_text: Optional[str] = None) -> dict:
-    files = {"main.typ": content}
-    if repo_style_text and repo_style_text.strip():
-        files["style/my_style.typ"] = repo_style_text
-    return files
 
 
 def _build_default_sync_settings() -> InformaticsGithubSyncSetting:
@@ -160,10 +61,6 @@ def _build_default_sync_settings() -> InformaticsGithubSyncSetting:
         except RuntimeError:
             item.token_encrypted = None
     return item
-
-
-def sync_target(setting: InformaticsGithubSyncSetting) -> Tuple[str, str, str]:
-    return setting.repo_owner, setting.repo_name, setting.branch or "main"
 
 
 async def get_sync_settings_readonly(db: AsyncSession) -> InformaticsGithubSyncSetting:
@@ -402,6 +299,64 @@ async def _cleanup_stale_running_runs(db: AsyncSession) -> None:
         await db.commit()
 
 
+def _resolve_sync_token(setting: InformaticsGithubSyncSetting) -> str:
+    token: Optional[str] = try_decrypt_api_key(setting.token_encrypted) if setting.token_encrypted else None
+    if not token:
+        token = (getattr(settings, "GITHUB_SYNC_TOKEN", "") or "").strip() or None
+    if not token:
+        raise RuntimeError("尚未配置可用的 GitHub Token（缺少加密密钥或Token）")
+    return token
+
+
+async def _init_sync_run(
+    db: AsyncSession,
+    *,
+    trigger_type: str,
+    owner: str,
+    repo: str,
+    branch: str,
+    dry_run: bool,
+    target: Sequence[str],
+    confirm_delete_run_id: Optional[int],
+    confirm_delete_token: Optional[str],
+) -> Tuple[InformaticsGithubSyncRun, int, bool]:
+    run = InformaticsGithubSyncRun(
+        trigger_type=trigger_type, status="running", repo_owner=owner, repo_name=repo, branch=branch,
+    )
+    if dry_run:
+        run.id = 0
+        run.started_at = datetime.now()
+        return run, 0, False
+    if confirm_delete_run_id is not None:
+        await verify_confirmation_run(db, confirm_delete_run_id, target, confirm_delete_token)
+    await _cleanup_stale_running_runs(db)
+    db.add(run)
+    await db.commit()
+    await db.refresh(run)
+    return run, int(run.id), True
+
+
+async def _prepare_sync_target_and_lock(
+    db: AsyncSession,
+    *,
+    dry_run: bool,
+    expected_target: Optional[Sequence[str]],
+    confirm_delete_run_id: Optional[int],
+) -> Tuple[InformaticsGithubSyncSetting, Tuple[str, str, str], str, str, str, Optional[str]]:
+    readonly = dry_run or expected_target is not None or confirm_delete_run_id is not None
+    setting = await (get_sync_settings_readonly(db) if readonly else get_or_create_sync_settings(db))
+    target = sync_target(setting)
+    if expected_target is not None and tuple(expected_target) != target:
+        raise RuntimeError("同步目标已变更，已停止；请刷新配置后重新发起同步")
+    owner, repo, branch = target
+    token = _resolve_sync_token(setting)
+    lock_key = f"inf:github-sync:{owner}:{repo}:{branch}"
+    acquired, lock_mode, lock_token = await _acquire_lock(lock_key)
+    if not acquired or not lock_token:
+        raise RuntimeError("同步任务已在运行中，请稍后重试")
+    return setting, target, token, lock_key, lock_mode, lock_token
+
+
 async def run_github_sync(
     db: AsyncSession,
     trigger_type: str = "manual",
@@ -415,113 +370,23 @@ async def run_github_sync(
     confirm_delete_run_id: Optional[int] = None,
 ) -> InformaticsGithubSyncRun:
     """Read GitHub into local storage; preserve locally blocked paths and delete only verified removals."""
-    readonly = dry_run or expected_target is not None or confirm_delete_run_id is not None
-    setting = await (get_sync_settings_readonly(db) if readonly else get_or_create_sync_settings(db))
-    target = sync_target(setting)
-    if expected_target is not None and tuple(expected_target) != target:
-        raise RuntimeError("同步目标已变更，已停止；请刷新配置后重新发起同步")
+    setting, target, token, lock_key, lock_mode, lock_token = await _prepare_sync_target_and_lock(
+        db, dry_run=dry_run, expected_target=expected_target, confirm_delete_run_id=confirm_delete_run_id,
+    )
     owner, repo, branch = target
-    token: Optional[str] = try_decrypt_api_key(setting.token_encrypted) if setting.token_encrypted else None
-    if not token:
-        token = (getattr(settings, "GITHUB_SYNC_TOKEN", "") or "").strip() or None
-    if not token:
-        raise RuntimeError("尚未配置可用的 GitHub Token（缺少加密密钥或Token）")
-    lock_key = f"inf:github-sync:{owner}:{repo}:{branch}"
-    acquired, lock_mode, lock_token = await _acquire_lock(lock_key)
-    if not acquired or not lock_token:
-        raise RuntimeError("同步任务已在运行中，请稍后重试")
-
     run = InformaticsGithubSyncRun(
         trigger_type=trigger_type, status="running", repo_owner=owner, repo_name=repo, branch=branch,
     )
-    if dry_run:
-        run.id = 0
-        run.started_at = datetime.now()
     run_persisted = False
-    run_id = 0
-    stats = SyncStats()
-    created_paths, updated_paths, deleted_paths = [], [], []
-    compiled_note_ids, compile_failed = [], []
-
-    def emit_progress(phase: str, current: str, total: int, done: int):
-        if not progress_hook:
-            return
-        safe_total = max(1, int(total or 0))
-        safe_done = max(0, min(int(done or 0), safe_total))
-        progress_hook({
-            "run_id": run_id, "phase": phase, "current": current,
-            "total": safe_total, "done": safe_done, "percent": min(99, int(safe_done * 100 / safe_total)),
-        })
-
+    acc = SyncRunAccumulator(stats=SyncStats())
     try:
-        if not dry_run:
-            if confirm_delete_run_id is not None:
-                await verify_confirmation_run(db, confirm_delete_run_id, target, confirm_delete_token)
-            await _cleanup_stale_running_runs(db)
-            db.add(run)
-            await db.commit()
-            await db.refresh(run)
-            run_persisted = True
-            run_id = int(run.id)
+        run, run_id, run_persisted = await _init_sync_run(
+            db, trigger_type=trigger_type, owner=owner, repo=repo, branch=branch,
+            dry_run=dry_run, target=target, confirm_delete_run_id=confirm_delete_run_id,
+            confirm_delete_token=confirm_delete_token,
+        )
         tree = await _github_tree(owner, repo, branch, token)
         chapter_paths = sorted(p for p in tree if p.startswith(CHAPTER_PREFIX) and p.endswith(".typ"))
-        total_count = len(chapter_paths)
-        emit_progress("scan", "读取 GitHub 文件列表", total_count, 0)
-        sources = list(
-            (await db.execute(select(InformaticsGithubSyncSource).where(
-                InformaticsGithubSyncSource.repo_owner == owner,
-                InformaticsGithubSyncSource.repo_name == repo,
-                InformaticsGithubSyncSource.branch == branch,
-            ))).scalars().all()
-        )
-        notes: Dict[int, TypstNote] = {}
-        if sources:
-            note_rows = await db.execute(select(TypstNote).where(TypstNote.id.in_([s.note_id for s in sources])))
-            notes = {int(n.id): n for n in note_rows.scalars().all()}
-        style_text = await _resolve_style_text(tree, notes, owner, repo, token)
-
-        def visible(s: InformaticsGithubSyncSource) -> bool:
-            n = notes.get(int(s.note_id))
-            return bool(s.is_active) and n is not None and not n.is_deleted and not note_has_local_only_edits(n)
-
-        # 全局匹配改名/换目录/重编号（含链式平移、前插、互换）章节，保留原笔记 ID
-        by_path, gone, blocked_moves = bind_moved_sources(sources, chapter_paths, tree, visible)
-        blocked_paths = set(blocked_moves) | set(blocked_moves.values())
-
-        detach: List[InformaticsGithubSyncSource] = []
-        remove: List[InformaticsGithubSyncSource] = []
-        for s in gone.values():
-            n = notes.get(int(s.note_id))
-            if n is not None and not n.is_deleted and (not s.is_active or note_has_local_only_edits(n)):
-                detach.append(s)
-            elif n is not None and n.is_deleted:
-                if s.is_active and not dry_run:
-                    s.is_active = False
-            else:
-                remove.append(s)
-        visible_total = sum(1 for s in sources if visible(s))
-        enforce_mass_delete_manifest(
-            remove, visible, visible_total, dry_run, confirm_delete_paths, MASS_DELETE_MARKER,
-            owner=owner, repo=repo, branch=branch,
-            allow_mass_delete=allow_mass_delete, confirm_delete_token=confirm_delete_token, run_id=run_id,
-        )
-        uploaded_by_id = setting.updated_by_id
-        by_path_ids: Dict[str, Tuple[int, int]] = {p: (int(s.id), int(s.note_id)) for p, s in by_path.items()}
-        detach_pairs: List[Tuple[int, int]] = [(int(s.id), int(s.note_id)) for s in detach]
-        remove_pairs: List[Tuple[int, int]] = [(int(s.id), int(s.note_id)) for s in remove]
-        if not dry_run and db.dirty:
-            await db.commit()
-
-        pre_moved_paths, pre_deleted_paths = set(), []
-        if not dry_run:
-            pre_moved_paths, pre_deleted_paths, remove_pairs, live_blocked_paths, live_blocked_moves = (
-                await relocate_colliding_sources_atomically(
-                    db, sources=sources, chapter_paths=[p for p in chapter_paths if p not in blocked_paths],
-                    by_path=by_path, remove_pairs=remove_pairs, title_fn=_title_from_typst, category_fn=_category_from_path,
-                )
-            )
-            blocked_paths.update(live_blocked_paths)
-            blocked_moves.update(live_blocked_moves)
         sync_callbacks = {
             "fetch_blob": lambda blob_sha: _github_blob(owner, repo, blob_sha, token),
             "normalize_content": _normalize_imported_typst_content,
@@ -530,130 +395,20 @@ async def run_github_sync(
             "guess_mime": _guess_mime,
             "end_failed_compile": _end_failed_compile,
         }
-        for done, path in enumerate(chapter_paths):
-            emit_progress("sync", path, total_count, done)
-            if path in blocked_paths:
-                stats.skipped += 1
-                continue
-            sha = tree[path]
-            if dry_run:
-                source = by_path.get(path)
-                note = notes.get(int(source.note_id)) if source is not None else None
-            elif path in by_path_ids:
-                source, note = await fetch_live_pair_no_lock(db, *by_path_ids[path])
-            else:
-                source, note = None, None
-            if source is not None and (
-                not source.is_active or note is None or note.is_deleted or note_has_local_only_edits(note)
-            ):
-                if source.is_active and not dry_run:
-                    source.is_active = False
-                    await db.commit()
-                stats.skipped += 1
-                continue
-
-            title = _title_from_typst("", path)
-            category = _category_from_path(path)
-            if source is None or note is None:
-                if dry_run:
-                    stats.created += 1
-                    created_paths.append(path)
-                    continue
-                note_id, outcome, err_msg = await create_new_note_atomically(
-                    db, owner=owner, repo=repo, branch=branch, path=path, sha=sha,
-                    title=title, category=category, style_text=style_text, tree=tree,
-                    uploaded_by_id=uploaded_by_id, **sync_callbacks,
-                )
-                stats.created += 1
-                created_paths.append(path)
-                if outcome == "compiled":
-                    compiled_note_ids.append(note_id)
-                elif outcome == "compile_failed":
-                    compile_failed.append({"path": path, "note_id": note_id, "error": err_msg or "编译失败"})
-            else:
-                if dry_run:
-                    changed = await check_dry_run_existing_changed(
-                        db, note=note, source=source, path=path, sha=sha, title=title, category=category,
-                        style_text=style_text, style_path=STYLE_PATH, image_prefix=IMAGE_PREFIX,
-                        tree=tree, extract_refs=_extract_image_refs,
-                    )
-                    if changed:
-                        stats.updated += 1
-                        updated_paths.append(path)
-                    else:
-                        stats.skipped += 1
-                    continue
-                note_id = int(note.id)
-                outcome, err_msg = await sync_existing_note_atomically(
-                    db, note=note, source=source, path=path, sha=sha, title=title, category=category,
-                    style_text=style_text, style_path=STYLE_PATH, image_prefix=IMAGE_PREFIX,
-                    tree=tree, uploaded_by_id=uploaded_by_id, **sync_callbacks,
-                )
-                if outcome == "compiled":
-                    stats.updated += 1
-                    updated_paths.append(path)
-                    compiled_note_ids.append(note_id)
-                elif outcome == "updated" or (outcome == "skipped" and path in pre_moved_paths):
-                    stats.updated += 1
-                    updated_paths.append(path)
-                elif outcome == "compile_failed":
-                    compile_failed.append({"path": path, "note_id": note_id, "error": err_msg or "编译失败"})
-                else:
-                    stats.skipped += 1
-
-        maintenance: dict = {}
-        if dry_run:
-            stats.deleted = len(remove)
-            deleted_paths = [s.source_path for s in remove]
-        else:
-            post_deleted = await reconcile_verified_deletions(db, detach=detach_pairs, remove=remove_pairs)
-            deleted_paths = pre_deleted_paths + post_deleted
-            stats.deleted = len(deleted_paths)
-            emit_progress("cleanup", "重编与回收", total_count, total_count)
-            maintenance = await run_typst_maintenance(
-                db, force_recompile=force_recompile, skip_note_ids=compiled_note_ids
-            )
-            compiled_note_ids.extend(x for x in maintenance["compiled_note_ids"] if x not in compiled_note_ids)
-            compile_failed.extend(maintenance["compile_failed"])
-            await db.refresh(run)
-
-        run.status = "failed" if compile_failed else "success"
-        run.created_count = stats.created
-        run.updated_count = stats.updated
-        run.deleted_count = stats.deleted
-        run.skipped_count = stats.skipped
-        run.error_summary = format_sync_error_summary(compile_failed, maintenance, blocked_moves)
-        run.finished_at = datetime.now()
-        if not dry_run:
-            await db.commit()
-            await db.refresh(run)
-        if progress_hook:
-            progress_hook({
-                "run_id": run_id, "phase": "done", "current": "",
-                "total": max(1, total_count), "done": max(1, total_count), "percent": 100,
-                "created_paths": created_paths, "updated_paths": updated_paths, "deleted_paths": deleted_paths,
-                "compiled_note_ids": compiled_note_ids, "compile_failed": compile_failed,
-                "cleanup": {k: v for k, v in maintenance.items() if k not in {"compiled_note_ids", "compile_failed"}},
-            })
-        return run
-    except Exception as e:
-        await db.rollback()
-        if run_persisted:
-            await db.refresh(run)
-            run.status = "failed"
-            # 大比例删除或漂移拦截需要完整保留待删清单（Text 列不截断），供结构化返回与后续确认使用
-            run.error_summary = (
-                str(e)
-                if isinstance(e, MassDeleteConfirmationRequiredError)
-                else str(e)[:4000]
-            )
-            run.created_count = stats.created
-            run.updated_count = stats.updated
-            run.deleted_count = stats.deleted
-            run.skipped_count = stats.skipped
-            run.finished_at = datetime.now()
-            await db.commit()
-            await db.refresh(run)
+        return await execute_sync_pipeline(
+            db, owner=owner, repo=repo, branch=branch, run=run, run_id=run_id, acc=acc,
+            tree=tree, chapter_paths=chapter_paths,
+            resolve_style_fn=lambda note_map: _resolve_style_text(tree, note_map, owner, repo, token),
+            style_path=STYLE_PATH, image_prefix=IMAGE_PREFIX, mass_delete_marker=MASS_DELETE_MARKER,
+            allow_mass_delete=allow_mass_delete, confirm_delete_paths=confirm_delete_paths,
+            confirm_delete_token=confirm_delete_token, force_recompile=force_recompile,
+            dry_run=dry_run, uploaded_by_id=setting.updated_by_id,
+            title_fn=_title_from_typst, category_fn=_category_from_path,
+            sync_callbacks=sync_callbacks, progress_hook=progress_hook,
+            relocate_fn=relocate_colliding_sources_atomically,
+        )
+    except Exception as exc:
+        await finalize_sync_run_failure(db, run=run, run_persisted=run_persisted, acc=acc, exc=exc)
         raise
     finally:
         await _release_lock(lock_key, mode=lock_mode, token=lock_token)

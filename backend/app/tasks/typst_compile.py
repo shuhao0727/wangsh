@@ -5,6 +5,7 @@ from app.db.database import AsyncSessionLocal
 from app.models.informatics.typst_note import TypstNote
 from app.tasks._async_runner import run as run_async
 from app.services.informatics.typst_notes import (
+    TypstCompileError,
     TypstNoteDeletedError,
     compile_note_pdf,
 )
@@ -34,7 +35,8 @@ async def _compile_note(note_id: int) -> dict:
 
 @celery.task(
     name="app.tasks.typst_compile.compile_typst_note",
-    autoretry_for=(Exception,),
+    autoretry_for=(OSError, ConnectionError, TimeoutError),
+    dont_autoretry_for=(TypstCompileError, ValueError),
     max_retries=3,
     retry_backoff=True,
     retry_backoff_max=60,

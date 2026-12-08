@@ -20,7 +20,6 @@ from app.db.migration_state import (
     qualified_identifier as _qualified_identifier,
     validate_revision_state,
 )
-from app.core.celery_app import celery_app
 from app.utils.security import hash_super_admin_password
 from app.core.http_client import HttpClientManager
 from app.core.session_family import lock_auth_mutation
@@ -31,7 +30,6 @@ from app.services.informatics.typst_styles import read_resource_style
 from app.models.informatics.typst_style import TypstStyle
 from app.services.articles.markdown_style_examples import ensure_style_examples
 from app.services.articles.article_examples import ensure_article_examples
-from app.services.informatics.github_sync import get_or_create_sync_settings
 
 
 async def init_database():
@@ -176,27 +174,8 @@ async def init_services():
 
 
 def start_background_tasks() -> "asyncio.Task[None] | None":
-    """启动后台定时任务（GitHub 同步）"""
-    interval = 300
-
-    async def loop():
-        last_sync_ts = 0.0
-        while True:
-            try:
-                async with AsyncSessionLocal() as db:
-                    cfg = await get_or_create_sync_settings(db)
-                    enabled = bool(cfg.enabled)  # type: ignore[arg-type]
-                    _hours: int = getattr(cfg, "interval_hours", None) or 48  # type: ignore[assignment]
-                    sync_interval = max(1, _hours)
-                now_ts = asyncio.get_event_loop().time()
-                if enabled and now_ts - last_sync_ts >= sync_interval * 3600:
-                    celery_app.send_task("app.tasks.informatics_sync.sync_informatics_from_github")
-                    last_sync_ts = now_ts
-            except Exception:
-                logger.exception("后台定时同步任务执行异常")
-            await asyncio.sleep(interval)
-
-    return asyncio.create_task(loop())
+    """启动后台定时任务（信息学 GitHub 同步由 Celery Beat 调度）。"""
+    return None
 
 
 async def shutdown(cleanup_task: "asyncio.Task[None] | None"):

@@ -404,3 +404,202 @@ def test_public_get_note_returns_pdf_ready_for_uncompiled_and_compiled_notes(
 
     res_unpublished = client.get("/public/informatics/typst-notes/23")
     assert res_unpublished.status_code == 404
+
+
+def test_public_pdf_stream_allows_anonymous_and_supports_etag_304(
+    monkeypatch,
+    tmp_path,
+):
+    monkeypatch.setattr(typst_notes.settings, "TYPST_PDF_STORAGE_DIR", str(tmp_path))
+    pdf_file = tmp_path / "22" / "compiled.pdf"
+    pdf_file.parent.mkdir(parents=True, exist_ok=True)
+    pdf_file.write_bytes(b"%PDF-1.7-ok")
+
+    ready_files = {"main.typ": "= 动态规划"}
+    ready_hash = typst_notes._compile_input_hash(
+        assets=[],
+        files=ready_files,
+        entry_path="main.typ",
+        style_key="custom_empty_style",
+        style_text="",
+    )
+    compiled_note = _note(
+        id=22,
+        title="已编译讲义",
+        files=ready_files,
+        compiled_hash=ready_hash,
+        compiled_at=_COMPILED_AT,
+        compiled_pdf_path="22/compiled.pdf",
+    )
+    unpublished_note = _note(
+        id=23,
+        title="未发布草稿",
+        published=False,
+        files=ready_files,
+        compiled_hash=ready_hash,
+        compiled_at=_COMPILED_AT,
+        compiled_pdf_path="22/compiled.pdf",
+    )
+    uncompiled_note = _note(
+        id=24,
+        title="未编译讲义",
+        published=True,
+        files={"main.typ": "= 图论"},
+    )
+    notes_by_id = {22: compiled_note, 23: unpublished_note, 24: uncompiled_note}
+
+    async def _fake_get_note(*, db, note_id):
+        return notes_by_id.get(note_id)
+
+    monkeypatch.setattr(public_api, "get_note", _fake_get_note)
+    db = _FakeAsyncDB()
+    client = _build_client(db)
+
+    # 1) 未登录匿名访客可直接获取已发布且已编译 PDF（inline + ETag + 304）
+    res = client.get("/public/informatics/typst-notes/22/pdf")
+    assert res.status_code == 200
+    assert res.content == b"%PDF-1.7-ok"
+    assert res.headers["cache-control"] == "public, no-cache, must-revalidate"
+    assert res.headers["content-disposition"] == 'inline; filename="typst-note-22.pdf"'
+    assert res.headers["x-content-type-options"] == "nosniff"
+    assert res.headers["etag"] == f'"{ready_hash}"'
+
+    res_304 = client.get(
+        "/public/informatics/typst-notes/22/pdf",
+        headers={"If-None-Match": f'"{ready_hash}"'},
+    )
+    assert res_304.status_code == 304
+
+    # 2) 未发布草稿与未编译讲义仍返回 404，不触发在线编译
+    assert client.get("/public/informatics/typst-notes/23/pdf").status_code == 404
+    res_uncompiled = client.get("/public/informatics/typst-notes/24/pdf")
+    assert res_uncompiled.status_code == 404
+    assert "PDF" in res_uncompiled.json()["detail"]
+
+
+def test_removed_public_export_and_style_routes_are_absent():
+    from app.api import api_router
+
+    app = FastAPI()
+    app.include_router(api_router, prefix="/api/v1")
+    client = TestClient(app, raise_server_exceptions=False)
+
+    assert client.get("/api/v1/public/informatics/typst-notes/1/export.pdf").status_code == 404
+    assert client.get("/api/v1/public/informatics/typst-notes/1/export.typ").status_code == 404
+    assert client.get("/api/v1/public/informatics/typst-style").status_code == 404
+    assert client.get("/api/v1/public/informatics/typst-style/my_style.typ").status_code == 404
+
+
+def test_public_get_note_populates_category_path_and_fallback_toc(monkeypatch):
+    synced_note = _note(
+        id=21,
+        title="数论基础",
+        category_path="数学/数论",
+        files={"main.typ": "= 同余与模运算 <sec:mod>\n== 欧几里得算法\n```\n= 代码块内标题\n```\n=== 扩展欧几里得"},
+        toc=[],
+    )
+
+    async def _fake_get_note(*, db, note_id):
+        return synced_note if note_id == 21 else None
+
+    monkeypatch.setattr(public_api, "get_note", _fake_get_note)
+    client = _build_client(_FakeAsyncDB())
+
+    res = client.get("/public/informatics/typst-notes/21")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["category_path"] == "数学/数论"
+    assert body["toc"] == [
+        {"level": 1, "text": "同余与模运算"},
+        {"level": 2, "text": "欧几里得算法"},
+        {"level": 3, "text": "扩展欧几里得"},
+    ]
+
+
+def test_ready_map_uses_persisted_asset_sha256_without_reading_blob_content(monkeypatch, tmp_path):
+    monkeypatch.setattr(typst_notes.settings, "TYPST_PDF_STORAGE_DIR", str(tmp_path))
+    pdf_file = tmp_path / "9" / "ready.pdf"
+    pdf_file.parent.mkdir(parents=True, exist_ok=True)
+    pdf_file.write_bytes(b"%PDF-1.7")
+
+    asset_content = b"PNG-BINARY"
+    import hashlib
+    asset_sha = hashlib.sha256(asset_content).hexdigest()
+    expected_hash = typst_notes._compile_input_hash(
+        assets=[SimpleNamespace(id=1, path="image/a.png", content=asset_content)],
+        files={"main.typ": '= #image("image/a.png")'},
+        entry_path="main.typ",
+        style_key="custom_empty_style",
+        style_text="",
+    )
+    note = _note(
+        id=9,
+        files={"main.typ": '= #image("image/a.png")'},
+        compiled_hash=expected_hash,
+        compiled_pdf_path="9/ready.pdf",
+    )
+    # 资产仅含 sha256 列（不含 content 属性），不应触发回落查 content 查询
+    db = _FakeAsyncDB(
+        assets=[SimpleNamespace(id=1, note_id=9, path="image/a.png", sha256=asset_sha)],
+    )
+    ready_map = asyncio.run(typst_pdf_ready.get_cached_notes_pdf_ready_map(db, [note]))
+    assert ready_map == {9: True}
+    asset_queries = [q for q in db.queries if "inf_typst_assets" in q]
+    assert len(asset_queries) == 1
+    assert "inf_typst_assets.sha256" in asset_queries[0]
+    assert "inf_typst_assets.content" not in asset_queries[0]
+
+
+def test_extract_typst_toc_handles_single_line_and_nested_fences():
+    from app.services.informatics.typst_note_state import extract_typst_toc
+
+    src = (
+        "= 第一章 导论 <intro>\n"
+        "```typ = 单行围栏假标题```\n"
+        "== 1.1 算法复杂度\n"
+        "````typ\n"
+        "```\n"
+        "= 嵌套围栏假标题\n"
+        "```\n"
+        "````\n"
+        "= 第二章 数据结构\n"
+    )
+    assert extract_typst_toc(src) == [
+        {"level": 1, "text": "第一章 导论"},
+        {"level": 2, "text": "1.1 算法复杂度"},
+        {"level": 1, "text": "第二章 数据结构"},
+    ]
+
+
+def test_compute_note_compile_hash_reuses_sha256_without_asset_content():
+    import hashlib
+
+    asset_content = b"PNG-BINARY-COMPUTE"
+    asset_sha = hashlib.sha256(asset_content).hexdigest()
+    expected_hash = typst_notes._compile_input_hash(
+        assets=[SimpleNamespace(id=1, path="image/a.png", content=asset_content)],
+        files={"main.typ": '= #image("image/a.png")'},
+        entry_path="main.typ",
+        style_key="custom_empty_style",
+        style_text="",
+    )
+    note = _note(
+        id=9,
+        files={"main.typ": '= #image("image/a.png")'},
+        style_key="custom_empty_style",
+    )
+    db = _FakeAsyncDB(
+        assets=[SimpleNamespace(id=1, note_id=9, path="image/a.png", sha256=asset_sha)],
+    )
+    actual_hash = asyncio.run(typst_notes.compute_note_compile_hash(db, note))
+    assert actual_hash == expected_hash
+    asset_queries = [q for q in db.queries if "inf_typst_assets" in q]
+    assert len(asset_queries) == 1
+    assert "inf_typst_assets.sha256" in asset_queries[0]
+    assert "inf_typst_assets.content" not in asset_queries[0]
+
+
+def test_public_list_rejects_negative_skip():
+    client = _build_client(_FakeAsyncDB())
+    res = client.get("/public/informatics/typst-notes?skip=-1")
+    assert res.status_code == 422

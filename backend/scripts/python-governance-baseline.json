@@ -38,12 +38,6 @@
   "backend/app/api/endpoints/content/articles/articles.py::list_public_articles": {
    "ceiling": 17
   },
-  "backend/app/api/endpoints/informatics/github_sync.py::get_task_status": {
-   "ceiling": 17
-  },
-  "backend/app/api/endpoints/informatics/typst_notes.py::api_compile_pdf": {
-   "ceiling": 20
-  },
   "backend/app/api/endpoints/management/users/users.py::create_user": {
    "ceiling": 13
   },
@@ -186,18 +180,6 @@
   "backend/app/services/assessment/session_service.py::submit_session": {
    "ceiling": 14
   },
-  "backend/app/services/informatics/github_sync.py::run_github_sync": {
-   "ceiling": 93
-  },
-  "backend/app/services/informatics/typst_notes.py::compile_note_pdf": {
-   "ceiling": 40
-  },
-  "backend/app/services/informatics/typst_notes.py::update_note": {
-   "ceiling": 15
-  },
-  "backend/app/services/informatics/typst_pdf_cleanup.py::cleanup_unreferenced_pdfs": {
-   "ceiling": 20
-  },
   "backend/app/services/xbk/exports/teacher_distribution.py::_apply_merged_cell_borders": {
    "ceiling": 19
   },
@@ -226,12 +208,6 @@
   },
   "backend/app/services/assessment/session_service.py": {
    "ceiling": 741
-  },
-  "backend/app/services/informatics/github_sync.py": {
-   "ceiling": 665
-  },
-  "backend/app/services/informatics/typst_notes.py": {
-   "ceiling": 542
   }
  },
  "schema_version": 1,

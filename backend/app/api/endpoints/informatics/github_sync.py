@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -212,29 +213,40 @@ def _meta_int(meta: Dict[str, Any], key: str, default: int = 0) -> int:
     return int(value) if value else default
 
 
+def _read_celery_task_status(task_id: str) -> tuple[str, Any, bool, bool]:
+    result = AsyncResult(task_id, app=celery)
+    state = str(result.state or "PENDING")
+    return state, result.info, bool(result.ready()), bool(result.successful())
+
+
+def _run_target_fields(run: Optional[InformaticsGithubSyncRun]) -> tuple[Optional[int], str, str, str]:
+    if run is None:
+        return None, "", "", ""
+    return run.id, run.repo_owner, run.repo_name, run.branch
+
+
 @router.get("/task-status", response_model=GithubSyncTaskStatusResponse)
 async def get_task_status(
     task_id: str = Query(..., min_length=1),
     _: Dict[str, Any] = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    result = AsyncResult(task_id, app=celery)
-    state = str(result.state or "PENDING")
-    info = result.info
+    state, info, ready, task_ok = await asyncio.to_thread(_read_celery_task_status, task_id)
     meta = info if isinstance(info, dict) else {}
     error, pending_delete_paths, confirm_delete_token = _extract_task_failure(state, info)
     run_id = info.run_id if isinstance(info, MassDeleteConfirmationRequiredError) else _meta_int(meta, "run_id")
     run = await db.get(InformaticsGithubSyncRun, run_id) if run_id else None
+    r_id, r_owner, r_name, r_branch = _run_target_fields(run)
     percent = _meta_int(meta, "progress_percent", 100 if state == "SUCCESS" else 0)
     return GithubSyncTaskStatusResponse(
         task_id=task_id,
         state=state,
-        ready=bool(result.ready()),
-        successful=bool(result.successful()) and meta.get("status") != "failed",
-        run_id=run.id if run is not None else None,
-        repo_owner=run.repo_owner if run is not None else "",
-        repo_name=run.repo_name if run is not None else "",
-        branch=run.branch if run is not None else "",
+        ready=ready,
+        successful=task_ok and meta.get("status") != "failed",
+        run_id=r_id,
+        repo_owner=r_owner,
+        repo_name=r_name,
+        branch=r_branch,
         progress_percent=max(0, min(100, percent)),
         progress_done=_meta_int(meta, "progress_done"),
         progress_total=_meta_int(meta, "progress_total"),

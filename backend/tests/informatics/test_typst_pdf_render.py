@@ -364,3 +364,105 @@ def test_project_writer_rejects_asset_symlink_escape(tmp_path):
         )
 
     assert outside.read_bytes() == b"ORIGINAL"
+
+
+def test_compile_note_pdf_increments_miss_once_per_compile(monkeypatch, tmp_path):
+    class ScalarResult:
+        def __init__(self, *, scalar=None, items=None):
+            self._scalar = scalar
+            self._items = list(items or [])
+
+        def scalar_one_or_none(self):
+            return self._scalar
+
+        def scalars(self):
+            return self
+
+        def all(self):
+            return list(self._items)
+
+    note = SimpleNamespace(
+        id=33,
+        is_deleted=False,
+        files={"main.typ": "= Test"},
+        content_typst="= Test",
+        entry_path="main.typ",
+        style_key="custom_empty",
+        compiled_hash=None,
+        compiled_pdf_path=None,
+        compiled_pdf_size=None,
+        compiled_pdf=None,
+        compiled_at=None,
+    )
+
+    class DB:
+        async def execute(self, stmt):
+            sql = str(stmt)
+            if "FROM inf_typst_notes" in sql:
+                return ScalarResult(scalar=note)
+            return ScalarResult()
+
+        async def commit(self):
+            pass
+
+        async def refresh(self, _obj):
+            pass
+
+    monkeypatch.setattr(typst_notes.settings, "TYPST_PDF_STORAGE_DIR", str(tmp_path))
+    monkeypatch.setattr(typst_notes, "_compile_typst_project_to_pdf_bytes", lambda *_a, **_kw: b"%PDF-1.7")
+    increments = []
+
+    async def _fake_inc(key):
+        increments.append(key)
+
+    monkeypatch.setattr(typst_notes.cache, "increment", _fake_inc)
+    monkeypatch.setattr(typst_notes.cache, "get_client", lambda: None)
+
+    pdf_bytes, _ = asyncio.run(typst_notes.compile_note_pdf(DB(), note))
+    assert pdf_bytes == b"%PDF-1.7"
+    assert increments.count("typst:compile:total") == 1
+    assert increments.count("typst:compile:miss") == 1
+
+
+@pytest.mark.parametrize(
+    ("exc_cls", "message", "expected_status"),
+    [
+        (typst_notes.TypstCompileError, "typst 编译失败: syntax error", 422),
+        (typst_notes.TypstCompileTimeoutError, "Typst 编译超时（120s）", 504),
+        (typst_notes.TypstCompilerUnavailableError, "服务器未安装 typst 编译器", 503),
+    ],
+)
+def test_api_compile_pdf_maps_celery_errors_without_local_fallback(
+    monkeypatch, exc_cls, message, expected_status
+):
+    from fastapi import HTTPException
+    from app.api.endpoints.informatics import typst_notes as typst_api
+
+    note = SimpleNamespace(id=8, compiled_pdf_path=None, compiled_pdf=None)
+
+    class _NoopRateLimiter:
+        async def check(self, *_args, **_kwargs):
+            return None
+
+    async def _fake_get_note(**_kwargs):
+        return note
+
+    async def _forbid_local_compile(**_kwargs):
+        raise AssertionError("deterministic error should not fall back to local compile")
+
+    class _FakeResult:
+        def get(self, timeout=180):
+            raise exc_cls(message)
+
+        def forget(self):
+            pass
+
+    monkeypatch.setattr(typst_api, "rate_limiter", _NoopRateLimiter())
+    monkeypatch.setattr(typst_api.settings, "TYPST_COMPILE_USE_CELERY", True)
+    monkeypatch.setattr(typst_api, "get_note", _fake_get_note)
+    monkeypatch.setattr(typst_api, "compile_note_pdf", _forbid_local_compile)
+    monkeypatch.setattr(typst_api.compile_typst_note, "delay", lambda _nid: _FakeResult())
+
+    with pytest.raises(HTTPException) as exc_info:
+        asyncio.run(typst_api.api_compile_pdf(8, db=object(), current_user={"id": 1}))
+    assert exc_info.value.status_code == expected_status

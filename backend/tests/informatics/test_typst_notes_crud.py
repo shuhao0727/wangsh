@@ -131,3 +131,180 @@ def test_compile_note_pdf_rejects_deleted_note_before_compilation():
         assert "笔记已删除" in str(exc)
     else:
         raise AssertionError("deleted note should not compile")
+
+
+def test_extract_typst_toc_ignores_fences_and_strips_labels():
+    from app.services.informatics.typst_note_state import extract_typst_toc
+
+    src = (
+        "= 第一章 图论 <sec:graph>\n"
+        "== 最短路\n"
+        "```typst\n"
+        "= 围栏内假标题\n"
+        "== 也不应提取\n"
+        "```\n"
+        "=== Dijkstra <algo:dijk>\n"
+        "==== 堆优化\n"
+    )
+    assert extract_typst_toc(src) == [
+        {"level": 1, "text": "第一章 图论"},
+        {"level": 2, "text": "最短路"},
+        {"level": 3, "text": "Dijkstra"},
+        {"level": 4, "text": "堆优化"},
+    ]
+
+
+def test_admin_asset_upsert_and_delete_invalidate_note_compile_cache():
+    class ScalarResult:
+        def __init__(self, *, items=None, scalar=None):
+            self._items = list(items or [])
+            self._scalar = scalar
+
+        def scalars(self):
+            return self
+
+        def all(self):
+            return list(self._items)
+
+        def scalar_one_or_none(self):
+            return self._scalar
+
+    existing_asset = SimpleNamespace(
+        id=11, note_id=5, path="image/old.png", mime="image/png",
+        content=b"OLD", sha256="a" * 64, size_bytes=3, uploaded_by_id=1,
+    )
+
+    class DB:
+        def __init__(self):
+            self.executed = []
+            self.deleted = []
+            self.commits = 0
+
+        async def execute(self, stmt):
+            sql = str(stmt)
+            self.executed.append(sql)
+            if "SELECT inf_typst_assets" in sql:
+                return ScalarResult(items=[existing_asset], scalar=existing_asset)
+            return ScalarResult()
+
+        async def delete(self, obj):
+            self.deleted.append(obj)
+
+        async def commit(self):
+            self.commits += 1
+
+        async def refresh(self, _obj):
+            pass
+
+    db1 = DB()
+    asyncio.run(typst_notes.upsert_asset(db1, note_id=5, path="image/old.png", mime="image/png", content=b"NEW"))
+    assert any("UPDATE inf_typst_notes" in sql and "compiled_hash" in sql for sql in db1.executed)
+
+    db2 = DB()
+    asyncio.run(typst_notes.delete_asset(db2, note_id=5, asset_id=11))
+    assert any("UPDATE inf_typst_notes" in sql and "compiled_hash" in sql for sql in db2.executed)
+    assert existing_asset in db2.deleted
+
+
+def test_style_update_invalidates_referencing_notes(monkeypatch):
+    from app.services.informatics import typst_styles
+
+    style = SimpleNamespace(key="my_style", title="Default", content="OLD", sort_order=0)
+    cleaned_rels = []
+
+    async def _fake_cleanup(rels):
+        cleaned_rels.append(list(rels))
+
+    monkeypatch.setattr(typst_styles, "_cleanup_pdf_rels", _fake_cleanup)
+
+    class Result:
+        def __init__(self, *, scalar=None, rows=None):
+            self._scalar = scalar
+            self._rows = list(rows or [])
+
+        def scalar_one_or_none(self):
+            return self._scalar
+
+        def all(self):
+            return list(self._rows)
+
+    class DB:
+        def __init__(self):
+            self.executed = []
+            self.update_params = {}
+
+        async def execute(self, stmt):
+            sql = str(stmt)
+            self.executed.append(sql)
+            if "FROM inf_typst_styles" in sql:
+                return Result(scalar=style)
+            if "FROM inf_typst_notes" in sql:
+                return Result(
+                    rows=[
+                        (1, "1/a.pdf", {"main.typ": "= Uses DB style"}),
+                        (2, "2/b.pdf", {"main.typ": "= Custom style", "style/my_style.typ": "#set text(size: 12pt)"}),
+                    ]
+                )
+            if "UPDATE inf_typst_notes" in sql:
+                self.update_params = dict(getattr(stmt.compile(), "params", {}) or {})
+            return Result(rows=[])
+
+        async def commit(self):
+            pass
+
+        async def refresh(self, _obj):
+            pass
+
+    db = DB()
+    asyncio.run(typst_styles.update_style(db, key="my_style", content="NEW_STYLE"))
+    assert any("UPDATE inf_typst_notes" in sql and "compiled_hash" in sql for sql in db.executed)
+    assert cleaned_rels == [["1/a.pdf"]]
+    bound_values = []
+    for val in db.update_params.values():
+        if isinstance(val, (list, tuple, set)):
+            bound_values.extend(val)
+        elif val is not None:
+            bound_values.append(val)
+    assert 1 in bound_values
+    assert 2 not in bound_values
+
+
+def test_compile_job_cancel_rejects_unknown_and_revokes_registered(monkeypatch):
+    from fastapi import HTTPException
+    from app.api.endpoints.informatics import typst_notes as typst_api
+    from app.api.endpoints.informatics import typst_compile_helpers as compile_helpers
+
+    revoked = []
+    monkeypatch.setattr(typst_api.celery, "control", SimpleNamespace(revoke=lambda jid, terminate=True: revoked.append((jid, terminate))))
+    compile_helpers._known_compile_jobs.clear()
+
+    try:
+        asyncio.run(typst_api.api_compile_job_cancel("unknown-job", _={"id": 1}))
+    except HTTPException as exc:
+        assert exc.status_code == 404
+    else:
+        raise AssertionError("unknown job_id should return 404")
+
+    asyncio.run(compile_helpers.register_compile_job("known-job-1", 42))
+    res = asyncio.run(typst_api.api_compile_job_cancel("known-job-1", _={"id": 1}))
+    assert res == {"success": True, "job_id": "known-job-1"}
+    assert revoked == [("known-job-1", True)]
+
+
+def test_admin_list_rejects_negative_skip():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.api.endpoints.informatics import typst_notes as typst_api
+    from app.core.deps import get_db, require_staff
+
+    app = FastAPI()
+    app.include_router(typst_api.router)
+    app.dependency_overrides[require_staff] = lambda: {"id": 1, "role_code": "admin"}
+
+    async def _fake_db():
+        yield SimpleNamespace()
+
+    app.dependency_overrides[get_db] = _fake_db
+    client = TestClient(app)
+    res = client.get("/informatics/typst-notes?skip=-1")
+    assert res.status_code == 422

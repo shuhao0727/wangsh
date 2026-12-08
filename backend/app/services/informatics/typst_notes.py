@@ -4,36 +4,49 @@ import shutil
 import subprocess
 import tempfile
 import time
+import weakref
 from datetime import datetime
 from typing import List, Optional, Tuple
 from pathlib import Path
 
-from sqlalchemy import delete, select, update, func, cast, Integer
+from sqlalchemy import delete, inspect as sa_inspect, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from loguru import logger
 from app.core.config import settings
 from app.utils.cache import cache
 from app.utils.typst_pdf_storage import abs_pdf_path, pdf_rel_path, write_pdf_bytes
-from app.utils.typst_asset_validation import normalize_asset_path
-from app.models.informatics.github_sync_source import InformaticsGithubSyncSource
 from app.models.informatics.typst_note import TypstNote
 from app.models.informatics.typst_asset import TypstAsset
+from app.services.informatics.typst_assets import (  # noqa: F401
+    deactivate_sync_source as _deactivate_sync_source,
+    delete_asset,
+    get_asset,
+    list_assets,
+    remove_pdf_file_if_different as _remove_old_pdf_file,
+    upsert_asset,
+)
+from app.services.informatics.typst_note_queries import (  # noqa: F401
+    get_active_source_path_map,
+    list_notes,
+    list_published_notes,
+)
 from app.services.informatics.typst_note_state import (
     apply_note_updates as _apply_note_updates,
     canonical_compile_assets,
     clear_compile_cache_metadata as _clear_compile_cache_metadata,
     compile_input_hash as _compile_input_hash,
     compile_inputs_changed as _compile_inputs_changed,
-    sha256_bytes_hex as _sha256_bytes_hex,
+    extract_typst_toc,
 )
 from app.services.informatics.typst_project_files import (
     write_project_files as _write_project_files,
 )
+from app.services.informatics.typst_pdf_ready import load_note_asset_digest_refs
 from app.services.informatics.typst_styles import read_resource_style
 from app.models.informatics.typst_style import TypstStyle
 
-_compile_locks: dict[int, asyncio.Lock] = {}
+_compile_locks: weakref.WeakValueDictionary[int, asyncio.Lock] = weakref.WeakValueDictionary()
 _compile_semaphore = asyncio.Semaphore(max(1, int(getattr(settings, "TYPST_COMPILE_MAX_CONCURRENCY", 2))))
 # 单次 typst 编译超时秒数：防止恶意/超大 .typ 文件无限阻塞编译并发槽（仅 2 并发）
 TYPST_COMPILE_TIMEOUT_SECONDS = max(1, int(getattr(settings, "TYPST_COMPILE_TIMEOUT_SECONDS", 120)))
@@ -43,6 +56,55 @@ class TypstNoteDeletedError(RuntimeError):
     pass
 
 
+class TypstCompileError(RuntimeError):
+    """Deterministic Typst compilation failure (syntax, missing entry/compiler, timeout)."""
+
+
+class TypstCompileTimeoutError(TypstCompileError):
+    pass
+
+
+class TypstCompilerUnavailableError(TypstCompileError):
+    pass
+
+
+def _get_compile_lock(note_id: int) -> asyncio.Lock:
+    lock = _compile_locks.get(note_id)
+    if lock is None:
+        lock = asyncio.Lock()
+        _compile_locks[note_id] = lock
+    return lock
+
+
+async def _resolve_compile_assets(
+    db: AsyncSession, note: TypstNote, assets_override: Optional[list], *, load_content: bool = True
+) -> List[TypstAsset]:
+    if assets_override is not None:
+        return list(assets_override)
+    if note.id:
+        if not load_content:
+            return await load_note_asset_digest_refs(db, int(note.id))
+        res = await db.execute(select(TypstAsset).where(TypstAsset.note_id == note.id))
+        return list(res.scalars().all())
+    return []
+
+
+async def _resolve_compile_style_text(db: AsyncSession, style_key: str, files: dict) -> str:
+    has_project_style = bool(str(files.get("style/my_style.typ") or "").strip())
+    if has_project_style:
+        return ""
+    res = await db.execute(select(TypstStyle).where(TypstStyle.key == style_key))
+    style = res.scalar_one_or_none()
+    style_text = (style.content if style else "") or ""
+    if style_text.strip():
+        return style_text
+    # 防御性兜底：style_key 来自 DB，历史数据可能含非法字符，回退为空样式文本
+    try:
+        return read_resource_style(key=style_key)
+    except ValueError:
+        return ""
+
+
 async def _load_note_compile_inputs(
     db: AsyncSession,
     note: TypstNote,
@@ -50,37 +112,23 @@ async def _load_note_compile_inputs(
     files_override: Optional[dict] = None,
     entry_path_override: Optional[str] = None,
     assets_override: Optional[list] = None,
+    load_content: bool = True,
 ) -> tuple[List[TypstAsset], dict, str, str, str]:
-    if assets_override is not None:
-        assets: List[TypstAsset] = list(assets_override)
-    elif note.id:
-        assets = list((await db.execute(select(TypstAsset).where(TypstAsset.note_id == note.id))).scalars().all())
-    else:
-        assets = []
+    assets = await _resolve_compile_assets(db, note, assets_override, load_content=load_content)
     if files_override is not None:
         files = dict(files_override)
     else:
         files = dict(note.files) if isinstance(note.files, dict) else {"main.typ": note.content_typst or ""}
     entry_path = entry_path_override if entry_path_override is not None else (note.entry_path or "main.typ")
     style_key = note.style_key or "my_style"
-    style_text = ""
-    has_project_style = bool(str(files.get("style/my_style.typ") or "").strip())
-    if not has_project_style:
-        res = await db.execute(select(TypstStyle).where(TypstStyle.key == style_key))
-        style = res.scalar_one_or_none()
-        style_text = (style.content if style else "") or ""
-        if not style_text.strip():
-            # 防御性兜底：style_key 来自 DB，历史数据可能含非法字符，回退为空样式文本
-            try:
-                style_text = read_resource_style(key=style_key)
-            except ValueError:
-                style_text = ""
-
+    style_text = await _resolve_compile_style_text(db, style_key, files)
     return canonical_compile_assets(assets), files, entry_path, style_key, style_text
 
 
 async def compute_note_compile_hash(db: AsyncSession, note: TypstNote) -> str:
-    assets, files, entry_path, style_key, style_text = await _load_note_compile_inputs(db, note)
+    assets, files, entry_path, style_key, style_text = await _load_note_compile_inputs(
+        db, note, load_content=False
+    )
     return _compile_input_hash(
         assets=assets, files=files, entry_path=entry_path, style_key=style_key, style_text=style_text,
     )
@@ -96,79 +144,68 @@ async def _lock_note_for_compile(db: AsyncSession, note: TypstNote) -> TypstNote
     return locked_note
 
 
-def _title_natural_order():
-    """按标题中的数字前缀自然排序，如 1.1, 1.2, ..., 1.10, 2.1"""
-    major = cast(func.coalesce(func.nullif(func.substring(TypstNote.title, r'^(\d+)'), ''), '999999'), Integer)
-    minor = cast(func.coalesce(func.nullif(func.substring(TypstNote.title, r'^\d+\.(\d+)'), ''), '0'), Integer)
-    return [major, minor, TypstNote.title]
-
-
-async def list_notes(
-    db: AsyncSession,
-    skip: int = 0,
-    limit: int = 50,
-    search: Optional[str] = None,
-) -> List[TypstNote]:
-    stmt = select(TypstNote).where(TypstNote.is_deleted.is_(False))
-    if search:
-        like = f"%{search.strip()}%"
-        stmt = stmt.where(TypstNote.title.ilike(like))
-    stmt = stmt.order_by(*_title_natural_order()).offset(skip).limit(limit)
-    res = await db.execute(stmt)
-    return list(res.scalars().all())
-
-
-async def list_published_notes(
-    db: AsyncSession,
-    skip: int = 0,
-    limit: int = 50,
-    search: Optional[str] = None,
-) -> List[TypstNote]:
-    stmt = select(TypstNote).where(
-        TypstNote.is_deleted.is_(False),
-        TypstNote.published.is_(True),
-    )
-    if search:
-        like = f"%{search.strip()}%"
-        stmt = stmt.where(TypstNote.title.ilike(like))
-    stmt = stmt.order_by(*_title_natural_order()).offset(skip).limit(limit)
-    res = await db.execute(stmt)
-    return list(res.scalars().all())
-
-
 async def get_note(db: AsyncSession, note_id: int) -> Optional[TypstNote]:
     stmt = select(TypstNote).where(TypstNote.id == note_id, TypstNote.is_deleted.is_(False))
     res = await db.execute(stmt)
     return res.scalar_one_or_none()
 
 
-async def create_note(db: AsyncSession, title: str, content_typst: str, created_by_id: Optional[int]) -> TypstNote:
-    files = {"main.typ": content_typst or ""} if content_typst is not None else {"main.typ": ""}
-    note = TypstNote(
+def _build_new_note_model(
+    *,
+    title: str,
+    content_typst: str,
+    created_by_id: Optional[int],
+    summary: str,
+    category_path: str,
+    published: bool,
+    style_key: str,
+    entry_path: str,
+    files: Optional[dict],
+    toc: Optional[list],
+) -> TypstNote:
+    resolved_entry = entry_path or "main.typ"
+    resolved_files = dict(files) if isinstance(files, dict) else {"main.typ": content_typst or ""}
+    entry_source = resolved_files.get(resolved_entry) or resolved_files.get("main.typ") or ""
+    resolved_content = content_typst if content_typst else str(entry_source)
+    resolved_toc = list(toc) if toc is not None else extract_typst_toc(str(entry_source or resolved_content))
+    return TypstNote(
         title=title,
-        category_path="",
-        content_typst=content_typst,
-        entry_path="main.typ",
-        files=files,
-        toc=[],
+        summary=summary or "",
+        category_path=category_path or "",
+        published=bool(published),
+        published_at=datetime.now() if published else None,
+        style_key=style_key or "my_style",
+        entry_path=resolved_entry,
+        content_typst=resolved_content,
+        files=resolved_files,
+        toc=resolved_toc,
         created_by_id=created_by_id,
+    )
+
+
+async def create_note(
+    db: AsyncSession,
+    title: str,
+    content_typst: str,
+    created_by_id: Optional[int],
+    *,
+    summary: str = "",
+    category_path: str = "",
+    published: bool = False,
+    style_key: str = "my_style",
+    entry_path: str = "main.typ",
+    files: Optional[dict] = None,
+    toc: Optional[list] = None,
+) -> TypstNote:
+    note = _build_new_note_model(
+        title=title, content_typst=content_typst, created_by_id=created_by_id,
+        summary=summary, category_path=category_path, published=published,
+        style_key=style_key, entry_path=entry_path, files=files, toc=toc,
     )
     db.add(note)
     await db.commit()
     await db.refresh(note)
     return note
-
-
-async def _deactivate_sync_source(db: AsyncSession, note_id: Optional[int]) -> None:
-    """Stop GitHub sync from overwriting or recreating a note modified or deleted in admin."""
-    execute = getattr(db, "execute", None)
-    if not note_id or execute is None:
-        return
-    await execute(
-        update(InformaticsGithubSyncSource)
-        .where(InformaticsGithubSyncSource.note_id == int(note_id))
-        .values(is_active=False)
-    )
 
 
 def _synced_metadata_changed(
@@ -206,18 +243,9 @@ async def invalidate_note_pdf_cache(db: AsyncSession, note: TypstNote, *, remove
     """Clear compiled PDF metadata so the next compile cannot reuse stale output."""
     old_rel = getattr(note, "compiled_pdf_path", None)
     if remove_file and old_rel:
-        try:
-            old_abs = abs_pdf_path(settings.TYPST_PDF_STORAGE_DIR, old_rel)
-            if os.path.exists(old_abs):
-                await asyncio.to_thread(os.remove, old_abs)
-        except Exception:
-            pass
+        await _remove_old_pdf_file(old_rel, "")
 
-    note.compiled_hash = None
-    note.compiled_pdf_path = None
-    note.compiled_pdf_size = None
-    note.compiled_pdf = None
-    note.compiled_at = None
+    _clear_compile_cache_metadata(note)
     await db.commit()
     await db.refresh(note)
 
@@ -254,17 +282,17 @@ async def delete_note(db: AsyncSession, note: TypstNote) -> None:
 
 def _compile_typst_project_to_pdf_bytes(entry_path: str, files: dict, assets: List[TypstAsset], style_text: str) -> bytes:
     if not shutil.which("typst"):
-        raise RuntimeError("服务器未安装 typst 编译器")
+        raise TypstCompilerUnavailableError("服务器未安装 typst 编译器")
 
     with tempfile.TemporaryDirectory() as tmpdir:
         ep = _write_project_files(tmpdir=tmpdir, entry_path=entry_path, files=files, assets=assets, style_text=style_text)
         input_path = os.path.join(tmpdir, ep)
         if not os.path.exists(input_path):
-            raise RuntimeError(f"入口文件不存在: {ep}")
+            raise TypstCompileError(f"入口文件不存在: {ep}")
         output_path = os.path.join(tmpdir, "main.pdf")
 
         cmd = ["typst", "compile", input_path, output_path, "--root", tmpdir]
-        # 加 timeout 防止恶意/超大 typst 文件无限阻塞；超时抛 RuntimeError 由调用方转 HTTP 504
+        # 加 timeout 防止恶意/超大 typst 文件无限阻塞；超时抛 TypstCompileTimeoutError 由调用方转 HTTP 504
         try:
             proc = subprocess.run(
                 cmd,
@@ -272,11 +300,11 @@ def _compile_typst_project_to_pdf_bytes(entry_path: str, files: dict, assets: Li
                 text=True,
                 timeout=TYPST_COMPILE_TIMEOUT_SECONDS,
             )
-        except subprocess.TimeoutExpired:
-            raise RuntimeError(f"Typst 编译超时（{TYPST_COMPILE_TIMEOUT_SECONDS}s）")
+        except subprocess.TimeoutExpired as exc:
+            raise TypstCompileTimeoutError(f"Typst 编译超时（{TYPST_COMPILE_TIMEOUT_SECONDS}s）") from exc
         if proc.returncode != 0:
             msg = (proc.stderr or proc.stdout or "").strip()
-            raise RuntimeError(msg or "typst 编译失败")
+            raise TypstCompileError(msg or "typst 编译失败")
         with open(output_path, "rb") as f:
             return f.read()
 
@@ -289,7 +317,8 @@ async def _safe_increment_metric(key: str) -> None:
 
 
 async def _record_compile_samples(dur_ms: int, cache_hit: bool, waited_ms: Optional[int] = None) -> None:
-    await _safe_increment_metric("typst:compile:hit" if cache_hit else "typst:compile:miss")
+    if cache_hit:
+        await _safe_increment_metric("typst:compile:hit")
     try:
         limit = max(0, int(settings.TYPST_METRICS_SAMPLE_SIZE) - 1)
         client = await cache.get_client()
@@ -308,7 +337,7 @@ async def _try_load_cached_pdf(db: AsyncSession, note: TypstNote, h: str, starte
     if note.compiled_pdf_path:
         try:
             p = abs_pdf_path(settings.TYPST_PDF_STORAGE_DIR, note.compiled_pdf_path)
-            if os.path.exists(p):
+            if await asyncio.to_thread(os.path.exists, p):
                 pdf_bytes = await asyncio.to_thread(lambda: Path(p).read_bytes())
                 dur_ms = int((time.perf_counter() - started) * 1000)
                 logger.info("typst.compile ok cache_hit=true note_id={} dur_ms={} pdf_bytes={}", note.id, dur_ms, len(pdf_bytes))
@@ -353,17 +382,6 @@ async def _run_compiler_locked(
     return pdf_bytes or b"", waited_ms
 
 
-async def _remove_old_pdf_file(old_rel: Optional[str], new_rel: str) -> None:
-    if not old_rel or old_rel == new_rel:
-        return
-    try:
-        old_abs = abs_pdf_path(settings.TYPST_PDF_STORAGE_DIR, old_rel)
-        if os.path.exists(old_abs):
-            os.remove(old_abs)
-    except Exception:
-        pass
-
-
 async def persist_compiled_pdf_for_note(
     db: AsyncSession, note: TypstNote, *, compiled_hash: str, pdf_bytes: bytes
 ) -> Optional[str]:
@@ -398,7 +416,7 @@ async def compile_candidate_pdf(
 async def compile_note_pdf(db: AsyncSession, note: TypstNote, *, force: bool = False) -> Tuple[bytes, str]:
     """force skips the cache hit (compiler or fonts changed); the old PDF stays until the new one is written."""
     note = await _lock_note_for_compile(db, note)
-    lock = _compile_locks.setdefault(note.id or 0, asyncio.Lock())
+    lock = _get_compile_lock(note.id or 0)
     started = time.perf_counter()
     await _safe_increment_metric("typst:compile:total")
     async with lock:
@@ -422,12 +440,10 @@ async def compile_note_pdf(db: AsyncSession, note: TypstNote, *, force: bool = F
         return pdf_bytes, h
 
 
-async def get_cached_note_pdf(db: AsyncSession, note: TypstNote) -> Optional[bytes]:
-    """仅读取已编译的 PDF 缓存（磁盘文件 > 数据库二进制），不触发任何编译。
-
-    供公开/匿名端点使用：避免无认证用户访问未缓存笔记引发服务器编译（DoS 风险）。
-    返回 None 表示当前无可用缓存，调用方应返回 404。
-    """
+async def get_cached_note_pdf_source(
+    db: AsyncSession, note: TypstNote
+) -> Optional[Tuple[Optional[str], Optional[bytes], str]]:
+    """定位已编译的 PDF 缓存源：(disk_path, memory_bytes, etag)。"""
     try:
         current_hash = await compute_note_compile_hash(db, note)
     except Exception:
@@ -438,84 +454,40 @@ async def get_cached_note_pdf(db: AsyncSession, note: TypstNote) -> Optional[byt
         return None
     if not note.compiled_hash or note.compiled_hash != current_hash:
         return None
+    etag = f'"{note.compiled_hash}"'
 
-    # 1) 优先读取磁盘缓存文件
+    # 1) 优先定位磁盘缓存文件（交由 FileResponse 零拷贝/流式发送）
     if note.compiled_pdf_path:
         try:
             p = abs_pdf_path(settings.TYPST_PDF_STORAGE_DIR, note.compiled_pdf_path)
-            if os.path.exists(p):
-                return await asyncio.to_thread(lambda: Path(p).read_bytes())
+            if await asyncio.to_thread(os.path.exists, p):
+                return p, None, etag
         except Exception:
             pass
 
     # 2) 回退读取数据库中的二进制 PDF（注意：公开端点不回写文件缓存，避免副作用）
-    if note.compiled_pdf:
+    state = sa_inspect(note, raiseerr=False)
+    if (state is None or "compiled_pdf" not in state.unloaded) and note.compiled_pdf:
         try:
-            return bytes(note.compiled_pdf)
+            return None, bytes(note.compiled_pdf), etag
         except Exception:
             pass
 
     return None
 
 
-async def list_assets(db: AsyncSession, note_id: int) -> List[TypstAsset]:
-    res = await db.execute(select(TypstAsset).where(TypstAsset.note_id == note_id).order_by(TypstAsset.created_at.desc()))
-    return list(res.scalars().all())
+async def get_cached_note_pdf(db: AsyncSession, note: TypstNote) -> Optional[bytes]:
+    """仅读取已编译的 PDF 缓存（磁盘文件 > 数据库二进制），不触发任何编译。
 
-
-async def upsert_asset(
-    db: AsyncSession, note_id: int, path: str, mime: str, content: bytes,
-    uploaded_by_id: int | None = None, *, from_sync: bool = False,
-) -> TypstAsset:
-    safe_path = normalize_asset_path(path)
-    sha256 = _sha256_bytes_hex(content or b"")
-    size_bytes = int(len(content or b""))
-    res = await db.execute(
-        select(TypstAsset)
-        .where(TypstAsset.note_id == note_id, TypstAsset.path == safe_path)
-        .order_by(TypstAsset.id.asc())
-    )
-    existing_assets = list(res.scalars().all())
-    if not from_sync:
-        await _deactivate_sync_source(db, note_id)
-    if existing_assets:
-        existing = existing_assets[0]
-        for duplicate in existing_assets[1:]:
-            await db.delete(duplicate)
-        if len(existing_assets) > 1:
-            logger.warning(
-                "typst.asset duplicate rows repaired note_id={} path={} kept_id={} removed={}",
-                note_id, safe_path, existing.id, len(existing_assets) - 1,
-            )
-        existing.mime = mime
-        existing.content = content
-        existing.sha256 = sha256
-        existing.size_bytes = size_bytes
-        existing.uploaded_by_id = uploaded_by_id
-        await db.commit()
-        await db.refresh(existing)
-        return existing
-    asset = TypstAsset(
-        note_id=note_id, path=safe_path, mime=mime, content=content,
-        sha256=sha256, size_bytes=size_bytes, uploaded_by_id=uploaded_by_id,
-    )
-    db.add(asset)
-    await db.commit()
-    await db.refresh(asset)
-    return asset
-
-
-async def delete_asset(db: AsyncSession, note_id: int, asset_id: int, *, from_sync: bool = False) -> None:
-    res = await db.execute(select(TypstAsset).where(TypstAsset.id == asset_id, TypstAsset.note_id == note_id))
-    asset = res.scalar_one_or_none()
-    if not asset:
-        return
-    if not from_sync:
-        await _deactivate_sync_source(db, note_id)
-    await db.delete(asset)
-    await db.commit()
-
-
-async def get_asset(db: AsyncSession, note_id: int, asset_id: int) -> Optional[TypstAsset]:
-    res = await db.execute(select(TypstAsset).where(TypstAsset.id == asset_id, TypstAsset.note_id == note_id))
-    return res.scalar_one_or_none()
+    供公开/匿名端点或轻量校验使用：避免引发服务器编译（DoS 风险）。
+    返回 None 表示当前无可用缓存。
+    """
+    source = await get_cached_note_pdf_source(db, note)
+    if source is None:
+        return None
+    disk_path, pdf_bytes, _ = source
+    if pdf_bytes is not None:
+        return pdf_bytes
+    if disk_path:
+        return await asyncio.to_thread(lambda: Path(disk_path).read_bytes())
+    return None

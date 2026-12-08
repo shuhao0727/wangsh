@@ -32,6 +32,7 @@ from app.services.informatics.github_sync_manifest import (  # noqa: F401
     relocate_colliding_sources_atomically,
     summarize_manifest_error,
 )
+from app.services.informatics.typst_note_state import extract_typst_toc
 from app.services.informatics.typst_notes import (
     _remove_old_pdf_file,
     compile_candidate_pdf,
@@ -423,7 +424,7 @@ async def create_new_note_atomically(
         content_typst=normalized,
         entry_path="main.typ",
         files=cand_files,
-        toc=[],
+        toc=extract_typst_toc(normalized),
         published=True,
         created_by_id=uploaded_by_id,
     )
@@ -432,22 +433,13 @@ async def create_new_note_atomically(
     note_id = int(note.id)
     for ref, data in downloaded:
         await _stage_one_asset_no_commit(
-            db,
-            note_id=note_id,
-            path=ref,
-            mime=guess_mime(ref),
-            content=data,
-            uploaded_by_id=uploaded_by_id,
+            db, note_id=note_id, path=ref, mime=guess_mime(ref),
+            content=data, uploaded_by_id=uploaded_by_id,
         )
     sync_source = InformaticsGithubSyncSource(
-        repo_owner=owner,
-        repo_name=repo,
-        branch=branch,
-        source_path=path,
-        source_sha=sha,
-        note_id=note_id,
-        is_active=True,
-        last_synced_at=datetime.now(),
+        repo_owner=owner, repo_name=repo, branch=branch,
+        source_path=path, source_sha=sha, note_id=note_id,
+        is_active=True, last_synced_at=datetime.now(),
     )
     db.add(sync_source)
     await db.flush()
@@ -517,6 +509,7 @@ async def _commit_compiled_note_transaction(
         fresh_n.files = cand["cand_files"]
         if cand["normalized"] is not None:
             fresh_n.content_typst = cand["normalized"]
+            fresh_n.toc = extract_typst_toc(cand["normalized"])
         fresh_n.compiled_hash = compiled_hash
         fresh_n.compiled_pdf_path = new_rel
         fresh_n.compiled_pdf_size = len(pdf_bytes)

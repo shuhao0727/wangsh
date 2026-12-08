@@ -2253,3 +2253,38 @@ def test_task_failure_identifies_its_exact_manifest_run(monkeypatch, tmp_path):
             assert await db.scalar(select(TypstNote.id)) is not None
 
     asyncio.run(scenario())
+
+
+def test_github_sync_populates_toc_without_triggering_local_edit_guard(monkeypatch, tmp_path):
+    async def scenario():
+        path = "chapters/01-intro/01.typ"
+        client = FakeGitHubClient({
+            path: "= 导论\n== 时间复杂度 <sec:tc>\n```\n= 注释标题\n```\n".encode("utf-8"),
+        })
+        _install_fake_env(monkeypatch, tmp_path, client)
+        async with isolated_db() as factory, factory() as db:
+            run1 = await github_sync.run_github_sync(db, trigger_type="manual")
+            assert run1.status == "success"
+            assert run1.created_count == 1
+            note = await db.scalar(select(TypstNote))
+            assert note is not None
+            assert note.toc == [
+                {"level": 1, "text": "导论"},
+                {"level": 2, "text": "时间复杂度"},
+            ]
+            assert github_sync.note_has_local_only_edits(note) is False
+
+            client.set_files({
+                path: "= 导论\n== 空间复杂度\n".encode("utf-8"),
+            })
+            run2 = await github_sync.run_github_sync(db, trigger_type="manual")
+            assert run2.status == "success"
+            assert run2.updated_count == 1
+            await db.refresh(note)
+            assert note.toc == [
+                {"level": 1, "text": "导论"},
+                {"level": 2, "text": "空间复杂度"},
+            ]
+            assert github_sync.note_has_local_only_edits(note) is False
+
+    asyncio.run(scenario())

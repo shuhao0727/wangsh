@@ -1,3 +1,4 @@
+import asyncio
 import os
 import time
 
@@ -33,35 +34,29 @@ def _count_missing_referenced(root: str, referenced: set[str]) -> int:
     return missing
 
 
-async def cleanup_unreferenced_pdfs(
-    db: AsyncSession,
-    retention_days: int,
-    dry_run: bool,
-    *,
-    min_age_seconds: int | None = None,
-) -> dict:
-    """Remove PDFs no note references. Fresh files are kept: a compile writes the
-    file before committing its path, so min_age_seconds must cover that window."""
-    root = os.path.abspath(settings.TYPST_PDF_STORAGE_DIR)
-    age = min_age_seconds if min_age_seconds is not None else max(0, int(retention_days)) * 86400
-    cutoff = time.time() - max(0, int(age))
+def _is_cleanup_target(fn: str) -> bool:
+    # write_pdf_bytes leaves pdf_*.tmp behind only when a worker dies mid-write.
+    is_tmp = fn.startswith("pdf_") and fn.endswith(".tmp")
+    return fn.lower().endswith(".pdf") or is_tmp
 
-    res = await db.execute(select(TypstNote.compiled_pdf_path).where(TypstNote.compiled_pdf_path.isnot(None)))
-    referenced = {str(x[0]) for x in res.all() if x and x[0]}
+
+def _scan_and_prune_sync(
+    root: str,
+    referenced: set[str],
+    cutoff: float,
+    dry_run: bool,
+) -> tuple[int, int, int, int, int, list[str]]:
+    if not os.path.exists(root):
+        return 0, 0, 0, 0, 0, []
 
     removed = 0
     kept = 0
     scanned = 0
     errors: list[str] = []
 
-    if not os.path.exists(root):
-        return {"root": root, "dry_run": dry_run, "retention_days": retention_days, "scanned": 0, "kept": 0, "removed": 0, "errors": []}
-
     for dirpath, _, filenames in os.walk(root):
         for fn in filenames:
-            # write_pdf_bytes leaves pdf_*.tmp behind only when a worker dies mid-write.
-            is_tmp = fn.startswith("pdf_") and fn.endswith(".tmp")
-            if not fn.lower().endswith(".pdf") and not is_tmp:
+            if not _is_cleanup_target(fn):
                 continue
             scanned += 1
             abs_path = os.path.join(dirpath, fn)
@@ -78,7 +73,28 @@ async def cleanup_unreferenced_pdfs(
 
     removed_dirs = 0 if dry_run else _remove_empty_dirs(root, errors)
     missing_referenced = _count_missing_referenced(root, referenced)
+    return scanned, kept, removed, removed_dirs, missing_referenced, errors
 
+
+async def cleanup_unreferenced_pdfs(
+    db: AsyncSession,
+    retention_days: int,
+    dry_run: bool,
+    *,
+    min_age_seconds: int | None = None,
+) -> dict:
+    """Remove PDFs no note references. Fresh files are kept: a compile writes the
+    file before committing its path, so min_age_seconds must cover that window."""
+    root = os.path.abspath(settings.TYPST_PDF_STORAGE_DIR)
+    age = min_age_seconds if min_age_seconds is not None else max(0, int(retention_days)) * 86400
+    cutoff = time.time() - max(0, int(age))
+
+    res = await db.execute(select(TypstNote.compiled_pdf_path).where(TypstNote.compiled_pdf_path.isnot(None)))
+    referenced = {str(x[0]) for x in res.all() if x and x[0]}
+
+    scanned, kept, removed, removed_dirs, missing_referenced, errors = await asyncio.to_thread(
+        _scan_and_prune_sync, root, referenced, cutoff, dry_run,
+    )
     return {
         "root": root,
         "dry_run": dry_run,
@@ -91,4 +107,3 @@ async def cleanup_unreferenced_pdfs(
         "missing_referenced_sampled": missing_referenced,
         "errors": errors[:50],
     }
-
