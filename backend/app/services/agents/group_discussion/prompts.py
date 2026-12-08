@@ -4,19 +4,31 @@ Group Discussion 提示词模块
 包含所有提示词生成函数。
 """
 
-from typing import List
+from typing import List, Optional
 
 from app.models.agents.group_discussion import GroupDiscussionSession
 
 
-def _default_prompt(session: GroupDiscussionSession, analysis_type: str, content: str) -> str:
-    """生成默认分析提示词"""
+def _default_prompt(
+    session: GroupDiscussionSession,
+    analysis_type: str,
+    content: str,
+    *,
+    custom_prompt: Optional[str] = None,
+) -> str:
+    """生成讨论分析提示词（支持附加自定义指令，同时保留讨论原文）。"""
     ctx = (
         f"你是一位经验丰富的教学分析助手，擅长从学生讨论中发现深层学习问题。\n"
         f"讨论日期：{session.session_date}\n"
         f"班级：{getattr(session, 'class_name', '')}\n"
         f"组号：{session.group_no}\n\n"
     )
+    transcript = content or "（无讨论记录）"
+    cleaned_custom = (custom_prompt or "").strip()
+    if cleaned_custom:
+        if "{content}" in cleaned_custom:
+            return f"{ctx}{cleaned_custom.replace('{content}', transcript)}\n"
+        return f"{ctx}{cleaned_custom}\n\n讨论记录如下（按时间顺序）：\n{transcript}\n"
     if analysis_type == "learning_topics":
         task = (
             "请深入分析本次讨论的学习主题，输出 Markdown 格式：\n\n"
@@ -71,8 +83,23 @@ def _default_prompt(session: GroupDiscussionSession, analysis_type: str, content
     return f"{ctx}{task}\n讨论记录如下（按时间顺序）：\n{content}\n"
 
 
-def _default_compare_prompt(*, bucket_seconds: int, content: str) -> str:
-    """生成对比分析提示词"""
+def _default_compare_prompt(
+    *,
+    bucket_seconds: int,
+    content: str,
+    custom_prompt: Optional[str] = None,
+) -> str:
+    """生成对比分析提示词（支持附加自定义指令，同时保留时间桶讨论原文）。"""
+    transcript = content or "（无讨论记录）"
+    cleaned_custom = (custom_prompt or "").strip()
+    if cleaned_custom:
+        if "{content}" in cleaned_custom:
+            return cleaned_custom.replace("{content}", transcript) + "\n"
+        return (
+            f"{cleaned_custom}\n\n"
+            f"以下为按时间桶（每{bucket_seconds}秒）汇总的多组讨论记录：\n"
+            f"{transcript}\n"
+        )
     return (
         "你是一位教学数据分析专家，擅长横向对比多个小组的讨论质量。\n"
         f"请基于下面按时间桶（每{bucket_seconds}秒）汇总的多组讨论记录，输出 Markdown 格式：\n\n"
@@ -118,12 +145,23 @@ def _student_profile_prompt(
     )
 
 
-def _cross_system_prompt(discussion_summary: str, agent_questions: str) -> str:
-    """生成跨系统分析提示词"""
-    return (
+def _cross_system_prompt(
+    discussion_summary: str,
+    agent_questions: str,
+    *,
+    custom_prompt: Optional[str] = None,
+) -> str:
+    """生成跨系统分析提示词（支持附加自定义指令，同时保留讨论与 AI 提问原文）。"""
+    header = (
         "你是一位教学数据分析专家。以下是同一班级学生在同一时间段的两类学习数据。\n\n"
         f"【小组讨论记录摘要】\n{discussion_summary}\n\n"
         f"【AI 智能体提问记录】\n{agent_questions}\n\n"
+    )
+    cleaned_custom = (custom_prompt or "").strip()
+    if cleaned_custom:
+        return f"{header}{cleaned_custom}\n"
+    return (
+        f"{header}"
         "请输出 Markdown 格式的跨系统关联分析：\n\n"
         "## 一、话题关联\n"
         "小组讨论的热点话题与 AI 提问的热门问题是否一致？哪些话题只在讨论中出现？哪些只在 AI 提问中出现？\n\n"

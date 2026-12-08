@@ -18,15 +18,15 @@ def _make_agent(
     )
 
 
-def test_resolve_credentials_fallbacks_to_openrouter_when_endpoint_missing(monkeypatch):
+def test_resolve_credentials_does_not_fallback_when_endpoint_missing(monkeypatch):
     monkeypatch.setattr(common.settings, "OPENROUTER_API_URL", "https://openrouter.ai/api/v1")
     monkeypatch.setattr(common.settings, "OPENROUTER_API_KEY", "sk-or-global")
 
     agent = _make_agent(api_endpoint=None, api_key=None)
     endpoint, api_key = common.resolve_credentials(agent)
 
-    assert endpoint == "https://openrouter.ai/api/v1"
-    assert api_key == "sk-or-global"
+    assert endpoint == ""
+    assert api_key is None
 
 
 def test_resolve_credentials_does_not_apply_openrouter_key_to_siliconflow(monkeypatch):

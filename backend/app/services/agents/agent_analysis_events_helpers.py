@@ -41,7 +41,7 @@ def _detect_question_type(text_value: str) -> str:
         return "debug"
     if re.search(r"为什么|原理|区别|对比|关系|本质", t):
         return "follow_up"
-    if re.search(r"能不能|是否|一定|必须|合理|更好|评价|判断", t):
+    if re.search(r"是否合理|合不合理|合理吗|优缺点|评价|质疑|为什么一定|一定对吗|必须吗|有局限|有什么局限|弊端|反例|不对吧|真的吗|更合理", t):
         return "challenge"
     if re.search(r"如果|换成|迁移|别的|其他|类似|扩展到", t):
         return "transfer"
@@ -49,7 +49,7 @@ def _detect_question_type(text_value: str) -> str:
         return "apply"
     if re.search(r"还可以|进一步|进阶|拓展|扩展|延伸", t):
         return "extend"
-    if re.search(r"是什么|什么意思|不懂|解释|说明|举例|例子|示例", t):
+    if re.search(r"是什么|什么意思|不懂|解释|说明|举例|例子|示例|能不能|能否|可不可以|是否|是不是|会不会", t):
         return "clarify"
     return "follow_up"
 
@@ -58,13 +58,13 @@ def _detect_bloom_level(text_value: str, question_type: str) -> str:
     t = _normalize_text(text_value)
     if question_type in {"transfer", "extend"} or re.search(r"设计|创造|生成|扩展|改造", t):
         return "创造"
-    if question_type == "challenge" or re.search(r"评价|更好|优缺点|合理|判断", t):
+    if question_type == "challenge" or re.search(r"评价|评估|优缺点|更好|合不合理|是否合理|值不值得|利弊", t):
         return "评价"
     if re.search(r"区别|对比|为什么|原因|关系|原理|分析", t):
         return "分析"
     if question_type in {"apply", "debug"} or re.search(r"怎么写|如何实现|实现|运行|报错|调试|使用|代码|程序", t):
         return "应用"
-    if re.search(r"解释|理解|什么意思|举例|例子|示例|说明", t):
+    if re.search(r"解释|理解|什么意思|举例|例子|示例|说明|能不能|能否|可不可以|是否|是不是|会不会", t):
         return "理解"
     if re.search(r"是什么|定义|概念|知道|了解", t):
         return "记忆"
@@ -146,13 +146,16 @@ def _prompt_echo_score(content: str, task_sheet: str) -> float:
     if compact_content in compact_task or compact_task in compact_content:
         shorter = min(len(compact_content), len(compact_task))
         longer = max(len(compact_content), len(compact_task))
-        return min(0.98, shorter / max(1, longer) + 0.25)
+        # 短句偶然命中长任务单子串时不再叠加 +0.25，避免误伤真提问。
+        boost = 0.25 if shorter / max(1, longer) >= 0.4 else 0.0
+        return min(0.98, shorter / max(1, longer) + boost)
     ratio = SequenceMatcher(None, compact_content, compact_task).ratio()
-    # 任务单较长时，字符级 ratio 会被少量学生改写稀释；再补一个有序词片段信号。
+    # 使用 Dice 系数替代按较小分母缩放，避免短真问题与长任务单共享关键词时被放大。
     content_ngrams = {compact_content[i : i + 3] for i in range(max(0, len(compact_content) - 2))}
     task_ngrams = {compact_task[i : i + 3] for i in range(max(0, len(compact_task) - 2))}
-    ngram_overlap = len(content_ngrams & task_ngrams) / max(1, min(len(content_ngrams), len(task_ngrams)))
-    return max(ratio, ngram_overlap * 0.85)
+    denom = len(content_ngrams) + len(task_ngrams)
+    dice_overlap = (2.0 * len(content_ngrams & task_ngrams) / denom) if denom > 0 else 0.0
+    return max(ratio, dice_overlap * 0.90)
 
 
 def _looks_like_prompt_echo(event: ConversationEvent, task_sheet: str) -> bool:
@@ -160,12 +163,14 @@ def _looks_like_prompt_echo(event: ConversationEvent, task_sheet: str) -> bool:
     compact = _compact_for_match(text_value)
     if len(compact) < 30:
         return False
-    if task_sheet and _prompt_echo_score(text_value, task_sheet) >= 0.55:
-        # 带有明确疑问/报错信号的长文本通常是"引用任务单后提问"，仍保留为有效问题。
-        if not _has_question_signal(text_value):
+    if task_sheet:
+        score = _prompt_echo_score(text_value, task_sheet)
+        has_question = _has_question_signal(text_value)
+        compact_task = _compact_for_match(task_sheet)
+        is_short_question = has_question and len(compact) < max(45, int(len(compact_task) * 0.65))
+        if score >= 0.82 and not is_short_question:
             return True
-        # 任务单几乎原样粘贴，且问题信号只出现在复制的题干中，也按回声处理。
-        if _prompt_echo_score(text_value, task_sheet) >= 0.82:
+        if score >= 0.55 and not has_question:
             return True
     prompt_markers = r"任务单|题目|练习|要求|请完成|输入|输出|示例|编写|实现以下|代码如下"
     if len(compact) >= 140 and re.search(prompt_markers, text_value, re.I) and not _has_question_signal(text_value):

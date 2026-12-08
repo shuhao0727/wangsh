@@ -33,6 +33,15 @@ async def _archive_old_conversations_async(days: int) -> dict:
                 ),
                 {"cutoff": cutoff}
             )
+            await db.execute(
+                text(
+                    "UPDATE znt_conversation_sessions "
+                    "SET is_archived = TRUE, archived_at = NOW() "
+                    "WHERE last_message_at < :cutoff "
+                    "AND is_archived = FALSE"
+                ),
+                {"cutoff": cutoff}
+            )
             await db.commit()
 
             archived_count = result.rowcount

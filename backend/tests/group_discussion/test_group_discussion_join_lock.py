@@ -136,3 +136,37 @@ def test_join_endpoint_sets_lock_after_success(monkeypatch):
     assert resp.session_id == 55
     assert called["set_lock"] is True
     assert called["group_no"] == "8"
+
+
+def test_admin_remove_member_clears_join_lock(monkeypatch):
+    monkeypatch.setattr(settings, "GROUP_DISCUSSION_REDIS_ENABLED", True, raising=False)
+    deleted_keys = []
+
+    async def fake_delete(key):
+        deleted_keys.append(key)
+        return True
+
+    monkeypatch.setattr(cache, "delete", fake_delete)
+
+    member_obj = SimpleNamespace(id=12, session_id=9, user_id=77)
+
+    class _FakeDB:
+        def __init__(self):
+            self.deleted = []
+            self.committed = False
+
+        async def execute(self, _stmt):
+            return SimpleNamespace(scalar_one_or_none=lambda: member_obj)
+
+        async def delete(self, obj):
+            self.deleted.append(obj)
+
+        async def commit(self):
+            self.committed = True
+
+    db = _FakeDB()
+    asyncio.run(gd.admin_remove_member(db, session_id=9, user_id=77))
+
+    assert db.deleted == [member_obj]
+    assert db.committed is True
+    assert deleted_keys == ["znt:group_discussion:join_lock:77"]

@@ -1,15 +1,35 @@
 import asyncio
+import ipaddress
 from types import SimpleNamespace
 
 import httpx
+import pytest
 
 import app.services.agents.chat_stream as chat_stream
 import app.services.agents.chat_common as chat_common
 from app.core.config import settings
+from app.services.agents import endpoint_security
 from app.services.agents.providers.anthropic_provider import AnthropicProvider
 from app.services.agents.providers.dify_provider import DifyProvider
 from app.services.agents.providers.openai_provider import OpenAIProvider
 from app.services.agents.providers.registry import get_provider
+
+PUBLIC_IP = ipaddress.ip_address("93.184.216.34")
+
+
+@pytest.fixture(autouse=True)
+def fake_dns(monkeypatch):
+    async def fake_resolve(host):
+        try:
+            return [ipaddress.ip_address(host)]
+        except ValueError:
+            return [PUBLIC_IP]
+
+    monkeypatch.setattr(settings, "AGENT_TRUSTED_INTERNAL_ENDPOINTS", "")
+    endpoint_security.reset_trusted_endpoint_cache()
+    monkeypatch.setattr(endpoint_security, "_resolve_host_addresses_async", fake_resolve)
+    yield
+    endpoint_security.reset_trusted_endpoint_cache()
 
 
 class _FakeDifyConcurrencyLease:

@@ -7,9 +7,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
+from app.utils.time_bucketing import window_bucket_start
 from .agent_analysis_events import (
     QUESTION_TYPE_LABELS,
     ConversationEvent,
@@ -189,12 +190,9 @@ def _theme_bucket_starts(
 ) -> Set[str]:
     theme_bucket_starts: Set[str] = set()
     for event in theme_events:
-        offset = (event.created_at - start).total_seconds()
-        if offset < 0:
+        bucket_start = window_bucket_start(event.created_at, start, safe_bucket_seconds)
+        if bucket_start is None:
             continue
-        bucket_start = start + timedelta(
-            seconds=int(offset // safe_bucket_seconds) * safe_bucket_seconds
-        )
         bucket_key = bucket_start.isoformat()
         if bucket_key in active_bucket_starts:
             theme_bucket_starts.add(bucket_key)

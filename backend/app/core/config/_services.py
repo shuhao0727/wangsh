@@ -156,6 +156,9 @@ class ServicesSettingsMixin:
     # 只能来自部署配置，无任何 API 可写入；命中后跳过 SSRF 内网判定（四元组严格匹配，
     # scheme + host + 显式 port + path 前缀）。留空表示不启用任何内部放行。
     AGENT_TRUSTED_INTERNAL_ENDPOINTS: str = Field(default="")
+    # 仅用于在非 DEBUG 环境下显式放行 RFC 2544 (198.18.0.0/15) 与 IETF (2001:2::/48)
+    # 基准测试段（本地代理 fake-ip 场景）；生产默认关闭。
+    AGENT_ALLOW_BENCHMARK_RANGES: bool = Field(default=False)
 
     # Dify 长连接并发保护：跨 worker 使用 Redis 分布式租约。
     # 该值是保护阈值而非 Dify 官方容量承诺，应按上游配额和压测结果调整。
@@ -163,6 +166,10 @@ class ServicesSettingsMixin:
     DIFY_MAX_CONCURRENCY: int = Field(default=20, ge=1, le=10000)
     DIFY_CONCURRENCY_WAIT_SECONDS: float = Field(default=2.0, ge=0, le=60)
     DIFY_CONCURRENCY_LEASE_SECONDS: int = Field(default=180, ge=5, le=3600)
+
+    # 单用户流式对话基础频率限流（按 user_id 计数，管理员豁免；0 表示关闭）
+    AI_AGENT_STREAM_RATE_LIMIT_PER_MIN: int = Field(default=30, ge=0, le=1000)
+    AI_AGENT_STREAM_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1, le=3600)
 
     # ==================== 单节课临时浮动榜单 ====================
     AI_PARTNER_LEADERBOARD_ROUND_ID: str = Field(

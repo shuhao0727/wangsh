@@ -44,16 +44,7 @@ from .agent_analysis_events import (  # noqa: F401  有意回导，非未使用�
 )
 from .agent_analysis_summaries import (  # noqa: F401  有意回导，非未使用导入
     _int_or_fallback,
-    summarize_chain_list_item,
     summarize_hot_list_item,
-)
-from .agent_chain_analysis import (  # noqa: F401  有意回导，非未使用导入
-    _build_ai_main_question_chain,
-    _build_beam,
-    _build_student_question_chains,
-    _dominant,
-    _summarize_student_chain,
-    _teacher_anchor_for_event,
 )
 from .agent_hot_analysis import (  # noqa: F401  有意回导，非未使用导入
     _build_course_hotspot_sequence,
@@ -233,8 +224,9 @@ async def analyze_hot_questions_v2(
     MAX_EVENTS = 500
     if len(events) > MAX_EVENTS:
         logger.warning(f"事件数 {len(events)} 超过限制 {MAX_EVENTS},按时间采样")
-        # 按时间均匀采样(保留最新的,按时间倒序取前 500)
-        events = sorted(events, key=lambda e: e.created_at, reverse=True)[:MAX_EVENTS]
+        # 保留最新的 500 条并恢复时间升序，避免倒序导致去重与时间线失真
+        events = sorted(events, key=lambda e: (e.created_at, e.message_id), reverse=True)[:MAX_EVENTS]
+        events.reverse()
 
     student_questions, all_student_events, quality_counts = prepare_student_questions(
         events,
@@ -355,97 +347,4 @@ async def analyze_hot_questions_v2(
             }
             for item in course_sequence[:6]
         ],
-    }
-
-
-async def analyze_student_chains_v2(
-    db: AsyncSession,
-    *,
-    agent_id: int,
-    start_at: datetime,
-    end_at: datetime,
-    class_name: Optional[str] = None,
-    task_sheet: Optional[str] = None,
-    teacher_marks: Optional[List[Dict[str, Any]]] = None,
-    custom_prompt: Optional[str] = None,
-    merge_threshold: float = 0.30,
-    include_archived: bool = False,
-) -> Dict[str, Any]:
-    events = await load_conversation_events(
-        db,
-        agent_id=agent_id,
-        start_at=start_at,
-        end_at=end_at,
-        class_name=class_name,
-        include_archived=include_archived,
-    )
-    student_questions = _dedupe_student_questions(events, task_sheet=task_sheet or "")
-    teacher_questions = build_teacher_questions(events, teacher_marks)
-    themes = _cluster_questions(student_questions, max_clusters=10)
-    student_question_chains = _build_student_question_chains(student_questions, teacher_questions)
-    ai_main_question_chain = _build_ai_main_question_chain(themes, teacher_questions, student_question_chains)
-    beam_nodes, beam_edges, lanes = _build_beam(teacher_questions, student_question_chains)
-    unresolved_questions = [
-        _event_to_dict(event)
-        for event in student_questions
-        if event.question_type in {"debug", "challenge", "off_track"}
-    ][:30]
-    chain_nodes = [
-        node
-        for chain in student_question_chains
-        for node in (chain.get("nodes") or [])
-    ]
-    chain_anchor_stats = _anchor_summary(chain_nodes, total_count=len(chain_nodes))
-    public_teacher_questions = [_public_teacher_question(item) for item in teacher_questions]
-
-    return {
-        "analysis_version": "chain_v2",
-        "analysis_type": "student_chains",
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "filters": {
-            "agent_id": agent_id,
-            "class_name": class_name,
-            "start_at": _ensure_aware(start_at).isoformat(),
-            "end_at": _ensure_aware(end_at).isoformat(),
-        },
-        "task_sheet": task_sheet,
-        "custom_prompt": custom_prompt,
-        "teacher_mainline": public_teacher_questions,
-        "ai_main_question_chain": ai_main_question_chain,
-        "student_question_chains": student_question_chains,
-        "student_chain_summary": {
-            "chain_count": len(student_question_chains),
-            "question_count": len(student_questions),
-            "unique_students": len({event.user_id for event in student_questions if event.user_id is not None}),
-            "teacher_anchor_count": len(teacher_questions),
-            "teacher_anchor_match_count": chain_anchor_stats["match_count"],
-            "teacher_anchor_coverage": chain_anchor_stats["coverage"],
-            "teacher_anchor_confidence_distribution": chain_anchor_stats["confidence_distribution"],
-            "ai_chain_node_count": len(ai_main_question_chain),
-            "dominant_question_type": _dominant([event.question_type for event in student_questions]),
-        },
-        "themes": _strip_private_fields(themes),
-        "beam_nodes": beam_nodes,
-        "beam_edges": beam_edges,
-        "lanes": lanes,
-        "unresolved_questions": unresolved_questions,
-        "evidence_index": _build_evidence_index(student_questions),
-        # Backward-compatible fields used by existing components.
-        "word_cloud": _compute_word_cloud(themes, student_questions),
-        "covered": [],
-        "uncovered": [
-            {"topic": theme["topic"], "questions": theme["questions"], "count": theme["count"]}
-            for theme in _strip_private_fields(themes)
-        ],
-        "main_question_chain": [
-            {
-                "stage": item.get("stage", "主线阶段"),
-                "question": item.get("question") or item.get("next_ai_question") or "",
-                "reason": item.get("reason"),
-                "evidence": item.get("evidence", []),
-            }
-            for item in ai_main_question_chain
-        ],
-        "teacher_marks": public_teacher_questions,
-        "merged_groups": _merge_similar_questions(student_questions, time_window_seconds=120, similarity_threshold=merge_threshold),
     }

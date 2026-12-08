@@ -3,7 +3,7 @@
 覆盖：
 - `/ai-agents/stream`：prepare_agent_stream 抛 _StreamSetupError 时按错误码映射
   404 / 409 / 503，且不再顺带发出 SSE 帧；
-- `/analysis/student-chains/stream`：prompt_template_id 指向不存在的模板时返回 404。
+- `/analysis/hot-questions/stream`：prompt_template_id 指向不存在的模板时返回 404。
 
 使用 auth 目录的共享隔离夹具（真实 JWT/路由/SQLite ORM，合成身份，无外网）。
 这不是真实 PostgreSQL、Redis 或浏览器 SSE 证据。
@@ -45,6 +45,7 @@ async def _post(h, path, body):
     "error,status_code",
     [
         ({"error": "invalid_agent"}, 404),
+        ({"error": "agent_forbidden", "message": "该智能体仅限后台使用"}, 403),
         ({"error": "agent_inactive", "message": "该智能体已停用"}, 409),
         ({"error": "missing_endpoint", "message": "未配置API地址"}, 409),
         ({"error": "missing_api_key", "message": "未配置API密钥"}, 409),
@@ -75,7 +76,7 @@ def test_chat_stream_setup_error_returns_http_status(isolated, monkeypatch, erro
             assert "text/event-stream" not in response.headers.get("content-type", "")
             assert "event: error" not in response.text
             expected_code = error["error"] if error["error"] in {
-                "invalid_agent", "agent_inactive", "missing_endpoint", "missing_api_key",
+                "invalid_agent", "agent_forbidden", "agent_inactive", "missing_endpoint", "missing_api_key",
                 "circuit_open", "stream_setup_failed", "stream_failed",
             } else "stream_setup_failed"
             assert response.json()["detail"]["error"] == expected_code
@@ -104,7 +105,7 @@ def test_chat_stream_stream_failed_detail_hidden_outside_debug(isolated, monkeyp
     asyncio.run(run())
 
 
-def test_student_chain_stream_rejects_missing_prompt_template(isolated, monkeypatch):
+def test_hot_question_stream_rejects_missing_prompt_template(isolated, monkeypatch):
     async def run():
         async with isolated() as h:
             h.app.include_router(analysis_streams.router, prefix="/api/v1/ai-agents")
@@ -119,12 +120,12 @@ def test_student_chain_stream_rejects_missing_prompt_template(isolated, monkeypa
             async def started(*args, **kwargs):
                 raise AssertionError("analysis stream must not start when template is missing")
 
-            monkeypatch.setattr(analysis_streams, "analyze_student_chains_v2", started)
+            monkeypatch.setattr(analysis_streams, "analyze_hot_questions_v2", started)
 
             response = await _post(
                 h,
-                "/api/v1/ai-agents/analysis/student-chains/stream",
-                {"agent_id": 1, "prompt_template_id": 987654},
+                "/api/v1/ai-agents/analysis/hot-questions/stream",
+                {"agent_id": 1, "task_sheet": "synthetic", "prompt_template_id": 987654},
             )
 
             assert response.status_code == 404, response.text

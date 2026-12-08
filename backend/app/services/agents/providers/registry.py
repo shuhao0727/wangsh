@@ -20,9 +20,9 @@ def get_provider(agent_type: str, api_endpoint: str, api_key: str) -> LLMProvide
 
     ep = api_endpoint or ""
 
-    if re.search(r"api\.anthropic\.com|anthropic\.com", ep, re.IGNORECASE) or re.search(
-        r"/anthropic(?:/|$)", ep, re.IGNORECASE
-    ):
+    if (agent_type or "").lower() == "anthropic" or re.search(
+        r"api\.anthropic\.com|anthropic\.com", ep, re.IGNORECASE
+    ) or re.search(r"/anthropic(?:/|$)", ep, re.IGNORECASE):
         return AnthropicProvider(api_endpoint, api_key)
 
     is_openrouter = bool(re.search(r"openrouter\.ai", ep, re.IGNORECASE))
@@ -40,28 +40,29 @@ def detect_flags(api_endpoint: str) -> Dict[str, bool]:
         "is_anthropic": bool(re.search(r"api\.anthropic\.com|anthropic\.com", ep, re.IGNORECASE)),
         "is_openrouter": bool(re.search(r"openrouter\.ai", ep, re.IGNORECASE)),
         "is_siliconflow": bool(re.search(r"api\.siliconflow\.cn|siliconflow\.cn", ep, re.IGNORECASE)),
-        "is_volcengine": bool(re.search(r"ark\.cn-beijing\.volces\.com|volcengine\.com", ep, re.IGNORECASE)),
+        "is_volcengine": bool(re.search(r"volces\.com|volcengine\.com", ep, re.IGNORECASE)),
         "is_aliyun": bool(re.search(r"dashscope\.aliyuncs\.com|aliyun\.com", ep, re.IGNORECASE)),
     }
+
+
+def _append_endpoint(base: str, prefix: str, suffix: str) -> str:
+    return f"{base}{suffix}" if base.endswith(prefix) else f"{base}{prefix}{suffix}"
 
 
 def chat_completions_endpoint(api_endpoint: str, flags: Dict[str, bool]) -> str:
     base = (api_endpoint or "").strip().rstrip("/")
     if not base:
         return base
+    if flags.get("is_anthropic"):
+        return base if base.endswith("/messages") else _append_endpoint(base, "/v1", "/messages")
     if base.endswith("/chat/completions"):
         return base
+    if flags.get("is_volcengine"):
+        return _append_endpoint(base, "/api/v3", "/chat/completions")
     if flags.get("is_openrouter"):
-        if base.endswith("/api/v1"):
-            return f"{base}/chat/completions"
-        return f"{base}/api/v1/chat/completions"
-    if flags.get("is_openai") or flags.get("is_deepseek") or flags.get("is_siliconflow") or flags.get("is_aliyun"):
-        if base.endswith("/v1"):
-            return f"{base}/chat/completions"
-        return f"{base}/v1/chat/completions"
-    # 未知域名但 URL 以 /v1 结尾，默认按 OpenAI 兼容中转站处理
-    if base.endswith("/v1"):
-        return f"{base}/chat/completions"
+        return _append_endpoint(base, "/api/v1", "/chat/completions")
+    if any(flags.get(k) for k in ("is_openai", "is_deepseek", "is_siliconflow", "is_aliyun")) or base.endswith("/v1"):
+        return _append_endpoint(base, "/v1", "/chat/completions")
     return base
 
 

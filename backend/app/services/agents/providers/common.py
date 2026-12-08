@@ -11,14 +11,12 @@ OPENROUTER_FREE_SUFFIX = ":free"
 
 
 def resolve_credentials(agent):
-    """解析 agent 的 endpoint 和 api_key，含 OpenRouter fallback"""
+    """解析 agent 的 endpoint 和 api_key（仅在显式配置 OpenRouter 地址时回落全局 Key）"""
     api_endpoint = (agent.api_endpoint or "").strip().rstrip("/")
     api_key = try_decrypt_api_key(getattr(agent, "api_key_encrypted", None)) or getattr(agent, "api_key", None)
-    if agent.agent_type != "dify":
-        if not api_endpoint:
-            api_endpoint = settings.OPENROUTER_API_URL.strip().rstrip("/")
-        is_openrouter_endpoint = "openrouter.ai" in (api_endpoint or "").lower()
-        if not api_key and is_openrouter_endpoint:
+    if agent.agent_type != "dify" and api_endpoint:
+        is_openrouter_endpoint = "openrouter.ai" in api_endpoint.lower()
+        if not api_key and is_openrouter_endpoint and settings.OPENROUTER_API_KEY:
             api_key = settings.OPENROUTER_API_KEY
     return api_endpoint, api_key
 

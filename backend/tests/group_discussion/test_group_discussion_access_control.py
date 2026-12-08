@@ -351,25 +351,6 @@ def test_set_group_name_rejects_non_creator():
     assert db.committed is False
 
 
-class _FakePubSub:
-    async def subscribe(self, channel):
-        return None
-
-    async def get_message(self, **kwargs):
-        return {"type": "message"}
-
-    async def unsubscribe(self, channel):
-        return None
-
-    async def close(self):
-        return None
-
-
-class _FakeClient:
-    def pubsub(self):
-        return _FakePubSub()
-
-
 class _FakeSessionContext:
     async def __aenter__(self):
         return object()
@@ -378,9 +359,28 @@ class _FakeSessionContext:
         return False
 
 
+class _ImmediateTimeoutQueue:
+    """空闲队列替身：立即触发超时（keepalive），避免单测等待真实 1 秒超时。"""
+
+    def empty(self):
+        return True
+
+    async def get(self):
+        raise asyncio.TimeoutError
+
+
 def test_group_discussion_stream_breaks_when_membership_revoked(monkeypatch):
-    async def fake_get_client():
-        return _FakeClient()
+    subscribed = []
+    unsubscribed = []
+
+    async def fake_subscribe(channel, sub_id):
+        subscribed.append((channel, sub_id))
+        q = asyncio.Queue()
+        q.put_nowait({"type": "new_message"})
+        return q
+
+    async def fake_unsubscribe(channel, sub_id):
+        unsubscribed.append((channel, sub_id))
 
     async def reject_access(*args, **kwargs):
         raise HTTPException(status_code=403, detail="not a member")
@@ -389,7 +389,8 @@ def test_group_discussion_stream_breaks_when_membership_revoked(monkeypatch):
         raise AssertionError("list_messages must not run after revocation")
 
     monkeypatch.setattr(gd_api.settings, "GROUP_DISCUSSION_REDIS_ENABLED", True)
-    monkeypatch.setattr(gd_api, "cache", SimpleNamespace(get_client=fake_get_client))
+    monkeypatch.setattr(gd_api, "pubsub_subscribe", fake_subscribe)
+    monkeypatch.setattr(gd_api, "pubsub_unsubscribe", fake_unsubscribe)
     monkeypatch.setattr(gd_api, "AsyncSessionLocal", lambda: _FakeSessionContext())
     monkeypatch.setattr(gd_api, "ensure_session_view_access", reject_access)
     monkeypatch.setattr(gd_api, "list_messages", fail_list)
@@ -406,16 +407,8 @@ def test_group_discussion_stream_breaks_when_membership_revoked(monkeypatch):
 
     assert items
     assert items[0].startswith("event: access_revoked")
-
-
-class _IdlePubSub(_FakePubSub):
-    async def get_message(self, **kwargs):
-        return None
-
-
-class _IdleClient:
-    def pubsub(self):
-        return _IdlePubSub()
+    assert len(subscribed) == 1
+    assert unsubscribed == subscribed
 
 
 def test_group_discussion_stream_rechecks_access_when_idle(monkeypatch):
@@ -423,8 +416,11 @@ def test_group_discussion_stream_rechecks_access_when_idle(monkeypatch):
     member = True
     reads = []
 
-    async def fake_get_client():
-        return _IdleClient()
+    async def fake_subscribe(_channel, _sub_id):
+        return _ImmediateTimeoutQueue()
+
+    async def fake_unsubscribe(_channel, _sub_id):
+        return None
 
     async def check_access(*args, **kwargs):
         if not member:
@@ -435,7 +431,8 @@ def test_group_discussion_stream_rechecks_access_when_idle(monkeypatch):
         return [], after_id
 
     monkeypatch.setattr(gd_api.settings, "GROUP_DISCUSSION_REDIS_ENABLED", True)
-    monkeypatch.setattr(gd_api, "cache", SimpleNamespace(get_client=fake_get_client))
+    monkeypatch.setattr(gd_api, "pubsub_subscribe", fake_subscribe)
+    monkeypatch.setattr(gd_api, "pubsub_unsubscribe", fake_unsubscribe)
     monkeypatch.setattr(gd_api, "AsyncSessionLocal", lambda: _FakeSessionContext())
     monkeypatch.setattr(gd_api, "ensure_session_view_access", check_access)
     monkeypatch.setattr(gd_api, "list_messages", empty_list)
@@ -493,12 +490,16 @@ def test_quiet_stream_drains_backlog_and_rechecks_membership(monkeypatch, revoke
     async def no_cached_id(_key):
         return None
 
-    async def idle_pubsub(_channel):
-        return _IdlePubSub()
+    async def fake_subscribe(_channel, _sub_id):
+        return _ImmediateTimeoutQueue()
+
+    async def fake_unsubscribe(_channel, _sub_id):
+        return None
 
     monkeypatch.setattr(gd_api.settings, "GROUP_DISCUSSION_REDIS_ENABLED", True)
     monkeypatch.setattr(gd.session_service.cache, "get", no_cached_id)
-    monkeypatch.setattr(gd_api, "_open_group_discussion_pubsub", idle_pubsub)
+    monkeypatch.setattr(gd_api, "pubsub_subscribe", fake_subscribe)
+    monkeypatch.setattr(gd_api, "pubsub_unsubscribe", fake_unsubscribe)
     monkeypatch.setattr(gd_api, "AsyncSessionLocal", db_session)
     monkeypatch.setattr(gd_api, "list_messages", checked_list)
 
@@ -527,17 +528,13 @@ def test_quiet_stream_drains_backlog_and_rechecks_membership(monkeypatch, revoke
 
 
 def test_stream_retries_read_after_consuming_the_only_notification(monkeypatch):
-    class SingleNotification(_FakePubSub):
-        notified = False
+    async def open_pubsub(_channel, _sub_id):
+        q = asyncio.Queue()
+        q.put_nowait({"type": "new_message"})
+        return q
 
-        async def get_message(self, **kwargs):
-            if not self.notified:
-                self.notified = True
-                return {"type": "message"}
-            return None
-
-    async def open_pubsub(_channel):
-        return SingleNotification()
+    async def close_pubsub(_channel, _sub_id):
+        return None
 
     row = SimpleNamespace(
         id=11, session_id=1, user_id=7, user_display_name="学生",
@@ -556,7 +553,9 @@ def test_stream_retries_read_after_consuming_the_only_notification(monkeypatch):
     async def db_session():
         yield _FakeDB([SimpleNamespace(id=1), object()])
 
-    monkeypatch.setattr(gd_api, "_open_group_discussion_pubsub", open_pubsub)
+    monkeypatch.setattr(gd_api.settings, "GROUP_DISCUSSION_REDIS_ENABLED", True)
+    monkeypatch.setattr(gd_api, "pubsub_subscribe", open_pubsub)
+    monkeypatch.setattr(gd_api, "pubsub_unsubscribe", close_pubsub)
     monkeypatch.setattr(gd_api, "AsyncSessionLocal", db_session)
     monkeypatch.setattr(gd_api, "_list_group_discussion_messages", read_messages)
 
@@ -571,6 +570,95 @@ def test_stream_retries_read_after_consuming_the_only_notification(monkeypatch):
             await stream.aclose()
 
     asyncio.run(consume())
+
+
+def test_group_discussion_pubsub_multiplexes_single_redis_listener(monkeypatch):
+    from app.core import pubsub as pubsub_mod
+    from app.utils import cache as cache_mod
+
+    pubsub_mod._local_subs.clear()
+    pubsub_mod._listener_tasks.clear()
+    pubsub_mod._listener_ready.clear()
+    pubsub_mod._channel_locks.clear()
+    pubsub_mod._local_only_channels.clear()
+    pubsub_mod._redis_available = True
+    pubsub_mod._redis_checked_at = 10**12
+
+    class _FakeRedisPubSub:
+        def __init__(self, inbox):
+            self.inbox = inbox
+            self.subscribed = []
+            self.unsubscribed = []
+            self.closed = False
+
+        async def subscribe(self, channel):
+            self.subscribed.append(channel)
+
+        async def get_message(self, ignore_subscribe_messages=True, timeout=1.0):
+            try:
+                return await asyncio.wait_for(self.inbox.get(), timeout=0.05)
+            except asyncio.TimeoutError:
+                return None
+
+        async def unsubscribe(self, channel):
+            self.unsubscribed.append(channel)
+
+        async def aclose(self):
+            self.closed = True
+
+    inbox = asyncio.Queue()
+    created_pubsubs = []
+
+    class _FakeRedisClient:
+        async def ping(self):
+            return True
+
+        def pubsub(self):
+            ps = _FakeRedisPubSub(inbox)
+            created_pubsubs.append(ps)
+            return ps
+
+        async def publish(self, channel, payload):
+            await inbox.put({"type": "message", "channel": channel, "data": payload})
+            return 1
+
+    fake_client = _FakeRedisClient()
+
+    async def fake_get_client():
+        return fake_client
+
+    monkeypatch.setattr(cache_mod.cache, "get_client", fake_get_client)
+    monkeypatch.setattr(gd_api.settings, "SSE_REDIS_PUBSUB_ENABLED", True, raising=False)
+
+    async def run():
+        channel = "znt:group_discussion:ch:77"
+        q1 = await pubsub_mod.subscribe(channel, "client-1")
+        q2 = await pubsub_mod.subscribe(channel, "client-2")
+        assert len(created_pubsubs) == 1
+        assert created_pubsubs[0].subscribed == ["sse:znt:group_discussion:ch:77"]
+
+        await pubsub_mod.publish(channel, {"type": "new_message", "message_id": 99})
+        ev1 = await asyncio.wait_for(q1.get(), timeout=1.0)
+        ev2 = await asyncio.wait_for(q2.get(), timeout=1.0)
+        assert ev1 == {"type": "new_message", "message_id": 99}
+        assert ev2 == {"type": "new_message", "message_id": 99}
+
+        await pubsub_mod.unsubscribe(channel, "client-1")
+        assert created_pubsubs[0].closed is False
+        await pubsub_mod.unsubscribe(channel, "client-2")
+        assert created_pubsubs[0].closed is True
+        assert pubsub_mod._listener_tasks == {}
+
+    try:
+        asyncio.run(run())
+    finally:
+        pubsub_mod._local_subs.clear()
+        pubsub_mod._listener_tasks.clear()
+        pubsub_mod._listener_ready.clear()
+        pubsub_mod._channel_locks.clear()
+        pubsub_mod._local_only_channels.clear()
+        pubsub_mod._redis_available = None
+        pubsub_mod._redis_checked_at = 0.0
 
 
 def test_group_discussion_stream_uses_scoped_db_and_closes_request_db():

@@ -79,9 +79,15 @@ async def discover_models_by_agent(
             detail="该智能体未配置API密钥",
         )
 
-    # 3. 构造请求并调用服务
+    # 3. 检查 API 地址后构造请求并调用服务
+    if not getattr(agent, "api_endpoint", None):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="该智能体未配置API地址",
+        )
+
     request = ModelDiscoveryRequest(
-        api_endpoint=agent.api_endpoint,
+        api_endpoint=str(agent.api_endpoint),
         api_key=str(api_key),
         provider=None # 自动检测
     )

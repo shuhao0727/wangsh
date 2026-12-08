@@ -125,6 +125,16 @@ def _is_benchmark_range(ip: ipaddress._BaseAddress) -> bool:
     return any(ip in net for net in _BENCHMARK_NETWORKS)
 
 
+def _allow_benchmark_ranges() -> bool:
+    """仅开发模式或显式配置开关开启时放行基准测试段（兼容本地代理 fake-ip）。"""
+    from app.core.config import settings
+
+    return bool(
+        getattr(settings, "DEBUG", False)
+        or getattr(settings, "AGENT_ALLOW_BENCHMARK_RANGES", False)
+    )
+
+
 def _is_disallowed_ip(ip: ipaddress._BaseAddress) -> bool:
     # 归一化 IPv4-mapped IPv6（::ffff:127.0.0.1 这类写法可绕过纯 IPv6 判定）
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
@@ -135,17 +145,19 @@ def _is_disallowed_ip(ip: ipaddress._BaseAddress) -> bool:
     if str(ip) in _METADATA_HOSTS:
         return True
 
-    # 基准测试段放行：本地代理的 fake-ip 会落在这里（见上方说明）。
-    if _is_benchmark_range(ip):
+    # 基准测试段仅在 DEBUG=True 或显式开关开启时放行，避免生产环境放过非公网段。
+    if _is_benchmark_range(ip) and _allow_benchmark_ranges():
         return False
 
-    # 其余仍按原规则全拒：私网 / 环回 / 链路本地 / 保留 / 组播 / 未指定。
+    # 仅允许全局公网单播地址（not ip.is_global 封堵 100.64.0.0/10 CGNAT 等非公网段；
+    # 保留 ip.is_multicast，因 Python ipaddress 中部分组播地址的 is_global 为 True）。
     return (
-        ip.is_private
+        (not ip.is_global)
+        or ip.is_multicast
+        or ip.is_private
         or ip.is_loopback
         or ip.is_link_local
         or ip.is_reserved
-        or ip.is_multicast
         or ip.is_unspecified
     )
 

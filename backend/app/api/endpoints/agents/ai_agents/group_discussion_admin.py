@@ -4,19 +4,16 @@
 模块间仍保持 public-config、用户端、管理端的顺序；管理端内部路由的排列不作为 API
 合同，实际路径、方法、响应模型和权限依赖才是兼容性边界。
 """
-import io
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import Response
-from openpyxl import Workbook
-from openpyxl.styles import Alignment, Font, PatternFill
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from app.core.deps import get_db, require_admin
-from app.utils.excel_safety import force_text_workbook
+from app.utils.excel_safety import create_styled_workbook, finalize_safe_workbook_bytes
 from app.services import classroom as svc
 from app.schemas.agents import (
     GroupDiscussionAdminSessionListResponse,
@@ -127,42 +124,23 @@ async def admin_export_sessions(
         )
 
     def _build_xlsx(sessions) -> bytes:
-        wb = Workbook()
-        ws = wb.active
-        ws.title = "小组讨论会话"
-
         headers = ["ID", "日期", "班级", "组号", "组名", "消息数", "创建时间", "最后消息"]
-        header_fill = PatternFill(start_color="F2F2F2", end_color="F2F2F2", fill_type="solid")
-        header_font = Font(bold=True)
-        header_align = Alignment(horizontal="center", vertical="center", wrap_text=True)
-
-        for col, h in enumerate(headers, 1):
-            cell = ws.cell(row=1, column=col, value=h)
-            cell.fill = header_fill
-            cell.font = header_font
-            cell.alignment = header_align
-
-        for row_idx, s in enumerate(sessions, 2):
-            ws.cell(row=row_idx, column=1, value=s.id)
-            ws.cell(row=row_idx, column=2, value=str(s.session_date) if s.session_date else "")
-            ws.cell(row=row_idx, column=3, value=s.class_name)
-            ws.cell(row=row_idx, column=4, value=s.group_no)
-            ws.cell(row=row_idx, column=5, value=s.group_name or "")
-            ws.cell(row=row_idx, column=6, value=int(s.message_count or 0))
-            ws.cell(row=row_idx, column=7, value=s.created_at.strftime("%Y-%m-%d %H:%M") if s.created_at else "")
-            ws.cell(row=row_idx, column=8, value=s.last_message_at.strftime("%Y-%m-%d %H:%M") if s.last_message_at else "")
-
         col_widths = [8, 14, 18, 10, 20, 10, 18, 18]
-        for i, w in enumerate(col_widths, 1):
-            ws.column_dimensions[ws.cell(row=1, column=i).column_letter].width = w
+        wb, ws = create_styled_workbook("小组讨论会话", headers, col_widths, freeze_panes="A2")
 
-        ws.freeze_panes = "A2"
+        for s in sessions:
+            ws.append([
+                s.id,
+                str(s.session_date) if s.session_date else "",
+                s.class_name,
+                s.group_no,
+                s.group_name or "",
+                int(s.message_count or 0),
+                s.created_at.strftime("%Y-%m-%d %H:%M") if s.created_at else "",
+                s.last_message_at.strftime("%Y-%m-%d %H:%M") if s.last_message_at else "",
+            ])
 
-        buffer = io.BytesIO()
-        force_text_workbook(wb)
-        wb.save(buffer)
-        buffer.seek(0)
-        return buffer.getvalue()
+        return finalize_safe_workbook_bytes(wb)
 
     excel_bytes = await run_in_threadpool(_build_xlsx, rows)
     now_str = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -308,6 +286,7 @@ async def admin_cross_system_analyze(
         admin_user=admin_user,
         target_date=payload.date,
         class_name=payload.class_name,
+        prompt=payload.prompt,
     )
     return GroupDiscussionAdminAnalyzeResponse(
         analysis_id=int(r.id),

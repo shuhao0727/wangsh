@@ -1,5 +1,6 @@
 """流式对话 — 使用 Provider 策略模式"""
 
+import asyncio
 import codecs
 import json
 from dataclasses import dataclass
@@ -17,7 +18,10 @@ from app.services.agents.endpoint_security import (
 )
 from app.services.agents.providers import openrouter_model_candidates
 from app.services.agents.providers.dify_provider import DifyProvider
-from app.services.agents.providers.circuit_breaker import breaker
+from app.services.agents.providers.circuit_breaker import (
+    breaker,
+    should_trip_breaker_for_status,
+)
 from app.services.agents.dify_concurrency import DifyConcurrencyLease
 from app.services.agents.assistant_answer_sanitizer import ReasoningContentFilter
 
@@ -53,13 +57,28 @@ class PreparedAgentStream:
     circuit_key: str
     chat_messages: list[dict[str, str]]
     model: str
+    agent_name: str = ""
 
 
-async def _prepare_stream(db, agent_id: int, message: str, history, *, allow_inactive: bool = False):
+async def _prepare_stream(
+    db,
+    agent_id: int,
+    message: str,
+    history,
+    *,
+    allow_inactive: bool = False,
+    require_student_visible: bool = False,
+):
     """加载智能体与 Provider 并完成前置校验；失败时抛出 _StreamSetupError。"""
     try:
         ctx = await prepare_chat_context(
-            db, agent_id, message, history, use_cache=True, allow_inactive=allow_inactive
+            db,
+            agent_id,
+            message,
+            history,
+            use_cache=True,
+            allow_inactive=allow_inactive,
+            require_student_visible=require_student_visible,
         )
     except ValueError as e:
         error_msg = str(e)
@@ -67,6 +86,8 @@ async def _prepare_stream(db, agent_id: int, message: str, history, *, allow_ina
             raise _StreamSetupError({"error": "invalid_agent"})
         if "agent_inactive" in error_msg:
             raise _StreamSetupError({"error": "agent_inactive", "message": "该智能体已停用"})
+        if "agent_forbidden" in error_msg:
+            raise _StreamSetupError({"error": "agent_forbidden", "message": "该智能体仅限后台使用"})
         # 其他 ValueError 是配置问题
         raise _StreamSetupError(
             {"error": "stream_setup_failed", "message": "初始化智能体请求失败，请稍后重试"}
@@ -95,6 +116,7 @@ async def _prepare_stream(db, agent_id: int, message: str, history, *, allow_ina
     try:
         await assert_agent_provider_endpoints(ctx.provider)
     except EndpointNotAllowedError:
+        breaker.release_probe(ctx.circuit_key)
         logger.warning("[endpoint-security] 智能体出站端点被拒绝: agent_id={}", agent_id)
         raise _StreamSetupError(
             {
@@ -108,6 +130,7 @@ async def _prepare_stream(db, agent_id: int, message: str, history, *, allow_ina
         circuit_key=ctx.circuit_key,
         chat_messages=ctx.chat_messages,
         model=ctx.model,
+        agent_name=str(getattr(ctx.agent, "name", "") or ""),
     )
 
 
@@ -118,9 +141,99 @@ async def prepare_agent_stream(
     *,
     history: Optional[list] = None,
     allow_inactive: bool = False,
+    require_student_visible: bool = False,
 ) -> PreparedAgentStream:
     """Prepare all DB-backed stream state before the response starts."""
-    return await _prepare_stream(db, agent_id, message, history, allow_inactive=allow_inactive)
+    return await _prepare_stream(
+        db,
+        agent_id,
+        message,
+        history,
+        allow_inactive=allow_inactive,
+        require_student_visible=require_student_visible,
+    )
+
+
+async def _consume_non_dify_response(provider, resp, circuit_key: str, candidate_model: str, model: str):
+    """读取单个 200 响应的流并产出 delta 与终止帧。"""
+    final_text = ""
+    stream_completed = False
+    finish_reason = None
+    async for content, line_finish_reason, stream_done in _iter_stream_events(provider, resp):
+        if content:
+            final_text += content
+            yield f"event: message_delta\ndata: {json.dumps({'answer': content}, ensure_ascii=False)}\n\n".encode("utf-8")
+        if line_finish_reason is not None:
+            finish_reason = line_finish_reason
+        if stream_done:
+            stream_completed = True
+            break
+
+    completion_error = _stream_completion_error(
+        circuit_key, stream_completed, finish_reason, final_text
+    )
+    if completion_error is not None:
+        yield completion_error
+        return
+    breaker.record_success(circuit_key)
+    yield _message_end_frame(final_text, candidate_model, model)
+
+
+async def _stream_non_dify(
+    agent_id: int,
+    prepared: PreparedAgentStream,
+) -> AsyncGenerator[bytes, None]:
+    """通用 OpenAI/Anthropic 流式传输与候选模型回退。"""
+    provider = prepared.provider
+    circuit_key = prepared.circuit_key
+    model = prepared.model
+    if not model:
+        breaker.release_probe(circuit_key)
+        yield _sse_error({"error": "model_not_configured", "message": "智能体未配置模型名称"})
+        return
+
+    headers = provider.build_headers()
+    chat_url = provider.chat_url()
+    candidate_models = (
+        openrouter_model_candidates(model) or [model]
+        if getattr(provider, "is_openrouter", False)
+        else [model]
+    )
+
+    try:
+        client = get_http_client()
+        for idx, candidate_model in enumerate(candidate_models):
+            payload = provider.build_stream_payload(prepared.chat_messages, candidate_model)
+            # 共享客户端默认跟随重定向（其他用途需要），智能体出站按请求关闭：硬校验只覆盖首个 URL。
+            async with client.stream(
+                "POST", chat_url, headers=headers, json=payload, follow_redirects=False
+            ) as resp:
+                if resp.status_code != 200:
+                    error_frame = await _provider_error_frame(
+                        circuit_key, resp, idx, candidate_model, candidate_models
+                    )
+                    if error_frame is not None:
+                        yield error_frame
+                        return
+                    continue
+                async for frame in _consume_non_dify_response(
+                    provider, resp, circuit_key, candidate_model, model
+                ):
+                    yield frame
+                return
+    except asyncio.CancelledError:
+        breaker.release_probe(circuit_key)
+        raise
+    except (httpx.TimeoutException, TimeoutError):
+        breaker.record_failure(circuit_key)
+        yield _sse_error({
+            "error": "stream_timeout",
+            "message": f"上游服务连续 {settings.HTTPX_TIMEOUT:g} 秒没有返回新内容，请稍后重试",
+        })
+    except Exception:
+        breaker.record_failure(circuit_key)
+        logger.exception("智能体流式请求失败: agent_id={}", agent_id)
+        yield _sse_error({"error": "stream_failed", "message": "智能体流式请求失败，请稍后重试"})
 
 
 async def stream_agent_chat(
@@ -140,93 +253,39 @@ async def stream_agent_chat(
             yield _sse_error(exc.err)
             return
 
-    provider = prepared.provider
-    circuit_key = prepared.circuit_key
-    chat_messages = prepared.chat_messages
-    model = prepared.model
-
-    # Dify: 特殊处理（多候选 URL + SSE 透传）
-    if isinstance(provider, DifyProvider):
+    if isinstance(prepared.provider, DifyProvider):
         async for chunk in _stream_dify(
-            provider,
-            chat_messages,
-            model,
+            prepared.provider,
+            prepared.chat_messages,
+            prepared.model,
             user,
             inputs,
-            circuit_key=circuit_key,
+            circuit_key=prepared.circuit_key,
         ):
             yield chunk
         return
 
-    # 非 Dify: 通用 OpenAI/Anthropic 流式
-    if not model:
-        err = {"error": "model_not_configured", "message": "智能体未配置模型名称"}
-        yield _sse_error(err)
+    async for chunk in _stream_non_dify(agent_id, prepared):
+        yield chunk
+
+
+
+def _record_dify_final_outcome(
+    circuit_key: Optional[str],
+    state: Dict[str, Any],
+    last_status: Optional[int],
+) -> None:
+    if not circuit_key:
         return
-
-    headers = provider.build_headers()
-    chat_url = provider.chat_url()
-    candidate_models = [model]
-    if getattr(provider, "is_openrouter", False):
-        candidate_models = openrouter_model_candidates(model) or [model]
-
-    try:
-        client = get_http_client()
-        for idx, candidate_model in enumerate(candidate_models):
-            payload = provider.build_stream_payload(chat_messages, candidate_model)
-            # 共享客户端默认跟随重定向（其他用途需要），智能体出站按请求关闭：硬校验只覆盖首个 URL。
-            async with client.stream(
-                "POST", chat_url, headers=headers, json=payload, follow_redirects=False
-            ) as resp:
-                if resp.status_code != 200:
-                    error_frame = await _provider_error_frame(
-                        circuit_key, resp, idx, candidate_model, candidate_models
-                    )
-                    if error_frame is not None:
-                        yield error_frame
-                        return
-                    continue
-
-                final_text = ""
-                stream_completed = False
-                finish_reason = None
-                async for content, line_finish_reason, stream_done in _iter_stream_events(provider, resp):
-                    if content:
-                        final_text += content
-                        chunk = {"answer": content}
-                        yield f"event: message_delta\ndata: {json.dumps(chunk, ensure_ascii=False)}\n\n".encode("utf-8")
-                    if line_finish_reason is not None:
-                        finish_reason = line_finish_reason
-                    if stream_done:
-                        stream_completed = True
-                        break
-
-                completion_error = _stream_completion_error(
-                    circuit_key, stream_completed, finish_reason, final_text
-                )
-                if completion_error is not None:
-                    yield completion_error
-                    return
-
-                breaker.record_success(circuit_key)
-                yield _message_end_frame(final_text, candidate_model, model)
-                return
-
-    except (httpx.TimeoutException, TimeoutError):
-        breaker.record_failure(circuit_key)
-        err = {
-            "error": "stream_timeout",
-            "message": f"上游服务连续 {settings.HTTPX_TIMEOUT:g} 秒没有返回新内容，请稍后重试",
-        }
-        yield _sse_error(err)
+    if (
+        last_status is not None
+        and not should_trip_breaker_for_status(last_status)
+        and not state.get("saw_provider_error")
+        and not state.get("saw_transport_bytes")
+    ):
+        breaker.release_probe(circuit_key)
         return
-    except Exception:
-        breaker.record_failure(circuit_key)
-        logger.exception("智能体流式请求失败: agent_id={}", agent_id)
-        err = {"error": "stream_failed", "message": "智能体流式请求失败，请稍后重试"}
-        yield _sse_error(err)
-        return
-
+    _record_dify_result("error", circuit_key)
 
 
 async def _stream_dify(
@@ -251,6 +310,8 @@ async def _stream_dify(
     try:
         lease_error = await _ensure_dify_lease(lease)
         if lease_error is not None:
+            if circuit_key:
+                breaker.release_probe(circuit_key)
             yield lease_error
             return
 
@@ -287,7 +348,11 @@ async def _stream_dify(
                 break
 
         err = _dify_final_error(last_error, state, last_status)
-        _record_dify_result("error", circuit_key)
+        _record_dify_final_outcome(circuit_key, state, last_status)
         yield _sse_error(err)
+    except asyncio.CancelledError:
+        if circuit_key:
+            breaker.release_probe(circuit_key)
+        raise
     finally:
         await lease.release()

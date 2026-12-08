@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import datetime
 from collections import Counter
@@ -22,6 +23,8 @@ VOTE_ROUNDS = 3
 CONFIDENT_SHARE = 2 / 3
 # 投票轮数上限，避免误配置导致调用次数失控
 MAX_VOTE_ROUNDS = 5
+# 批内/批间归类 LLM 最大并发数，防止大量提问压垮上游接口。
+LLM_MAX_CONCURRENCY = 3
 # 手填标记与自动识别的教师提问视为同一条的时间容差：
 # 自动识别带毫秒、手填只到分钟，老师手填的时间常比真实时刻晚十几秒到一分钟。
 MANUAL_MERGE_SECONDS = 120
@@ -323,6 +326,43 @@ def aggregate_classification(
     }
 
 
+async def _classify_batch(
+    semaphore: asyncio.Semaphore,
+    batch: List[Dict[str, Any]],
+    *,
+    task_sheet: str,
+    teachers: List[Dict[str, Any]],
+    teacher_refs: set,
+    custom_prompt: Optional[str],
+    api_endpoint: str,
+    api_key: str,
+    agent_type: str,
+    agent_model: str,
+    votes: int,
+) -> Optional[Dict[str, Dict[str, Any]]]:
+    """Run ``votes`` rounds for a single batch under bounded LLM concurrency."""
+    prompt = build_classification_prompt(task_sheet, teachers, batch, custom_prompt)
+
+    async def _one_vote() -> Dict[str, Dict[str, Any]]:
+        async with semaphore:
+            payload = await call_llm(
+                prompt=prompt,
+                api_endpoint=api_endpoint,
+                api_key=api_key,
+                agent_type=agent_type,
+                agent_model=agent_model,
+                response_format="json",
+                timeout=180.0,
+                temperature=0,  # 归类是判定题，尽量消除随机性（上游支持程度不一）
+            )
+            return parse_classification(payload, batch, teacher_refs)
+
+    rounds = await asyncio.gather(*(_one_vote() for _ in range(votes)))
+    if not any(rounds):
+        return None
+    return merge_votes(list(rounds))
+
+
 async def classify_hot_questions(
     *,
     task_sheet: str,
@@ -335,37 +375,38 @@ async def classify_hot_questions(
     agent_model: str = "",
     vote_rounds: int = VOTE_ROUNDS,
 ) -> Dict[str, Any]:
-    """逐批、多轮调用 LLM 归类学生提问，按多数票合并后返回标签与程序统计。
-
-    单次调用会因上游随机性而波动，默认每批判 VOTE_ROUNDS 次；票数不足 CONFIDENT_SHARE
-    的条目标记为 ambiguous，不计入任何类别。
-    """
+    """有界并发调用 LLM 归类学生提问，按多数票与原批次顺序合并返回标签与程序统计。"""
     teachers = label_teacher_questions(teacher_questions)
     teacher_refs = {t["ref"] for t in teachers}
     events = _classifiable_events(student_events)
     labels: Dict[str, Dict[str, Any]] = {}
     failed_batches = 0
     votes = max(1, min(int(vote_rounds or 1), MAX_VOTE_ROUNDS))
-    for offset in range(0, len(events), BATCH_SIZE):
-        batch = events[offset:offset + BATCH_SIZE]
-        prompt = build_classification_prompt(task_sheet, teachers, batch, custom_prompt)
-        rounds: List[Dict[str, Dict[str, Any]]] = []
-        for _ in range(votes):
-            payload = await call_llm(
-                prompt=prompt,
+    semaphore = asyncio.Semaphore(LLM_MAX_CONCURRENCY)
+    batches = [events[offset:offset + BATCH_SIZE] for offset in range(0, len(events), BATCH_SIZE)]
+    batch_results = await asyncio.gather(
+        *(
+            _classify_batch(
+                semaphore,
+                batch,
+                task_sheet=task_sheet,
+                teachers=teachers,
+                teacher_refs=teacher_refs,
+                custom_prompt=custom_prompt,
                 api_endpoint=api_endpoint,
                 api_key=api_key,
                 agent_type=agent_type,
                 agent_model=agent_model,
-                response_format="json",
-                timeout=180.0,
-                temperature=0,  # 归类是判定题，尽量消除随机性（上游支持程度不一）
+                votes=votes,
             )
-            rounds.append(parse_classification(payload, batch, teacher_refs))
-        if not any(rounds):
+            for batch in batches
+        )
+    )
+    for merged in batch_results:
+        if merged is None:
             failed_batches += 1
-            continue
-        labels.update(merge_votes(rounds))
+        else:
+            labels.update(merged)
     return {
         "version": "hot_classify_v1",
         # 去重后的教师提问清单（含 Tn 编号），前端据此编号，不自行按原始列表重编

@@ -32,6 +32,7 @@ async def prepare_chat_context(
     *,
     use_cache: bool = True,
     allow_inactive: bool = False,
+    require_student_visible: bool = False,
 ) -> PreparedChatContext:
     """统一的对话准备逻辑
 
@@ -42,18 +43,21 @@ async def prepare_chat_context(
         history: 对话历史
         use_cache: 是否使用缓存（chat_blocking 传 False）
         allow_inactive: 是否允许后台专用调用已对前台隐藏（is_active=False）的未删除智能体
+        require_student_visible: 是否强制要求智能体 visibility == "student"（防止非管理员越权流式调用后台专用智能体）
 
     Returns:
         PreparedChatContext: 准备好的上下文
 
     Raises:
-        ValueError: Agent 无效、不活跃或配置错误
+        ValueError: Agent 无效、不活跃、仅后台可见或配置错误
     """
     agent = await get_agent(db, agent_id, use_cache=use_cache)
     if not agent:
         raise ValueError(f"智能体(id={agent_id})不存在或已删除")
     if not allow_inactive and not getattr(agent, "is_active", True):
         raise ValueError(f"agent_inactive: 智能体(id={agent_id})已停用")
+    if require_student_visible and (getattr(agent, "visibility", None) or "student") != "student":
+        raise ValueError(f"agent_forbidden: 智能体(id={agent_id})仅限后台使用")
 
     try:
         api_endpoint, api_key = resolve_credentials(agent)

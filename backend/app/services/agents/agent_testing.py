@@ -66,6 +66,8 @@ def build_test_headers(agent: AIAgent, ctx: AgentProviderContext) -> Dict[str, s
             headers["Authorization"] = f"Bearer {api_key}"
         else:
             headers["x-api-key"] = api_key
+    if ctx.flags["is_anthropic"] and not ctx.is_dify:
+        headers["anthropic-version"] = "2023-06-01"
     if ctx.flags["is_openrouter"]:
         headers["HTTP-Referer"] = "https://github.com/wangsh"
         headers["X-Title"] = "WangSh AI"
@@ -97,8 +99,10 @@ def resolve_test_endpoint(ctx: AgentProviderContext) -> Optional[str]:
 
 def join_api_url(base: str, path: str) -> str:
     base_clean = (base or "").strip().rstrip("/")
-    if base_clean.endswith("/chat/completions"):
-        base_clean = base_clean[: -len("/chat/completions")]
+    for suffix in ("/chat/completions", "/messages"):
+        if base_clean.endswith(suffix):
+            base_clean = base_clean[: -len(suffix)]
+            break
     path_clean = path if path.startswith("/") else f"/{path}"
     for prefix in ("/v1", "/api/v1", "/api/v3"):
         if base_clean.endswith(prefix) and path_clean.startswith(f"{prefix}/"):

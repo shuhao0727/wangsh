@@ -17,6 +17,7 @@ from .articles import Article, Category, MarkdownStyle
 from .agents import (
     AIAgent,
     ZntConversation,
+    ZntConversationSession,
     AgentAnalysisPromptTemplate,
     GroupDiscussionSession,
     GroupDiscussionMessage,
@@ -91,6 +92,7 @@ __all__ = [
     "MarkdownStyle",
     "AIAgent",
     "ZntConversation",
+    "ZntConversationSession",
     "AgentAnalysisPromptTemplate",
     "GroupDiscussionSession",
     "GroupDiscussionMessage",

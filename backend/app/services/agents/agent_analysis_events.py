@@ -11,6 +11,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.utils.time_bucketing import ensure_utc as _ensure_aware
 from .agent_analysis_events_helpers import (  # noqa: F401  有意回导，非未使用导入
     _compact_for_match,
     _dedupe_terms,
@@ -101,12 +102,6 @@ class ConversationEvent:
     intent_code: str = "other"
     intent_label: str = QUESTION_INTENT_LABELS["other"]
     semantic_terms: Tuple[str, ...] = ()
-
-
-def _ensure_aware(dt: datetime) -> datetime:
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt
 
 
 def _jieba_terms(chinese_text: str) -> List[str]:
@@ -340,6 +335,9 @@ def _event_to_dict(event: ConversationEvent) -> Dict[str, Any]:
     }
 
 
+MAX_ANALYSIS_EVENT_ROWS = 2000
+
+
 async def load_conversation_events(
     db: AsyncSession,
     *,
@@ -348,17 +346,9 @@ async def load_conversation_events(
     end_at: datetime,
     class_name: Optional[str] = None,
     include_archived: bool = False,
+    limit: int = MAX_ANALYSIS_EVENT_ROWS,
 ) -> List[ConversationEvent]:
-    """Load typed conversation events from the raw conversation table.
-
-    Args:
-        db: 数据库会话
-        agent_id: 智能体ID
-        start_at: 开始时间
-        end_at: 结束时间
-        class_name: 班级名称过滤（可选）
-        include_archived: 是否包含已归档数据，默认 False
-    """
+    """Load question events from raw conversation storage in ascending time order."""
     sql = text(
         """
         SELECT
@@ -376,30 +366,30 @@ async def load_conversation_events(
         FROM znt_conversations c
         LEFT JOIN sys_users u ON u.id = c.user_id
         WHERE c.agent_id = :agent_id
+          AND c.message_type = 'question'
           AND c.created_at >= :start_at
           AND c.created_at < :end_at
           AND c.content IS NOT NULL
           AND trim(c.content) != ''
           AND (CAST(:class_name AS TEXT) IS NULL OR u.class_name = CAST(:class_name AS TEXT))
           AND (:include_archived = TRUE OR c.is_archived = FALSE)
-        ORDER BY c.created_at ASC, c.id ASC
+        ORDER BY c.created_at DESC, c.id DESC
+        LIMIT :row_limit
         """
     )
-    rows = (
-        await db.execute(
-            sql,
-            {
-                "agent_id": agent_id,
-                "start_at": _ensure_aware(start_at),
-                "end_at": _ensure_aware(end_at),
-                "class_name": (class_name or "").strip() or None,
-                "include_archived": include_archived,
-            },
-        )
-    ).mappings().all()
+    rows = (await db.execute(sql, {
+        "agent_id": agent_id,
+        "start_at": _ensure_aware(start_at),
+        "end_at": _ensure_aware(end_at),
+        "class_name": (class_name or "").strip() or None,
+        "include_archived": include_archived,
+        "row_limit": max(1, int(limit)),
+    })).mappings().all()
 
     events: List[ConversationEvent] = []
     for row in rows:
+        if str(row.get("message_type") or "") != "question":
+            continue
         content = str(row.get("content") or "").strip()
         if not content:
             continue
@@ -408,6 +398,7 @@ async def load_conversation_events(
         if not isinstance(created_at, datetime):
             continue
         terms = _extract_terms(content)
+        intent_code = _detect_question_intent(content, q_type)
         events.append(
             ConversationEvent(
                 message_id=int(row.get("message_id") or 0),
@@ -427,11 +418,12 @@ async def load_conversation_events(
                 terms=terms,
                 is_code_related=_is_code_related(content),
                 is_error_related=_is_error_related(content),
-                intent_code=_detect_question_intent(content, q_type),
-                intent_label=QUESTION_INTENT_LABELS[_detect_question_intent(content, q_type)],
+                intent_code=intent_code,
+                intent_label=QUESTION_INTENT_LABELS[intent_code],
                 semantic_terms=_semantic_terms(content, terms),
             )
         )
+    events.sort(key=lambda e: (e.created_at, e.message_id))
     return events
 
 

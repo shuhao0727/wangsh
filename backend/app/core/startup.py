@@ -25,6 +25,10 @@ from app.core.http_client import HttpClientManager
 from app.core.session_family import lock_auth_mutation
 from app.utils.cache import cache, shutdown_cache, startup_cache
 from app.core.pubsub import shutdown_pubsub
+from app.services.agents.agent_cache import (
+    start_agent_cache_invalidation_listener,
+    stop_agent_cache_invalidation_listener,
+)
 from app.models import User
 from app.services.informatics.typst_styles import read_resource_style
 from app.models.informatics.typst_style import TypstStyle
@@ -169,6 +173,11 @@ async def init_services():
     except Exception as e:
         logger.error(f"缓存服务初始化失败: {e}")
 
+    try:
+        start_agent_cache_invalidation_listener()
+    except Exception as e:
+        logger.warning(f"智能体缓存失效监听启动失败: {e}")
+
     HttpClientManager.get_client()
     logger.info("全局 HTTP 客户端初始化完成")
 
@@ -190,6 +199,11 @@ async def shutdown(cleanup_task: "asyncio.Task[None] | None"):
             logger.debug("清理后台任务时发生异常（应用正在关闭，可安全忽略）")
 
     try:
+        await stop_agent_cache_invalidation_listener()
+    except Exception as e:
+        logger.error(f"智能体缓存失效监听关闭失败: {e}")
+
+    try:
         await shutdown_pubsub()
     except Exception as e:
         logger.error(f"pubsub 关闭失败: {e}")
@@ -199,6 +213,13 @@ async def shutdown(cleanup_task: "asyncio.Task[None] | None"):
         logger.info("缓存服务已关闭")
     except Exception as e:
         logger.error(f"缓存服务关闭失败: {e}")
+
+    try:
+        from app.services.agents.code_generator import code_generator_client
+
+        await code_generator_client.close()
+    except Exception as e:
+        logger.error(f"代码生成 HTTP 客户端关闭失败: {e}")
 
     await HttpClientManager.close()
     logger.info("全局 HTTP 客户端已关闭")

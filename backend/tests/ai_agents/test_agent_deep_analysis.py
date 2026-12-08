@@ -6,8 +6,6 @@ from datetime import datetime, timedelta, timezone
 import app.services.agents.agent_deep_analysis as deep_analysis
 from app.services.agents.agent_deep_analysis import (
     analyze_hot_questions_v2,
-    analyze_student_chains_v2,
-    summarize_chain_list_item,
     summarize_hot_list_item,
 )
 
@@ -21,7 +19,6 @@ def test_deep_analysis_is_split_into_focused_modules():
     module_names = [
         "app.services.agents.agent_analysis_events",
         "app.services.agents.agent_hot_analysis",
-        "app.services.agents.agent_chain_analysis",
         "app.services.agents.agent_analysis_summaries",
     ]
     for module_name in module_names:
@@ -31,7 +28,6 @@ def test_deep_analysis_is_split_into_focused_modules():
         "app.services.agents.agent_analysis_summaries"
     )
     assert deep_analysis.summarize_hot_list_item is summaries.summarize_hot_list_item
-    assert deep_analysis.summarize_chain_list_item is summaries.summarize_chain_list_item
 
 
 class FakeResult:
@@ -105,41 +101,7 @@ def test_hot_analysis_v2_builds_themes_timeline_and_teacher_anchors():
     assert stats["question_count"] == 3
 
 
-def test_chain_analysis_v2_builds_teacher_mainline_and_beam_graph():
-    db = FakeDb([
-        row(1, 0, "admin", "函数为什么要有参数？", user_id=100, name="管理员老师", session="t"),
-        row(2, 1, "student", "函数参数是什么意思？", user_id=1, session="a"),
-        row(3, 2, "student", "如果参数换成列表可以吗？", user_id=1, session="a"),
-        row(4, 4, "student", "函数递归和循环哪个更好？", user_id=2, name="学生乙", session="b"),
-    ])
-
-    result = asyncio.run(
-        analyze_student_chains_v2(
-            db,
-            agent_id=5,
-            start_at=datetime(2026, 5, 29, 1, 0, tzinfo=timezone.utc),
-            end_at=datetime(2026, 5, 29, 1, 10, tzinfo=timezone.utc),
-            class_name="一班",
-            task_sheet="学习函数",
-        )
-    )
-
-    assert result["analysis_version"] == "chain_v2"
-    assert result["teacher_mainline"]
-    assert result["student_chain_summary"]["chain_count"] == 2
-    assert result["ai_main_question_chain"]
-    assert any(node["kind"] == "teacher_anchor" for node in result["beam_nodes"])
-    assert any(edge["relation"] == "teacher_trigger" for edge in result["beam_edges"])
-    assert result["teacher_mainline"]
-    assert all(not key.startswith("_") for item in result["teacher_mainline"] for key in item)
-    assert set(result["teacher_mainline"][0]) == {"id", "message_id", "time", "question", "source", "user_name"}
-
-    stats = summarize_chain_list_item(result)
-    assert stats["chain_count"] == 2
-    assert stats["teacher_anchor_count"] == 1
-
-
-def test_list_stats_fallback_for_legacy_hot_and_chain_results():
+def test_list_stats_fallback_for_legacy_hot_results():
     hot_stats = summarize_hot_list_item({
         "timeline_buckets": [
             {"question_count": 3, "is_burst": True},
@@ -154,19 +116,6 @@ def test_list_stats_fallback_for_legacy_hot_and_chain_results():
     assert hot_stats["theme_count"] == 2
     assert hot_stats["question_count"] == 5
     assert hot_stats["burst_count"] == 1
-
-    chain_stats = summarize_chain_list_item({
-        "uncovered": [
-            {"topic": "函数参数", "questions": ["参数是什么意思？", "参数能换成列表吗？"]},
-            {"topic": "递归迁移", "count": 1},
-        ],
-        "main_question_chain": [{"stage": "主线", "question": "函数为什么要参数？"}],
-        "teacher_marks": [{"question": "函数为什么要参数？"}],
-    })
-    assert chain_stats["chain_count"] == 2
-    assert chain_stats["question_count"] == 3
-    assert chain_stats["teacher_anchor_count"] == 1
-    assert chain_stats["ai_chain_node_count"] == 1
 
 
 def test_hot_analysis_quality_filter_keeps_raw_evidence_but_excludes_prompt_echo_noise_and_duplicates():
@@ -553,30 +502,6 @@ def test_word_cloud_uses_raw_terms_not_semantic_aliases():
     assert "报错" in cloud_words
 
 
-def test_chain_anchor_coverage_is_zero_without_teacher_questions():
-    """无教师提问时，chain 锚点覆盖率应为 0，而不是被占位符顶成 1.0。"""
-    db = FakeDb([
-        row(1, 0, "student", "递归怎么理解？", user_id=1),
-        row(2, 1, "student", "循环怎么写？", user_id=2, name="学生乙"),
-    ])
-
-    result = asyncio.run(
-        analyze_student_chains_v2(
-            db,
-            agent_id=5,
-            start_at=datetime(2026, 5, 29, 1, 0, tzinfo=timezone.utc),
-            end_at=datetime(2026, 5, 29, 1, 10, tzinfo=timezone.utc),
-            class_name="一班",
-            task_sheet="学习递归和循环",
-        )
-    )
-
-    summary = result["student_chain_summary"]
-    assert summary["teacher_anchor_match_count"] == 0
-    assert summary["teacher_anchor_coverage"] == 0.0
-    assert summary["teacher_anchor_confidence_distribution"] == {}
-
-
 def test_timeline_bucket_does_not_leak_matching_internals():
     """时间桶内的 teacher_question 只暴露公开字段，不得泄漏匹配内部状态。"""
     db = FakeDb([
@@ -729,3 +654,203 @@ def test_error_keyword_distinguishes_different_error_types():
     topic_text = " ".join(topics)
     has_syntax_or_logic = "语法" in topic_text or "逻辑" in topic_text
     assert has_syntax_or_logic, f"主题应包含'语法'或'逻辑'等区分性词汇，实际主题: {topics}"
+
+
+def test_hot_analysis_over_500_events_preserves_ascending_order_for_dedup():
+    """超过 500 条截取最新 500 条后必须恢复升序，避免间隔超过 10 秒的同名问题被误判 duplicate。"""
+    rows = []
+    for i in range(505):
+        content = "for 循环的步长怎么设置？" if i in (500, 504) else f"第 {i} 个独特问题关于变量 {i}"
+        uid = 1 if i in (500, 504) else (i % 40) + 10
+        rows.append(row(i + 1, i, "student", content, user_id=uid, session=f"s{i}"))
+
+    result = asyncio.run(
+        analyze_hot_questions_v2(
+            FakeDb(rows),
+            agent_id=5,
+            start_at=datetime(2026, 5, 29, 1, 0, tzinfo=timezone.utc),
+            end_at=datetime(2026, 5, 29, 12, 0, tzinfo=timezone.utc),
+            class_name="一班",
+            task_sheet="学习循环",
+        )
+    )
+
+    assert result["summary"]["raw_count"] == 500
+    assert result["evidence_index"]["501"]["quality_label"] == "valid_question"
+    assert result["evidence_index"]["505"]["quality_label"] == "valid_question"
+    assert result["summary"]["duplicate_count"] == 0
+    bucket_starts = [b["bucket_start"] for b in result["timeline_buckets"]]
+    assert bucket_starts == sorted(bucket_starts)
+
+
+def test_load_conversation_events_pushes_question_filter_and_limit_to_sql():
+    """SQL 必须下推 message_type='question' 与 LIMIT，且返回结果按时间升序排列。"""
+    from app.services.agents.agent_analysis_events import (
+        MAX_ANALYSIS_EVENT_ROWS,
+        load_conversation_events,
+    )
+
+    captured = {}
+
+    class _RecordingDb:
+        async def execute(self, stmt, params=None):
+            captured["sql"] = str(stmt)
+            captured["params"] = dict(params or {})
+            desc_rows = [
+                row(20, 10, "student", "第二个问题", user_id=2),
+                {**row(15, 5, "student", "超长模型回答" * 100, user_id=2), "message_type": "answer"},
+                row(10, 2, "student", "第一个问题", user_id=1),
+            ]
+            return FakeResult(desc_rows)
+
+    events = asyncio.run(
+        load_conversation_events(
+            _RecordingDb(),
+            agent_id=5,
+            start_at=datetime(2026, 5, 29, 1, 0, tzinfo=timezone.utc),
+            end_at=datetime(2026, 5, 29, 2, 0, tzinfo=timezone.utc),
+        )
+    )
+
+    assert "c.message_type = 'question'" in captured["sql"]
+    assert "ORDER BY c.created_at DESC" in captured["sql"]
+    assert "LIMIT :row_limit" in captured["sql"]
+    assert captured["params"]["row_limit"] == MAX_ANALYSIS_EVENT_ROWS
+    assert [e.message_id for e in events] == [10, 20]
+
+
+def test_timeline_uses_sparse_bucketing_and_rejects_excessive_span():
+    """跨月时间窗 O(N) 稀疏分桶不阻塞；超过 366 天主动拒绝。"""
+    import time
+    import pytest
+    from app.services.agents.agent_analysis_events import _extract_terms, _normalize_text
+    from app.services.agents.agent_hot_analysis import _build_timeline
+
+    base = datetime(2026, 1, 1, 0, 0, tzinfo=timezone.utc)
+    from app.services.agents.agent_analysis_events import ConversationEvent
+
+    ev1 = ConversationEvent(
+        message_id=1, created_at=base + timedelta(minutes=1), role_code="student",
+        user_id=1, user_name="甲", student_id="S1", class_name="一班", agent_id=5,
+        session_id="s1", message_type="question", content="第一问",
+        normalized_text=_normalize_text("第一问"), question_type="clarify",
+        bloom_level="理解", terms=_extract_terms("第一问"),
+        is_code_related=False, is_error_related=False,
+    )
+    ev2 = ConversationEvent(
+        message_id=2, created_at=base + timedelta(days=59), role_code="student",
+        user_id=2, user_name="乙", student_id="S2", class_name="一班", agent_id=5,
+        session_id="s2", message_type="question", content="第二问",
+        normalized_text=_normalize_text("第二问"), question_type="clarify",
+        bloom_level="理解", terms=_extract_terms("第二问"),
+        is_code_related=False, is_error_related=False,
+    )
+
+    t0 = time.time()
+    buckets, _ = _build_timeline(
+        [ev1, ev2], [], [],
+        start_at=base, end_at=base + timedelta(days=60), bucket_seconds=60,
+    )
+    assert time.time() - t0 < 0.5
+    assert len(buckets) == 2
+
+    with pytest.raises(ValueError, match="366"):
+        _build_timeline(
+            [ev1], [], [],
+            start_at=base, end_at=base + timedelta(days=367), bucket_seconds=60,
+        )
+
+
+def test_question_type_and_bloom_do_not_overclassify_yes_no_questions():
+    from app.services.agents.agent_analysis_events_helpers import (
+        _detect_bloom_level,
+        _detect_question_type,
+    )
+
+    q1 = "for 循环里的步长能不能为负数？"
+    t1 = _detect_question_type(q1)
+    assert t1 != "challenge"
+    assert _detect_bloom_level(q1, t1) != "评价"
+
+    q2 = "Python 列表是否支持负索引？"
+    t2 = _detect_question_type(q2)
+    assert t2 != "challenge"
+    assert _detect_bloom_level(q2, t2) != "评价"
+
+    q3 = "你认为递归和循环哪种方案更合理，有什么优缺点？"
+    t3 = _detect_question_type(q3)
+    assert t3 == "challenge"
+    assert _detect_bloom_level(q3, t3) == "评价"
+
+
+def test_prompt_echo_does_not_misclassify_short_genuine_question():
+    task_sheet = (
+        "任务一：请使用 for 循环计算 1 到 100 的累加和，并用 print 输出结果；"
+        "任务二：尝试修改步长统计所有偶数之和，并对比 while 循环的写法差异。"
+    )
+    genuine_q = "请问用 for 循环计算 1 到 100 的累加和并输出结果时步长怎么设置才能只算偶数？"
+    db = FakeDb([
+        row(1, 0, "student", genuine_q, user_id=1, session="s1"),
+        row(2, 1, "student", task_sheet, user_id=2, name="学生乙", session="s2"),
+    ])
+
+    result = asyncio.run(
+        analyze_hot_questions_v2(
+            db,
+            agent_id=5,
+            start_at=datetime(2026, 5, 29, 1, 0, tzinfo=timezone.utc),
+            end_at=datetime(2026, 5, 29, 1, 10, tzinfo=timezone.utc),
+            class_name="一班",
+            task_sheet=task_sheet,
+        )
+    )
+
+    assert result["evidence_index"]["1"]["quality_label"] == "valid_question"
+    assert result["evidence_index"]["2"]["quality_label"] == "prompt_echo"
+
+
+def test_call_llm_anthropic_payload_passes_max_tokens_and_temperature(monkeypatch):
+    import json
+    import httpx
+    from app.services.agents import llm_agent_base
+
+    captured = {}
+
+    async def allow_endpoint(_provider):
+        return None
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["url"] = str(request.url)
+        captured["headers"] = dict(request.headers)
+        captured["body"] = json.loads(request.content.decode("utf-8"))
+        return httpx.Response(
+            200,
+            json={"content": [{"type": "text", "text": '{"ok": true}'}]},
+        )
+
+    transport = httpx.MockTransport(handler)
+    real_async_client = httpx.AsyncClient
+
+    def patched_client(**kwargs):
+        return real_async_client(transport=transport, **kwargs)
+
+    monkeypatch.setattr(llm_agent_base, "assert_agent_provider_endpoints", allow_endpoint)
+    monkeypatch.setattr(llm_agent_base.httpx, "AsyncClient", patched_client)
+
+    result = asyncio.run(
+        llm_agent_base.call_llm(
+            prompt="归类这个提问",
+            api_endpoint="https://anthropic.example.test/v1",
+            api_key="sk-ant-test",
+            agent_type="anthropic",
+            agent_model="claude-3-5-sonnet-latest",
+            temperature=0.2,
+        )
+    )
+
+    assert result == {"ok": True}
+    assert captured["url"].endswith("/v1/messages")
+    assert captured["headers"].get("x-api-key") == "sk-ant-test"
+    assert "max_tokens" in captured["body"]
+    assert captured["body"].get("temperature") == 0.2
+    assert "response_format" not in captured["body"]

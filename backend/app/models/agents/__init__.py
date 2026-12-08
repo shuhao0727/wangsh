@@ -5,6 +5,7 @@ AI智能体模型模块
 from .ai_agent import (
     AIAgent,
     ZntConversation,
+    ZntConversationSession,
     TaskAnalysis,
     HotQuestionAnalysis,
     StudentChainAnalysis,
@@ -16,6 +17,7 @@ from .optimization import OptimizeLog
 __all__ = [
     "AIAgent",
     "ZntConversation",
+    "ZntConversationSession",
     "GroupDiscussionSession",
     "GroupDiscussionMember",
     "GroupDiscussionMessage",

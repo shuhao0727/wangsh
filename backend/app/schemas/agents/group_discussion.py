@@ -207,3 +207,12 @@ class GroupDiscussionCrossSystemRequest(BaseModel):
     agent_id: int
     date: Optional[str] = Field(None, description="可选：指定日期 YYYY-MM-DD")
     class_name: Optional[str] = Field(None, description="可选：指定班级")
+    prompt: Optional[str] = Field(None, description="可选：自定义prompt，未提供则使用默认模板")
+
+    @field_validator("prompt", mode="after")
+    @classmethod
+    def validate_prompt(cls, v):
+        """验证自定义提示词无恶意注入"""
+        if v and check_prompt_injection(v):
+            raise ValueError("检测到潜在的恶意指令，请修改后重试")
+        return v

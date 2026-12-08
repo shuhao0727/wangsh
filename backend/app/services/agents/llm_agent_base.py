@@ -1,7 +1,7 @@
 """
 共享 LLM agent 调用辅助函数
 
-提炼 agent_analysis.py 中的 _call_llm_analysis，使其可被多个 agent 复用。
+统一复用 providers 注册表、SSRF 端点硬校验、熔断器与重试策略。
 """
 
 from __future__ import annotations
@@ -12,6 +12,128 @@ from typing import Any, Dict, Optional
 
 import httpx
 from loguru import logger
+
+from app.services.agents.chat_blocking import _post_with_retry
+from app.services.agents.endpoint_security import (
+    EndpointNotAllowedError,
+    assert_agent_provider_endpoints,
+)
+from app.services.agents.providers import get_provider
+from app.services.agents.providers.anthropic_provider import AnthropicProvider
+from app.services.agents.providers.circuit_breaker import (
+    breaker,
+    should_trip_breaker_for_status,
+)
+from app.services.agents.providers.dify_provider import DifyProvider
+
+
+def _circuit_key(provider: Any) -> str:
+    return f"analysis:{type(provider).__name__}:{(provider.api_endpoint or '').rstrip('/')}"
+
+
+def _build_provider_payload(
+    provider: Any,
+    *,
+    prompt: str,
+    model: str,
+    response_format: str,
+    temperature: Optional[float],
+) -> Dict[str, Any]:
+    messages = [{"role": "user", "content": prompt}]
+    if isinstance(provider, DifyProvider):
+        payload = provider.build_blocking_payload(messages, model)
+        payload["user"] = "analysis_agent"
+        return payload
+
+    if isinstance(provider, AnthropicProvider):
+        resolved_model = model or "claude-3-5-sonnet-latest"
+        payload = provider.build_blocking_payload(messages, resolved_model)
+        if temperature is not None:
+            payload["temperature"] = temperature
+        return payload
+
+    resolved_model = model or "deepseek-chat"
+    payload = provider.build_blocking_payload(messages, resolved_model)
+    if temperature is not None:
+        payload["temperature"] = temperature
+    if response_format == "json" and (
+        "deepseek" in resolved_model.lower() or "gpt" in resolved_model.lower()
+    ):
+        payload["response_format"] = {"type": "json_object"}
+    return payload
+
+
+def _parse_provider_http_response(
+    provider: Any, resp: Optional[httpx.Response], circuit_key: str
+) -> str:
+    if resp is None:
+        breaker.record_failure(circuit_key)
+        return ""
+    if 300 <= resp.status_code < 400:
+        logger.warning("LLM 上游返回重定向 HTTP {}，已拒绝跟随", resp.status_code)
+        breaker.record_failure(circuit_key)
+        return ""
+    if resp.status_code == 200:
+        breaker.record_success(circuit_key)
+        return provider.parse_blocking_response(resp.json())
+
+    logger.error(f"LLM failed ({resp.status_code})")
+    if should_trip_breaker_for_status(resp.status_code):
+        breaker.record_failure(circuit_key)
+    else:
+        breaker.release_probe(circuit_key)
+    return ""
+
+
+async def _execute_blocking_call(
+    provider: Any,
+    *,
+    prompt: str,
+    model: str,
+    response_format: str,
+    temperature: Optional[float],
+    timeout: float,
+) -> str:
+    circuit_key = _circuit_key(provider)
+    if breaker.is_open(circuit_key):
+        logger.warning("LLM 熔断开启，跳过本次调用: {}", circuit_key)
+        return ""
+
+    try:
+        await assert_agent_provider_endpoints(provider)
+    except BaseException:
+        breaker.release_probe(circuit_key)
+        raise
+
+    headers = {"Content-Type": "application/json", **provider.build_headers()}
+    payload = _build_provider_payload(
+        provider,
+        prompt=prompt,
+        model=model,
+        response_format=response_format,
+        temperature=temperature,
+    )
+    urls = (
+        provider.candidate_urls()
+        if isinstance(provider, DifyProvider)
+        else [provider.chat_url()]
+    )
+
+    try:
+        # 保留每次动态构建 httpx.AsyncClient(..., follow_redirects=False)，避免 3xx 重定向跳转，
+        # 并允许测试直接 monkeypatch httpx.AsyncClient 进行无外网重定向回归。
+        async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
+            for url in urls:
+                resp = await _post_with_retry(client, url, headers, payload)
+                text = _parse_provider_http_response(provider, resp, circuit_key)
+                if text or (resp is not None and 300 <= resp.status_code < 400):
+                    return text
+            return ""
+    except EndpointNotAllowedError:
+        raise
+    except Exception:
+        breaker.record_failure(circuit_key)
+        raise
 
 
 async def call_llm(
@@ -25,143 +147,55 @@ async def call_llm(
     timeout: float = 180.0,
     temperature: Optional[float] = None,
 ) -> Dict[str, Any]:
-    """调用 LLM（支持 Dify / OpenAI 兼容 / DeepSeek 等），返回解析后的 dict。
-
-    temperature 为 None 时不下发，保持各接口默认值。减少判定的随机性需显式传 0，
-    但并非所有上游都严格执行该参数。
-
-    若 response_format == "json" 则自动从回复中提取 JSON 块（支持修补尾部截断）。
-    """
-    if not api_key or not prompt.strip():
+    """调用 LLM（统一经由 Provider、SSRF 校验与熔断器），返回解析后的 dict。"""
+    if not api_key or not prompt.strip() or not (api_endpoint or "").strip():
         return {}
 
+    provider = get_provider(agent_type, api_endpoint.rstrip("/"), api_key)
     try:
-        answer: str = ""
-        if agent_type == "dify":
-            answer = await _call_dify(api_endpoint, api_key, prompt, timeout)
-        else:
-            answer = await _call_openai_compatible(
-                api_endpoint, api_key, prompt, agent_model, timeout, agent_type, temperature=temperature,
-            )
-
+        answer = await _execute_blocking_call(
+            provider,
+            prompt=prompt,
+            model=agent_model,
+            response_format=response_format,
+            temperature=temperature,
+            timeout=timeout,
+        )
         if response_format == "json":
             return _extract_json(answer)
         return {"raw": answer}
+    except EndpointNotAllowedError as exc:
+        logger.warning("[endpoint-security] 分析 LLM 出站端点被拒绝: {}", exc)
+        return {}
     except Exception:
         logger.exception("LLM 调用失败")
         return {}
 
 
-async def _call_dify(endpoint: str, api_key: str, prompt: str, timeout: float) -> str:
-    base = endpoint.rstrip("/")
-    url = f"{base}/v1/chat-messages" if "/v1" not in base else f"{base}/chat-messages"
-    payload = {"query": prompt, "user": "analysis_agent", "response_mode": "blocking", "inputs": {}}
-    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
-    async with httpx.AsyncClient(timeout=timeout) as client:
-        resp = await client.post(url, json=payload, headers=headers)
-        if resp.status_code == 200:
-            body = resp.json()
-            return body.get("answer", "")
-        logger.error(f"Dify LLM failed: {resp.status_code}")
-        return ""
-
-
-def _is_anthropic_endpoint(base: str, agent_type: str = "") -> bool:
-    lowered = base.lower()
-    return (
-        agent_type.lower() == "anthropic"
-        or "api.anthropic.com" in lowered
-        or lowered.endswith("/anthropic")
-        or "/anthropic/" in lowered
-    )
-
-
-def _anthropic_messages_url(base: str) -> str:
-    if base.endswith("/v1/messages"):
-        return base
-    if base.endswith("/v1"):
-        return f"{base}/messages"
-    return f"{base}/v1/messages"
-
-
-def _temperature_payload(temperature: Optional[float]) -> Dict[str, Any]:
-    """None 时不下发，保持各接口默认值；显式传入才合并进请求体。"""
-    return {} if temperature is None else {"temperature": temperature}
-
-
-async def _call_openai_compatible(
-    endpoint: str,
-    api_key: str,
-    prompt: str,
-    model: str,
-    timeout: float,
-    agent_type: str = "",
-    temperature: Optional[float] = None,
-) -> str:
-    base = endpoint.rstrip("/")
-
-    is_anthropic = _is_anthropic_endpoint(base, agent_type)
-
-    if is_anthropic:
-        url = _anthropic_messages_url(base)
-        payload: Dict[str, Any] = {
-            "model": model or "claude-3-5-sonnet-latest",
-            "max_tokens": 4096,
-            "messages": [{"role": "user", "content": prompt}],
-        }
-        headers = {"x-api-key": api_key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
-    else:
-        # OpenAI-compatible
-        if "/v1" in base:
-            url = f"{base}/chat/completions"
-        else:
-            url = f"{base}/v1/chat/completions"
-        payload: Dict[str, Any] = {
-            "model": model or "deepseek-chat",
-            "messages": [{"role": "user", "content": prompt}],
-            "stream": False,
-            **_temperature_payload(temperature),
-        }
-        if "deepseek" in (model or "").lower() or "gpt" in (model or "").lower():
-            payload["response_format"] = {"type": "json_object"}
-        headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
-
-    async with httpx.AsyncClient(timeout=timeout) as client:
-        resp = await client.post(url, json=payload, headers=headers)
-        if resp.status_code == 200:
-            body = resp.json()
-            if is_anthropic:
-                texts = body.get("content", [])
-                return "".join(t.get("text", "") for t in texts if isinstance(t, dict))
-            return body.get("choices", [{}])[0].get("message", {}).get("content", "")
-        logger.error(f"LLM failed ({resp.status_code}): {resp.text[:300]}")
-        return ""
-
-
 def _extract_json(text: str) -> Dict[str, Any]:
     """从 LLM 回复中提取 JSON 块，兼容 markdown 代码块包裹和尾部截断。"""
-    # 尝试直接解析
+    stripped = (text or "").strip()
+    if not stripped:
+        return {}
+
     try:
-        return json.loads(text.strip())
+        return json.loads(stripped)
     except json.JSONDecodeError:
         pass
 
-    # 去掉 markdown 代码块标记
-    text = re.sub(r"^```(?:json)?\s*", "", text.strip(), flags=re.MULTILINE)
-    text = re.sub(r"\s*```$", "", text.strip(), flags=re.MULTILINE)
+    cleaned = re.sub(r"^```(?:json)?\s*", "", stripped, flags=re.MULTILINE)
+    cleaned = re.sub(r"\s*```$", "", cleaned, flags=re.MULTILINE)
 
-    # 找 JSON 对象边界
-    start = text.find("{")
-    end = text.rfind("}") + 1
+    start = cleaned.find("{")
+    end = cleaned.rfind("}") + 1
     if start >= 0 and end > start:
-        candidate = text[start:end]
+        candidate = cleaned[start:end]
         try:
             return json.loads(candidate)
         except json.JSONDecodeError:
             pass
 
-    # 尝试修补尾部截断：补闭合括号
-    candidate = text[start:] if start >= 0 else text
+    candidate = cleaned[start:] if start >= 0 else cleaned
     open_braces = candidate.count("{") - candidate.count("}")
     open_brackets = candidate.count("[") - candidate.count("]")
     if open_braces > 0 or open_brackets > 0:

@@ -9,10 +9,11 @@ from typing import Any, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.pubsub import publish as pubsub_publish
 from app.models.agents.group_discussion import (
     GroupDiscussionMember,
     GroupDiscussionMessage,
@@ -417,8 +418,14 @@ async def send_message(
     )
     db.add(msg)
 
-    session.last_message_at = now
-    session.message_count = int(session.message_count or 0) + 1
+    await db.execute(
+        update(GroupDiscussionSession)
+        .where(GroupDiscussionSession.id == session_id)
+        .values(
+            last_message_at=now,
+            message_count=func.coalesce(GroupDiscussionSession.message_count, 0) + 1,
+        )
+    )
 
     await db.commit()
     await db.refresh(msg)
@@ -434,7 +441,10 @@ async def send_message(
             now.isoformat(),
             expire_seconds=int(settings.GROUP_DISCUSSION_LAST_AT_TTL),
         )
-        await cache.publish(_gd_key("ch", int(session_id)), int(msg.id))
+        await pubsub_publish(
+            _gd_key("ch", int(session_id)),
+            {"type": "new_message", "message_id": int(msg.id)},
+        )
     await _gd_metric_incr("send_ok")
     return msg
 

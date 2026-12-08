@@ -7,6 +7,7 @@ import math
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
+from app.utils.time_bucketing import window_bucket_index
 from .agent_analysis_events import (
     BLOOM_LEVELS,
     NEGATIVE_QUESTION_TYPES,
@@ -53,12 +54,8 @@ _HOTNESS_WEIGHTS = {
 
 def _clamp01(value: float) -> float:
     return max(0.0, min(1.0, float(value)))
-
-
 def _round01(value: float) -> float:
     return round(_clamp01(value), 4)
-
-
 def _greedy_cluster(events: Sequence[ConversationEvent]) -> List[Dict[str, Any]]:
     """Greedy single-pass clustering by weighted term overlap, preserving order.
 
@@ -405,15 +402,11 @@ def _bucket_question_lists(items: Sequence[ConversationEvent]) -> Tuple[List[str
 
 
 def _best_teacher_for_items(
-    items: Sequence[ConversationEvent],
-    teacher_questions: Sequence[Dict[str, Any]],
-    *,
-    max_minutes: int,
+    items: Sequence[ConversationEvent], teacher_questions: Sequence[Dict[str, Any]], *, max_minutes: int,
 ) -> Optional[Dict[str, Any]]:
     candidates = [
-        candidate
-        for event in items
-        if (candidate := _nearest_teacher(event, teacher_questions, max_minutes=max_minutes)) is not None
+        c for event in items
+        if (c := _nearest_teacher(event, teacher_questions, max_minutes=max_minutes)) is not None
     ]
     if not candidates:
         return None
@@ -456,37 +449,41 @@ def _build_bucket(idx: int, bucket_start: datetime, bucket_end: datetime, items:
     }
 
 
+MAX_TIMELINE_SPAN_SECONDS = 366 * 86400
+
+
 def _build_timeline(
-    events: Sequence[ConversationEvent],
-    themes: Sequence[Dict[str, Any]],
-    teacher_questions: Sequence[Dict[str, Any]],
-    *,
-    start_at: datetime,
-    end_at: datetime,
-    bucket_seconds: int,
+    events: Sequence[ConversationEvent], themes: Sequence[Dict[str, Any]],
+    teacher_questions: Sequence[Dict[str, Any]], *,
+    start_at: datetime, end_at: datetime, bucket_seconds: int,
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-    student_events = [event for event in events if event.role_code == STUDENT_ROLE and event.message_type == "question"]
+    safe_bucket = max(1, int(bucket_seconds))
+    start, end = _ensure_aware(start_at), _ensure_aware(end_at)
+    span = (end - start).total_seconds()
+    if span <= 0:
+        return [], []
+    if span > MAX_TIMELINE_SPAN_SECONDS:
+        raise ValueError("分析时间跨度过长，单次最多支持 366 天")
+    student_events = [e for e in events if e.role_code == STUDENT_ROLE and e.message_type == "question"]
     if not student_events:
         return [], []
-
-    start = _ensure_aware(start_at)
-    end = _ensure_aware(end_at)
-    bucket_count = max(1, math.ceil((end - start).total_seconds() / bucket_seconds))
-    buckets: List[Dict[str, Any]] = []
-    prev_count = 0
-    for idx in range(bucket_count):
-        bucket_start = start + timedelta(seconds=idx * bucket_seconds)
-        bucket_end = min(end, bucket_start + timedelta(seconds=bucket_seconds))
-        items = [event for event in student_events if bucket_start <= event.created_at < bucket_end]
-        if not items:
-            continue
-        buckets.append(
-            _build_bucket(idx, bucket_start, bucket_end, items, prev_count, themes, teacher_questions)
-        )
+    grouped: Dict[int, List[ConversationEvent]] = {}
+    for event in student_events:
+        if event.created_at < end:
+            bucket_idx = window_bucket_index(event.created_at, start, safe_bucket)
+            if bucket_idx is not None:
+                grouped.setdefault(bucket_idx, []).append(event)
+    buckets, prev_count = [], 0
+    for idx in sorted(grouped):
+        bucket_start = start + timedelta(seconds=idx * safe_bucket)
+        items = grouped[idx]
+        buckets.append(_build_bucket(
+            idx, bucket_start, min(end, bucket_start + timedelta(seconds=safe_bucket)),
+            items, prev_count, themes, teacher_questions,
+        ))
         prev_count = len(items)
     _apply_timeline_signals(buckets)
-    burst_points = [bucket for bucket in buckets if bucket.get("is_burst")]
-    return buckets, burst_points
+    return buckets, [b for b in buckets if b.get("is_burst")]
 
 
 def _bucket_dominant_theme(bucket: Dict[str, Any]) -> str:

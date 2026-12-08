@@ -70,3 +70,10 @@ async def set_join_lock(
         expire_seconds=int(settings.GROUP_DISCUSSION_JOIN_LOCK_SECONDS or 300),
         nx=True,
     )
+
+
+async def clear_join_lock(user_id: int) -> None:
+    """清除用户的加入小组锁定键（如被管理员移出小组后）。"""
+    if not settings.GROUP_DISCUSSION_REDIS_ENABLED:
+        return
+    await cache.delete(_gd_key("join_lock", int(user_id)))

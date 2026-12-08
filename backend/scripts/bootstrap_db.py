@@ -50,6 +50,7 @@ MIGRATION_ORIGIN_COLUMNS = (
     ("znt_conversations", "is_archived"),
     ("znt_conversations", "archived_at"),
     ("xbk_students", "status"),
+    ("znt_agents", "visibility"),
 )
 # Early migrations guarded these indexes with table_schema='public' and a later
 # historical migration drops them without transaction-safe existence checks.

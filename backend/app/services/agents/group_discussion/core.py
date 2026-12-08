@@ -428,6 +428,9 @@ async def admin_remove_member(
 
     await db.delete(member)
     await db.commit()
+    from .join_lock_service import clear_join_lock
+
+    await clear_join_lock(user_id)
 
 
 async def admin_list_members(

@@ -6,6 +6,7 @@
 """
 import asyncio
 import json
+import uuid
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
@@ -13,14 +14,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.deps import get_db, require_admin, require_registered_user, require_registered_user_sse
+from app.core.pubsub import (
+    publish as pubsub_publish,
+    subscribe as pubsub_subscribe,
+    unsubscribe as pubsub_unsubscribe,
+)
 from app.core.stream_session import session_checked_stream
 from app.db.database import AsyncSessionLocal
 from app.schemas.agents import GroupDiscussionPublicConfig
 from app.services.agents.group_discussion_public_config import GroupDiscussionPublicConfigService
-from app.utils.cache import cache
 from typing import Any, Dict
 
-from .group_discussion_common import PUBLIC_CONFIG_CHANNEL
+from .group_discussion_common import PUBLIC_CONFIG_CHANNEL, next_public_config_enabled
 
 router = APIRouter()
 
@@ -47,39 +52,33 @@ async def stream_public_config(
     initial_enabled = bool(await GroupDiscussionPublicConfigService.get_enabled(db))
     await db.close()
 
+    async def _fetch_enabled() -> bool:
+        async with AsyncSessionLocal() as poll_db:
+            return bool(await GroupDiscussionPublicConfigService.get_enabled(poll_db))
+
     async def gen():
         yield f"data: {json.dumps({'enabled': initial_enabled}, ensure_ascii=False)}\n\n"
 
-        pubsub = None
+        sub_id = uuid.uuid4().hex
+        queue = None
         if settings.GROUP_DISCUSSION_REDIS_ENABLED:
             try:
-                client = await cache.get_client()
-                pubsub = client.pubsub()
-                await pubsub.subscribe(PUBLIC_CONFIG_CHANNEL)
+                queue = await pubsub_subscribe(PUBLIC_CONFIG_CHANNEL, sub_id)
             except Exception:
-                pubsub = None
+                queue = None
 
         last_enabled = initial_enabled
         try:
             while True:
                 try:
-                    if pubsub is not None:
-                        msg = await pubsub.get_message(ignore_subscribe_messages=True, timeout=5.0)
-                        if msg is None:
-                            yield ":keepalive\n\n"
-                            continue
-                        data = msg.get("data")
-                        if isinstance(data, (bytes, bytearray)):
-                            data = data.decode("utf-8", errors="ignore")
-                        try:
-                            payload = json.loads(str(data)) if data is not None else {}
-                        except Exception:
-                            payload = {}
-                        enabled_val = bool(payload.get("enabled", last_enabled))
-                    else:
-                        await asyncio.sleep(2)
-                        async with AsyncSessionLocal() as poll_db:
-                            enabled_val = bool(await GroupDiscussionPublicConfigService.get_enabled(poll_db))
+                    enabled_val = await next_public_config_enabled(
+                        queue,
+                        last_enabled=last_enabled,
+                        fetch_enabled=_fetch_enabled,
+                    )
+                    if enabled_val is None:
+                        yield ":keepalive\n\n"
+                        continue
 
                     if enabled_val != last_enabled:
                         last_enabled = enabled_val
@@ -90,15 +89,19 @@ async def stream_public_config(
                     yield ":keepalive\n\n"
                     await asyncio.sleep(1)
         finally:
-            if pubsub is not None:
+            if queue is not None:
                 try:
-                    await pubsub.unsubscribe(PUBLIC_CONFIG_CHANNEL)
-                    await pubsub.close()
+                    await pubsub_unsubscribe(PUBLIC_CONFIG_CHANNEL, sub_id)
                 except Exception:
                     pass
 
     return StreamingResponse(
-        session_checked_stream(gen(), request),
+        session_checked_stream(
+            gen(),
+            request,
+            allowed_roles=("student", "teacher", "admin", "super_admin"),
+            throttle=True,
+        ),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache, no-transform",
@@ -116,7 +119,7 @@ async def set_public_config(
 ) -> GroupDiscussionPublicConfig:
     enabled = await GroupDiscussionPublicConfigService.set_enabled(db, bool(payload.enabled))
     if settings.GROUP_DISCUSSION_REDIS_ENABLED:
-        await cache.publish(PUBLIC_CONFIG_CHANNEL, {"enabled": bool(enabled)})
+        await pubsub_publish(PUBLIC_CONFIG_CHANNEL, {"enabled": bool(enabled)})
     return GroupDiscussionPublicConfig(
         enabled=enabled,
         join_lock_seconds=settings.GROUP_DISCUSSION_JOIN_LOCK_SECONDS,

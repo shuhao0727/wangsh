@@ -1,6 +1,7 @@
 """Bounded session revalidation and cleanup for admitted event streams."""
 import asyncio
 import json
+import time
 from contextlib import suppress
 
 from fastapi import Request
@@ -10,6 +11,7 @@ from app.services.auth import verify_token
 
 CHECK_INTERVAL_SECONDS = 1.0
 CHECK_TIMEOUT_SECONDS = 2.0
+THROTTLED_RECHECK_INTERVAL_SECONDS = 5.0
 
 
 def _session_error_frame(error: str, message: str) -> bytes:
@@ -96,10 +98,39 @@ async def _emit_failure_frames(request: Request | None, status: str):
             yield frame
 
 
+def _resolve_recheck_interval(
+    recheck_interval_seconds: float | None,
+    *,
+    throttle: bool,
+) -> float:
+    if recheck_interval_seconds is not None:
+        return max(0.0, float(recheck_interval_seconds))
+    if throttle:
+        return max(0.0, float(THROTTLED_RECHECK_INTERVAL_SECONDS))
+    return 0.0
+
+
+async def _recheck_if_due(
+    request: Request | None,
+    allowed_roles: tuple[str, ...] | None,
+    last_check: float,
+    interval: float,
+) -> tuple[str, float]:
+    if interval > 0.0 and (time.monotonic() - last_check) < interval:
+        return "ok", last_check
+    status = await _recheck_session(request, allowed_roles)
+    return status, time.monotonic()
+
+
 async def session_checked_stream(
-    source, request: Request | None, *, allowed_roles: tuple[str, ...] | None = None,
+    source,
+    request: Request | None,
+    *,
+    allowed_roles: tuple[str, ...] | None = None,
+    throttle: bool = False,
+    recheck_interval_seconds: float | None = None,
 ):
-    """Check before subscription and each frame; always close the source."""
+    """Check before subscription and periodically/each frame; always close the source."""
     pending = None
     try:
         if await _request_is_disconnected(request):
@@ -109,6 +140,10 @@ async def session_checked_stream(
             async for frame in _emit_failure_frames(request, status):
                 yield frame
             return
+        last_check = time.monotonic()
+        interval = _resolve_recheck_interval(
+            recheck_interval_seconds, throttle=throttle
+        )
         while True:
             if await _request_is_disconnected(request):
                 return
@@ -117,7 +152,9 @@ async def session_checked_stream(
             done, _ = await asyncio.wait({pending}, timeout=CHECK_INTERVAL_SECONDS)
             if await _request_is_disconnected(request):
                 return
-            status = await _recheck_session(request, allowed_roles)
+            status, last_check = await _recheck_if_due(
+                request, allowed_roles, last_check, interval
+            )
             if status != "ok":
                 async for frame in _emit_failure_frames(request, status):
                     yield frame

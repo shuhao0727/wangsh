@@ -14,7 +14,10 @@ from app.services.agents.providers import (
     extract_provider_detail,
     should_retry_openrouter_fallback,
 )
-from app.services.agents.providers.circuit_breaker import breaker
+from app.services.agents.providers.circuit_breaker import (
+    breaker,
+    should_trip_breaker_for_status,
+)
 
 
 
@@ -45,7 +48,10 @@ def _finish_reason_error(finish_reason):
 
 
 def _provider_error_bytes(circuit_key, status_code, detail, candidate_model, idx, candidate_models) -> bytes:
-    breaker.record_failure(circuit_key)
+    if should_trip_breaker_for_status(status_code):
+        breaker.record_failure(circuit_key)
+    else:
+        breaker.release_probe(circuit_key)
     err = {
         "error": f"provider_status_{status_code}",
         "message": provider_error_message(status_code),
@@ -111,7 +117,7 @@ def _stream_completion_error(circuit_key, stream_completed, finish_reason, final
         return _sse_error({"error": "stream_incomplete", "message": "上游流式响应提前结束，已保留已生成内容"})
     finish_error = _finish_reason_error(finish_reason)
     if finish_error is not None:
-        breaker.record_failure(circuit_key)
+        breaker.release_probe(circuit_key)
         error_code, error_message = finish_error
         return _sse_error({"error": error_code, "message": error_message, "finish_reason": finish_reason})
     if not final_text.strip():

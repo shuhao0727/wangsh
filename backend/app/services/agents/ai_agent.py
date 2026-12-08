@@ -4,6 +4,7 @@ AI智能体服务
 """
 
 from datetime import datetime
+import sys
 from typing import Optional, List, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, and_, or_
@@ -21,8 +22,21 @@ from app.core.config import settings
 from cachetools import TTLCache
 from loguru import logger
 
-# Agent Cache: key=agent_id, value=AIAgent, TTL=settings.AGENT_CACHE_TTL, maxsize=settings.AGENT_CACHE_MAXSIZE
+# Agent Cache: key=agent_id, value=AIAgent 列快照字典, TTL=settings.AGENT_CACHE_TTL
 _AGENT_CACHE = TTLCache(maxsize=settings.AGENT_CACHE_MAXSIZE, ttl=settings.AGENT_CACHE_TTL)
+
+
+async def _invalidate_agent_cache(agent_id: int) -> None:
+    """提交后淘汰本地缓存并尽力经 Pub/Sub 通知同组其他 Worker。"""
+    _AGENT_CACHE.pop(agent_id, None)
+    pubsub_mod = sys.modules.get("app.core.pubsub")
+    if pubsub_mod is None and getattr(sys.modules.get("app"), "__file__", None) is not None:
+        import app.core.pubsub as pubsub_mod  # type: ignore[no-redef]
+    if pubsub_mod is not None:
+        try:
+            await pubsub_mod.publish("agent_cache_invalidate", {"agent_id": int(agent_id)})
+        except Exception:
+            logger.debug("发布智能体缓存失效事件失败: agent_id={}", agent_id, exc_info=True)
 
 
 def _log_endpoint_warning() -> None:
@@ -132,6 +146,7 @@ async def create_agent(
         api_key_last4=last4(api_key_plain),
         has_api_key=bool(api_key_plain),
         is_active=agent_in.is_active,
+        visibility=getattr(agent_in, "visibility", None) or "student",
     )
     
     await warn_if_endpoint_unsafe_async(api_endpoint)
@@ -181,8 +196,8 @@ async def get_agent(
     agent = result.scalar_one_or_none()
 
     # 写入缓存：只存列数据（用 SQLAlchemy 的 inspector 取已加载的列），
-    # 不存 ORM 实例本身，避免把 session 生命周期带进进程级缓存。
-    if agent and not include_deleted:
+    # 不存 ORM 实例本身，避免把 session 生命周期带进进程级缓存；use_cache=False 不回填。
+    if agent and not include_deleted and use_cache:
         from sqlalchemy import inspect as sa_inspect
 
         state = sa_inspect(agent)
@@ -202,6 +217,7 @@ def _apply_agent_filters(
     search: Optional[str] = None,
     agent_type: Optional[str] = None,
     is_active: Optional[bool] = None,
+    visibility: Optional[str] = None,
     include_deleted: bool = False,
 ):
     """统一拼接智能体列表与计数查询的过滤条件。"""
@@ -218,6 +234,9 @@ def _apply_agent_filters(
 
     if is_active is not None:
         query = query.where(AIAgent.is_active == is_active)
+
+    if visibility:
+        query = query.where(AIAgent.visibility == visibility.strip().lower())
 
     if search:
         search_term = f"%{search}%"
@@ -236,6 +255,7 @@ async def count_agents(
     search: Optional[str] = None,
     agent_type: Optional[str] = None,
     is_active: Optional[bool] = None,
+    visibility: Optional[str] = None,
     include_deleted: bool = False,
 ) -> int:
     """统计符合过滤条件的智能体总数"""
@@ -244,6 +264,7 @@ async def count_agents(
         search=search,
         agent_type=agent_type,
         is_active=is_active,
+        visibility=visibility,
         include_deleted=include_deleted,
     )
     result = await db.execute(query)
@@ -257,6 +278,7 @@ async def get_agents(
     search: Optional[str] = None,
     agent_type: Optional[str] = None,
     is_active: Optional[bool] = None,
+    visibility: Optional[str] = None,
     include_deleted: bool = False,
 ) -> List[AIAgent]:
     """
@@ -267,6 +289,7 @@ async def get_agents(
         search=search,
         agent_type=agent_type,
         is_active=is_active,
+        visibility=visibility,
         include_deleted=include_deleted,
     )
 
@@ -281,79 +304,33 @@ async def get_active_agents(
     db: AsyncSession,
 ) -> List[AIAgent]:
     """
-    获取所有启用的智能体（用于前端选择）
+    获取所有对学生开放且启用的智能体（用于前台选择）
     """
     query = select(AIAgent).where(
         and_(
             AIAgent.is_active == True,
-            AIAgent.is_deleted == False
+            AIAgent.is_deleted == False,
+            AIAgent.visibility == "student",
         )
     ).order_by(AIAgent.created_at.desc())
-    
+
     result = await db.execute(query)
     return result.scalars().all()
 
 
-async def update_agent(
-    db: AsyncSession,
-    agent_id: int,
-    agent_in: AIAgentUpdate,
-) -> Optional[AIAgent]:
-    """
-    更新智能体信息
-    """
-    # 获取智能体
-    agent = await get_agent(db, agent_id, use_cache=False)
-    if not agent:
-        return None
-    
-    # 检查名称是否重复（如果提供了新名称）
-    if agent_in.name is not None and agent_in.name != agent.name:
-        existing_agent = await db.execute(
-            select(AIAgent).where(
-                and_(
-                    AIAgent.name == agent_in.name,
-                    AIAgent.is_deleted == False,
-                    AIAgent.id != agent_id
-                )
-            )
-        )
-        existing_agent = existing_agent.scalar_one_or_none()
-        
-        if existing_agent:
-            raise ValueError(f"智能体名称 '{agent_in.name}' 已存在")
-    
-    try:
-        update_data = agent_in.model_dump(exclude_unset=True)
-    except AttributeError:
-        update_data = agent_in.dict(exclude_unset=True)
-
-    # 清除缓存
-    if agent_id in _AGENT_CACHE:
-        del _AGENT_CACHE[agent_id]
-
-    # 兼容性修复: Pydantic v2 AnyHttpUrl 对象需转换为字符串
-    if "api_endpoint" in update_data and update_data["api_endpoint"] is not None:
+def _coerce_optional_update_fields(update_data: Dict) -> None:
+    """归一化 URL 字符串及可清空可选文本字段（空白视作 None）。"""
+    if update_data.get("api_endpoint") is not None:
         update_data["api_endpoint"] = str(update_data["api_endpoint"])
+    if "model_name" in update_data and isinstance(update_data["model_name"], list):
+        update_data["model_name"] = update_data["model_name"][0] if update_data["model_name"] else None
+    for field in ("description", "system_prompt", "model_name"):
+        if field in update_data and isinstance(update_data[field], str) and not update_data[field].strip():
+            update_data[field] = None
 
-    # model_name 如果是列表（前端 tags 模式），取第一个值
-    if "model_name" in update_data:
-        v = update_data["model_name"]
-        if isinstance(v, list):
-            update_data["model_name"] = v[0] if v else None
-        elif isinstance(v, str) and not v.strip():
-            update_data["model_name"] = None
 
-    clear_api_key = bool(update_data.pop("clear_api_key", False))
-    api_key_plain = None
-    if "api_key" in update_data:
-        api_key_plain = (update_data.pop("api_key") or "").strip() or None
-
-    for field, value in update_data.items():
-        setattr(agent, field, value)
-
-    await _warn_updated_endpoint(agent, update_data)
-
+def _apply_api_key_update(agent: AIAgent, api_key_plain: Optional[str], clear_api_key: bool) -> None:
+    """按清除标记或明文新密钥更新密文字段。"""
     if clear_api_key and not api_key_plain:
         agent.api_key = None
         agent.api_key_encrypted = None
@@ -364,10 +341,49 @@ async def update_agent(
         agent.api_key_encrypted = encrypt_api_key(api_key_plain)
         agent.api_key_last4 = last4(api_key_plain)
         agent.has_api_key = True
-    
+
+
+async def update_agent(
+    db: AsyncSession,
+    agent_id: int,
+    agent_in: AIAgentUpdate,
+) -> Optional[AIAgent]:
+    """
+    更新智能体信息
+    """
+    agent = await get_agent(db, agent_id, use_cache=False)
+    if not agent:
+        return None
+    if agent_in.name is not None and agent_in.name != agent.name:
+        existing_agent = (
+            await db.execute(
+                select(AIAgent).where(
+                    and_(
+                        AIAgent.name == agent_in.name,
+                        AIAgent.is_deleted == False,
+                        AIAgent.id != agent_id,
+                    )
+                )
+            )
+        ).scalar_one_or_none()
+        if existing_agent:
+            raise ValueError(f"智能体名称 '{agent_in.name}' 已存在")
+    try:
+        update_data = agent_in.model_dump(exclude_unset=True)
+    except AttributeError:
+        update_data = agent_in.dict(exclude_unset=True)
+
+    _coerce_optional_update_fields(update_data)
+    clear_api_key = bool(update_data.pop("clear_api_key", False))
+    api_key_plain = (update_data.pop("api_key") or "").strip() or None if "api_key" in update_data else None
+    for field, value in update_data.items():
+        setattr(agent, field, value)
+    await _warn_updated_endpoint(agent, update_data)
+    _apply_api_key_update(agent, api_key_plain, clear_api_key)
+
     await db.commit()
     await db.refresh(agent)
-    
+    await _invalidate_agent_cache(agent_id)
     return agent
 
 
@@ -382,20 +398,13 @@ async def delete_agent(
     agent = await get_agent(db, agent_id, use_cache=False)
     if not agent:
         return False
-    
     if hard_delete:
-        # 硬删除
         await db.delete(agent)
     else:
-        # 软删除
         agent.is_deleted = True
         agent.deleted_at = datetime.now()
-    
-    # 清除缓存
-    if agent_id in _AGENT_CACHE:
-        del _AGENT_CACHE[agent_id]
-
     await db.commit()
+    await _invalidate_agent_cache(agent_id)
     return True
 
 
@@ -420,16 +429,7 @@ async def test_agent(
             response_time=None,
             timestamp=datetime.now(),
         )
-    
-    # 检查智能体是否启用
-    if not agent.is_active:
-        return AgentTestResponse(
-            success=False,
-            message=f"智能体 '{agent.name}' 已停用",
-            response_time=None,
-            timestamp=datetime.now(),
-        )
-    
+
     # 检查必要的配置
     if not agent.api_endpoint:
         return AgentTestResponse(

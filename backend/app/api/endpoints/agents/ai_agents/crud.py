@@ -14,14 +14,13 @@ from app.schemas.agents import (
     AIAgentCreate,
     AIAgentUpdate,
     AIAgentResponse,
+    ActiveAgentResponse,
     AIAgentListResponse,
     AgentTestRequest,
     AgentTestResponse,
     AgentRevealKeyRequest,
     AgentRevealKeyResponse,
     AgentStatisticsData,
-    ModelDiscoveryRequest,
-    ModelDiscoveryResponse,
 )
 from app.services.agents import (
     create_agent,
@@ -31,7 +30,6 @@ from app.services.agents import (
     update_agent,
     delete_agent,
     test_agent,
-    discover_models_service,
     get_agent_statistics,
     get_active_agents,
 )
@@ -48,6 +46,19 @@ def _api_key_last4(agent) -> Optional[str]:
         return v
     legacy = getattr(agent, "api_key", None)
     return last4(legacy)
+
+
+def _format_active_agent_response(agent) -> ActiveAgentResponse:
+    """学生端可用智能体最小 DTO，不返回 system_prompt、api_endpoint 与密钥字段。"""
+    return ActiveAgentResponse(
+        id=agent.id,
+        name=agent.name,
+        agent_name=agent.name,
+        agent_type=agent.agent_type,
+        description=getattr(agent, "description", None),
+        model_name=getattr(agent, "model_name", None),
+        is_active=bool(getattr(agent, "is_active", True)),
+    )
 
 
 def _format_agent_response(agent) -> AIAgentResponse:
@@ -67,6 +78,7 @@ def _format_agent_response(agent) -> AIAgentResponse:
         "has_api_key": has_key,
         "api_key_last4": api_key_last,
         "is_active": agent.is_active,
+        "visibility": getattr(agent, "visibility", None) or "student",
         "status": agent.is_active,
         "is_deleted": agent.is_deleted,
         "created_at": agent.created_at,
@@ -82,6 +94,7 @@ async def read_agents(
     search: Optional[str] = Query(None, description="搜索关键词（名称或类型）"),
     agent_type: Optional[str] = Query(None, description="智能体类型过滤"),
     is_active: Optional[bool] = Query(None, description="是否启用过滤"),
+    visibility: Optional[str] = Query(None, description="可见性过滤 (student/backend_only)"),
     include_deleted: bool = Query(False, description="是否包含已删除的智能体"),
     _: dict = Depends(require_admin),
 ):
@@ -93,6 +106,7 @@ async def read_agents(
             search=search,
             agent_type=agent_type,
             is_active=is_active,
+            visibility=visibility,
             include_deleted=include_deleted,
         )
         total = await count_agents(
@@ -100,6 +114,7 @@ async def read_agents(
             search=search,
             agent_type=agent_type,
             is_active=is_active,
+            visibility=visibility,
             include_deleted=include_deleted,
         )
 
@@ -122,19 +137,14 @@ async def read_agents(
         )
 
 
-@router.get("/active", response_model=List[AIAgentResponse])
+@router.get("/active", response_model=List[ActiveAgentResponse])
 async def read_active_agents(
     db: AsyncSession = Depends(get_db),
     current_user: dict = Depends(require_registered_user),
 ):
     try:
         agents = await get_active_agents(db)
-
-        agent_responses = []
-        for agent in agents:
-            agent_responses.append(_format_agent_response(agent))
-
-        return agent_responses
+        return [_format_active_agent_response(agent) for agent in agents]
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -280,44 +290,6 @@ async def test_agent_connection(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=safe_error_detail("测试智能体失败", e),
-        )
-
-
-@router.post("/{agent_id}/discover-models", response_model=ModelDiscoveryResponse)
-async def discover_agent_models(
-    agent_id: int,
-    db: AsyncSession = Depends(get_db),
-    _: dict = Depends(require_admin),
-):
-    try:
-        agent = await get_agent(db, agent_id)
-        if not agent:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"智能体ID {agent_id} 不存在",
-            )
-
-        api_key = try_decrypt_api_key(getattr(agent, "api_key_encrypted", None)) or getattr(agent, "api_key", None)
-        if not api_key:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="该智能体未配置API密钥",
-            )
-
-        if not agent.api_endpoint:  # type: ignore[truthy-bool]
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="该智能体未配置API地址",
-            )
-
-        request = ModelDiscoveryRequest(api_endpoint=str(agent.api_endpoint), api_key=str(api_key), provider=None)
-        return await discover_models_service(request)
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=safe_error_detail("发现模型失败", e),
         )
 
 

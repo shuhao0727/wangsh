@@ -48,7 +48,7 @@ async def discover_models_openai(config: ServiceProviderConfig) -> List[AIModelI
         if config.organization:
             headers["OpenAI-Organization"] = config.organization
 
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
             response = await client.get(
                 f"{config.base_url}/models",
                 headers=headers
@@ -101,7 +101,7 @@ async def discover_models_deepseek(config: ServiceProviderConfig) -> List[AIMode
             "Content-Type": "application/json",
         }
 
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
             response = await client.get(
                 f"{config.base_url}/models",
                 headers=headers
@@ -140,7 +140,7 @@ async def discover_models_anthropic(config: ServiceProviderConfig) -> List[AIMod
             "Content-Type": "application/json",
         }
 
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
             response = await client.get(
                 f"{config.base_url}/models",
                 headers=headers
@@ -176,7 +176,7 @@ async def discover_models_openrouter(config: ServiceProviderConfig) -> List[AIMo
             "Authorization": f"Bearer {config.api_key}",
             "Content-Type": "application/json",
         }
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
             response = await client.get(f"{config.base_url}/models", headers=headers)
             if response.status_code == 200:
                 data = response.json()
@@ -209,7 +209,7 @@ async def discover_models_siliconflow(config: ServiceProviderConfig) -> List[AIM
             "Authorization": f"Bearer {config.api_key}",
             "Content-Type": "application/json",
         }
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
             response = await client.get(f"{config.base_url}/models", headers=headers)
             if response.status_code == 200:
                 data = response.json()
@@ -242,7 +242,7 @@ async def discover_models_volcengine(config: ServiceProviderConfig) -> List[AIMo
             "Authorization": f"Bearer {config.api_key}",
             "Content-Type": "application/json",
         }
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
             response = await client.get(f"{config.base_url}/models", headers=headers)
             if response.status_code == 200:
                 data = response.json()
@@ -275,7 +275,7 @@ async def discover_models_aliyun(config: ServiceProviderConfig) -> List[AIModelI
             "Authorization": f"Bearer {config.api_key}",
             "Content-Type": "application/json",
         }
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
             # DashScope 典型模型列表端点
             response = await client.get(f"{config.base_url}/models", headers=headers)
             if response.status_code == 200:
@@ -306,7 +306,7 @@ async def discover_models_ollama(config: ServiceProviderConfig) -> List[AIModelI
     models = []
 
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
             response = await client.get(f"{config.base_url}/api/tags")
 
             if response.status_code == 200:

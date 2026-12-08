@@ -205,3 +205,35 @@ def test_tied_subtype_yields_no_subtype_but_keeps_category():
     ])["1"]
     # 大类仍以 2:1 确定，细分 1:1 不给结论
     assert merged["category"] == "response" and merged["subtype"] is None and merged["ambiguous"] is False
+
+
+def test_classify_hot_questions_uses_bounded_concurrency(monkeypatch):
+    assert hot_agent.LLM_MAX_CONCURRENCY == 3
+    active = 0
+    max_active = 0
+
+    async def slow_llm(**_kwargs):
+        nonlocal active, max_active
+        active += 1
+        max_active = max(max_active, active)
+        try:
+            await asyncio.sleep(0.01)
+            return {"items": []}
+        finally:
+            active -= 1
+
+    monkeypatch.setattr(hot_agent, "call_llm", slow_llm)
+    events = [event(i + 1, f"问题 {i + 1}") for i in range(130)]  # 3 batches x 2 votes = 6 calls
+    result = asyncio.run(
+        hot_agent.classify_hot_questions(
+            task_sheet="",
+            teacher_questions=[],
+            student_events=events,
+            api_key="k",
+            vote_rounds=2,
+        )
+    )
+
+    assert result["batch_count"] == 3
+    assert max_active <= hot_agent.LLM_MAX_CONCURRENCY
+    assert max_active >= 2

@@ -38,6 +38,7 @@ from app.services.agents.provider_clients import (
 # 各服务商 API 端点的默认路径前缀：仅当路径为空或 "/" 时补全，其余路径保持原样
 _DEFAULT_PATH_PREFIXES = {
     AIServiceProvider.OPENAI: "/v1",
+    AIServiceProvider.ANTHROPIC: "/v1",
     AIServiceProvider.DEEPSEEK: "/v1",
     AIServiceProvider.SILICONFLOW: "/v1",
     AIServiceProvider.ALIYUN: "/v1",
@@ -52,12 +53,21 @@ class ModelDiscoveryService:
     def __init__(self):
         # 服务商检测规则：URL模式 -> 服务商类型
         self.provider_detection_rules = [
+            # Azure OpenAI（必须排在 OpenAI 之前，避免被通用匹配遮蔽）
+            {
+                "patterns": [
+                    r"\.openai\.azure\.com",
+                    r"cognitiveservices\.azure\.com",
+                ],
+                "provider": AIServiceProvider.AZURE,
+                "confidence": 0.90,
+                "method": "url_pattern"
+            },
             # OpenAI
             {
                 "patterns": [
                     r"api\.openai\.com",
                     r"openai\.com/v1",
-                    r"openai\.azure\.com",
                 ],
                 "provider": AIServiceProvider.OPENAI,
                 "confidence": 0.95,
@@ -71,16 +81,6 @@ class ModelDiscoveryService:
                 ],
                 "provider": AIServiceProvider.DEEPSEEK,
                 "confidence": 0.95,
-                "method": "url_pattern"
-            },
-            # Azure OpenAI
-            {
-                "patterns": [
-                    r"\.openai\.azure\.com",
-                    r"cognitiveservices\.azure\.com",
-                ],
-                "provider": AIServiceProvider.AZURE,
-                "confidence": 0.90,
                 "method": "url_pattern"
             },
             # Anthropic
@@ -242,6 +242,7 @@ class ModelDiscoveryService:
         _assert_safe_endpoint(
             api_endpoint,
             allow_local_ollama=result.provider == AIServiceProvider.OLLAMA,
+            allow_trusted_internal=True,
         )
         return result
 
@@ -255,6 +256,7 @@ class ModelDiscoveryService:
         await _assert_safe_endpoint_async(
             api_endpoint,
             allow_local_ollama=result.provider == AIServiceProvider.OLLAMA,
+            allow_trusted_internal=True,
         )
         return result
 
@@ -276,6 +278,7 @@ class ModelDiscoveryService:
         _assert_safe_endpoint(
             api_endpoint,
             allow_local_ollama=provider == AIServiceProvider.OLLAMA,
+            allow_trusted_internal=True,
         )
         return self._normalize_api_endpoint_body(api_endpoint, provider)
 
@@ -284,6 +287,7 @@ class ModelDiscoveryService:
         await _assert_safe_endpoint_async(
             api_endpoint,
             allow_local_ollama=provider == AIServiceProvider.OLLAMA,
+            allow_trusted_internal=True,
         )
         return self._normalize_api_endpoint_body(api_endpoint, provider)
 

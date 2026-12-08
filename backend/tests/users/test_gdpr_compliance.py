@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import (
 from app.api.endpoints.management.users import privacy as privacy_api
 from app.core.deps import get_current_user, get_db
 from app.db.database import Base
-from app.models.agents.ai_agent import ZntConversation
+from app.models.agents.ai_agent import ZntConversation, ZntConversationSession
 from app.models.agents.group_discussion import GroupDiscussionMessage
 from app.models.core.audit_log import AuditLog
 from app.models.core.user_consent import UserConsent
@@ -32,6 +32,7 @@ SYNTHETIC_TOKEN = "synthetic-gdpr-token"
 
 _TABLES = [
     ZntConversation.__table__,
+    ZntConversationSession.__table__,
     GroupDiscussionMessage.__table__,
     AuditLog.__table__,
     UserConsent.__table__,
@@ -218,7 +219,16 @@ async def test_delete_user_data_with_confirmation(
         message_type="user",
         content="将被删除的消息",
     )
-    db.add(conversation)
+    session_row = ZntConversationSession(
+        user_id=test_user["id"],
+        user_name=test_user["full_name"],
+        agent_id=1,
+        agent_name="测试智能体",
+        session_id="test-session-456",
+        first_question="将被删除的消息",
+        turns=1,
+    )
+    db.add_all([conversation, session_row])
     await db.commit()
 
     # 删除数据
@@ -253,6 +263,11 @@ async def test_delete_user_data_with_confirmation(
     )
     conversations = list(result.scalars())
     assert len(conversations) == 0
+
+    sess_result = await db.execute(
+        select(ZntConversationSession).where(ZntConversationSession.user_id == test_user["id"])
+    )
+    assert list(sess_result.scalars()) == []
 
 
 @pytest.mark.asyncio

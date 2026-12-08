@@ -20,9 +20,7 @@
 
 ### 功能验证与测试
 
-[tests/ai_agents/test_async_analysis.py](../tests/ai_agents/test_async_analysis.py) 检查任务签名、路由和 schema；
-按测试说明核验 collection 前隔离后，在运行器中选择该文件。它不证明真实 Redis、Celery worker、模型调用或结果落库。
-接口边界见 [AI_AGENTS](../../docs/features/AI_AGENTS.md#深度分析异步任务)。
+原 `tests/ai_agents/test_async_analysis.py` 已随 Celery 深度分析异步任务（`analysis_async.py` / `tasks/agent_analysis.py`）一并退役移除；现行实时分析接口边界见 [AI_AGENTS](../../docs/features/AI_AGENTS.md#深度分析异步任务已退役)。
 
 ### 烟测套件
 

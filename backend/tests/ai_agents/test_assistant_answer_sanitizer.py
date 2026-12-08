@@ -81,6 +81,7 @@ def test_create_agent_usage_sanitizes_before_persistence():
     import asyncio
     from types import SimpleNamespace
 
+    from app.models.agents import ZntConversation
     from app.services.agents.agent_usage import create_agent_usage
 
     class _Result:
@@ -92,19 +93,25 @@ def test_create_agent_usage_sanitizes_before_persistence():
 
     class _DB:
         def __init__(self):
-            self.results = [
-                _Result(SimpleNamespace(id=7, name="agent", agent_type="dify", model_name="", is_active=True)),
-                _Result(SimpleNamespace(id=11, full_name="student", student_id="s1", study_year="1", class_name="A", is_active=True)),
-            ]
+            self.agent = SimpleNamespace(id=7, name="agent", agent_type="dify", model_name="", is_active=True)
+            self.user = SimpleNamespace(id=11, full_name="student", student_id="s1", study_year="1", class_name="A", is_active=True)
             self.rows = []
 
-        async def execute(self, _statement):
-            return self.results.pop(0)
+        async def execute(self, statement):
+            sql = str(statement)
+            if "FROM znt_agents" in sql:
+                return _Result(self.agent)
+            if "FROM sys_users" in sql:
+                return _Result(self.user)
+            return _Result(None)
 
         def add(self, row):
             self.rows.append(row)
 
         async def commit(self):
+            return None
+
+        async def rollback(self):
             return None
 
         async def refresh(self, row):
@@ -123,9 +130,10 @@ def test_create_agent_usage_sanitizes_before_persistence():
         )
     )
 
-    assert [row.message_type for row in db.rows] == ["question", "answer"]
-    assert db.rows[0].content == "question with <think> text"
-    assert db.rows[1].content == "visible"
+    conv_rows = [row for row in db.rows if isinstance(row, ZntConversation)]
+    assert [row.message_type for row in conv_rows] == ["question", "answer"]
+    assert conv_rows[0].content == "question with <think> text"
+    assert conv_rows[1].content == "visible"
     assert response["answer"] == "visible"
 
     reasoning_only_db = _DB()
@@ -140,7 +148,8 @@ def test_create_agent_usage_sanitizes_before_persistence():
         )
     )
 
-    assert [row.message_type for row in reasoning_only_db.rows] == ["question"]
+    reasoning_conv_rows = [row for row in reasoning_only_db.rows if isinstance(row, ZntConversation)]
+    assert [row.message_type for row in reasoning_conv_rows] == ["question"]
     assert reasoning_only_response["answer"] == ""
 
 

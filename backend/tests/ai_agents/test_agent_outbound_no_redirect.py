@@ -181,6 +181,7 @@ async def test_blocking_chat_does_not_follow_redirect(monkeypatch):
 async def test_blocking_dify_does_not_follow_redirect(monkeypatch, api_endpoint, expected_urls):
     transport, requests = _redirect_transport()
     _patch_async_client(monkeypatch, transport)
+    monkeypatch.setattr(chat_blocking, "DifyConcurrencyLease", _FakeLease)
     _blocking_context(
         monkeypatch,
         DifyProvider(api_endpoint, "synthetic-key"),
@@ -229,3 +230,57 @@ async def test_agent_connection_test_does_not_follow_redirect(monkeypatch, agent
     assert result.success is False
     assert "HTTP 302" in result.message and "已拒绝跟随" in result.message
     assert SECRET_BODY not in result.message and "INTERNAL-METADATA" not in result.message
+
+
+@pytest.mark.parametrize(
+    ("agent_type", "api_endpoint"),
+    [
+        ("general", "http://100.64.0.1/v1"),
+        ("general", "http://169.254.169.254/latest/meta-data"),
+        ("dify", "http://100.64.0.1/v1"),
+        ("dify", "http://127.0.0.1:8080/v1"),
+    ],
+)
+async def test_analysis_llm_rejects_disallowed_endpoint_without_request(
+    monkeypatch, agent_type, api_endpoint
+):
+    from app.services.agents import llm_agent_base
+
+    requests = []
+    _patch_async_client(
+        monkeypatch,
+        httpx.MockTransport(lambda req: requests.append(req) or httpx.Response(200, json={})),
+    )
+
+    result = await llm_agent_base.call_llm(
+        prompt="分析课堂问题",
+        api_endpoint=api_endpoint,
+        api_key="synthetic-key",
+        agent_type=agent_type,
+        agent_model="synthetic-model",
+    )
+
+    assert result == {}
+    assert requests == []
+
+
+@pytest.mark.parametrize(
+    ("agent_type", "api_endpoint"),
+    [("general", "https://relay.example.test/v1"), ("dify", "https://dify.example.test/v1")],
+)
+async def test_analysis_llm_does_not_follow_redirect(monkeypatch, agent_type, api_endpoint):
+    from app.services.agents import llm_agent_base
+
+    transport, requests = _redirect_transport()
+    _patch_async_client(monkeypatch, transport)
+
+    result = await llm_agent_base.call_llm(
+        prompt="分析课堂问题",
+        api_endpoint=api_endpoint,
+        api_key="synthetic-key",
+        agent_type=agent_type,
+        agent_model="synthetic-model",
+    )
+
+    _assert_single_request(requests)
+    assert result == {}

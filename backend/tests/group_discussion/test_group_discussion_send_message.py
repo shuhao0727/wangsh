@@ -21,13 +21,15 @@ class _FakeDB:
     def __init__(self, execute_values):
         self._execute_values = list(execute_values)
         self.execute_count = 0
+        self.executed_statements = []
         self.commit_count = 0
         self.refresh_count = 0
         self.added = []
 
-    async def execute(self, _stmt):
+    async def execute(self, stmt):
         if self.execute_count >= len(self._execute_values):
             raise AssertionError("unexpected db.execute call")
+        self.executed_statements.append(stmt)
         value = self._execute_values[self.execute_count]
         self.execute_count += 1
         return _FakeResult(value)
@@ -91,11 +93,11 @@ def test_send_message_uses_atomic_redis_nx_rate_lock(monkeypatch):
     fake_cache = _FakeCache(rate_set_result=True, ttl_seconds=None)
     monkeypatch.setattr(cache, "set", fake_cache.set)
     monkeypatch.setattr(cache, "ttl", fake_cache.ttl)
-    monkeypatch.setattr(cache, "publish", fake_cache.publish)
+    monkeypatch.setattr(gd.session_service, "pubsub_publish", fake_cache.publish)
 
     session = SimpleNamespace(last_message_at=None, message_count=0)
     member = SimpleNamespace(muted_until=None)
-    db = _FakeDB([session, member, None])  # 第三个查询可能用于检查消息计数或其他
+    db = _FakeDB([session, member, None])  # 第三次为原子 UPDATE 会话计数
 
     msg = asyncio.run(
         gd.send_message(
@@ -107,15 +109,18 @@ def test_send_message_uses_atomic_redis_nx_rate_lock(monkeypatch):
     )
 
     assert msg.id == 101
-    assert db.execute_count == 2
+    assert db.execute_count == 3
     assert db.commit_count == 1
-    assert session.message_count == 1
+    assert "UPDATE" in str(db.executed_statements[-1]).upper()
+    assert "coalesce" in str(db.executed_statements[-1]).lower()
 
     rate_call = fake_cache.set_calls[0]
     assert ":rate:" in rate_call["key"]
     assert rate_call["nx"] is True
     assert rate_call["expire_seconds"] == 2
-    assert len(fake_cache.publish_calls) == 1
+    assert fake_cache.publish_calls == [
+        ("znt:group_discussion:ch:11", {"type": "new_message", "message_id": 101})
+    ]
 
 
 def test_send_message_blocks_when_atomic_lock_not_acquired(monkeypatch):
@@ -157,10 +162,10 @@ def test_admin_can_send_without_membership(monkeypatch):
     fake_cache = _FakeCache(rate_set_result=True, ttl_seconds=None)
     monkeypatch.setattr(cache, "set", fake_cache.set)
     monkeypatch.setattr(cache, "ttl", fake_cache.ttl)
-    monkeypatch.setattr(cache, "publish", fake_cache.publish)
+    monkeypatch.setattr(gd.session_service, "pubsub_publish", fake_cache.publish)
 
     session = SimpleNamespace(last_message_at=None, message_count=0)
-    db = _FakeDB([session])
+    db = _FakeDB([session, None])
 
     msg = asyncio.run(
         gd.send_message(
@@ -173,10 +178,12 @@ def test_admin_can_send_without_membership(monkeypatch):
 
     assert msg.id == 101
     assert msg.user_display_name == "admin"
-    assert db.execute_count == 1
+    assert db.execute_count == 2
     assert db.commit_count == 1
-    assert session.message_count == 1
-    assert len(fake_cache.publish_calls) == 1
+    assert "UPDATE" in str(db.executed_statements[-1]).upper()
+    assert fake_cache.publish_calls == [
+        ("znt:group_discussion:ch:33", {"type": "new_message", "message_id": 101})
+    ]
 
 
 def test_student_non_member_still_rejected(monkeypatch):

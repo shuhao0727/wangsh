@@ -19,24 +19,35 @@ from app.utils.cache import cache
 
 
 _ACQUIRE_LUA = """
-local now = tonumber(ARGV[1])
-local limit = tonumber(ARGV[2])
-local expires_at = tonumber(ARGV[3])
+if redis.replicate_commands then
+    redis.replicate_commands()
+end
+local t = redis.call('TIME')
+local now = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
+local limit = tonumber(ARGV[1])
+local lease_ms = tonumber(ARGV[2])
+local expires_at = now + lease_ms
 redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now)
 if redis.call('ZCARD', KEYS[1]) >= limit then
     return 0
 end
-redis.call('ZADD', KEYS[1], expires_at, ARGV[4])
-redis.call('PEXPIRE', KEYS[1], math.max(tonumber(ARGV[5]), 1000))
+redis.call('ZADD', KEYS[1], expires_at, ARGV[3])
+redis.call('PEXPIRE', KEYS[1], math.max(tonumber(ARGV[4]), 1000))
 return 1
 """
 
 _RENEW_LUA = """
+if redis.replicate_commands then
+    redis.replicate_commands()
+end
 local member = ARGV[1]
 if redis.call('ZSCORE', KEYS[1], member) == false then
     return 0
 end
-redis.call('ZADD', KEYS[1], tonumber(ARGV[2]), member)
+local t = redis.call('TIME')
+local now = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
+local lease_ms = tonumber(ARGV[2])
+redis.call('ZADD', KEYS[1], now + lease_ms, member)
 redis.call('PEXPIRE', KEYS[1], math.max(tonumber(ARGV[3]), 1000))
 return 1
 """
@@ -103,15 +114,13 @@ class DifyConcurrencyLease:
         while True:
             try:
                 client = await cache.get_client()
-                now_ms = int(time.time() * 1000)
                 lease_ms = self.lease_seconds * 1000
                 result = await client.eval(
                     _ACQUIRE_LUA,
                     1,
                     self.resource_key,
-                    now_ms,
                     self.limit,
-                    now_ms + lease_ms,
+                    lease_ms,
                     self.token,
                     lease_ms * 2,
                 )
@@ -142,14 +151,13 @@ class DifyConcurrencyLease:
                 if not self.acquired:
                     return
                 client = await cache.get_client()
-                now_ms = int(time.time() * 1000)
                 lease_ms = self.lease_seconds * 1000
                 renewed = await client.eval(
                     _RENEW_LUA,
                     1,
                     self.resource_key,
                     self.token,
-                    now_ms + lease_ms,
+                    lease_ms,
                     lease_ms * 2,
                 )
                 if int(renewed or 0) != 1:

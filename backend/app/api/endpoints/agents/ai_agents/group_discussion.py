@@ -1,5 +1,6 @@
 import asyncio
 import json
+import uuid
 from datetime import date
 from typing import Any, Dict, Optional
 
@@ -51,12 +52,13 @@ from app.services.agents.group_discussion import (
 from app.services.agents.group_discussion_public_config import (  # noqa: F401  见下方回导说明
     GroupDiscussionPublicConfigService,
 )
-from app.utils.cache import cache
+from app.core.pubsub import subscribe as pubsub_subscribe, unsubscribe as pubsub_unsubscribe
 from app.core.stream_session import session_checked_stream
 
 from .group_discussion_common import (
     _enforce_frontend_visibility,
     _require_discussion_user,
+    wait_for_pubsub_wakeup,
 )
 from .group_discussion_admin import router as admin_router
 # public-config 路由本体已拆到独立模块。这里回导它的公开名字（并保留上方导入的
@@ -284,14 +286,11 @@ async def _list_group_discussion_messages(
     return rows, int(next_after)
 
 
-async def _open_group_discussion_pubsub(channel: str):
+async def _subscribe_group_discussion(channel: str, sub_id: str):
     if not settings.GROUP_DISCUSSION_REDIS_ENABLED:
         return None
     try:
-        client = await cache.get_client()
-        pubsub = client.pubsub()
-        await pubsub.subscribe(channel)
-        return pubsub
+        return await pubsub_subscribe(channel, sub_id)
     except Exception:
         return None
 
@@ -302,7 +301,8 @@ async def _stream_group_discussion_messages(
     user: Dict[str, Any],
 ):
     channel = f"znt:group_discussion:ch:{int(session_id)}"
-    pubsub = await _open_group_discussion_pubsub(channel)
+    sub_id = uuid.uuid4().hex
+    queue = await _subscribe_group_discussion(channel, sub_id)
 
     last_access_check = 0.0
     # Subscribe before reading so messages arriving during catch-up can wake the live stream.
@@ -314,13 +314,10 @@ async def _stream_group_discussion_messages(
                     session_id, user, last_access_check
                 )
                 if not catching_up:
-                    if pubsub is not None:
-                        msg = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
-                        if msg is None:
-                            yield ":keepalive\n\n"
-                            continue
-                    else:
-                        await asyncio.sleep(1)
+                    woke = await wait_for_pubsub_wakeup(queue)
+                    if not woke:
+                        yield ":keepalive\n\n"
+                        continue
 
                 # Retry from the same cursor if a read fails after consuming a notification.
                 catching_up = True
@@ -355,10 +352,9 @@ async def _stream_group_discussion_messages(
                 yield ":keepalive\n\n"
                 await asyncio.sleep(1)
     finally:
-        if pubsub is not None:
+        if queue is not None:
             try:
-                await pubsub.unsubscribe(channel)
-                await pubsub.close()
+                await pubsub_unsubscribe(channel, sub_id)
             except Exception:
                 pass
 
@@ -380,6 +376,8 @@ async def stream_group_discussion_messages(
         session_checked_stream(
             _stream_group_discussion_messages(int(session_id), int(after_id or 0), user),
             request,
+            allowed_roles=("student", "admin", "super_admin"),
+            throttle=True,
         ),
         media_type="text/event-stream",
         headers={

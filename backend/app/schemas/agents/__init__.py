@@ -1,9 +1,10 @@
 """AI智能体 Schemas 模块"""
 
 # Agent CRUD
+from .active_agent import ActiveAgentResponse
 from .ai_agent import (
     AIAgentBase, AIAgentCreate, AIAgentUpdate, AIAgentInDB,
-    AIAgentResponse, AIAgentListResponse,
+    AIAgentResponse, AIAgentListResponse, AgentVisibility,
     AgentTestRequest, AgentChatRequest, ChatMessage,
     AgentTestResponse, AgentRevealKeyRequest, AgentRevealKeyResponse,
     AgentStatisticsData,
@@ -68,7 +69,7 @@ from .group_discussion import (
 __all__ = [
     # Agent
     "AIAgentBase", "AIAgentCreate", "AIAgentUpdate", "AIAgentInDB",
-    "AIAgentResponse", "AIAgentListResponse",
+    "AIAgentResponse", "ActiveAgentResponse", "AIAgentListResponse", "AgentVisibility",
     "AgentTestRequest", "AgentChatRequest", "ChatMessage",
     "AgentTestResponse", "AgentRevealKeyRequest", "AgentRevealKeyResponse",
     "AgentStatisticsData",

@@ -22,7 +22,6 @@ from app.services.agents.dify_concurrency import (
 from app.services.agents.chat_stream_helpers import _sse_error
 
 
-
 def _dify_event_type(event_block: str) -> Optional[str]:
     explicit_type = None
     data_lines = []
@@ -207,38 +206,39 @@ def _update_dify_terminal_state(event_block: str, state: Dict[str, Any]) -> None
 async def _lease_checked_chunks(chunks, lease):
     """Read upstream bytes while stopping promptly if Redis lease is lost."""
     iterator = chunks.__aiter__()
-    while True:
-        if not lease.is_held():
-            raise DifyConcurrencyUnavailable("Dify concurrency lease lost")
-        next_task = asyncio.create_task(anext(iterator))
-        lost_task = asyncio.create_task(lease.wait_lost())
-        try:
-            done, _ = await asyncio.wait(
-                {next_task, lost_task},
-                return_when=asyncio.FIRST_COMPLETED,
-            )
-            if lost_task in done and lost_task.result():
-                next_task.cancel()
-                with suppress(asyncio.CancelledError, StopAsyncIteration):
-                    await next_task
+    lost_task: Optional[asyncio.Task] = asyncio.create_task(lease.wait_lost())
+    try:
+        while True:
+            if not lease.is_held():
                 raise DifyConcurrencyUnavailable("Dify concurrency lease lost")
-            lost_task.cancel()
-            with suppress(asyncio.CancelledError):
-                await lost_task
+            next_task = asyncio.create_task(anext(iterator))
             try:
-                chunk = next_task.result()
+                if lost_task is None:
+                    chunk = await next_task
+                else:
+                    done, _ = await asyncio.wait({next_task, lost_task}, return_when=asyncio.FIRST_COMPLETED)
+                    if lost_task in done:
+                        if lost_task.result():
+                            raise DifyConcurrencyUnavailable("Dify concurrency lease lost")
+                        lost_task = None
+                        chunk = await next_task
+                    else:
+                        chunk = next_task.result()
             except StopAsyncIteration:
                 return
+            finally:
+                if not next_task.done():
+                    next_task.cancel()
+                with suppress(asyncio.CancelledError, StopAsyncIteration):
+                    await next_task
             if chunk:
                 yield chunk
-        finally:
-            for task in (next_task, lost_task):
-                if not task.done():
-                    task.cancel()
-            for task in (next_task, lost_task):
-                if task.done():
-                    with suppress(asyncio.CancelledError, StopAsyncIteration):
-                        task.result()
+    finally:
+        if lost_task is not None:
+            if not lost_task.done():
+                lost_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await lost_task
 
 
 def _record_dify_result(terminal_event_type, circuit_key) -> None:

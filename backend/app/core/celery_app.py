@@ -52,7 +52,6 @@ celery_app.conf.update(
         "app.tasks.informatics_sync",
         "app.tasks.classroom",
         "app.tasks.data_archiving",
-        "app.tasks.agent_analysis",  # 深度分析异步任务
     ],
     task_routes={
         "app.tasks.typst_compile.compile_typst_note": {"queue": "typst"},

@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from loguru import logger
 
 from app.core.deps import get_db, get_current_user
-from app.models.agents.ai_agent import ZntConversation
+from app.models.agents.ai_agent import ZntConversation, ZntConversationSession
 from app.models.agents.group_discussion import GroupDiscussionMessage
 from app.models.core.audit_log import AuditLog
 from app.models.core.user_consent import UserConsent
@@ -347,6 +347,9 @@ async def delete_my_data(
             delete(ZntConversation).where(ZntConversation.user_id == user_id)
         )
         conversations_count = int(getattr(conv_result, "rowcount", 0) or 0)
+        await db.execute(
+            delete(ZntConversationSession).where(ZntConversationSession.user_id == user_id)
+        )
 
         msg_result = await db.execute(
             delete(GroupDiscussionMessage).where(GroupDiscussionMessage.user_id == user_id)

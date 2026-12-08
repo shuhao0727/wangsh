@@ -47,6 +47,7 @@ class StudentChainSession(BaseModel):
 
 class ConversationExportRequest(BaseModel):
     session_ids: List[str]
+    include_archived: bool = True
 
 
 class UsageFilterOptions(BaseModel):

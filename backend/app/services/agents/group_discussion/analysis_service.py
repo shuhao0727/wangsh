@@ -18,10 +18,71 @@ from app.models.agents.group_discussion import GroupDiscussionAnalysis, GroupDis
 from app.models.agents.ai_agent import ZntConversation
 from app.models.core.user import User
 from app.services.agents.chat_blocking import run_agent_chat_blocking
+from app.services.agents.chat_common import prepare_chat_context
 from app.utils.cache import cache
+from app.utils.time_bucketing import ensure_utc, epoch_bucket_key
 
 from .core import _gd_key
 from .prompts import _default_prompt, _default_compare_prompt, _student_profile_prompt, _cross_system_prompt
+
+SHANGHAI_TZ = timezone(timedelta(hours=8))
+
+
+def _shanghai_day_bounds(
+    start_day: date,
+    end_day: Optional[date] = None,
+) -> tuple[datetime, datetime]:
+    """将东八区自然日起止转换为 UTC aware 时间区间 [start, end)。"""
+    final_day = end_day if end_day is not None else start_day
+    start_sh = datetime.combine(start_day, datetime.min.time(), tzinfo=SHANGHAI_TZ)
+    end_sh = datetime.combine(final_day, datetime.min.time(), tzinfo=SHANGHAI_TZ) + timedelta(days=1)
+    return start_sh.astimezone(timezone.utc), end_sh.astimezone(timezone.utc)
+
+
+async def _release_read_session(db: Any) -> None:
+    """释放只读事务，避免等待阻塞 LLM 时长期占用连接池连接。"""
+    close = getattr(db, "close", None)
+    if callable(close):
+        await close()
+
+
+async def _run_analysis_llm(
+    db: AsyncSession,
+    *,
+    agent_id: int,
+    prompt_text: str,
+    error_prefix: str,
+    rate_limit_prefix: str = "智能体分析失败",
+) -> str:
+    try:
+        prepared = await prepare_chat_context(
+            db, agent_id, prompt_text, None, use_cache=False
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"{error_prefix}: {e}",
+        )
+    await _release_read_session(db)
+    try:
+        return await run_agent_chat_blocking(
+            None,
+            agent_id=agent_id,
+            message=prompt_text,
+            user="admin",
+            prepared=prepared,
+        )
+    except ValueError as e:
+        msg = str(e)
+        if msg.startswith("provider_status_429"):
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"{rate_limit_prefix}: {msg}",
+            )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"{error_prefix}: {msg}",
+        )
 
 
 async def admin_analyze_session(
@@ -51,17 +112,14 @@ async def admin_analyze_session(
     content_lines = [f"[{m.created_at}] {m.user_display_name}: {m.content}" for m in msgs]
     joined = "\n".join(content_lines)
 
-    prompt_text = (prompt or "").strip() or _default_prompt(session, analysis_type, joined)
-    try:
-        result_text = await run_agent_chat_blocking(db, agent_id=agent_id, message=prompt_text, user="admin")
-    except ValueError as e:
-        msg = str(e)
-        if msg.startswith("provider_status_429"):
-            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=f"智能体分析失败: {msg}")
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"智能体分析失败: {msg}"
-        )
+    prompt_text = _default_prompt(session, analysis_type, joined, custom_prompt=prompt)
+    result_text = await _run_analysis_llm(
+        db,
+        agent_id=agent_id,
+        prompt_text=prompt_text,
+        error_prefix="智能体分析失败",
+        rate_limit_prefix="智能体分析失败",
+    )
 
     analysis = GroupDiscussionAnalysis(
         session_id=session_id,
@@ -149,17 +207,13 @@ async def admin_compare_analyze_sessions(
         )
     ).scalars().all()
 
-    sh_tz = timezone(timedelta(hours=8))
     session_label = {
         int(s.id): f"{s.session_date} · {getattr(s, 'class_name', '')} · {s.group_no}组" for s in sessions
     }
 
     buckets: Dict[int, List[GroupDiscussionMessage]] = {}
     for m in msgs:
-        t = m.created_at
-        if t.tzinfo is None:
-            t = t.replace(tzinfo=timezone.utc)
-        key = int(t.timestamp()) // bucket_n
+        key = epoch_bucket_key(m.created_at, bucket_n)
         buckets.setdefault(key, []).append(m)
 
     lines: List[str] = []
@@ -167,8 +221,8 @@ async def admin_compare_analyze_sessions(
         bucket_msgs = buckets[bucket_key]
         start_ts = bucket_key * bucket_n
         end_ts = start_ts + bucket_n
-        start_label = datetime.fromtimestamp(start_ts, tz=timezone.utc).astimezone(sh_tz).strftime("%H:%M:%S")
-        end_label = datetime.fromtimestamp(end_ts, tz=timezone.utc).astimezone(sh_tz).strftime("%H:%M:%S")
+        start_label = datetime.fromtimestamp(start_ts, tz=timezone.utc).astimezone(SHANGHAI_TZ).strftime("%H:%M:%S")
+        end_label = datetime.fromtimestamp(end_ts, tz=timezone.utc).astimezone(SHANGHAI_TZ).strftime("%H:%M:%S")
         lines.append(f"## 时间段 {start_label} - {end_label}\n")
 
         per_session_count: Dict[int, int] = {}
@@ -181,10 +235,7 @@ async def admin_compare_analyze_sessions(
             for m in bucket_msgs:
                 if int(m.session_id) != sid:
                     continue
-                t = m.created_at
-                if t.tzinfo is None:
-                    t = t.replace(tzinfo=timezone.utc)
-                t_str = t.astimezone(sh_tz).strftime("%H:%M:%S")
+                t_str = ensure_utc(m.created_at).astimezone(SHANGHAI_TZ).strftime("%H:%M:%S")
                 lines.append(f"- {t_str} {m.user_display_name}: {m.content}")
                 shown += 1
                 if shown >= 40:
@@ -193,17 +244,14 @@ async def admin_compare_analyze_sessions(
             lines.append("")
 
     content = "\n".join(lines).strip()
-    prompt_text = (prompt or "").strip() or _default_compare_prompt(bucket_seconds=bucket_n, content=content)
-    try:
-        result_text = await run_agent_chat_blocking(db, agent_id=agent_id, message=prompt_text, user="admin")
-    except ValueError as e:
-        msg = str(e)
-        if msg.startswith("provider_status_429"):
-            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=f"智能体分析失败: {msg}")
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"智能体对比分析失败: {msg}"
-        )
+    prompt_text = _default_compare_prompt(bucket_seconds=bucket_n, content=content, custom_prompt=prompt)
+    result_text = await _run_analysis_llm(
+        db,
+        agent_id=agent_id,
+        prompt_text=prompt_text,
+        error_prefix="智能体对比分析失败",
+        rate_limit_prefix="智能体分析失败",
+    )
 
     analysis = GroupDiscussionAnalysis(
         session_id=int(ids[0]),
@@ -250,9 +298,8 @@ async def admin_student_profile_analysis(
     ).scalars().all()
     disc_lines = [f"[{m.created_at}] {m.content}" for m in msgs]
 
-    # 该学生同一天的 AI 智能体对话
-    day_start = datetime.combine(session.session_date, datetime.min.time())
-    day_end = day_start + timedelta(days=1)
+    # 该学生同一天的 AI 智能体对话（按东八区自然日对齐 UTC 存储）
+    day_start, day_end = _shanghai_day_bounds(session.session_date)
     convs = (
         await db.execute(
             select(ZntConversation)
@@ -271,16 +318,13 @@ async def admin_student_profile_analysis(
         user_name, str(session.session_date), str(session.class_name),
         disc_lines, agent_lines,
     )
-    try:
-        result_text = await run_agent_chat_blocking(db, agent_id=agent_id, message=prompt_text, user="admin")
-    except ValueError as e:
-        msg = str(e)
-        if msg.startswith("provider_status_429"):
-            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=f"分析失败: {msg}")
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"学生画像分析失败: {msg}"
-        )
+    result_text = await _run_analysis_llm(
+        db,
+        agent_id=agent_id,
+        prompt_text=prompt_text,
+        error_prefix="学生画像分析失败",
+        rate_limit_prefix="分析失败",
+    )
 
     analysis = GroupDiscussionAnalysis(
         session_id=session_id,
@@ -304,6 +348,7 @@ async def admin_cross_system_analysis(
     admin_user: Dict[str, Any],
     target_date: Optional[str] = None,
     class_name: Optional[str] = None,
+    prompt: Optional[str] = None,
 ) -> GroupDiscussionAnalysis:
     """管理员进行跨系统分析（小组讨论 + AI 智能体）"""
     ids = sorted({int(i) for i in (session_ids or []) if int(i) > 0})
@@ -356,10 +401,9 @@ async def admin_cross_system_analysis(
         disc_lines.append(f"[{m.created_at}] {label} {m.user_display_name}: {m.content}")
     disc_summary = "\n".join(disc_lines[:500]) if disc_lines else "（无讨论记录）"
 
-    # 确定日期范围和班级
+    # 确定日期范围和班级（按东八区自然日对齐 UTC 存储）
     dates = sorted({s.session_date for s in sessions})
-    day_start = datetime.combine(dates[0], datetime.min.time())
-    day_end = datetime.combine(dates[-1], datetime.min.time()) + timedelta(days=1)
+    day_start, day_end = _shanghai_day_bounds(dates[0], dates[-1])
 
     # 收集参与讨论的学生 user_id
     member_rows = (
@@ -373,8 +417,7 @@ async def admin_cross_system_analysis(
 
     # 查询这些学生同期的 AI 对话
     if target_day is not None:
-        day_start = datetime.combine(target_day, datetime.min.time())
-        day_end = day_start + timedelta(days=1)
+        day_start, day_end = _shanghai_day_bounds(target_day)
 
     conv_stmt = (
         select(ZntConversation)
@@ -392,17 +435,14 @@ async def admin_cross_system_analysis(
     agent_lines = [f"[{c.created_at}] {c.user_name or '学生'} → {c.agent_name or '智能体'}: {c.content}" for c in convs]
     agent_text = "\n".join(agent_lines[:500]) if agent_lines else "（无 AI 提问记录）"
 
-    prompt_text = _cross_system_prompt(disc_summary, agent_text)
-    try:
-        result_text = await run_agent_chat_blocking(db, agent_id=agent_id, message=prompt_text, user="admin")
-    except ValueError as e:
-        msg = str(e)
-        if msg.startswith("provider_status_429"):
-            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=f"分析失败: {msg}")
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"跨系统分析失败: {msg}"
-        )
+    prompt_text = _cross_system_prompt(disc_summary, agent_text, custom_prompt=prompt)
+    result_text = await _run_analysis_llm(
+        db,
+        agent_id=agent_id,
+        prompt_text=prompt_text,
+        error_prefix="跨系统分析失败",
+        rate_limit_prefix="分析失败",
+    )
 
     analysis = GroupDiscussionAnalysis(
         session_id=int(ids[0]),

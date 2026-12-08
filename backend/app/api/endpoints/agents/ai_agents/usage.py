@@ -19,8 +19,45 @@ from app.services.agents import (
     get_agent_usage_list,
     get_agent_usage_statistics,
 )
+from app.services.agents.chat_persistence import (
+    SessionOwnershipError,
+    USAGE_STATS_VERSION_KEY,
+)
 
 router = APIRouter()
+_USAGE_STATS_VERSION_KEY = USAGE_STATS_VERSION_KEY
+_USAGE_STATS_TTL_SECONDS = 30
+
+
+async def _get_usage_stats_version() -> str:
+    ver = await cache.get(_USAGE_STATS_VERSION_KEY)
+    return str(ver) if ver is not None else "0"
+
+
+def _build_usage_stats_cache_key(
+    *,
+    version: str,
+    keyword: Optional[str],
+    student_id: Optional[str],
+    student_name: Optional[str],
+    class_name: Optional[str],
+    grade: Optional[str],
+    agent_name: Optional[str],
+    start_date: Optional[str],
+    end_date: Optional[str],
+) -> str:
+    return cache_key_generator(
+        "agent_usage_stats",
+        ver=version,
+        keyword=keyword or "",
+        student_id=student_id or "",
+        student_name=student_name or "",
+        class_name=class_name or "",
+        grade=grade or "",
+        agent_name=agent_name or "",
+        start_date=start_date or "",
+        end_date=end_date or "",
+    )
 
 
 @router.get("/usage", response_model=AgentUsageListResponse)
@@ -72,16 +109,17 @@ async def read_agent_usage_statistics(
     end_date: Optional[str] = Query(None, description="结束时间"),
     _: dict = Depends(require_admin),
 ):
-    cache_key = cache_key_generator(
-        "agent_usage_stats",
-        keyword=keyword or "",
-        student_id=student_id or "",
-        student_name=student_name or "",
-        class_name=class_name or "",
-        grade=grade or "",
-        agent_name=agent_name or "",
-        start_date=start_date or "",
-        end_date=end_date or "",
+    version = await _get_usage_stats_version()
+    cache_key = _build_usage_stats_cache_key(
+        version=version,
+        keyword=keyword,
+        student_id=student_id,
+        student_name=student_name,
+        class_name=class_name,
+        grade=grade,
+        agent_name=agent_name,
+        start_date=start_date,
+        end_date=end_date,
     )
     cached = await cache.get(cache_key)
     if cached is not None:
@@ -99,7 +137,7 @@ async def read_agent_usage_statistics(
             start_date=start_date,
             end_date=end_date,
         )
-        await cache.set(cache_key, result, expire_seconds=120)
+        await cache.set(cache_key, result, expire_seconds=_USAGE_STATS_TTL_SECONDS)
         return result
     except Exception as e:
         raise HTTPException(
@@ -142,8 +180,10 @@ async def create_usage_record(
             session_id=usage_in.session_id,
             response_time_ms=usage_in.response_time_ms,
         )
-        await cache.clear_pattern("agent_usage_stats:*")
+        await cache.increment(_USAGE_STATS_VERSION_KEY)
         return usage
+    except SessionOwnershipError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from None
     except HTTPException:
         raise
     except Exception as e:
@@ -178,7 +218,7 @@ async def read_filter_options(
         grades = [row[0] for row in grade_result if row[0]]
 
         agent_result = await db.execute(
-            text("SELECT DISTINCT name FROM znt_agents WHERE is_active = true AND is_deleted = false ORDER BY name")
+            text("SELECT DISTINCT name FROM znt_agents WHERE is_deleted = false ORDER BY name")
         )
         agent_names = [row[0] for row in agent_result if row[0]]
 

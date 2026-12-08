@@ -29,12 +29,10 @@ isolated = _fixture.isolated
 
 CASES = [
     (analysis_streams, "/analysis/hot-questions/stream", "POST", "admin"),
-    (analysis_streams, "/analysis/student-chains/stream", "POST", "admin"),
-    (analysis_streams, "/analysis/task-analyses/stream", "POST", "admin"),
     (stream, "/stream", "POST", "student"),
     (group_discussion, "/group-discussion/stream", "GET", "student"),
 ]
-IDS = ["hot", "chains", "task", "chat", "discussion"]
+IDS = ["hot", "chat", "discussion"]
 
 
 class Wire:
@@ -88,6 +86,7 @@ async def setup(h, monkeypatch, case):
     pair = await h.login()
     h.app.include_router(module.router)
     monkeypatch.setattr(stream_session, "CHECK_INTERVAL_SECONDS", 0.01)
+    monkeypatch.setattr(stream_session, "THROTTLED_RECHECK_INTERVAL_SECONDS", 0.01)
     # Only the task generator's agent lookup is synthetic; auth ORM queries are real.
     class DBProxy:
         def __init__(self, db):
@@ -118,17 +117,7 @@ async def setup(h, monkeypatch, case):
             yield "data: private_after_revocation\n\n"
         finally:
             state.cleaned.set()
-    async def task_analysis(*args, **kwargs):
-        try:
-            yield {"event": "progress", "message": "before"}
-            state.entered.set()
-            await state.released.wait()
-            yield {"event": "progress", "message": "private_after_revocation"}
-        finally:
-            state.cleaned.set()
     monkeypatch.setattr(analysis_streams, "analyze_hot_questions_v2", blocked_analysis)
-    monkeypatch.setattr(analysis_streams, "analyze_student_chains_v2", blocked_analysis)
-    monkeypatch.setattr(analysis_streams, "stream_task_sheet_analysis", task_analysis)
     monkeypatch.setattr(chat_stream, "stream_agent_chat", chat)
     if module is stream:
         async def prepare(*args, **kwargs):
@@ -139,24 +128,28 @@ async def setup(h, monkeypatch, case):
     monkeypatch.setattr(group_discussion, "_enforce_frontend_visibility", allow)
     monkeypatch.setattr(group_discussion, "ensure_session_view_access", allow)
     monkeypatch.setattr(settings, "GROUP_DISCUSSION_REDIS_ENABLED", True)
-    class PubSub:
+    class _FakePubSubQueue:
         first = True
-        async def subscribe(self, *args):
-            pass
-        async def get_message(self, **kwargs):
+
+        def empty(self):
+            return True
+
+        async def get(self):
             if self.first:
                 self.first = False
-                return None
+                raise asyncio.TimeoutError
             state.entered.set()
             await state.released.wait()
-            return {"data": "synthetic"}
-        async def unsubscribe(self, *args):
-            state.cleaned.set()
-        async def close(self):
-            state.cleaned.set()
-    async def client():
-        return SimpleNamespace(pubsub=PubSub)
-    monkeypatch.setattr(group_discussion, "cache", SimpleNamespace(get_client=client))
+            return {"type": "new_message", "message_id": 1}
+
+    async def fake_pubsub_subscribe(_channel, _sub_id):
+        return _FakePubSubQueue()
+
+    async def fake_pubsub_unsubscribe(_channel, _sub_id):
+        state.cleaned.set()
+
+    monkeypatch.setattr(group_discussion, "pubsub_subscribe", fake_pubsub_subscribe)
+    monkeypatch.setattr(group_discussion, "pubsub_unsubscribe", fake_pubsub_unsubscribe)
     # 夹具库补充真实提示词模板，流在分析替身中等待。
     from app.models.agents import AgentAnalysisPromptTemplate
     tables = [AgentAnalysisPromptTemplate.__table__]
@@ -244,7 +237,7 @@ def test_asgi_credential_transport_scope(isolated, monkeypatch, case, credential
     asyncio.run(run())
 
 
-@pytest.mark.parametrize("case", CASES[:3], ids=IDS[:3])
+@pytest.mark.parametrize("case", CASES[:1], ids=IDS[:1])
 def test_analysis_still_rejects_student(isolated, monkeypatch, case):
     async def run():
         async with isolated() as h:
@@ -272,6 +265,7 @@ def test_public_config_stream_requires_login_and_accepts_registered_user(isolate
             monkeypatch.setattr(group_discussion.GroupDiscussionPublicConfigService, "get_enabled", enabled)
             monkeypatch.setattr(settings, "GROUP_DISCUSSION_REDIS_ENABLED", False)
             monkeypatch.setattr(stream_session, "CHECK_INTERVAL_SECONDS", 0.01)
+            monkeypatch.setattr(stream_session, "THROTTLED_RECHECK_INTERVAL_SECONDS", 0.01)
 
             anonymous = Wire(h.app, "/group-discussion/public-config/stream", "GET")
             try:
@@ -298,4 +292,80 @@ def test_public_config_stream_requires_login_and_accepts_registered_user(isolate
                 await asyncio.wait_for(asyncio.shield(authenticated.task), 1)
             finally:
                 await authenticated.close()
+    asyncio.run(run())
+
+
+def test_throttled_stream_checks_once_within_window_then_terminates_after_logout(isolated, monkeypatch):
+    from starlette.requests import Request
+
+    async def run():
+        async with isolated() as h:
+            pair = await h.login()
+            request = Request({"type": "http", "headers": [], "client": ("192.0.2.10", 12345)})
+            request.state.accepted_stream_session = (1, pair["access_token"])
+
+            now = 100.0
+            monkeypatch.setattr(stream_session.time, "monotonic", lambda: now)
+            monkeypatch.setattr(stream_session, "THROTTLED_RECHECK_INTERVAL_SECONDS", 5.0)
+
+            real_verify = stream_session.verify_stream_session_detail
+            recheck_calls = 0
+
+            async def counted_verify(*args, **kwargs):
+                nonlocal recheck_calls
+                recheck_calls += 1
+                return await real_verify(*args, **kwargs)
+
+            monkeypatch.setattr(stream_session, "verify_stream_session_detail", counted_verify)
+
+            closed = False
+
+            async def source():
+                nonlocal now, closed
+                try:
+                    for idx in range(20):
+                        yield f"data: token-{idx}\n\n".encode("utf-8")
+                    await h.logout(pair)
+                    now += 5.0
+                    yield b"data: after-logout\n\n"
+                finally:
+                    closed = True
+
+            frames = []
+            async for frame in stream_session.session_checked_stream(
+                source(),
+                request,
+                allowed_roles=("student",),
+                throttle=True,
+            ):
+                frames.append(frame)
+
+            assert closed is True
+            assert recheck_calls == 2
+            assert len(frames) == 21
+            assert b"session_invalid" in frames[-1]
+            assert not any(b"after-logout" in f for f in frames)
+
+    asyncio.run(run())
+
+
+def test_group_discussion_stream_revokes_teacher_role_during_stream(isolated, monkeypatch):
+    discussion_case = (group_discussion, "/group-discussion/stream", "GET", "student")
+
+    async def run():
+        async with isolated() as h:
+            pair, state = await setup(h, monkeypatch, discussion_case)
+            wire = Wire(h.app, discussion_case[1], "GET", pair["access_token"], b"session_id=1")
+            try:
+                await asyncio.wait_for(wire.frame.wait(), 2)
+                await asyncio.wait_for(state.entered.wait(), 2)
+                async with h.db_factory() as db:
+                    await db.execute(update(User).where(User.id == 1).values(role_code="teacher"))
+                    await db.commit()
+                await asyncio.wait_for(asyncio.shield(wire.task), 1)
+                assert state.cleaned.is_set()
+                assert any(b'"error": "access_revoked"' in m.get("body", b"") for m in wire.messages)
+            finally:
+                await wire.close()
+
     asyncio.run(run())

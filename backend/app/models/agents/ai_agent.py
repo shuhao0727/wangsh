@@ -3,7 +3,7 @@ AI智能体模型定义 - 对应数据库表 znt_agents
 与数据库设计文档v3.0保持一致
 """
 
-from sqlalchemy import Column, Integer, String, Text, Boolean, DateTime, func, ForeignKey, JSON, Index
+from sqlalchemy import Column, Integer, String, Text, Boolean, DateTime, func, ForeignKey, JSON, Index, UniqueConstraint
 from sqlalchemy.sql import expression
 from sqlalchemy.orm import relationship
 
@@ -42,6 +42,14 @@ class AIAgent(Base):
     
     # 状态
     is_active = Column(Boolean, default=True, server_default=expression.true(), comment="是否启用")
+    visibility = Column(
+        String(24),
+        nullable=False,
+        default="student",
+        server_default="student",
+        index=True,
+        comment="可见性范围: student(学生可见)/backend_only(仅后台复用)",
+    )
     is_deleted = Column(Boolean, default=False, server_default=expression.false(), comment="是否已删除（软删除）")
     
     # 时间戳
@@ -70,6 +78,43 @@ class ZntConversation(Base):
     # 归档字段
     is_archived = Column(Boolean, default=False, nullable=False, server_default=expression.false(), comment="是否已归档")
     archived_at = Column(DateTime(timezone=True), nullable=True, comment="归档时间")
+
+    agent = relationship("AIAgent")
+
+
+class ZntConversationSession(Base):
+    """智能体对话会话头表（首末轮摘要与归属索引）"""
+
+    __tablename__ = "znt_conversation_sessions"
+    __table_args__ = (
+        UniqueConstraint("user_id", "session_id", name="uq_znt_conv_sessions_user_session"),
+        Index("ix_znt_conv_sessions_session_id", "session_id"),
+        Index("ix_znt_conv_sessions_user_last", "user_id", "is_archived", "last_message_at"),
+        Index("ix_znt_conv_sessions_agent_last", "agent_id", "is_archived", "last_message_at"),
+        Index("ix_znt_conv_sessions_last_msg", "is_archived", "last_message_at"),
+        {"comment": "智能体对话会话头表（首末轮摘要与归属索引）"},
+    )
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    session_id = Column(String(100), nullable=False)
+    user_id = Column(Integer, ForeignKey("sys_users.id", ondelete="SET NULL"), nullable=True)
+    user_name = Column(String(100), nullable=True)
+    agent_id = Column(Integer, ForeignKey("znt_agents.id", ondelete="SET NULL"), nullable=True)
+    agent_name = Column(String(200), nullable=True)
+    model_name = Column(String(100), nullable=True)
+    first_question = Column(Text, nullable=True)
+    last_question = Column(Text, nullable=True)
+    last_answer = Column(Text, nullable=True)
+    turns = Column(Integer, nullable=False, default=0, server_default="0")
+    status = Column(String(24), nullable=False, default="completed", server_default="completed")
+    response_time_ms = Column(Integer, nullable=True)
+    prompt_tokens = Column(Integer, nullable=True)
+    completion_tokens = Column(Integer, nullable=True)
+    dify_conversation_id = Column(String(120), nullable=True)
+    is_archived = Column(Boolean, nullable=False, default=False, server_default=expression.false())
+    archived_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    last_message_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     agent = relationship("AIAgent")
 

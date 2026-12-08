@@ -152,6 +152,7 @@ def setUpModule():
             _module(name)
         _SETTINGS = SimpleNamespace(AGENT_CACHE_MAXSIZE=8, AGENT_CACHE_TTL=5,
                                     AGENT_TRUSTED_INTERNAL_ENDPOINTS="",
+                                    DEBUG=False, AGENT_ALLOW_BENCHMARK_RANGES=False,
                                     _env_file=None, _secrets_dir=None)
         _LOG = Mock()
         _module("app.core.config", settings=_SETTINGS)
@@ -193,6 +194,8 @@ class EndpointWarningTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         _LOG.reset_mock(side_effect=True)
         _SETTINGS.AGENT_TRUSTED_INTERNAL_ENDPOINTS = ""
+        _SETTINGS.DEBUG = False
+        _SETTINGS.AGENT_ALLOW_BENCHMARK_RANGES = False
         _SECURITY.reset_trusted_endpoint_cache()
         _SERVICE._AGENT_CACHE.clear()
         self.expected_blocks = len(_GUARD.blocked)
@@ -431,16 +434,25 @@ class EndpointWarningTests(unittest.IsolatedAsyncioTestCase):
         self.assert_safe_logs()
 
     async def test_guard_still_rejects_internal_metadata_and_mapped_addresses(self):
-        for host in ("127.0.0.1", "192.168.1.5", "169.254.169.254", "100.100.100.200",
-                     "[fd00:ec2::254]", "[::ffff:127.0.0.1]"):
+        for host in ("127.0.0.1", "192.168.1.5", "100.64.0.1", "169.254.169.254", "100.100.100.200",
+                     "[fd00:ec2::254]", "[::ffff:127.0.0.1]", "198.18.1.8", "[2001:2::1]"):
             with self.subTest(host=host):
                 with self.assertRaises(_SECURITY.EndpointNotAllowedError):
                     _SECURITY._assert_safe_endpoint(f"http://{host}/v1")
                 with self.assertRaises(_SECURITY.EndpointNotAllowedError):
                     await _SECURITY._assert_safe_endpoint_async(f"http://{host}/v1")
-        for host in ("8.8.8.8", "198.18.1.8", "[2001:2::1]"):
-            _SECURITY._assert_safe_endpoint(f"https://{host}/v1")
-            await _SECURITY._assert_safe_endpoint_async(f"https://{host}/v1")
+        _SECURITY._assert_safe_endpoint("https://8.8.8.8/v1")
+        await _SECURITY._assert_safe_endpoint_async("https://8.8.8.8/v1")
+        for attr in ("DEBUG", "AGENT_ALLOW_BENCHMARK_RANGES"):
+            setattr(_SETTINGS, attr, True)
+            try:
+                for host in ("198.18.1.8", "[2001:2::1]"):
+                    _SECURITY._assert_safe_endpoint(f"https://{host}/v1")
+                    await _SECURITY._assert_safe_endpoint_async(f"https://{host}/v1")
+                with self.assertRaises(_SECURITY.EndpointNotAllowedError):
+                    await _SECURITY._assert_safe_endpoint_async("http://100.64.0.1/v1")
+            finally:
+                setattr(_SETTINGS, attr, False)
 
     async def test_async_guard_checks_all_dns_records_and_resolution_failure(self):
         for addresses in (("8.8.8.8", "10.0.0.1"), ("2606:4700:4700::1111",), ()):
