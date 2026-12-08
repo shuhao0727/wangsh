@@ -587,8 +587,16 @@
   --ws-color-text-tertiary: #475A57;
 }
 
-:root[data-ws-projection="on"] .it-player-name {
+:root[data-ws-projection="on"] .it-gacha-lucky-chip {
   text-shadow: 0 0.125rem 0.75rem rgba(8, 111, 96, 0.14);
+  border-color: rgba(8, 111, 96, 0.45);
+}
+
+:root[data-ws-projection="on"] .it-gacha-topbar,
+:root[data-ws-projection="on"] .it-gacha-dock,
+:root[data-ws-projection="on"] .it-gacha-reveal-card {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(15, 23, 42, 0.24);
 }
 
 /* ── 10. 思维导图点阵画布纹理 ── */

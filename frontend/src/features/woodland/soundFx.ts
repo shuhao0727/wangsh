@@ -101,6 +101,13 @@ export class WoodlandSoundFX {
     this.playTone(720, 0, 0.055, 0.012, "triangle");
   }
 
+  /** 扭蛋旋钮启动三连音（轻快机械音阶） */
+  playGachaSpin(): void {
+    this.playTone(440, 0, 0.12, 0.03, "triangle");
+    this.playTone(554, 0.18, 0.12, 0.03, "triangle");
+    this.playTone(659, 0.36, 0.14, 0.03, "triangle");
+  }
+
   /** 温和木鱼双敲 — 进入高分贝警戒提醒 */
   playDangerWarn(): void {
     this.playTone(392.0, 0, 0.28, 0.032, "triangle");

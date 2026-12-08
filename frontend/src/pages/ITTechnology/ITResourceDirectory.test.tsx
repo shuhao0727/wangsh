@@ -34,6 +34,7 @@ beforeEach(() => {
   listStudents.mockReset().mockResolvedValue([]);
 });
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.restoreAllMocks();
 });
@@ -174,8 +175,8 @@ describe('信息技术学习目录', () => {
     });
     expect(new URLSearchParams(router.state.location.search).get('view')).toBe('rollcall');
     fireEvent.click(await screen.findByText('测试班'));
-    expect(await screen.findByRole('heading', { name: '暂无学生' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '开始点名' })).toBeDisabled();
+    expect(await screen.findByRole('heading', { name: '当前班级暂无学生' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /扭一颗幸运蛋/ })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: '返回选择' }));
     expect(await screen.findByText('测试班')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '管理班级名单' })).not.toBeInTheDocument();
@@ -320,40 +321,58 @@ describe('信息技术学习目录', () => {
     expect(screen.queryByText(/2026级级/)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText('高一(1)班'));
-    expect(await screen.findByRole('heading', { name: '点击开始' })).toBeInTheDocument();
+    expect(await screen.findByText('森林扭蛋点名')).toBeInTheDocument();
     expect(screen.getByText('2026级')).toBeInTheDocument();
     expect(screen.queryByText(/2026级级/)).not.toBeInTheDocument();
-    expect(screen.getByText('准备就绪')).toBeInTheDocument();
+    expect(
+      screen.getByText((_, el) => el?.className === 'it-gacha-pool-count' && /待抽\s*2\s*\/\s*2\s*人/.test(el.textContent || '')),
+    ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: '开始点名' }));
-    expect(screen.getByText('抽取中...')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '停止抽取' })).toBeInTheDocument();
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole('button', { name: /扭一颗幸运蛋/ }));
+      expect(screen.getByRole('button', { name: /扭蛋转动中/ })).toBeDisabled();
+      await act(async () => {
+        vi.advanceTimersByTime(1550);
+      });
 
-    fireEvent.click(screen.getByRole('button', { name: '停止抽取' }));
-    expect(screen.getByText('已选中')).toBeInTheDocument();
-    expect(screen.getByText('已抽 1 次')).toBeInTheDocument();
-    expect(screen.getByText('· 剩 1 人')).toBeInTheDocument();
-    expect(screen.getByLabelText('最近抽中记录')).toBeInTheDocument();
+      const firstReveal = screen.getByRole('dialog', { name: '幸运扭蛋中签结果' });
+      const firstPicked = within(firstReveal).getAllByText(/^(林知夏|沈清川)$/)[0].textContent;
+      expect(
+        screen.getByText((_, el) => el?.className === 'it-gacha-pool-count' && /待抽\s*1\s*\/\s*2\s*人/.test(el.textContent || '')),
+      ).toBeInTheDocument();
+      const historyStrip = screen.getByLabelText('本轮已抽中');
+      expect(within(historyStrip).getByText('1 人')).toBeInTheDocument();
+      expect(within(historyStrip).getByText(firstPicked!)).toBeInTheDocument();
 
-    // 再抽一次：本轮 2 人全部抽完（剩 0 人），且两名学生互不重复
-    const firstPicked = screen.getByRole('heading', { level: 1 }).textContent;
-    fireEvent.click(screen.getByRole('button', { name: '开始点名' }));
-    fireEvent.click(screen.getByRole('button', { name: '停止抽取' }));
-    const secondPicked = screen.getByRole('heading', { level: 1 }).textContent;
-    expect(secondPicked).not.toBe(firstPicked);
-    expect(screen.getByText('已抽 2 次')).toBeInTheDocument();
-    expect(screen.getByText('· 剩 0 人')).toBeInTheDocument();
+      // 再抽一次：本轮 2 人全部抽完（待抽 0 / 2 人），且两名学生互不重复
+      fireEvent.click(within(firstReveal).getByRole('button', { name: '再扭一颗' }));
+      await act(async () => {
+        vi.advanceTimersByTime(1550);
+      });
 
-    // 切换关闭“不重复”后不再显示剩余人数
-    const noRepeatBtn = screen.getByRole('button', { name: '不重复' });
-    expect(noRepeatBtn).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(noRepeatBtn);
-    expect(noRepeatBtn).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.queryByText('· 剩 0 人')).not.toBeInTheDocument();
+      const secondReveal = screen.getByRole('dialog', { name: '幸运扭蛋中签结果' });
+      const secondPicked = within(secondReveal).getAllByText(/^(林知夏|沈清川)$/)[0].textContent;
+      expect(secondPicked).not.toBe(firstPicked);
+      expect(
+        screen.getByText((_, el) => el?.className === 'it-gacha-pool-count' && /待抽\s*0\s*\/\s*2\s*人/.test(el.textContent || '')),
+      ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: '清空抽签记录' }));
-    expect(screen.queryByText('已抽 2 次')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('最近抽中记录')).not.toBeInTheDocument();
+      // 切换关闭“本轮不重复”后剩余可抽恢复全班人数
+      const noRepeatCheckbox = screen.getByRole('checkbox', { name: '本轮不重复' });
+      expect(noRepeatCheckbox).toBeChecked();
+      fireEvent.click(noRepeatCheckbox);
+      expect(noRepeatCheckbox).not.toBeChecked();
+      expect(
+        screen.getByText((_, el) => el?.className === 'it-gacha-pool-count' && /待抽\s*2\s*\/\s*2\s*人/.test(el.textContent || '')),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: /重置本轮/ }));
+      expect(screen.queryByRole('dialog', { name: '幸运扭蛋中签结果' })).not.toBeInTheDocument();
+      expect(within(screen.getByLabelText('本轮已抽中')).getByText('0 人')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('点名页 401 未登录态展示引导卡片与登录/返回目录操作', async () => {
@@ -367,7 +386,7 @@ describe('信息技术学习目录', () => {
     expect(screen.getByRole('button', { name: '返回学习目录' })).toBeInTheDocument();
   });
 
-  it('独立全屏点名页 RollCallPage 展示班级选择、管理入口与点名舞台', async () => {
+  it('独立全屏点名页 RollCallPage 展示班级选择、管理入口与扭蛋点名舞台', async () => {
     auth.role = 'admin';
     const rollCallRouter = createMemoryRouter([
       { path: '/it-technology/roll-call', element: <RollCallPage /> },
@@ -379,7 +398,7 @@ describe('信息技术学习目录', () => {
     expect(await screen.findByText('测试班')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '管理班级名单' })).toBeInTheDocument();
     fireEvent.click(screen.getByText('测试班'));
-    expect(await screen.findByRole('heading', { name: '暂无学生' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '当前班级暂无学生' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '返回选择' }));
     expect(await screen.findByText('测试班')).toBeInTheDocument();
   });
