@@ -5,7 +5,9 @@ export type TypstNoteListItem = {
   title: string;
   summary?: string | null;
   category_path?: string;
+  source_path?: string;
   published?: boolean;
+  pdf_ready?: boolean;
   updated_at: string;
   compiled_at?: string | null;
 };
@@ -20,6 +22,22 @@ export type TypstAssetListItem = {
   created_at: string;
 };
 
+export type TypstTocEntry = {
+  level: number;
+  text: string;
+  pageNumber?: number;
+  page?: number;
+};
+
+export type TypstCompileJobStatus = {
+  job_id: string;
+  state: "PENDING" | "RECEIVED" | "STARTED" | "RETRY" | "SUCCESS" | "FAILURE" | "REVOKED" | string;
+  note_id?: number;
+  pdf_ready?: boolean;
+  result?: Record<string, unknown> | null;
+  error?: string;
+};
+
 export type TypstNote = {
   id: number;
   title: string;
@@ -29,7 +47,7 @@ export type TypstNote = {
   style_key?: string;
   entry_path?: string;
   files?: Record<string, string>;
-  toc?: any[];
+  toc?: TypstTocEntry[];
   content_typst: string;
   created_by_id?: number | null;
   compiled_hash?: string | null;
@@ -39,7 +57,7 @@ export type TypstNote = {
 };
 
 export const typstNotesApi = {
-  list: async (params?: { skip?: number; limit?: number; search?: string }) => {
+  list: async (params?: { skip?: number; limit?: number; search?: string; category?: string }) => {
     const res = await api.get("/informatics/typst-notes", { params });
     return res.data as unknown as TypstNoteListItem[];
   },
@@ -52,7 +70,7 @@ export const typstNotesApi = {
     style_key?: string;
     entry_path?: string;
     files?: Record<string, string>;
-    toc?: any[];
+    toc?: TypstTocEntry[];
     content_typst?: string;
   }) => {
     const res = await api.post("/informatics/typst-notes", payload);
@@ -74,7 +92,7 @@ export const typstNotesApi = {
       style_key: string;
       entry_path: string;
       files: Record<string, string>;
-      toc: any[];
+      toc: TypstTocEntry[];
       content_typst: string;
     }>,
   ) => {
@@ -108,7 +126,7 @@ export const typstNotesApi = {
 
   getCompileJob: async (jobId: string) => {
     const res = await api.get(`/informatics/typst-notes/compile-jobs/${jobId}`);
-    return res.data as unknown as any;
+    return res.data as unknown as TypstCompileJobStatus;
   },
 
   cancelCompileJob: async (jobId: string) => {

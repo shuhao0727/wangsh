@@ -68,7 +68,11 @@ export type { ConsentState, ConsentType } from "./privacy";
 
 // Informatics（信息学）模块服务
 export { typstNotesApi } from "./informatics";
-export { publicTypstNotesApi } from "./informatics";
+export {
+  clearUncompiledPdfCache,
+  isCanceledTypstRequest,
+  publicTypstNotesApi,
+} from "./informatics";
 export { typstCategoriesApi, typstStylesApi } from "./informatics";
 export { githubSyncApi } from "./informatics";
 export type {
@@ -81,6 +85,7 @@ export type {
   TypstNoteListItem,
   PublicTypstNote,
   PublicTypstNoteListItem,
+  TypstPdfError,
   TypstCategoryListItem,
   TypstStyleListItem,
   TypstStyleResponse,

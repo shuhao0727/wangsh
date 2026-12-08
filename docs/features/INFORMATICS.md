@@ -2,21 +2,20 @@
 
 > 状态：reference
 > Owner：informatics
-> 最近复核：2026-11-02
+> 最近复核：2026-12-08（重构为轻量讲义阅读空间、下线公开源码/样式导出及后台在线编辑器）
 
 ## 概述
 
-信息学笔记系统基于 Typst 排版引擎，为信息学竞赛教学提供结构化笔记管理。支持在线编辑、PDF 编译（同步/异步）、资源管理、样式模板和 GitHub 自动同步。
+信息学竞赛板块定位为基于 Typst 排版引擎与 GitHub 只读同步的轻量讲义阅读空间：上游 GitHub 仓库为主内容源，服务端编译并缓存 PDF，前台免登录向所有访客公开提供防传播内联阅读与目录检索，后台仅保留运营台与同步控制（已退役在线 Typst 编辑器）。
 
 ### 核心功能
 
-- **Typst 编辑器**：在线编辑 Typst 源码，多文件项目结构
-- **PDF 编译**：同步编译 + Celery 异步编译，内容哈希缓存
-- **笔记分类**：扁平路径式分类（`category_path`，非嵌套树）
-- **样式管理**：可复用 Typst 样式模板（String PK）
-- **资源管理**：附件上传/下载（默认允许 png/jpg/jpeg/gif/webp/svg/pdf）
-- **GitHub 同步**：定时/手动从 GitHub 仓库同步笔记到本地
-- **公开发布**：已发布笔记可供学生公开访问
+- **极简阅读空间**：基于 `pdfjs-dist` 纯 Canvas 虚拟分页渲染、多字段搜索、分类树与大纲跳转（面向桌面端居中留白布局阅读）
+- **防传播策略**：`no-copy` 交互限制 + 隐藏打印 + 已登录正式账号隐性水印；`/public/informatics/typst-notes/{note_id}/pdf` 免登录公开只读内联返回已编译缓存，支持 `ETag / 304` 与 `Content-Disposition: inline`，未发布草稿与未编译讲义返回 `404`
+- **PDF 编译**：同步编译 + Celery 异步编译，内容 SHA-256 哈希缓存与磁盘 `FileResponse` 流式返回
+- **笔记分类**：扁平路径式分类（`category_path`，非嵌套树），后台合并显式分类与同步讲义已有分类
+- **样式模板与资源**：样式/资源变更自动使关联讲义编译缓存失效
+- **GitHub 同步**：由 Celery Beat 统一调度的只读同步与目录（`toc`）自动提取
 
 ---
 
@@ -90,7 +89,7 @@
 该版本已彻底移除旧版字体动态 `eval` 路径（CVE-2024-4367 不再适用）；编译/下载权限不因此放宽，
 生产候选仍需绑定渲染与静态产物证据。
 
-编辑器的预览和分屏编译已保存版本。新笔记需要先保存，切换视图保留草稿。保存已有笔记时沿用原入口路径，只替换编辑中的入口源码，保留项目的其余文件。
+服务端通过 `get_cached_notes_pdf_ready_map` 仅读取资产持久化 `sha256` 校验缓存就绪态（列表查询延迟加载 `compiled_pdf`），避免全量读取二进制 BLOB；确定性编译异常（`TypstCompileError` / `TypstCompilerUnavailableError` / `TypstCompileTimeoutError`）不再触发 Celery 重试或吞错回退。
 
 ### 核心机制
 
@@ -179,17 +178,15 @@
 | GET | `/informatics/sync/github/runs` | 列出同步记录 |
 | GET | `/informatics/sync/github/task-status` | 查询 Celery 任务状态 |
 
-### 公开端点（无需认证）
+### 前台/阅读端点（`/public/informatics/typst-notes`）
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/public/informatics/typst-notes` | 列出已发布笔记 |
-| GET | `/public/informatics/typst-notes/{note_id}` | 获取已发布笔记 |
-| GET | `/public/informatics/typst-notes/{note_id}/export.pdf` | 下载 PDF（仅缓存，无触发编译） |
-| GET | `/public/informatics/typst-notes/{note_id}/export.typ` | 下载源码 |
-| GET | `/public/informatics/typst-style` | 公开样式（PPT 导出模式用） |
-| GET | `/public/informatics/typst-style/{style_key}.typ` | 按 key 下载样式源码 |
-| GET | `/public/informatics/typst-style/my_style.typ` | 默认样式快捷入口 |
+| GET | `/public/informatics/typst-notes` | 列出已发布笔记（无需登录；支持 `limit<=500`、`category`、多字段 `search`） |
+| GET | `/public/informatics/typst-notes/{note_id}` | 获取已发布笔记元数据（无需登录；返回 `category_path` 与自动提取的 `toc`） |
+| GET | `/public/informatics/typst-notes/{note_id}/pdf` | 获取已编译 PDF 缓存流（无需登录，仅限已发布且已编译讲义，支持 `ETag / 304` 与 `Content-Disposition: inline`） |
+
+> 说明：公开 `/export.pdf`、`/export.typ` 与 `/public/informatics/typst-style*` 接口已下线移除。
 
 ---
 
@@ -229,12 +226,10 @@
 
 ## 前端页面
 
-Typst 编辑器侧栏与正文共享工作区边界，侧栏独立滚动。进入窄屏时，分屏模式自动切换为编辑模式；预览编译、保存和资源管理仍遵循原有流程。
-
-- `/informatics` — 公开笔记列表与内嵌阅读器（`pages/Informatics/index.tsx` 转出 `Reader.tsx`）
-- `/informatics/:id` — PDF 阅读器（`Detail.tsx`）
-- `/admin/informatics` — 笔记管理后台（`pages/Admin/Informatics/index.tsx`）
-- `/admin/informatics/editor/new|:id` — Typst 在线编辑器（EditorPage.tsx）
+- `/informatics` — 极简信息学讲义阅读空间（`pages/Informatics/index.tsx` 转出 `Reader.tsx`，支持 `?note=<id>`）
+- `/informatics/:id` — 独立讲义详情阅读页（`Detail.tsx`）
+- `/admin/informatics` — 信息学竞赛讲义运营台与 GitHub 同步控制台（`pages/Admin/Informatics/index.tsx`）
+- `/admin/informatics/editor/new|:id` — 已退役，自动重定向至 `/admin/informatics`
 
 ---
 

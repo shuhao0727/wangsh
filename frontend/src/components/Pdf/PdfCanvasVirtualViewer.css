@@ -1,0 +1,53 @@
+.ws-pdf-viewer {
+  width: 100%;
+  min-width: 0;
+}
+
+.ws-pdf-viewer-loading {
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.ws-pdf-page-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: max-content;
+  min-width: 100%;
+  margin-inline: auto;
+  margin-bottom: 1rem;
+  padding: 0;
+  background: transparent;
+  box-sizing: border-box;
+}
+
+.ws-pdf-page-frame {
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--ws-radius-lg);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  box-shadow: var(--ws-shadow-sm);
+  background: var(--ws-color-surface);
+}
+
+.ws-pdf-page-canvas {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  display: block;
+  user-select: none;
+}
+
+.ws-pdf-watermark-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  background-repeat: repeat;
+  z-index: 2;
+}

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, type FC, type ReactNode } from "react";
 import { Routes, Route, Navigate, useParams } from "react-router-dom";
 import { HomeMorningSproutIcon } from "@/features/woodland/WoodlandIllustrations";
 import { syncWoodlandDocumentAttributes } from "@/features/woodland/preferences";
@@ -28,7 +28,7 @@ import {
 } from "@services/api";
 
 // 旧路由兼容重定向
-const ArticleEditRedirect: React.FC = () => {
+const ArticleEditRedirect: FC = () => {
   const { id } = useParams();
   return <Navigate to={`/admin/articles/editor/${id}`} replace />;
 };
@@ -83,7 +83,6 @@ const AdminPersonalProgramsPage = lazy(
 );
 const AdminArticlesPage = lazy(() => import("./pages/Admin/Articles"));
 const AdminArticleEditorPage = lazy(() => import("./pages/Admin/Articles/EditorPage"));
-const AdminTypstEditorPage = lazy(() => import("./pages/Admin/Informatics/EditorPage"));
 const AdminSystemPage = lazy(() => import("./pages/Admin/System"));
 const AdminAssessmentPage = lazy(() => import("./pages/Admin/Assessment"));
 const AdminAssessmentEditorPage = lazy(() => import("./pages/Admin/Assessment/EditorPage"));
@@ -107,7 +106,7 @@ const LoadingIndicator = (
   </div>
 );
 
-const guarded = (roles: readonly AppRole[], element: React.ReactNode) => (
+const guarded = (roles: readonly AppRole[], element: ReactNode) => (
   <RoleGuard roles={roles}>{element}</RoleGuard>
 );
 
@@ -241,8 +240,8 @@ function App() {
               <Route path="/admin/it-technology/learning/:moduleKey" element={guarded(IT_TECHNOLOGY_MANAGEMENT_ROLES, <PageErrorBoundary pageName="learning-editor"><AdminLearningEditorPage /></PageErrorBoundary>)} />
               <Route path="/admin/it-technology/learning/:moduleKey/:section" element={guarded(IT_TECHNOLOGY_MANAGEMENT_ROLES, <PageErrorBoundary pageName="tab-editor"><AdminTabEditorPage /></PageErrorBoundary>)} />
               <Route path="/admin/it-technology/mindmap/:moduleKey" element={guarded(IT_TECHNOLOGY_MANAGEMENT_ROLES, <PageErrorBoundary pageName="mindmap-editor"><AdminMindMapEditorPage /></PageErrorBoundary>)} />
-              <Route path="/admin/informatics/editor/new" element={guarded(STAFF_ROLES, <PageErrorBoundary pageName="informatics-editor"><AdminTypstEditorPage /></PageErrorBoundary>)} />
-              <Route path="/admin/informatics/editor/:id" element={guarded(STAFF_ROLES, <PageErrorBoundary pageName="informatics-editor"><AdminTypstEditorPage /></PageErrorBoundary>)} />
+              <Route path="/admin/informatics/editor/new" element={<Navigate to="/admin/informatics" replace />} />
+              <Route path="/admin/informatics/editor/:id" element={<Navigate to="/admin/informatics" replace />} />
               <Route path="/admin/assessment/editor/new" element={guarded(ADMIN_ROLES, <PageErrorBoundary pageName="assessment-editor"><AdminAssessmentEditorPage /></PageErrorBoundary>)} />
               <Route path="/admin/assessment/editor/:id" element={guarded(ADMIN_ROLES, <PageErrorBoundary pageName="assessment-editor"><AdminAssessmentEditorPage /></PageErrorBoundary>)} />
             </Route>

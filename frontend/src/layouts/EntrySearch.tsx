@@ -56,7 +56,7 @@ const ADMIN_QUICK_DESTINATIONS: readonly AdminQuickDestination[] = [
   { key: '/admin/classroom-plan', label: '课堂计划', keywords: '步骤编排流程plan' },
   { key: '/admin/assessment', label: '自适应测评', keywords: '题库测评统计assessment' },
   { key: '/admin/it-technology', label: '信息科技管理', keywords: '课程公开课点名游戏pythonlab', teacherAllowed: true },
-  { key: '/admin/informatics', label: '信息学管理', keywords: 'typst讲义笔记github同步informatics' },
+  { key: '/admin/informatics', label: '信息学管理', keywords: 'typst讲义笔记github同步informatics', teacherAllowed: true },
   { key: '/admin/system', label: '系统设置', keywords: '导航开关可见性配置system' },
 ];
 

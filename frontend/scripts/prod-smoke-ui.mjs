@@ -54,18 +54,6 @@ const routes = [
     },
   },
   { id: "admin-informatics", path: "/admin/informatics" },
-  {
-    id: "admin-informatics-editor-new",
-    path: "/admin/informatics/editor/new",
-    action: async (page) => {
-      const title = page.locator('input[placeholder*="标题"], input[name="title"], #title').first();
-      if (await title.count()) {
-        await title.fill(`smoke-note-${Date.now()}`);
-        return "fill-title";
-      }
-      return "skip-no-title-input";
-    },
-  },
   { id: "xbk", path: "/xbk" },
   {
     id: "admin-it-technology",

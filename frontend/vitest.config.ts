@@ -45,6 +45,7 @@ export default defineConfig({
       "src/pages/Admin/Assessment/**/*.test.{ts,tsx}",
       "src/pages/Admin/ClassroomInteraction/**/*.test.{ts,tsx}",
       "src/pages/Admin/Informatics/**/*.test.{ts,tsx}",
+      "src/pages/Informatics/**/*.test.{ts,tsx}",
       "src/hooks/queries/**/*.test.{ts,tsx}",
       "src/hooks/useEventSource.test.ts",
       "src/hooks/useAppMeta.metadata.test.tsx",

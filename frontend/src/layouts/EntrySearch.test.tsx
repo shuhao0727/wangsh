@@ -73,4 +73,15 @@ describe('EntrySearch', () => {
     expect(noteLink).toHaveAttribute('href', '/informatics/42');
     spy.mockRestore();
   });
+  it('surfaces /admin/informatics quick destination for teacher role', async () => {
+    render(
+      <MemoryRouter>
+        <EntrySearch entries={[{ key: '/admin/dashboard', label: '管理后台' }]} roleCode="teacher" />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '搜索入口' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('searchbox'), { target: { value: '信息学管理' } });
+    expect(within(dialog).getByRole('link', { name: /信息学管理/ })).toHaveAttribute('href', '/admin/informatics');
+  });
 });

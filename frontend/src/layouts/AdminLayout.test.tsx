@@ -96,7 +96,7 @@ describe("AdminLayout desktop sidebar", () => {
 describe("independent editor shell", () => {
   it.each([
     ["/admin/articles/editor/new", "新建文章", "/admin/articles"],
-    ["/admin/informatics/editor/41", "编辑 Typst 笔记", "/admin/informatics"],
+    ["/admin/articles/editor/41", "编辑文章", "/admin/articles"],
     ["/admin/assessment/editor/41", "编辑测评", "/admin/assessment"],
   ])("returns %s to its own list", (entry, title, list) => {
     render(<MemoryRouter initialEntries={[entry]}><Routes><Route element={<AdminEditorLayout />}><Route path="*" element={<RouteProbe />} /></Route></Routes></MemoryRouter>);

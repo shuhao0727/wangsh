@@ -727,22 +727,15 @@ PythonLab WS 接入历史说明（2026-09-09 新增，Phase 2 已退役）：原
 | PATCH | `/informatics/typst-categories/{category_id}` | 更新分类 | 教职工 |
 | DELETE | `/informatics/typst-categories/{category_id}` | 删除分类 | 教职工 |
 
-### 公开笔记（/public/informatics/typst-notes）
+### 公开与阅读笔记（/public/informatics/typst-notes）
 
 | 方法 | 路径 | 说明 | 认证 |
 |------|------|------|------|
-| GET | `/public/informatics/typst-notes` | 公开笔记列表 | 否 |
-| GET | `/public/informatics/typst-notes/{note_id}` | 公开笔记详情 | 否 |
-| GET | `/public/informatics/typst-notes/{note_id}/export.pdf` | 公开笔记 PDF | 否 |
-| GET | `/public/informatics/typst-notes/{note_id}/export.typ` | 公开笔记源码 | 否 |
+| GET | `/public/informatics/typst-notes` | 公开笔记列表（支持 `category`、`search`、`limit<=500`） | 否 |
+| GET | `/public/informatics/typst-notes/{note_id}` | 公开笔记元数据详情（含 `category_path` 与 `toc`） | 否 |
+| GET | `/public/informatics/typst-notes/{note_id}/pdf` | 已编译 PDF 内联预览（支持 `ETag / 304`、`FileResponse`） | 否 |
 
-### 公开样式（/public/informatics/typst-style）
-
-| 方法 | 路径 | 说明 | 认证 |
-|------|------|------|------|
-| GET | `/public/informatics/typst-style` | 公开样式列表 | 否 |
-| GET | `/public/informatics/typst-style/{style_key}.typ` | 获取样式文件 | 否 |
-| GET | `/public/informatics/typst-style/my_style.typ` | 获取个人样式 | 否 |
+> 注：原未鉴权 `/public/informatics/typst-notes/{note_id}/export.pdf`、`/export.typ` 与 `/public/informatics/typst-style*` 已下线移除。
 
 ### GitHub 同步（/informatics/sync/github）
 

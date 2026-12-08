@@ -550,9 +550,7 @@
 }
 
 /* 兼容尚未自带左右内距的全高页面，使其与顶栏严格齐平 */
-.main-content--full-height .articles-page,
-.main-content--full-height .informatics-reader-shell,
-.main-content--full-height .informatics-detail-shell {
+.main-content--full-height .articles-page {
   padding-inline: var(--ws-space-3);
 }
 
