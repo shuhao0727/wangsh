@@ -11,13 +11,28 @@
 2026-10-31 及更早的未发布批次记录已删除（lucid 工作树已删除、改动未合入 main）。
 2026-10-24 及更早的正式版本记录见 发布历史（正文已清理）。
 
-近期版本：[2.4.2](#242-正式发布与生产部署)、[2.4.1](#241-正式发布与生产部署)、[2.4.0](#240-正式镜像发布已由-241-跳过部署)、[2.3.3](#233-正式发布与生产部署)、[2.3.2](#232-正式镜像发布已由-233-跳过部署)、[2.3.1](#231-正式发布与生产部署)、[2.3.0](#230-正式发布与生产切换)、[2.2.13](#2213-正式镜像发布)、[2.2.12](#2212-正式镜像发布)、[2.2.11](#v2211安全修复与复审修复2026-11-17-镜像已发布生产待部署)、[2.2.10](#v2210pythonlab-调试容器断网与启动恢复2026-11-06-已部署)、[2.2.9](#v229228-审查修复2026-11-06-已部署)、[2.2.8](#v228linux-docker内dap通道2026-11-04-已部署)、
+近期版本：[2.5.0](#250-正式发布与生产部署)、[2.4.2](#242-正式发布与生产部署)、[2.4.1](#241-正式发布与生产部署)、[2.4.0](#240-正式镜像发布已由-241-跳过部署)、[2.3.3](#233-正式发布与生产部署)、[2.3.2](#232-正式镜像发布已由-233-跳过部署)、[2.3.1](#231-正式发布与生产部署)、[2.3.0](#230-正式发布与生产切换)、[2.2.13](#2213-正式镜像发布)、[2.2.12](#2212-正式镜像发布)、[2.2.11](#v2211安全修复与复审修复2026-11-17-镜像已发布生产待部署)、[2.2.10](#v2210pythonlab-调试容器断网与启动恢复2026-11-06-已部署)、[2.2.9](#v229228-审查修复2026-11-06-已部署)、[2.2.8](#v228linux-docker内dap通道2026-11-04-已部署)、
 [2.2.2](#v222ai-伙伴评分真正可用2026-10-29-0950-已部署)、
 [2.2.1](#v221dify-连续对话与评分修复s4-缺陷性能与前端体验2026-10-28-2339-已部署)、
 [2.2.0](#v220代码审查瘦身热点归类与使用记录详情2026-10-26-2052-部署)。
 
 历史命令中的 `build_images.sh` 已删除，仅供追溯；当前构建入口为
 `scripts/deploy.sh build` 或 `scripts/deploy.sh build-amd64`。
+
+## 2.5.0 正式发布与生产部署
+
+- 2026-12-08，`main` 构建源 `a724167d3af6fa0bfc4753283a9ee7ccdc410e12`。附注 tag `2.5.0`（对象 `8ef68cbb7c67f36dd1b7f6db702d4ca1d6d67d68`）指向构建源。本版为**本地 `ENV_FILE=.env.example bash scripts/deploy.sh build-amd64` 构建**四张 `linux/amd64` 业务镜像（Phase 2 起退役 `wangsh-pythonlab-worker` 与 `pythonlab-sandbox`）并经 `push-amd64` 推送 Docker Hub，推送前确认 `:2.5.0` 四个标签均不存在；`verify-local-images`（6/6 `linux/amd64`）、`verify-release-set` 及远端 manifest digest 与本地 `RepoDigests` 4/4 一致。
+- `release-set-2.5.0.txt` 原文件 SHA-256 为 `103dbff62fa72c3f3ff0ba3817db82d38af125d541461c0e211f3fff3f93d5c3`：
+  - `shuhao07/wangsh-backend:2.5.0` → `sha256:4a315c45dd7f50a6cd3d2c4638666be48289590a398cf1ffa38741fafd0f14d9`
+  - `shuhao07/wangsh-typst-worker:2.5.0` → `sha256:514ba2153fc7d86d33c4cfaac4adf7993ae3d88b68d88a58c6233e96cd89be90`
+  - `shuhao07/wangsh-frontend:2.5.0` → `sha256:17bc718e8c9c72177613bb867d41c5ab6b6333e0d7cc70b6da6601a6a0218593`
+  - `shuhao07/wangsh-gateway:2.5.0` → `sha256:6a5e9491af0a807ae1ef16f8fcd61fb1b98c6f61476123b37aef2c64fece8f9f`
+- 主要变更：
+  - **PythonLab 全面重设计（Phase 1 + Phase 2）**：切换至浏览器本地 Pyodide Web Worker + `sys.settrace` 可回退时间轴与 GB/T 1526 教材规范流程图（含独立全屏页、6 类 28 块结构积木、35 个微实验与苏格拉底 AI 助教），彻底退役服务端 Docker 沙箱（`wangsh-pythonlab-worker`、`pythonlab-sandbox`、WS/DAP/AST 接口）并移除 `/var/run/docker.sock` 挂载，生产业务镜像由 6 张收敛为 4 张。
+  - **AI 智能体与小组讨论板块重整**：安全与并发底座收口（`/ai-agents/active` 最小 DTO、CGNAT SSRF 防护、5 秒节流会话复核、共用 Redis pubsub 广播、退役 `analysis_async` / `chain_agent`），新增 Alembic 迁移 `20261208_0002`（`znt_conversation_sessions` 会话头表与流式原子落库）与 `20261208_0003`（`znt_agents.visibility` 学生/后台可见性拆分），拆解巨型前端组件并收口小组讨论角色至管理员。
+  - **信息学竞赛、校本选课（XBK）、个人程序与底座升级**：信息学重构 C1 三栏阅读空间、免登录内联 PDF 与 GitHub 同步控制台并退役在线编辑器；XBK 新增迁移 `20261208_0001`（`xbk_students.status` 与去重约束）、批量调班与 C1 工作台；个人程序落地可扩展注册表与分级公开模式；随机点名重做扭蛋机画布动效；统一升级 Caddy `2.11.9-alpine`（zstd + CI 校验）、Typst `0.15.1`、Xterm 6 并修复 `UI-03/C-R2/A-3/A-4/C-2`。
+- 发布前验证：GitHub Actions `markdown-quality`（Run `48062221434`）与 `ci-quality`（Run `48062221459`：`backend-pytest`、`frontend-quality`、`repo-config`）全部 `success`；本机隔离生产模拟 `SIM_VERSION=2.5.0` 完成空库迁移至 `20261208_0003`、Typst 异步编译 10/10、登录态 UI 烟测 `prod-smoke-ui.mjs` 12/12 PASS、15 条专项重构路由 + PythonLab Pyodide 生产环境实跑输出 `排序结果: [1, 2, 3, 5, 8]` 及 6 容器日志 0 报错；服务器 `192.168.5.3` 用真实生产库只读副本完成 `20261206_0001 → 20261208_0003 → 20261206_0001 → 20261208_0003` 隔离迁移与回退演练。
+- 生产切换与局域网验收（`192.168.5.3` / `http://192.168.5.3:6608`）：2026-12-08 20:59–21:00 完成停写、配对备份 `/home/shuhao/wangsh-releases/2.5.0/backups/paired-20261208-205911`（`postgres.dump` 33M + `redis.rdb` 528K）、移除退役容器 `wangsh-pythonlab-worker` / `wangsh-pythonlab-sandbox`，经 `docker-compose.offline-2.5.0.json`（4/4 `RootFS.Layers` 与 `Config` 与本机一致）按批切换 4 个应用容器全部 `healthy`（均无 `/var/run/docker.sock` 挂载）。`wangsh-postgres` 与 `wangsh-redis-1` 原容器（`StartedAt=2026-12-06T13:05:27Z`）及数据集未动，Alembic 升至 `20261208_0003 (head)`（`znt_conversation_sessions` 回填 1,503 条、`xbk_students.status` 1,909 条、`znt_agents.visibility` 8 student / 15 backend_only），`current` 已切换指向 `2.5.0/source`；`wangsh-typst-worker` `celery inspect ping` 返回 `OK pong`，容器日志 0 报错。局域网核验 `/api/health` 返回 `2.5.0 healthy`、`/` 与 `/assets/*.js` 单条 `Cache-Control`、匿名 `/api/v1/auth/me` 与 `/api/v1/ai-agents/active` 均 `401`、`/games/ai-partner/` 200 且缺失资源 404，Playwright 7 路由纯访客只读 `0 pageErrors / 0 server500s / 0 unexpectedErrors`。回滚锚点保留为 `2.4.2`（`/home/shuhao/wangsh-releases/2.4.2/source/docker-compose.offline-2.4.2.json`、服务器已驻留 `:2.4.2` 镜像及本次 `paired-20261208-205911` 备份；回滚时需按 `20261208_0001..0003` downgrade 条件评估数据兼容性）。
 
 ## 2.4.2 正式发布与生产部署
 
