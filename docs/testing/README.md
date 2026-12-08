@@ -20,27 +20,25 @@ WangSh 项目采用多层次测试策略：
 ### 后端测试
 - **单元测试**：`backend/tests/` — pytest + pytest-asyncio
 - **冒烟测试**：`backend/scripts/smoke_*.py` — 各脚本覆盖指定功能，不能据文件存在认定所有模块已验收
-- **长时巡检**：`backend/scripts/soak_*.py` — PythonLab Phase C 等
+- **长时巡检**：`backend/scripts/soak_*.py` — 仅按需排查专用脚本（原 PythonLab Phase C 服务端 soak 已随 Phase 2 退役）
 - 详见 [backend/tests/README.md](../../backend/tests/README.md) 和 [backend/scripts/README.md](../../backend/scripts/README.md)
 
 ### 前端测试
 - **单元/组件测试**：Vitest + React Testing Library
-- **浏览器验证**：直接运行 `frontend/scripts/` 下的 Playwright 脚本，如生产 UI 冒烟和 PythonLab 调试冒烟。仓库未配置独立的 `playwright.config.*` E2E 套件。
+- **浏览器验证**：直接运行 `frontend/scripts/` 下的 Playwright 脚本，如生产 UI 冒烟；PythonLab 工作台由 Chrome + WebKit 双浏览器人工/专项验证（原旧版后端调试冒烟已随 Phase 2 退役）。仓库未配置独立的 `playwright.config.*` E2E 套件。
 - **静态 UI 审计**：`frontend/scripts/ui-audit.mjs` 扫描前端源码并与基线比较。
 - 详见 [frontend/docs/TESTING_SETUP.md](../../frontend/docs/TESTING_SETUP.md)
 
 ### 生产冒烟
 - **全量冒烟**：`scripts/prod-smoke/run.py` — 按模块顺序执行
-- **证据安全**：步骤日志、Compose 服务日志、子脚本 JSON 报告和 Phase C 每轮日志
-  落盘前会统一脱敏；子进程使用环境白名单，结果目录/文件使用私有权限
+- **证据安全**：步骤日志与 Compose 服务日志落盘前会统一脱敏；子进程使用环境白名单，结果目录/文件使用私有权限（历史 2.2.x 含子脚本 JSON/Phase C 轮次日志）
 - 详见 [scripts/README.md](../../scripts/README.md)
 
 ### CI 门禁
 - **通用质量**：`ci-quality.yml` 检查仓库配置，运行 pytest、前端脚本测试、Vitest、类型检查、lint 和构建等门禁。
 - **文档质量**：`markdown-quality.yml` — 相对链接、锚点、生命周期、归档索引、
   章节数量和动态文档统计
-- **PythonLab PR 门禁**：`pr-pythonlab-owner-gate.yml` 和 `pr-pythonlab-phasec-gate.yml` 由命中路径的 PR 或手动触发。两者调用 `pythonlab-pr-runtime.yml`，在 runner 上启动本次检出的代码，执行 Chromium 真实点击和各自的 owner 并发或 Phase C 探针。
-- **已部署环境巡检**：在已获准的专用环境按需运行 `backend/scripts/` 下的 PythonLab smoke/soak。
+- **PythonLab 专项门禁（Phase 2 已退役）**：原 `pr-pythonlab-owner-gate.yml`、`pr-pythonlab-phasec-gate.yml` 与 `pythonlab-pr-runtime.yml` 及 `backend/scripts/` 沙箱 smoke/soak 脚本已随 Phase 2 浏览器本地 Pyodide 重构下线，现由 `ci-quality.yml` 前端测试与 Chrome/WebKit 真机验收覆盖。
 - 详见 [CI/CD 指南](../operations/CICD.md)
 
 ## 完整功能验证矩阵
@@ -59,7 +57,7 @@ WangSh 项目采用多层次测试策略：
 | 7 | 课堂互动与计划 | 活动、题目、作答、统计、计划、重置、结束 | `/classroom`、admin stream、Redis/SSE、Celery | `tests/classroom/`、课堂真实角色闭环 |
 | 8 | Assessment | 配置、开放时间、题库、答题、评分、统计、个人/小组/群体画像 | `/assessment`、PostgreSQL、可选 AI 降级 | `tests/assessment/`、`smoke_assessment_flow.py`、管理端 4 页面 |
 | 9 | 信息学与 Typst | 笔记列表/详情、分类/样式、编辑、PDF、GitHub 同步 | Typst API、异步编译 worker、文件资产 | `tests/informatics/`、`smoke_typst_pipeline.py`、详情/编辑页面 |
-| 10 | PythonLab | 程序列表、运行、Debug、Pause/Continue、断点、DAP、终端 | WebSocket、Docker socket、worker、sandbox、资源限制 | `tests/pythonlab/`、owner concurrency、DAP/Phase C smoke、真实 Chrome |
+| 10 | PythonLab | 课标案例、Pyodide 本地运行、时间旅行调试、自动流程图、AI 助教 | 浏览器本地 Pyodide Worker + 7 个 `/api/v2/pythonlab/*` AI/提示词后端接口 | `frontend/src/features/python-lab/` Vitest、`backend/tests/pythonlab/`、Chrome + WebKit 真机实测 |
 | 11 | 学习平台与思维导图 | Chapters、Content、Progress、个人/公共导图、管理编辑 | `/learning`、进度并发 upsert、Mindmap 生产只读边界 | `tests/learning/`、`smoke_feature_suite.py`、运行时/路由回归 |
 | 12 | 机器学习、深度学习与大模型、AI 智能体 | 交互课堂、任务单、课程阅读与章节编辑 | 前端课堂运行时、`/ml` 与课程 fallback | 三门课的课堂交互、任务单下载、ML Book CRUD 与课程完整性 |
 | 13 | IT 游戏与教学小游戏 | 游戏仓库、上传、下载、Range、日志、密码锁游戏和配置 | IT games API、ZIP/路径安全、下载计数 | `tests/it/`、真实上传/下载/删除闭环、游戏页面 |
@@ -67,7 +65,7 @@ WangSh 项目采用多层次测试策略：
 | 15 | XXJS 点名 | 班级导入、名单覆盖、点名数据、班级删除 | `/xxjs/dianming` | `tests/xxjs/`、`smoke_xxjs_dianming.py` |
 | 16 | 个人节目与公共内容 | 个人节目、公共模块入口、404 页面 | 前端静态内容与权限路由 | 对应页面巡检、404 和路由合同 |
 | 17 | 前端交互层 | 当前路由族、Dialog、Sheet、浮动面板、错误边界 | Vite 代理、TanStack Query、懒加载 | Vitest、系统 Chrome、UI audit、`UI-PAGES.md` |
-| 18 | 数据库、任务与发布基础 | Alembic、bootstrap、日志脱敏、Celery 注册、两套 Compose | PostgreSQL migration、Redis、Typst/PythonLab worker、Caddy | system tests、迁移检查、worker ping、workflow contracts、构建 |
+| 18 | 数据库、任务与发布基础 | Alembic、bootstrap、日志脱敏、Celery 注册、两套 Compose | PostgreSQL migration、Redis、`typst-worker`（`typst,celery` 队列）、Caddy | system tests、迁移检查、worker ping、workflow contracts、构建 |
 | 19 | 信息技术会考 | 开考、暂存与续答、提交、评分与复核 | 会考题库、套卷、答卷与评分服务 | `/it-technology/exam`、`backend/tests/it_exam/` |
 | 20 | KNN 运动习惯采集 | 学生填写与重填，教师管理批次、导出与冻结 | 批次、名单与提交记录 | `/games/knn/:batchId`、`backend/tests/it/test_knn_collection_isolated.py`、`backend/tests/it/test_knn_refill_queries_isolated.py` |
 
@@ -87,8 +85,7 @@ WangSh 项目采用多层次测试策略：
 5. **状态型功能**：使用唯一 `smoke-*` 前缀逐域执行 CRUD、课堂、讨论、测评、Typst、
    XBK、XXJS、Mindmap、ML Book 和 IT 游戏闭环；记录实际创建的 ID、键和路径，按该清单清理本次合成数据，
    不仅凭前缀匹配删除，保留失败所需的脱敏证据。
-6. **异步与实时链路**：验证 Celery、Typst 编译、Redis Pub/Sub、SSE、PythonLab
-   WebSocket/DAP、连续 `Continue`、owner 并发和动态 sandbox 清理。
+6. **异步与实时链路**：验证 Celery（`typst-worker` 统一处理 `typst,celery` 队列）、Typst 编译、Redis Pub/Sub、SSE，以及浏览器端 PythonLab Pyodide 工作台。
 7. **完整浏览器面**：从 [App.tsx](../../frontend/src/App.tsx) 核对实际路由范围，
    [UI 路线图](../ui/UI_REDESIGN_ROADMAP.md) 查整理状态，[UI-PAGES](../ui/UI-PAGES.md) 查重点浮层；
    有效 fixture 页面不得出现 page error、失败请求、console error 或意外 `4xx/5xx`。

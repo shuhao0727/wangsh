@@ -42,12 +42,12 @@ docker compose --env-file .env -p wangsh -f docker-compose.production.yml ps
 COMPOSE_PROJECT_NAME=wangsh ENV_FILE=.env COMPOSE_FILE=docker-compose.production.yml bash scripts/health-check-detailed.sh
 ```
 
-- 现场适配 Compose 保留既有四个 external named volumes、网络和绝对 PythonLab workspace；不得用仓库默认 bind 目录替换。旧 `/home/shuhao/wangsh` 配置保留，使用前核对是否仍是启动来源。
-- **双 Compose 事实与 up/down 禁令（2026-11-05 现场核验）**：生产 `wangsh` 项目混用两份配置——postgres/redis 的 compose label 指向 `2.2.0/source/docker-compose.yml`，其余六容器指向 `2.2.8/source/docker-compose.production.json`。**已核实生产 `docker-compose.production.json` 的服务集包含 `postgres` 与 `redis`**（共 8 服务：backend/frontend/gateway/postgres/pythonlab-sandbox/pythonlab-worker/redis/typst-worker），其中 pg/redis 的 bind 恰好指向 `2.2.0/source/data/{postgres,redis}`（与运行实例一致，当前正确，但依赖该文件保持不含仓库默认相对路径）。该文件不在仓库中、内容只在服务器。**禁止以任一历史 compose 文件作 `-f`/override 执行 `docker compose up/down/restart`**，排障只用固定 image ID 的 rollback compose 或只读 `ps`/`exec`/健康检查。
+- 现场适配 Compose 保留既有 external named volumes 和网络；不得用仓库默认 bind 目录替换。旧 `/home/shuhao/wangsh` 配置保留，使用前核对是否仍是启动来源（注：Phase 2 起当前源码已不再使用宿主 PythonLab workspace 与 Docker socket）。
+- **双 Compose 事实与 up/down 禁令（2026-11-05 现场核验）**：当时生产 `wangsh` 项目混用两份配置——postgres/redis 的 compose label 指向 `2.2.0/source/docker-compose.yml`，其余容器指向 `2.2.8/source/docker-compose.production.json`（含当时 8 服务及 pg/redis bind 指向 `2.2.0/source/data/{postgres,redis}`，该文件不在仓库中、内容只在服务器）。**禁止以任一历史 compose 文件作 `-f`/override 执行 `docker compose up/down/restart`**，排障只用固定 image ID 的 rollback compose 或只读 `ps`/`exec`/健康检查。
 - **服务器上禁跑 `stop-dev.sh`（2026-11-05，台账 OPS-07；2026-11-16 加保护）**：`stop-dev.sh --all` 会对开发与生产两套 compose 执行 `down --remove-orphans`。旧发布目录中的脚本按该版本实际实现核对。脚本在停止前用 `docker compose config` 确定 canonical 项目名，并检查同一项目是否有由其他目录创建的容器；检测到或无法确定即拒绝执行，需显式 `--include-prod` 才继续。服务器旧目录 `/home/shuhao/wangsh` 目录名即 `wangsh`（与生产项目同名）且有 `.env`，在那里误跑仍可能命中生产；各发布目录也带有该脚本。它只用于本机开发栈，服务器排障按上一条只用只读命令或固定 image ID 的 rollback compose。
-- **发布命令作用域**：2.2.9 起，`pull-up` 和 `up-no-build` 只更新 `release_services` 指定的六个应用服务。2.2.8 及更早的脚本会对所选 Compose 的全部服务执行 `up`。维护旧发布时先核实脚本版本、`COMPOSE_FILE` 和 PG/Redis 挂载；仓库默认相对路径 `./data/postgres`、`./data/redis` 以所选 Compose 文件所在目录为基准。
+- **发布命令作用域**：`2.2.9–2.2.x` 历史脚本只更新当时的六个应用服务；**Phase 2 起 `pull-up` 和 `up-no-build` 只更新 `release_services` 指定的四个应用服务（`backend`、`typst-worker`、`frontend`、`gateway`）**。`2.2.8` 及更早脚本会对所选 Compose 的全部服务执行 `up`。维护旧发布时先核实脚本版本、`COMPOSE_FILE` 和 PG/Redis 挂载；仓库默认相对路径 `./data/postgres`、`./data/redis` 以所选 Compose 文件所在目录为基准。
 - 更新应用前通过镜像与迁移准入；保留基础设施，按服务使用 `up -d --no-deps --no-build --pull never`，再等待后端、worker 和网关健康。`restart` 不会换镜像。
-- backend 与 PythonLab worker 保持一致的运行身份（既有部署为 `1000:1000`）及 socket 补充组。调整旧 root 属主工作区前停写、配对备份、逐对象盘点；不递归改整个 data、删锁或重写 journal。
+- 历史 2.2.x 版本中 backend 与 PythonLab worker 曾保持一致运行身份（`1000:1000`）及 socket 补充组；Phase 2 起容器栈已移除 Docker socket 与 `pythonlab-worker`。若需清理服务器历史遗留工作区，须先停写、配对备份再核对，勿直接跨目录清理。
 - registry 与本地 digest 必须逐一匹配；当前脚本没有 `REGISTRY_INSPECT_PREFIX` 代理查询入口，也不因镜像已缓存而跳过核验。
 
 ## Redis 连接工厂基础（未发布）
@@ -96,10 +96,9 @@ COMPOSE_PROJECT_NAME=wangsh ENV_FILE=.env COMPOSE_FILE=docker-compose.production
 记录构建提交、Dockerfile/context、镜像 ID 及实际运行 ID。缓存命中可接受，旧镜像改标签
 不算新源码构建；网络失败保留日志、有限重试。清理只针对本批资源，不运行全局 prune。
 
-`scripts/deploy.sh simulate` 在私有模拟网络内使用 `redis` 服务地址，不沿用正式项目的容器名。Docker socket 和 PythonLab 专属挂载详见下文。
-不需要 PythonLab 的最小应用模拟不挂 Docker socket、正常业务卷或真实名册。
+`scripts/deploy.sh simulate` 在私有模拟网络内使用 `redis` 服务地址，不沿用正式项目的容器名，且不挂载 Docker socket、宿主 bind 目录或真实名册。
 空库采用既有 bootstrap → Alembic → compatibility bootstrap 流程；模拟通过不代替
-真实数据库恢复、PythonLab 压力、真实供应商或正式发布验收。
+真实数据库恢复、真实供应商或正式发布验收。
 
 ## 未发布 AUTH 持久权威的受控切换前提（2026-09-10）
 
@@ -117,9 +116,7 @@ COMPOSE_PROJECT_NAME=wangsh ENV_FILE=.env COMPOSE_FILE=docker-compose.production
 本节是历史批次引入的兼容边界；当前迁移集合以代码为准，不沿用旧“无 migration”结论。
 
 - 测评/XBK 合作 writer 统一锁协议；额外隔离级别、直写 SQL 和混版本需单独验收，评估 AI 长事务、导入锁等待与连接池影响。
-- PythonLab writer 共享可信 ownership 目录、同一锁 inode，文件系统真实支持 `flock`。journal 不进入学生 `/workspace`；不删锁文件解锁。
-- 升降级前停新建沙箱、处理在途任务、盘点无 token 容器及各状态 journal。未知归属保留，不按同名批量删；旧版本不能直接混跑。
-- 启动 CAS、世代核对、崩溃恢复与孤儿资源边界见 [PYTHONLAB](../features/PYTHONLAB.md)。共享 inode、真实 worker 恢复与混版本必须专验。
+- （历史 2.2.x Docker 沙箱前提，Phase 2 已退役）早期服务端沙箱曾要求 PythonLab writer 共享锁 inode、停止在途容器并与 [PYTHONLAB](../features/PYTHONLAB.md) 对齐；Phase 2 迁移至浏览器本地 Pyodide 后，服务端不再维护沙箱容器及文件锁。
 - Redis ACL 须覆盖 CAS 所需 `EVAL`、GET/SET，DAP 清理的 DEL / SET KEEPTTL（Redis 6+），认证条件旋转的 WATCH/MGET/MULTI/SET/EXEC；不扩大到全权限绕过失败。Cluster slot、Sentinel、TLS/代理须分别验证。
 - WS/SSE 会话检查需评估 Redis 请求量、连接与背压；检查周期不构成断开 SLA，也不证明双存储原子撤销。
 
@@ -229,7 +226,7 @@ docker compose --env-file .env.dev -f docker-compose.dev.yml up -d
 本地生产构建用 `docker compose build` 或既有 `deploy.sh build[-amd64]`，统一读取
 Compose 的 `linux/amd64` 平台与构建参数；不要逐个裸跑 `docker build`。
 GitHub 发布 workflow 使用受门禁约束的 `build-push-action`，也显式指定该平台。
-六镜像包含独立 Dockerfile 的 `pythonlab-sandbox`，不得漏建或混入本机 arm64 镜像。
+四张业务镜像均以 `linux/amd64` 构建，不得漏建或混入本机 arm64 镜像。
 
 ```bash
 bash scripts/deploy.sh build
@@ -242,13 +239,13 @@ bash scripts/deploy.sh verify-local-images
 
 - 沿用既有仓库名；开发后端/worker 用 `shuhao07/wangsh-<组件>:dev`，正式版本用完整 SemVer，以 release-set digest 确认身份。
 - 本地标签保持用途明确，避免工作树名、长日期和无引用的 `latest` 别名；构建日期、架构与 revision 写入记录。CI 的 `${version}-build-${run_id}` 是发布中间标签，不是新的正式版本。
-- 清理前核对容器 Image ID、有效 Compose、PythonLab 按需镜像；先迁移引用并验证，再精确删旧标签，不按年龄或版本数字判断用途。
+- 清理前核对容器 Image ID 与有效 Compose 引用；先迁移引用并验证，再精确删旧标签，不按年龄或版本数字判断用途。
 - PostgreSQL、Redis、Node 等依赖沿用官方仓库和各自有效版本，不改成应用版本，不重复推送成自建镜像；架构通过 manifest/platform 选择。
 - 历史验证镜像保留真实版本身份，不能冒充新正式发布。
 
 ### 本地只保留最新正式镜像
 
-只有明确获准整理时才执行：拉齐目标 release-set → 核对容器、沙箱引用和配置 →
+只有明确获准整理时才执行：拉齐目标 release-set → 核对容器与配置引用 →
 备份退役栈与确认无在途任务 → 替换目标服务并验证 → 精确删除无引用旧镜像。
 数据卷、绑定业务目录、必要基础镜像和待复核证据按已确认范围保留，不用强删或全局 prune。
 
@@ -299,7 +296,7 @@ Alembic `20261020_0001` 在 `f1a2b3c4d5e6` 后新增采集批次、名单与答�
 ## 镜像构建流程
 
 正式镜像从通过质量门禁的当前 main 构建。优先使用 [发布 workflow](CICD.md)，
-统一生成 `linux/amd64` 六镜像及 release-set；服务器不从源码重建。
+统一生成 `linux/amd64` 四张业务镜像及 release-set；服务器不从源码重建。
 前后端 Docker context 排除 `.env` / `.env.*`，运行凭据由目标环境注入。
 
 ### 1. 构建所有镜像
@@ -314,11 +311,9 @@ bash scripts/deploy.sh verify-local-images
 | 镜像仓库（默认命名空间 `shuhao07`） | 构建入口 |
 |---|---|
 | `wangsh-backend` | `backend/Dockerfile.prod`，`backend_runtime` |
-| `wangsh-typst-worker` | 同文件，`worker_runtime` |
-| `wangsh-pythonlab-worker` | 同文件，`pythonlab_worker_runtime` |
+| `wangsh-typst-worker` | 同文件，`typst_worker_runtime`（兼容别名 `worker_runtime`） |
 | `wangsh-frontend` | `frontend/Dockerfile.prod` |
 | `wangsh-gateway` | `gateway/Dockerfile` |
-| `pythonlab-sandbox` | `backend/docker/pythonlab-sandbox/Dockerfile` |
 
 后端 Debian 源由 `DEBIAN_MIRROR` / `DEBIAN_SECURITY_MIRROR` 配置；Compose 默认
 使用阿里云镜像。需要上游源时分别设为 `http://deb.debian.org/debian` 与
@@ -340,11 +335,11 @@ SIM_RUN_PROD_SMOKE=true SIM_CLEANUP=true bash scripts/deploy.sh simulate
 
 隔离合同由 `prepare-production-simulation.py` 与脚本测试约束：
 
-- 解析生产 Compose 后生成 `0600` 临时配置：移除固定容器名/外部网络；PG/Redis 使用 `wangsh_sim` 专属卷，网关仅 loopback，除 Docker socket 和本次 PythonLab 目录外拒绝宿主挂载。不读取生产 `data/postgres` / `data/redis`。
-- 校验配置和所有本地镜像后才停止旧模拟栈；关键 project、镜像、端口和 namespace 强制隔离。进程锁互斥，只有确认原进程不存在才接管失效锁。
-- 每次工作区为 `data/pythonlab/simulations/run.*`，不读写正常 `workspaces`。失败清理本次栈与工作区；成功保留或清理由 `SIM_CLEANUP` 决定，下次运行清理旧模拟残留。动态沙箱只匹配 `^/wangsh_sim_`，清理失败返回非零。
+- 解析生产 Compose 后生成 `0600` 临时配置：移除固定容器名/外部网络；PG/Redis 与应用可写目录均使用 `wangsh_sim` 专属卷，网关仅 loopback，拒绝任何宿主 bind/socket 挂载。不读取生产 `data/postgres` / `data/redis`。
+- 校验配置和所有本地镜像后才停止旧模拟栈；关键 project、镜像、端口和 Redis 地址强制隔离。进程锁互斥，只有确认原进程不存在才接管失效锁。
+- 失败清理本次栈与专属卷；成功保留或清理由 `SIM_CLEANUP` 决定，下次运行清理旧模拟残留，清理失败返回非零。
 - 合成空库迁移后执行 AUTH enrollment，再用独立 session 确认 ready。正式数据库必须另走停流、配对快照和显式 apply，不复用自动 enrollment。
-- smoke 继承同一 project/env/Compose 上下文；临时密码仅进程传递，PythonLab 子脚本使用 `PYTHONLAB_SMOKE_USERNAME` / `PYTHONLAB_SMOKE_PASSWORD`，不写命令参数或报告。
+- smoke 继承同一 project/env/Compose 上下文；临时密码仅进程传递，不写命令参数或报告。
 - 运行所需环境按白名单传递。日志/JSON 脱敏 URL、认证头、Cookie、密码、API key 与已知敏感值；证据目录 `0700`、文件 `0600`，新运行清空旧结果，临时凭据/配置退出时删除。
 
 ### 3. 推送到 Docker Hub
@@ -402,8 +397,7 @@ JSON 由运行中的 backend 容器解析，不依赖宿主 Python。健康通�
 
 ### Worker 服务
 
-`typst-worker` 渲染 PDF；`pythonlab-worker` 消费默认 `celery` 队列，处理 PythonLab
-调试及课堂结束后的 AI 分析。沙箱由 PythonLab 按需创建。
+`typst-worker`：统一 Celery worker（`-Q typst,celery -c ${TYPST_WORKER_CONCURRENCY:-2} -B -s /tmp/celerybeat-schedule`），负责 Typst 异步 PDF 编译、默认 `celery` 队列任务（课堂 AI 分析、数据归档）及 Beat 定时任务。Phase 2 已退役 `pythonlab-worker` 与 `pythonlab-sandbox`。
 
 ### 可选服务
 
@@ -464,19 +458,14 @@ TIMEZONE=Asia/Shanghai
 ```
 
 `TIMEZONE` 是后端业务日期计算的唯一配置；生产和开发 Compose 会把同一值同时传给
-backend、Typst worker、PythonLab worker 的 `TIMEZONE` 和容器 `TZ`。开发 PostgreSQL
+backend 与 `typst-worker` 的 `TIMEZONE` 和容器 `TZ`。开发 PostgreSQL
 还会同步设置 `TZ`、`PGTZ` 和服务器 `timezone`。不要只覆盖 `TZ`，否则容器本地时间
 可能变化，但应用 `settings.TIMEZONE` 仍会使用另一时区。
 
-### Redis 与 PythonLab 隔离
+### Redis 网络隔离
 
 ```bash
 REDIS_HOST=wangsh-redis-1
-PYTHONLAB_CONTAINER_NAMESPACE=pythonlab
-PYTHONLAB_WORKSPACE_ROOT=/tmp/pythonlab/workspaces
-PYTHONLAB_HOST_WORKSPACE_ROOT=/absolute/path/to/wangsh/data/pythonlab/workspaces
-# 可选：显式指定 DockerProvider 使用的宿主机绝对路径；按实际部署填写
-HOST_WORKSPACE_ROOT=/absolute/path/to/wangsh/data/pythonlab/workspaces
 ```
 
 生产 Compose **不**使用短服务名 `redis`，而是默认指向显式容器名 `wangsh-redis-1`。
@@ -491,40 +480,25 @@ Dify 若被攻破，攻击面可达 backend 的该网络接口。当前不改变
 此处仅将既有边界写入运维文档；排障时不要为该连通性扩大白名单或新增网络。
 开发 Compose 的现有 Redis 容器行为保持不变。
 
-`PYTHONLAB_CONTAINER_NAMESPACE` 决定动态沙箱容器前缀以及
-`list_active_sessions` 的枚举范围，默认 `pythonlab` 保持现有容器名兼容。
-`PYTHONLAB_HOST_WORKSPACE_ROOT` 是生产 Compose 的宿主机 bind mount 源；
-`PYTHONLAB_WORKSPACE_ROOT` 是 backend/worker 看到的目录。容器部署中需要显式帮助
-DockerProvider 定位宿主机目录时，`HOST_WORKSPACE_ROOT` 应填写同一份工作区的宿主机绝对路径。
-
-`.env.example` 是机器可读基线；`PYTHONLAB_HOST_WORKSPACE_ROOT` / `HOST_WORKSPACE_ROOT`
-默认留空，Compose 回落到 `./data/pythonlab/workspaces`。容器部署需要显式宿主机路径时，
-必须按目标机器填写实际绝对路径；留空与错误的显式映射都有实际影响。
-DockerProvider 先尝试 `HOST_WORKSPACE_ROOT` 显式映射，再尝试容器 bind mount 和 mountinfo，
-最终沿用原路径；显式值与 `PYTHONLAB_WORKSPACE_ROOT` 相同时会忽略该映射并继续解析。
-宿主目录与容器内路径不可互换，错误的显式映射可能优先覆盖正确的自动解析。
-
-2026-10-31 本机 lucid 开发使用宿主进程，`.env.local` 将 `HOST_WORKSPACE_ROOT` 覆盖为
-`/tmp/pythonlab/workspaces`，与实际 `PYTHONLAB_WORKSPACE_ROOT` 相同，使解析回到真实本机目录，
-避免继承示例路径而导致 `Mounts denied`。这是当前本机配置修正，不能照搬为生产或全容器
-部署路径；配置修改、进程重载和真实调试分别核验，结果见 [TEST_STATUS](../testing/TEST_STATUS.md)。
+> Phase 2 说明：原 `PYTHONLAB_CONTAINER_NAMESPACE`、`PYTHONLAB_WORKSPACE_ROOT`、`PYTHONLAB_HOST_WORKSPACE_ROOT`、`HOST_WORKSPACE_ROOT` 已随后端沙箱一起退役，`.env.example` 与 Compose 不再声明。
 
 ## 常见问题
 
 ### 1. 前端无法访问后端 API
 
-**开发环境**：确保 `REACT_APP_API_URL=/api/v1`；Vite 会将 `/api` 和 WebSocket
+**开发环境**：确保 `REACT_APP_API_URL=/api/v1`；Vite 会将 `/api`
 请求代理到 `DEV_PROXY_TARGET`，未设置时默认为 `http://localhost:8000`
 
 **生产环境**：确保 gateway 服务正常运行，Caddy 会转发 `/api/*` 到后端
 
-### 2. PythonLab 调试超时
+### 2. PythonLab 运行中断或 AI 助教异常
 
-确保 `pythonlab-worker` 服务正常运行。该 worker 也消费课堂 AI 分析任务：
+PythonLab 代码运行与时间旅行调试完全在浏览器本地 Pyodide Web Worker 中执行（单次运行上限 `15s`，Trace 采样上限 `2000` 步 / `8s`）：
+- 若界面提示运行时加载失败，优先检查 `/pyodide/*` 静态资源是否正常返回且未被误回退为 HTML；
+- 若课堂 AI 分析或 AI 助教调用失败，检查 `backend` 与统一消费 `typst,celery` 队列的 `typst-worker`（原 `pythonlab-worker` 已退役）：
 
 ```bash
-docker compose ps pythonlab-worker
-docker compose exec -T pythonlab-worker docker --version
+docker compose ps backend typst-worker
 ```
 
 ### 3. 前端出现 `Failed to load module script` 或 MIME `text/html`
@@ -643,7 +617,7 @@ python /app/scripts/bootstrap_db.py
 
 预检失败时保留现场、先备份，再比较真实表/列/索引/约束；只有 schema 已证明等价，
 且修复获准后，才补齐并 `alembic stamp <verified_revision>`。不删表重建来消除漂移。
-PythonLab 旧容器不兼容时保守拒绝复用，资源归属、终止和 DAP 验收见 [PYTHONLAB](../features/PYTHONLAB.md)。
+PythonLab 架构详情见 [PYTHONLAB](../features/PYTHONLAB.md)。
 
 ### 迁移验证
 
@@ -697,7 +671,7 @@ docker image inspect shuhao07/wangsh-backend:2.2.2 shuhao07/wangsh-frontend:2.2.
 bash scripts/rollback.sh rollback -1 --image-tag "${OLD_VERSION}"
 ```
 
-默认先记录并停止 backend、Typst worker 和 PythonLab worker，建立无写入窗口后备份，
+默认先记录并停止 `backend` 和 `typst-worker`，建立无写入窗口后备份，
 再用一次性旧 backend 镜像执行 downgrade。停止/备份失败绝不 downgrade，只恢复原先运行的
 写服务；恢复失败单独报错。开始 downgrade 后无论成功/失败，写服务保持停止，先核证数据库。
 旧镜像必须含目标 revision；相对 `-1`/`-N` 转成明确 revision 验证，不满足时转向经核准的备份恢复。
@@ -705,16 +679,14 @@ bash scripts/rollback.sh rollback -1 --image-tag "${OLD_VERSION}"
 
 每次发布须安全归档 release-set。校验会比较源码 `frontend/package.json`，因此旧清单
 须在对应旧源码或等价 `VERSION_CHECK_ROOT` 下验证；不能用新源码强行配旧清单。
-以下两步必须使用同一发布目录和 Compose/环境配置：
+以下两步必须使用同一发布目录和 Compose/环境配置（若回滚至历史 `2.2.x` 六镜像版本，按对应旧版本脚本另传 `PYTHONLAB_SANDBOX_IMAGE`）：
 
 ```bash
 IMAGE_TAG=${OLD_VERSION} APP_VERSION=${OLD_VERSION} REACT_APP_VERSION=${OLD_VERSION} \
-  PYTHONLAB_SANDBOX_IMAGE=shuhao07/pythonlab-sandbox:${OLD_VERSION} \
   RELEASE_SET_FILE=${OLD_RELEASE_SET} \
   bash scripts/deploy.sh verify-release-set "${OLD_RELEASE_SET}"
 
 IMAGE_TAG=${OLD_VERSION} APP_VERSION=${OLD_VERSION} REACT_APP_VERSION=${OLD_VERSION} \
-  PYTHONLAB_SANDBOX_IMAGE=shuhao07/pythonlab-sandbox:${OLD_VERSION} \
   RELEASE_SET_FILE=${OLD_RELEASE_SET} \
   bash scripts/deploy.sh pull-up "${OLD_RELEASE_SET}"
 

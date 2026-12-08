@@ -7,11 +7,11 @@
 ## 当前状态
 
 - 更新日期：2026-12-08
-- 当前分支：`feat/pythonlab-redesign`（基于本地 `main` 完成 3 笔前序整理提交 `3d86beb2` / `adbd76ab` / `8113065f` 后切出）
-- 当前阶段：**Phase 0 方案定稿与分支就绪**，尚未改动源码，等待开工指令进入 Phase 1
-- 下一步：获准启动 Phase 1 后，按 Step 1.1 → 1.5 推进（抽离共享 Pyodide/Monaco/API 底座 → 新建工作台 → 切换路由并彻底清理旧前端）
+- 当前分支：`feat/pythonlab-redesign`（规划基线提交：`493038ff`）
+- 当前阶段：**Phase 1 + Phase 2 全部改造与门禁验证已完成（已提交至 `feat/pythonlab-redesign`，待合入 `main` 与 4 镜像发布）**
+- 下一步：审阅分支提交历史，按授权合入 `main` 并执行 4 镜像发布与线上旧沙箱退役清理
 - 阻塞项：无
-- 关联台账项：[项目整理台账](project-consolidation.md) 中的 `PYLAB-01`（Phase 1 解决）、`PYLAB-02` / `PYLAB-NET-01` / `SOCKET-01` / `B-1`（Phase 2 收敛）
+- 关联台账项：[项目整理台账](project-consolidation.md) 中的 `PYLAB-01` / `PYLAB-02` / `PYLAB-NET-01` / `SOCKET-01` / `B-1` 及已下线沙箱历史项均已在当前分支完成本地改造（待合入与部署后关闭）
 
 ---
 
@@ -27,7 +27,7 @@
 ### 1.2 已拍板的关键设计决策
 1. **流程图模式**：改为**单向自动生成**（代码 → Python `ast` → GB/T 1526 教材规范正交 SVG 流程图）+ 编辑器上方**结构积木一键插入**（`输入` / `if-else` / `for` / `while` / `def`），彻底取消手动拖拽连线与脆弱的双向同步。
 2. **主执行与调试引擎**：全部基于浏览器本地 Pyodide Web Worker + `sys.settrace` 可回退时间轴（支持前进、后退、慢放、滑块直达、断点跳转）；Phase 2 退役后端 Docker 沙箱（`debugpy`、`pythonlab-worker`、`pythonlab-sandbox`）。
-3. **教学内容形态**：优先做好纯净易用的**在线 Python 编程与可视化调试器**，内置 **5 大模块 16 个高中信息科技课标案例**（题目自动判题留待后续迭代）。
+3. **教学内容形态**：优先做好纯净易用的**在线 Python 编程与可视化调试器**，内置 **5 大模块 17 个高中信息科技课标案例**（题目自动判题留待后续迭代）。
 4. **新旧切换方式**：在 `frontend/src/features/python-lab/` 干净重写，验证完备后切换路由并彻底删除旧版前端目录。
 5. **AI 助教抽屉**：在工作台右上角保留默认收起的轻量「AI 助教」抽屉，提供「**解释 / 排错 / 优化 Diff 与回滚**」，继续复用现有后端 AI 与 Prompt 接口，保持后台超管「智能体配置」弹窗正常可用。
 6. **执行与追踪护栏**：普通运行默认 **`15 秒`** 超时熔断；单步时间轴追踪上限 **`2000 步 / 8 秒`**（等待 `input()` 时暂停计时）。
@@ -93,7 +93,7 @@ frontend/src/
     │   ├── PythonTerminalPanel.tsx     # @xterm/xterm@6 + TerminalSearchBar + 预设测试输入 + 中文报错卡
     │   └── TerminalSearchBar.tsx       # 终端悬浮搜索条（Ctrl/⌘+F）
     ├── curriculum/
-    │   ├── examples.ts                 # 5 大模块 16 个高中课标案例 + 旧 ID 别名映射
+    │   ├── examples.ts                 # 5 大模块 17 个高中课标案例 + 旧 ID 别名映射
     │   ├── snippets.ts                 # 一键结构积木代码片段
     │   └── draftStorage.ts             # localStorage 草稿、最近打开案例、字号与布局持久化
     ├── components/
@@ -111,7 +111,7 @@ frontend/src/
 - **教材规范流程图（`pythonAstFlowSource.ts` + `flowchart/layout.ts`）**：`350ms` 防抖由浏览器 Worker 内 Python `ast.parse` 生成，取代旧版 `/syntax/check` 与 `/flow/parse` 后端轮询；按 GB/T 1526 区分圆角起止框、平行四边形输入输出框、菱形判断框（`是 / 否`）、矩形处理框与子程序框；`for/while` 统一左侧外包回路，`elif` 阶梯排布；支持多函数视角切换、单步自动跟切、防白屏降级与 SVG/PNG 导出。
 - **三预设布局与交互细节**：提供「标准教学（52% 代码 + 右上可视化/右下终端）」「投屏演示（自动放大字号、精简辅助按钮）」「专注编程（65% 代码 + 35% 终端）」；调试控制按钮严格遵守 [CLAUDE.md](../../CLAUDE.md) 使用原生 `title` 与 `aria-label`；工作台占满单屏高度，不出现外层与内部双滚动条。
 
-### 3.3 高中信息科技 5 大模块 16 案例
+### 3.3 高中信息科技 5 大模块 17 案例
 1. **顺序与输入输出**：变量与元组交换、BMI 体质指数计算（`input`）、摄氏华氏温度换算。
 2. **分支结构**：成绩等级评定（`if-elif-else`）、闰年判定（复合布尔逻辑）。
 3. **循环结构**：`1~N` 累加求和（`for`）、水仙花数枚举、辗转相除法求最大公约数（`while`）、九九乘法表（嵌套循环）。
@@ -126,7 +126,7 @@ frontend/src/
 - **Step 1.1 · 共享底座抽离**：建立 `lib/python/`、`components/python/` 与 `services/pythonlab.ts`；将 [PyodideLabEngine.ts](../../frontend/src/features/it-technology/lab/PyodideLabEngine.ts)、[PythonExamRunner.tsx](../../frontend/src/pages/ITTechnology/itExam/PythonExamRunner.tsx)、[PythonArenaShell.tsx](../../frontend/src/features/it-technology/classroom/PythonArenaShell.tsx)、[KnnPythonArena.tsx](../../frontend/src/features/it-technology/courses/ml/classroom/KnnPythonArena.tsx) 与 [AgentConfigModal.tsx](../../frontend/src/pages/Admin/ITTechnology/components/AgentConfigModal.tsx) 迁移至新公共底座并验证单测通过。
 - **Step 1.2 · 执行与时间轴引擎**：实现 `pythonTracerSource.ts`、`pythonAstFlowSource.ts`、`errorTranslator.ts` 与 `usePythonEngine.ts`，补齐三层 `input()`、步数与时间熔断、错误翻译单测。
 - **Step 1.3 · 可视化与自动流程图**：实现 `MemoryVisualizer.tsx`、`TraceTimelineBar.tsx`、`flowchart/layout.ts`、`FlowchartSvg.tsx` 及全覆盖单测。
-- **Step 1.4 · 终端、案例库、AI 助教与工作台总装**：实现 `PythonTerminalPanel.tsx`（含搜索与预设输入）、16 课标案例、结构积木条、`AiTutorDrawer.tsx`（对接 [flow/api.py](../../backend/app/api/pythonlab/flow/api.py)）、`SplitPane.tsx` 与 `PythonLabWorkspace.tsx`。
+- **Step 1.4 · 终端、案例库、AI 助教与工作台总装**：实现 `PythonTerminalPanel.tsx`（含搜索与预设输入）、17 课标案例、结构积木条、`AiTutorDrawer.tsx`（对接 [flow/api.py](../../backend/app/api/pythonlab/flow/api.py)）、`SplitPane.tsx` 与 `PythonLabWorkspace.tsx`。
 - **Step 1.5 · 路由切换与彻底清理旧前端**：
   - 切换 [PythonLab.tsx](../../frontend/src/pages/ITTechnology/PythonLab.tsx)，更新 [ITTechnology/index.tsx](../../frontend/src/pages/ITTechnology/index.tsx)、[Admin/ITTechnology/index.tsx](../../frontend/src/pages/Admin/ITTechnology/index.tsx) 与 [BasicLayout.tsx](../../frontend/src/layouts/BasicLayout.tsx)。
   - 彻底删除旧 `frontend/src/pages/Admin/ITTechnology/pythonLab/` 与旧 `frontend/src/features/it-technology/python-lab/`，卸载 `@hpcc-js/wasm` 并更新 [vite.config.ts](../../frontend/vite.config.ts)、[bundle-budget-lib.mjs](../../frontend/scripts/bundle-budget-lib.mjs) 与 `ui-audit` 基线。
@@ -150,4 +150,6 @@ frontend/src/
 
 ## 变更日志
 
+- 2026-12-08（Phase 2）：完成后端沙箱/WS/AST/flow 接口与 22 份旧测试清理（仅保留 7 个 AI/优化/Prompt/SSRF/路由端点），`typst-worker` 统一接管 `typst,celery` 队列与 Beat，Compose/Dockerfile/部署脚本/发布 CI 收敛为 4 张业务镜像，移除 `/var/run/docker.sock`、3 个旧 PythonLab PR workflow 与旧前端冒烟脚本，并同步特性/API/部署/CI/测试文档与台账。
+- 2026-12-08（Phase 1）：完成 Phase 1 全量代码重做（共享 Pyodide/Monaco/API 底座、`sys.settrace` 时间轴、内存与指针可视化、GB/T 1526 自动流程图、17 个课标案例、轻量 AI 助教），切换路由并清理旧版前端与 `@hpcc-js/wasm`。
 - 2026-12-08：基于 `main`（`8113065f`）切出 `feat/pythonlab-redesign` 分支，完成 Phase 0 计划建档并锁定全部设计决策与 6 项排雷约束。

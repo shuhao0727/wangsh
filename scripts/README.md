@@ -35,7 +35,7 @@ bash scripts/health-check-detailed.sh
 ```
 
 健康脚本默认访问网关 6608：API 要求 HTTP 2xx 且唯一顶层 `status=healthy`，
-frontend、gateway、数据库、Redis 和两个 worker 须有健康状态。宿主不需 Python，
+frontend、gateway、数据库、Redis 和统一的 `typst-worker`（消费 `typst,celery` 队列）须有健康状态。宿主不需 Python，
 由 backend 容器解析 JSON；健康通过不证明代码版本和业务验收完成。
 
 ```bash
@@ -53,8 +53,8 @@ PROD_SMOKE_ALLOW_LIVE=true ./scripts/prod-smoke/run.sh
 ```
 
 该 smoke 会改变状态，目标和范围须获准；开关本身不代表授权。
-PythonLab 凭据经 secret 注入 `PYTHONLAB_SMOKE_USERNAME` / `PYTHONLAB_SMOKE_PASSWORD`，
-不用明文命令参数。小组分析可用 `ANALYSIS_AGENT_ID` 指定现有分析智能体；
+仅历史 `2.2.x` 六镜像版本的 PythonLab 专项曾使用 `PYTHONLAB_SMOKE_USERNAME` / `PYTHONLAB_SMOKE_PASSWORD`，
+Phase 2 起 `prod-smoke/run.py` 不再运行后端 PythonLab 沙箱子脚本（不使用明文命令参数传递口令）。小组分析可用 `ANALYSIS_AGENT_ID` 指定现有分析智能体；
 隔离环境使用供应商桩时须标明，不能据此宣称真实模型通过。
 
 ### 发布入口
@@ -65,7 +65,7 @@ PythonLab 凭据经 secret 注入 `PYTHONLAB_SMOKE_USERNAME` / `PYTHONLAB_SMOKE_
 | `bash scripts/deploy.sh verify-local-images` | 核对本地镜像与平台 |
 | `bash scripts/deploy.sh push` | 推送本地业务镜像；须有推送授权 |
 | `bash scripts/deploy.sh verify-release-set release-set.txt` | 校验清单、版本、Compose 与远端 digest |
-| `bash scripts/deploy.sh deploy` | 拉六个业务镜像，复核 RepoDigest，禁止隐式拉取启动并等待健康 |
+| `bash scripts/deploy.sh deploy` | 拉四个业务镜像，复核 RepoDigest，禁止隐式拉取启动并等待健康 |
 | `bash scripts/deploy.sh up-no-build` | 同时核对远端清单/本地 RepoDigest 后启动，不拉取或构建 |
 
 正式发布优先用 CI；手工 push 不自动产生 release-set。构建、推送和服务器部署分别

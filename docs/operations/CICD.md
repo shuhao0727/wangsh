@@ -2,7 +2,7 @@
 
 > 状态：active
 > Owner：release-ops
-> 最近复核：2026-11-05
+> 最近复核：2026-12-08（Phase 2 收口，待合入发布）
 
 本文维护 GitHub Actions 的触发、门禁、凭据与镜像发布合同；操作步骤由
 [DEPLOY.md](DEPLOY.md) 维护，执行结果见 [TEST_STATUS.md](../testing/TEST_STATUS.md)。
@@ -11,7 +11,7 @@
 ## 一、概览
 
 代码 PR / main push 运行适用的质量检查；镜像发布须另行手动触发。
-发布 workflow 核对 main → 质量门禁 → 确认版本 tag 未发布 → 构建六镜像 → 推广版本标签 → 生成 release-set。
+发布 workflow 核对 main → 质量门禁 → 确认版本 tag 未发布 → 构建四张业务镜像 → 推广版本标签 → 生成 release-set。
 服务器再按部署授权校验清单、拉取、核对 digest、启动及验收；推送镜像不等于已部署。
 
 ## 二、GitHub Actions 工作流
@@ -24,46 +24,30 @@
 | 输入 | `image_tag` 必须与源码完整 SemVer 一致；默认值以 workflow 为准。`push_latest` 默认 false |
 | 源码 | `refs/heads/main`，检出 SHA 必须等于联网 fetch 后的 `origin/main` |
 | 前置 | reusable `ci-quality.yml` 成功后才构建 |
-| 平台 | 六镜像均为 `linux/amd64` |
+| 平台 | 四张业务镜像均为 `linux/amd64` |
 | 凭据 | `DOCKERHUB_USERNAME`、`DOCKERHUB_TOKEN` |
 
-发布与 PythonLab PR 构建通过 build args 使用 Docker Hub 官方基础镜像；本地 Dockerfile
+镜像构建通过 build args 使用 Docker Hub 官方基础镜像；本地 Dockerfile
 默认源仍可配置。输入经环境变量传给 shell，不直接拼接执行。
 
-六镜像构建前先确认版本 tag 在 registry 上不存在：任一已存在，或 registry 未明确回答
+四镜像构建前先确认版本 tag 在 registry 上不存在：任一已存在，或 registry 未明确回答
 not found（网络、鉴权失败），即失败退出，已发布 tag 不被覆盖。promote 半途失败后重跑
 同样会被拦，须提升版本号再发。
 
-六镜像先推 `${image_tag}-build-${run_id}`；全部 staging manifest 可读后才推广版本 tag，
+四镜像先推 `${image_tag}-build-${run_id}`；全部 staging manifest 可读后才推广版本 tag，
 逐镜像核对 registry digest，上传 `release-set-${run_id}` artifact。
 清单中的逻辑名须与镜像仓库 basename 一致，所有已设置版本变量保持同一版本。
 
-正式 deploy/pull-up 拉取后、up-no-build 启动前均复核本地 RepoDigest；只更新六个业务
+正式 deploy/pull-up 拉取后、up-no-build 启动前均复核本地 RepoDigest；只更新四个业务
 镜像，PostgreSQL/Redis 不随应用隐式升级。具体清单校验与健康要求见部署指南。
 
-### 2.2 pr-pythonlab-owner-gate.yml — PR 门禁（并发）
+### 2.2 已退役 PythonLab PR 门禁工作流（Phase 2 下线）
 
-影响 PythonLab、sandbox、Celery、认证/启动依赖、Monaco、Compose 或共享脱敏实现的 PR
-调用 `pythonlab-pr-runtime.yml`。共享 runner 固定为锁定 Playwright 支持的 `ubuntu-24.04`，
-避免 `ubuntu-latest` 滚动到尚不受支持的系统版本。runner 启动当前 PR 合并结果的 PG、Redis、
-backend、Celery、sandbox 和 Vite，先跑 Chromium 真实 pointer-click 调试/多断点 Continue，再跑 owner matrix。
+随 2026-12-08 Phase 1 + Phase 2 PythonLab 浏览器本地 Pyodide 重构，服务端 Docker 沙箱、`debugpy`、WS 会话与相关 PR 栈已移除，以下历史工作流已从 `.github/workflows/` 删除（早期 2.2.x 发布分支仍各自保留当时定义）：
+- `pr-pythonlab-owner-gate.yml` / `pr-pythonlab-phasec-gate.yml` / `pythonlab-pr-runtime.yml`
+- 早期 2026-11-01 已由本地脚本替代的 `pythonlab-owner-concurrency.yml` / `pythonlab-phasec-gate.yml`（原 `backend/scripts/` 对应沙箱 smoke/soak 脚本亦已随 Phase 2 一并移除）
 
-Fork PR 使用临时本地账号，不读取仓库 secrets。密码经 step env 传递，不进命令参数；
-浏览器与 Python smoke 通过 `redact_exec.py` 实时脱敏，保留退出码/信号语义。
-失败仅发布限长、脱敏日志并清理资源。pointer smoke逐场景输出固定错误码与阶段，不把原始错误
-或页面/变量快照写stdout；详细报告和截图不自动对外上传。调试、断点及完成条件helper变更
-同时触发两条PR门禁。CI的Chromium不替代CLAUDE要求的Chrome channel/WebKit专项验收。
-
-> 2026-11-01：原远端巡检工作流 `pythonlab-owner-concurrency.yml` 与 `pythonlab-phasec-gate.yml`
-> 已删除；对已部署环境的巡检改在本地用 `backend/scripts/` 下同名 smoke/soak 脚本执行。
-
-### 2.3 pr-pythonlab-phasec-gate.yml — PR 门禁（Phase C）
-
-与 owner PR 门禁共享运行时影响路径，另覆盖 Phase C 脚本。调用相同临时全栈运行时，
-执行可见性 probe、默认 5 轮 soak 和 Chromium 真实点击 smoke；失败留脱敏日志并清理。
-
-共享 runtime 在迁移后只对一次性 CI 合成库做 AUTH enrollment，再独立确认 ready；
-未 ready 时认证返回 503。此步骤不得直接用于生产，正式切换走 AUTH owner 的停流/排空流程。
+PythonLab 前端引擎、流程图与工作区改动由 `ci-quality.yml` 的前端 Vitest / 脚本门禁及 Chrome + WebKit 双浏览器人工验收覆盖。
 
 ### 2.4 ci-quality.yml — 通用质量门禁
 
@@ -102,11 +86,11 @@ PR/main push 修改 Markdown、合同脚本或本 workflow 时运行
 `node --test scripts/markdown-contracts.test.mjs`，覆盖链接/锚点、围栏/H1、生命周期、
 redirect、archive 索引、学习章节与派生统计。文档-only 改动仍有门禁，不代表应用测试已跑。
 
-### 2.6 release-image-smoke.yml — 正式镜像隔离验收
+### 2.6 release-image-smoke.yml — 历史 2.2.11 正式镜像冻结验收
 
-[工作流](../../.github/workflows/release-image-smoke.yml)仅接受 `workflow_dispatch`，要求
+[工作流](../../.github/workflows/release-image-smoke.yml)为针对历史 `2.2.11` 发布的冻结验收入口，仅接受 `workflow_dispatch`，要求
 `reviewed_sha` 等于 `main` 上实际 workflow 提交。一次性 GitHub-hosted `ubuntu-24.04`
-Linux x64 job 从独立目录取正式构建 `15c818c`、run `44002776220` 的清单及对应六镜像。
+Linux x64 job 从独立目录取正式构建 `15c818c`、run `44002776220` 的清单及对应历史六镜像。
 只读仓库权限用于检出和取工件；不使用发布凭据、自托管 runner 或生产连接，不构建或推送镜像。
 
 启动前固定镜像摘要和合成 Compose，实际验收覆盖健康/AUTH、课堂作答回读、Typst 异步 PDF
@@ -126,26 +110,22 @@ Compose、环境变量、生产模拟、release-set、数据库备份/恢复及�
 
 ## 四、Docker 镜像清单
 
-默认命名空间为 `shuhao07`，版本与源码一致：
+默认命名空间为 `shuhao07`，版本与源码一致（Phase 2 起共 4 张业务镜像；`wangsh-pythonlab-worker` 与 `pythonlab-sandbox` 已退役）：
 
 | 镜像 | Dockerfile / target |
 |---|---|
 | `wangsh-backend` | `backend/Dockerfile.prod` / `backend_runtime` |
-| `wangsh-typst-worker` | 同上 / `worker_runtime` |
-| `wangsh-pythonlab-worker` | 同上 / `pythonlab_worker_runtime` |
+| `wangsh-typst-worker` | 同上 / `typst_worker_runtime`（兼容别名 `worker_runtime`） |
 | `wangsh-frontend` | `frontend/Dockerfile.prod` / `production` |
 | `wangsh-gateway` | `gateway/Dockerfile` |
-| `pythonlab-sandbox` | `backend/docker/pythonlab-sandbox/Dockerfile` |
 
 ## 五、所需 Secrets
 
 | Secret | 用途 |
 |---|---|
 | `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` | 镜像发布登录 |
-| `PYTHONLAB_SMOKE_USERNAME` / `PYTHONLAB_SMOKE_PASSWORD` | 远端专项 workflow 账号 |
 
-远端专项还需 API URL；PR runtime 使用合成账号，不读取远端凭据。
-不在日志、报告、命令参数或仓库明文保存 secret。
+不在日志、报告、命令参数或仓库明文保存 secret。原远端 PythonLab 专项工作流使用的 `PYTHONLAB_SMOKE_*` 已随工作流一并退役。
 
 ## 六、当前质量基线
 

@@ -13,7 +13,7 @@
 | API、认证 | `docs/development/API.md`、`docs/features/AUTH.md` |
 | 文档整理 | `docs/DOCUMENTATION_RULES.md` |
 | 部署、CI | `docs/operations/DEPLOY.md`、`docs/operations/CICD.md` |
-| PythonLab | `docs/features/PYTHONLAB.md`、相关 smoke/soak 说明 |
+| PythonLab | `docs/features/PYTHONLAB.md`、`frontend/src/features/python-lab/` |
 | 测试、脚本 | `backend/tests/README.md`、相应 `scripts/README.md` |
 
 项目采用 React/TypeScript/Vite 与 FastAPI/SQLAlchemy/PostgreSQL/Redis/Celery；具体版本以依赖文件为准。
@@ -36,9 +36,9 @@
 - CSS 变量源为 `frontend/src/styles/index.css`。Canvas 等不解析 CSS 变量的场景复用 `frontend/src/lib/cssTokens.ts`；改配色时同步其受测试约束的 fallback。
 - 优先复用 `components/ui`、`components/Admin`，Admin 页面沿用 `AdminPage`、`AdminTablePanel`、`AdminFilterBar`、`ws-c1-stat-inline` 和 DataTable 系列；按钮与筛选控件统一 `--ws-control-height`（`32px`，紧凑档 `28px`、大尺寸 `38px`，圆角 `--ws-radius-sm: 0.5rem`），分页、列宽、空状态沿用现有默认值。
 - 数据请求沿用 `services`、`hooks/queries`；TanStack Query 使用统一 `queryKeys`，提示使用 `showMessage`。
-- 保留 Monaco、Graphviz、Typst、PDF、Xterm、PythonLab、markdown-vendor 的懒加载边界。大列表分页或虚拟化；有实际重计算时再考虑缓存。
+- 保留 Monaco、Typst、PDF、Xterm、PythonLab、markdown-vendor 的懒加载边界。大列表分页或虚拟化；有实际重计算时再考虑缓存。
 - 优先使用现有 token、布局和样式，不随意新增 CSS 文件；页面滚动遵循现有 Admin/Layout 模式。
-- PythonLab 调试按钮默认用原生 `title`、`aria-label`。涉及 tooltip、hover、pointer、focus 或调试切换时，验证 Chrome channel 与 WebKit 的真实点击、多断点连续 Continue；不能只用 JS click 或默认 Chromium 代替。
+- PythonLab 调试按钮默认用原生 `title`、`aria-label`。涉及 tooltip、hover、pointer、focus 或调试切换时，验证 Chrome channel 与 WebKit 的时间轴单步/断点跳转与真实点击；不能只用 JS click 或默认 Chromium 代替。
 
 ## 4. 后端、数据库与性能
 
@@ -58,7 +58,7 @@
 - 按改动选择最小可靠验证；前端 TS/样式改动至少在 `frontend/` 运行 `npm run type-check`，交互改动补真实浏览器验证。
 - 前端按需运行 `npm run test`、`npm run lint`、`npm run build`；后端按测试说明在 `backend/` 运行相关 `pytest` 用例，不默认跑全套或连接生产数据。
 - 改后端 Python 后，提交前在 `backend/` 运行 `python scripts/check_migration_guard.py` 与 `python scripts/check_python_governance.py check`，并加 `--base-ref <上次 CI 全绿的提交>` 比较：CI 在 pytest 之前执行这道门禁，复杂度基线只允许下降；上一次 CI 若提前失败，推送前 SHA 可能已含未被拦下的回归，不能当比较基准。
-- PythonLab 按影响运行 smoke/soak；数据库、队列、真实模型等依赖未覆盖时单独说明，单元测试不能代替端到端验收。
+- PythonLab 按改动影响运行前端 Vitest / 脚本合同 / Chrome 与 WebKit 真机实测及后端 `tests/pythonlab/`；数据库、队列、真实模型等依赖未覆盖时单独说明，单元测试不能代替端到端验收。
 - 启动前后按第 7.0 节核对实际连接；备份与启动使用同一目标。运行时验证和数据写入按已授权范围执行。
 - 结论记录基线、环境、命令、实际结果和缺口。线上问题优先用获准的脱敏样本；日志仅保留必要、脱敏、限长的信息。
 - 重要判断用当前源码、实际产物或独立验证交叉核对；有新改动、失败或未解疑点时再扩大检查。具体结果归入测试文档。
@@ -71,7 +71,7 @@
 - 发布以明确的构建提交为准，标签必须指向该提交；已发布标签不强推重写，需要订正时按授权新增标签。核对源码版本、构建记录、release-set、镜像 digest 与运行实例。
 - 部署后同时检查健康、代码特征与关键行为；确认实际镜像和挂载来源，不能用“文件已复制到服务器”或“已 restart”代替生效验证。
 - 发布方向为本地源码 → main → 服务器；服务器发布目录不作为开发来源。同步后核对运行代码和配置，保护环境密钥、数据及备份。
-- 开发镜像沿用 `:dev`，正式镜像用发布版本；清理前核对容器、Compose、PythonLab 按需引用，不按标签年龄或数字大小判断用途。
+- 开发镜像沿用 `:dev`，正式镜像用发布版本；清理前核对容器与 Compose 引用，不按标签年龄或数字大小判断用途。
 
 发布细则：[构建源与标签](docs/operations/DEPLOY.md#标签必须打在构建源上血泪教训)、
 [镜像命名与整理](docs/operations/DEPLOY.md#镜像命名与整理)、[版本管理](docs/operations/DEPLOY.md#版本管理)。
@@ -85,7 +85,7 @@
 
 - 本地开发栈从主仓库 `/Users/wsh/wangsh` 的 `start-dev.sh` 启动，首次使用 `.env.dev.example` 创建 `.env.dev` 并填写独立开发凭据；禁止缺文件时回退生产 `.env`。`.env.local` 只用于本机个人覆盖，最终生效值必须通过启动核验。
 - 开发库端口固定 5433：宿主 5432 常被本机 Homebrew PostgreSQL 占用，`docker-compose.dev.yml` 把容器 5432 发布到 5433。改端口须同时改 compose 与 `.env.dev`。
-- 开发 Compose 数据目录在 `data/dev/`（postgres、redis、uploads、typst_pdfs、pythonlab），生产用 `data/` 或已核准命名卷；本地进程上传/PDF 默认与开发挂载一致，PythonLab 原生工作根另按有效配置核对，不以容器内同名路径证明宿主隔离。启动前用 canonical Compose 配置和实际连接核验，不能只比较 YAML 文本；未能确认时停止后续启动。
+- 开发 Compose 数据目录在 `data/dev/`（postgres、redis、uploads、typst_pdfs），生产用 `data/` 或已核准命名卷；本地进程上传/PDF 默认与开发挂载一致。启动前用 canonical Compose 配置和实际连接核验，不能只比较 YAML 文本；未能确认时停止后续启动。
 - 启动后先核对 `/health` 与 6608 可达；本地进程的 `DATABASE_URL` 指向开发发布端口 `127.0.0.1:5433`，全容器模式指向开发服务 `postgres:5432`。生效连接必须与启动前核验目标一致，任一不符就停止，不继续写操作。
 
 ### 7.1 计划单源与变更日志

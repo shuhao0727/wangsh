@@ -358,9 +358,7 @@ DBAPI 包装）属于已识别的暂时不可用；不单凭永久/未知 DNS �
 同 IP 替换、缓存恢复与撤销遵守 [AUTH 持久权威合同](../features/AUTH.md#持久会话权威与受控切换)。
 DB/Redis 不构成分布式原子提交，缓存发布失败不返回成功 token/Cookie，也不恢复已撤销权限。
 
-PythonLab terminal/DAP 保持原接入错误码和 token 优先级，既有连接新增输入、输出、attach 边界及空闲会话复查，撤销以 `4401` 关闭；取消并回收连接任务。检查后已在途 IO 不保证撤回，不周期刷新 DB 角色。详见 [PYTHONLAB](../features/PYTHONLAB.md#websocket-建连认证边界2026-09-09)。
-
-DAP 断连清理采用元信息原值 CAS 与连接租约条件检查，不覆盖 detach 等待期间的新状态/新 owner，不复活已过期元信息，也不延长其 TTL。原子存储能力缺失时保守跳过，不退回盲写；该保护只约束此清理 writer，不改变对外消息格式或扩为全模块事务。
+PythonLab 原 `terminal` / `DAP` WebSocket 长连接（及 WS 断连 CAS 清理逻辑）已随 Phase 2 PythonLab 浏览器本地 Pyodide 重构整体退役，当前不再对外暴露 `/api/v2/pythonlab/sessions/*/terminal` 或 `/ws`。架构与接口说明详见 [PYTHONLAB](../features/PYTHONLAB.md)。
 
 ## 一、健康检查
 
@@ -397,7 +395,7 @@ DAP 断连清理采用元信息原值 CAS 与连接租约条件检查，不覆�
 
 身份解析补充（2026-09-09）：旧 subject 仅接受有效未删除用户中的唯一匹配，歧义拒绝。可选认证依赖复用完整 nonce/IP 会话检查，认证 401 作为匿名，其他 HTTP 异常保留；Cookie 回退不扩大，普通 HTTP 不新增 query token。服务层身份查找不能替代完整认证。退出 access 歧义仍允许独立 refresh fallback；不可变 subject 迁移和双存储撤销保证见认证 owner。
 
-PythonLab WS 接入补充（2026-09-09）：terminal/DAP 在业务缓存、terminal 任务或 DAP bridge IO 前校验有效用户及会话 nonce/IP；失败含存储异常关闭 4401，有效身份下不存在/owner 不符保持 4404/4403。仍先 accept 后 close，token 提取渠道及优先级不变、不新增 Cookie 回退。已建连接按上方长连接合同持续校验，但不承诺原子即时撤销。
+PythonLab WS 接入历史说明（2026-09-09 新增，Phase 2 已退役）：原 `terminal`/`DAP` WebSocket 端点已于 Phase 2 下线，不再提供服务端会话执行与 DAP 代理；历史 2.2.x 已发布镜像行为见 [PYTHONLAB](../features/PYTHONLAB.md)。
 
 补充合同：
 - refresh 在数据库锁内单次消费，停用/软删除账号返回 `401`；只恢复已接管、仍 active 且 nonce 匹配的会话，不能恢复已撤销或未知 legacy 凭据。
@@ -857,28 +855,17 @@ PythonLab WS 接入补充（2026-09-09）：terminal/DAP 在业务缓存、termi
 
 说明：
 - 当前主入口应视为 `/api/v2/pythonlab/*`
-- 历史 `/api/v1/debug/*` 兼容入口已下线，所有调用方都应使用 `/api/v2/pythonlab/*`
+- Phase 2 起 Python 代码执行、时间旅行调试（`sys.settrace`）与 AST 流程图生成已全部迁移至浏览器本地 Pyodide Web Worker；历史 `/api/v1/debug/*` 以及原 `/api/v2/pythonlab/{syntax,cfg,sessions,ws}`、`flow/generate_code`、`flow/parse` 均已下线，服务端仅保留下列 7 个 AI 与提示词管理接口（详见 [PYTHONLAB](../features/PYTHONLAB.md)）：
 
 | 方法 | 路径 | 说明 | 认证 |
 |------|------|------|------|
-| POST | `/api/v2/pythonlab/syntax/check` | 语法检查（256KB 上限；公开，按 IP 限流） | 否（公开） |
-| POST | `/api/v2/pythonlab/cfg/parse` | CFG 解析（256KB/2000 节点上限） | 是 |
-| POST | `/api/v2/pythonlab/sessions` | 创建调试会话 | 是 |
-| GET | `/api/v2/pythonlab/sessions/{session_id}` | 获取会话详情 | 是 |
-| POST | `/api/v2/pythonlab/sessions/{session_id}/stop` | 停止会话。返回 `TERMINATING` 或已确认的 `TERMINATED`；派发未确认时返回 `503`，可重试 | 会话所有者 |
-| GET | `/api/v2/pythonlab/sessions` | 获取会话列表 | 是 |
-| POST | `/api/v2/pythonlab/sessions/cleanup` | 请求清理本人的会话。`accepted` / `accepted_count` 表示已受理，`stopped` / `stopped_count` 只计已确认终止。停止中的会话仍可查询和重试 | 是 |
-| WS | `/api/v2/pythonlab/sessions/{session_id}/terminal` | 终端 WebSocket | 是 |
-| WS | `/api/v2/pythonlab/sessions/{session_id}/ws` | 调试 WebSocket（DAP） | 是 |
 | POST | `/api/v2/pythonlab/optimize/code` | AI 代码优化 | 是 |
-| POST | `/api/v2/pythonlab/optimize/apply/{log_id}` | 应用优化结果（仅记录所有者） | 是 |
-| GET | `/api/v2/pythonlab/optimize/rollback/{log_id}` | 回滚优化（仅记录所有者） | 是 |
+| POST | `/api/v2/pythonlab/optimize/apply/{log_id}` | 应用优化结果（仅记录所有者，PYLAB-IDOR-01） | 是 |
+| GET | `/api/v2/pythonlab/optimize/rollback/{log_id}` | 回滚优化（仅记录所有者，PYLAB-IDOR-01） | 是 |
 | GET | `/api/v2/pythonlab/flow/prompt_template` | 获取提示模板 | 管理员 |
-| POST | `/api/v2/pythonlab/flow/prompt_template` | 创建提示模板 | 管理员 |
+| POST | `/api/v2/pythonlab/flow/prompt_template` | 创建/更新提示模板 | 管理员 |
 | POST | `/api/v2/pythonlab/ai/chat` | AI 聊天 | 是 |
-| POST | `/api/v2/pythonlab/flow/generate_code` | 生成代码 | 是 |
 | POST | `/api/v2/pythonlab/flow/test_agent_connection` | 测试智能体连接（2026-11-05 起仅管理员，出站经 SSRF 硬校验、不跟随重定向、不回显上游响应体，SSRF-FLOW-01） | 管理员 |
-| POST | `/api/v2/pythonlab/flow/parse` | 解析流程图 | 是 |
 
 ## 十三、自适应测评（/assessment）
 

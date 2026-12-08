@@ -34,24 +34,6 @@
 - `smoke_group_discussion.py` - 小组讨论链路验证
 - `smoke_typst_pipeline.py` - Typst 编译链路验证
 
-### PythonLab 专项验证
-
-- `smoke_pythonlab_ws_owner_concurrency.py` - PythonLab owner 并发验证
-- `smoke_pythonlab_dap_step_watch_soak.py` - PythonLab DAP 步进 soak
-- `smoke_pythonlab_print_visibility_probe.py` - PythonLab print 可见性探针
-- `soak_pythonlab_phasec.py` - PythonLab Phase C 专项门禁
-
-## PythonLab owner 并发 smoke
-
-`OWNER_MODE=matrix` 先用 `auto` 探测 owner 行为，停止 detect session，再按探测结果或
-`EXPECT_OWNER_BEHAVIOR` 严格断言。阶段切换仅重试精确错误
-`已有会话仍在使用运行环境或状态未知，请先停止旧会话。`；不吞掉认证、HTTP、断言或未知错误。
-
-- `RUNTIME_CLEANUP_TIMEOUT_SECONDS` 默认 45 秒，同时限制创建和 READY 轮询；耗尽报 `lifecycle`，退出码 `EXIT_DETECT=4`。
-- runtime-busy 最多创建 3 个候选 session；`RUNTIME_RETRY_INTERVAL_SECONDS` 默认 1 秒，指数退避上限 4 秒。
-- `/stop` 的 200 仅表示接受异步清理。全部已创建 ID 在 `finally` 再次幂等 stop，不代表已证明 runtime 释放。
-- `requests`、`aiohttp` 版本由 `requirements-dev.txt` 维护；`pythonlab-pr-runtime.yml` 安装完整开发依赖，Phase C 与 owner workflow 安装同版本最小集合。
-
 ## changed-lines 覆盖率门禁
 
 读取 pytest-cov JSON（`--cov-report=json`，默认 `backend/coverage.json`）与 Git diff：普通文件 ≥85%，
@@ -77,6 +59,8 @@ venv/bin/python scripts/check_changed_lines_coverage.py --base-ref origin/main
 `source=app`，omit `venv/`、`tests/`、`alembic/`。
 
 ## 归档目录
+
+2026-12-08 删除 `smoke_pythonlab_ws_owner_concurrency.py`、`smoke_pythonlab_dap_step_watch_soak.py`、`smoke_pythonlab_print_visibility_probe.py` 与 `soak_pythonlab_phasec.py`（随 PythonLab Phase 2 浏览器本地 Pyodide 重构退役服务端 Docker 沙箱/WS/DAP 一并移除）。
 
 2026-12-06 删除 `archive/add_missing_indexes.sql`（早期带拒绝执行保护的历史索引草案，结构变更统一由 Alembic 迁移管理）。
 

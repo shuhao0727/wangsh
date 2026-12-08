@@ -56,7 +56,7 @@
 
 | 序号 | 修改对象 | 修改前 | 修改后 | 影响与边界 | 相关联文件 |
 |---|---|---|---|---|---|
-| 26 | 未使用页面/组件 | 793 行 Admin/Categories 页面；177 行 AIAssistantModal 组件仅有注释调用 | 删除两文件，清除 RightPanelView 中注释 import、state 与 JSX | 删除当时未接入路由/渲染的源码；不是删除后台分类接口或全部 AI 助手能力 | [RightPanelView.tsx](../../frontend/src/pages/Admin/ITTechnology/pythonLab/components/rightPanel/RightPanelView.tsx)、旧 `frontend/src/pages/Admin/Categories/index.tsx`、旧 `AIAssistantModal.tsx` |
+| 26 | 未使用页面/组件 | 793 行 Admin/Categories 页面；177 行 AIAssistantModal 组件仅有注释调用 | 删除两文件，清除 RightPanelView 中注释 import、state 与 JSX | 删除当时未接入路由/渲染的源码；不是删除后台分类接口或全部 AI 助手能力 | 旧 `frontend/src/pages/Admin/ITTechnology/pythonLab/components/rightPanel/RightPanelView.tsx`、旧 `frontend/src/pages/Admin/Categories/index.tsx`、旧 `AIAssistantModal.tsx` |
 | 27 | 导出/模拟数据 | 无消费者的 znt/index.ts barrel；Users/data 中 mockUsers 等 4 项 | 删除 barrel 和 mockUsers/defaultPagination/excelTemplateHeaders/formRules，保留在用选项 | 不删除 `@services/znt/api` 或真实用户接口 | [Users/data.ts](../../frontend/src/pages/Admin/Users/data.ts)、旧 `frontend/src/services/znt/index.ts` |
 | 28 | 课程重复类型 | ai/agents 分别定义 Experiment/ToolItem/ResourceItem；三课程各有 TabKey/SectionKey | 新建 shared-types.ts；旧内容类型 re-export，三页面导入共享页签类型 | ML 独有 Experiment 字段继续保留独立定义 | [shared-types.ts](../../frontend/src/features/it-technology/courses/shared-types.ts)、[ai/types](../../frontend/src/features/it-technology/courses/ai/content/types.ts)、[agents/types](../../frontend/src/features/it-technology/courses/agents/content/types.ts)、三课程 `LearningPage.tsx` |
 | 29 | 测评错误解析 | config/profile/session 各有错误结构和解析函数 | 新建 assessment/errors.ts，三服务共用 asApiError/toDetailMessage | 统一提示；profile 的对象错误现在走共享的 msg/message/JSON 分支，不能说完全零行为变化 | [errors.ts](../../frontend/src/services/assessment/errors.ts)、[config.ts](../../frontend/src/services/assessment/config.ts)、[profile.ts](../../frontend/src/services/assessment/profile.ts)、[session.ts](../../frontend/src/services/assessment/session.ts) |
@@ -65,7 +65,7 @@
 | 32 | 游戏上传客户端超时 | 上传使用 axios 默认 15 秒 | 该请求设置 10 分钟 timeout | 仅改客户端；网关 read_body/普通代理写超时仍为 30 秒，不能称慢速大包上传全链已解决 | [games.ts](../../frontend/src/services/it/games.ts)、[网关配置](../../gateway/Caddyfile) |
 | 33 | Vite 分包测试 | 调用旧 manualChunks API，当前 Vite 配置不再提供 | 改测 codeSplitting.groups、分组命中/优先级/懒加载边界 | 更新老测试适配实际构建接口，未删除预算断言 | [bundle-budget-lib.test.mjs](../../frontend/scripts/bundle-budget-lib.test.mjs) |
 | 34 | AI 伙伴请求测试 | 用例仍期待 timeout=65000，服务已经是 140000 | 断言更新为 140000 | 修复测试与实现不一致；服务本身的 140000 不是本轮新增 | [ai-partner-service.test.ts](../../frontend/ai-partner/src/ai-partner-service.test.ts) |
-| 35 | 后端测试清理 | 旧 bridge 测试、2 个未调用辅助函数、永久 skip 且 pass 的集成占位 | 随桥接删除对应测试；删 `_legacy_seed_token`、`_make_settling_gather` 和空壳集成类 | 保留在用回归测试；删除占位不代表补齐真实 Celery E2E | [XBK 测试](../../backend/tests/xbk/test_xbk_structure.py)、[refresh 测试](../../backend/tests/auth/test_refresh_token_rotation.py)、[WS 测试](../../backend/tests/pythonlab/test_pythonlab_v2_ws_behavior.py)、[异步分析测试](../../backend/tests/ai_agents/test_async_analysis.py) |
+| 35 | 后端测试清理 | 旧 bridge 测试、2 个未调用辅助函数、永久 skip 且 pass 的集成占位 | 随桥接删除对应测试；删 `_legacy_seed_token`、`_make_settling_gather` 和空壳集成类 | 保留在用回归测试；删除占位不代表补齐真实 Celery E2E | [XBK 测试](../../backend/tests/xbk/test_xbk_structure.py)、[refresh 测试](../../backend/tests/auth/test_refresh_token_rotation.py)、`backend/tests/pythonlab/test_pythonlab_v2_ws_behavior.py`（WS 测试，已随 Phase 2 退役）、[异步分析测试](../../backend/tests/ai_agents/test_async_analysis.py) |
 | 36 | 测试配置与说明 | slow 未注册；README 引用不存在的用例和失实的 xfail 状态 | 注册 slow；删不存在文件引用并订正文案；Dify 测试说明改指当前台账 | 注册 marker 本身不会自动排除 slow；真实依赖用例仍有跳过范围 | [pytest.ini](../../backend/pytest.ini)、[backend/tests/README.md](../../backend/tests/README.md)、[Dify 测试](../../backend/tests/ai_agents/test_dify_bounded_history.py) |
 
 ## 四、CI、启动与运维脚本
@@ -75,7 +75,7 @@
 | 37 | 远端 PythonLab 巡检 workflow | owner-concurrency、phasec 两份远端巡检与一份失败 issue 模板 | 删除这 3 个文件，保留 PR gate 和复用 runtime workflow | 对应远端巡检入口退出；不等于整个 PythonLab 测试删除 | 旧 `.github/workflows/pythonlab-owner-concurrency.yml`、旧 `pythonlab-phasec-gate.yml`、旧 issue 模板；[CICD.md](../operations/CICD.md) |
 | 38 | PR 模板 | 以 UI 迁移命令为主，含不再适用检查 | 重写为范围/验证/未覆盖/风险清单；后端检查命令后来补 backend/ 前缀 | 当前标题仍写 backend 工作目录，与含前缀命令的目录语义需统一 | [pull_request_template.md](../../.github/pull_request_template.md) |
 | 39 | CI 新接线 | 进程识别测试无自动执行，网关脚本不在语法清单 | 添加 start-dev-processes 的 10 个测试执行；网关测试脚本加入 bash -n | **网关在此 CI 步骤只检查 shell 语法，不执行 caddy adapt/完整合同** | [ci-quality.yml](../../.github/workflows/ci-quality.yml)、[start-dev-processes.test.mjs](../../scripts/start-dev-processes.test.mjs) |
-| 40 | Gate 路径与 workflow 合同 | PR gate 仍过滤已删 debug 目录、已删远端 workflow；测试仍约束旧文件 | 清旧过滤路径和对应合同；同步 rollback mock 与注释路径断言 | 缩减过期触发范围；保护仍在用的 workflow 行为 | [owner gate](../../.github/workflows/pr-pythonlab-owner-gate.yml)、[phasec gate](../../.github/workflows/pr-pythonlab-phasec-gate.yml)、[workflow 测试](../../scripts/workflow-contracts.test.mjs) |
+| 40 | Gate 路径与 workflow 合同 | PR gate 仍过滤已删 debug 目录、已删远端 workflow；测试仍约束旧文件 | 清旧过滤路径和对应合同；同步 rollback mock 与注释路径断言 | 缩减过期触发范围；保护仍在用的 workflow 行为 | `.github/workflows/pr-pythonlab-owner-gate.yml`、`.github/workflows/pr-pythonlab-phasec-gate.yml`（均已退役）、[workflow 测试](../../scripts/workflow-contracts.test.mjs) |
 | 41 | start-dev.sh | 按端口广泛停止；CRA 进程名；系统 Python 安装依赖；PG 默认5432；固定打印 docs | 增加 Python/Vite 监听者筛选；Vite 核对 cwd/CLI；优先 venv；PG 默认5433；按 DEBUG 展示 docs；移除旧 worker 名；启动前调用 env 检查 | 减少部分误杀，**仍有宽泛 Python 识别及全局 pkill，不能宣称全部只操作本项目进程** | [start-dev.sh](../../start-dev.sh)、[进程测试](../../scripts/start-dev-processes.test.mjs) |
 | 42 | stop-dev.sh | v2 按端口终止；CRA 名称与旧状态判断 | v3 对齐部分 Python/Vite 筛选，跳过不匹配占用，更新状态提示 | 启停仍是两个文件，共享函数尚未抽库；既有全局停止逻辑未全部收窄 | [stop-dev.sh](../../stop-dev.sh) |
 | 43 | 部署、迁移与回滚脚本 | deploy 内部相对路径依赖 cwd；容器状态靠文本 Up | deploy 开头切 repo_root；migrate/rollback 改查 running service；补 cutover 完整路径 | 影响相对 ENV_FILE/COMPOSE_FILE 解释位置；此处没有执行真实生产回滚/部署 | [deploy.sh](../../scripts/deploy.sh)、[migrate-db.sh](../../scripts/migrate-db.sh)、[rollback.sh](../../scripts/rollback.sh)、[workflow 测试](../../scripts/workflow-contracts.test.mjs) |
@@ -213,8 +213,8 @@
 | C002 | D | `.github/ISSUE_TEMPLATE/pythonlab-owner-concurrency-failure.yml` |
 | C003 | M | [.github/pull_request_template.md](../../.github/pull_request_template.md) |
 | C004 | M | [.github/workflows/ci-quality.yml](../../.github/workflows/ci-quality.yml) |
-| C005 | M | [.github/workflows/pr-pythonlab-owner-gate.yml](../../.github/workflows/pr-pythonlab-owner-gate.yml) |
-| C006 | M | [.github/workflows/pr-pythonlab-phasec-gate.yml](../../.github/workflows/pr-pythonlab-phasec-gate.yml) |
+| C005 | M | `.github/workflows/pr-pythonlab-owner-gate.yml`（已退役） |
+| C006 | M | `.github/workflows/pr-pythonlab-phasec-gate.yml`（已退役） |
 | C007 | D | `.github/workflows/pythonlab-owner-concurrency.yml` |
 | C008 | D | `.github/workflows/pythonlab-phasec-gate.yml` |
 | C009 | M | [.gitignore](../../.gitignore) |
@@ -262,7 +262,7 @@
 | C051 | M | [backend/tests/ai_agents/test_async_analysis.py](../../backend/tests/ai_agents/test_async_analysis.py) |
 | C052 | M | [backend/tests/ai_agents/test_dify_bounded_history.py](../../backend/tests/ai_agents/test_dify_bounded_history.py) |
 | C053 | M | [backend/tests/auth/test_refresh_token_rotation.py](../../backend/tests/auth/test_refresh_token_rotation.py) |
-| C054 | M | [backend/tests/pythonlab/test_pythonlab_v2_ws_behavior.py](../../backend/tests/pythonlab/test_pythonlab_v2_ws_behavior.py) |
+| C054 | M | `backend/tests/pythonlab/test_pythonlab_v2_ws_behavior.py`（已退役） |
 | C055 | M | [backend/tests/xbk/test_xbk_structure.py](../../backend/tests/xbk/test_xbk_structure.py) |
 | C056 | U | [data/.gitkeep](../../data/.gitkeep) |
 | C057 | M | [docker-compose.dev.yml](../../docker-compose.dev.yml) |
@@ -401,7 +401,7 @@
 | C190 | U | [frontend/src/features/it-technology/courses/shared-types.ts](../../frontend/src/features/it-technology/courses/shared-types.ts) |
 | C191 | D | `frontend/src/pages/Admin/Categories/index.tsx` |
 | C192 | D | `frontend/src/pages/Admin/ITTechnology/pythonLab/components/AIAssistantModal.tsx` |
-| C193 | M | [frontend/src/pages/Admin/ITTechnology/pythonLab/components/rightPanel/RightPanelView.tsx](../../frontend/src/pages/Admin/ITTechnology/pythonLab/components/rightPanel/RightPanelView.tsx) |
+| C193 | M | 旧 `frontend/src/pages/Admin/ITTechnology/pythonLab/components/rightPanel/RightPanelView.tsx` |
 | C194 | M | [frontend/src/pages/Admin/Users/data.ts](../../frontend/src/pages/Admin/Users/data.ts) |
 | C195 | M | [frontend/src/services/assessment/config.ts](../../frontend/src/services/assessment/config.ts) |
 | C196 | U | [frontend/src/services/assessment/errors.ts](../../frontend/src/services/assessment/errors.ts) |

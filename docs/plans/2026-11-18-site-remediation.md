@@ -44,7 +44,7 @@
 | 点名和 XBK（已验收） | [点名编辑](../../frontend/src/pages/Admin/ITTechnology/DianmingManager.tsx)锁定原班级键。[XBK 导入](../../backend/app/api/endpoints/xbk/import_export.py)将行号、显式年级与数据一起筛选；[课程变更](../../backend/app/services/xbk/selection_rules.py)核对已有有效志愿的年级。 | 编辑甲班后乙班原名单完整。坏行在前、跨年级有效行在后时，预览和执行均返回实际行号及 422，零写入。有高二志愿的全年级课程收窄到高一返回 409。 |
 | Typst 预览、保存（已验收） | [笔记编辑器](../../frontend/src/pages/Admin/Informatics/TypstNoteEditor.tsx)先采用“预览已保存版本”并明确提示。显式保存合并原文件集合和入口。 | 新建未保存的笔记分别点“预览”和“分屏”：两次均提示先保存、保留编辑内容，创建请求为零。已有笔记用带独立样式的两文件样本：切换视图不提交编辑表单；即使编译失败，已发布正文、开关、文件集合与原版 PDF 可读性不变。显式保存后只更新目标文件。 |
 | 智能体测试连接（已验收） | [AgentForm](../../frontend/src/pages/Admin/AIAgents/components/AgentForm.tsx)测试已保存配置，连接字段有草稿时提示。 | 修改地址、模型与密钥后点测试再取消，测试请求使用已保存组合，配置更新请求数为零；显式保存后测试采用新组合。使用供应商桩。 |
-| 流程图回写（已验收） | 对照[节点转换](../../frontend/src/pages/Admin/ITTechnology/pythonLab/flow/cfg_to_flow.ts)、[回写按钮](../../frontend/src/pages/Admin/ITTechnology/pythonLab/components/rightPanel/RightPanelView.tsx)及既有未提交的标题限长。手动同步按钮和 `hooks/usePythonFlowSync.ts` 的自动回写共用“能否完整还原源码”的判定；展示标题或超时占位图不能代替原稿。 | 用长字符串标题被截断、解析超时仅返回展示图两类样本，分别验手动同步与自动模式：画布保留限长或降级展示，编辑器源码与操作前逐字相同。用短赋值作对照，确认两种模式仍支持无损往返与正常图形编辑。 |
+| 流程图回写（已验收） | 对照旧 `frontend/src/pages/Admin/ITTechnology/pythonLab/flow/cfg_to_flow.ts`、旧 `frontend/src/pages/Admin/ITTechnology/pythonLab/components/rightPanel/RightPanelView.tsx`（已在 PythonLab 前端重做中随旧目录移除）及既有未提交的标题限长。手动同步按钮和 `hooks/usePythonFlowSync.ts` 的自动回写共用“能否完整还原源码”的判定；展示标题或超时占位图不能代替原稿。 | 用长字符串标题被截断、解析超时仅返回展示图两类样本，分别验手动同步与自动模式：画布保留限长或降级展示，编辑器源码与操作前逐字相同。用短赋值作对照，确认两种模式仍支持无损往返与正常图形编辑。 |
 | 分析详情（已验收） | [详情读取](../../frontend/src/pages/Admin/AgentData/results/hooks/useAnalysisDetail.ts)把类型和 ID 作为记录身份，显式类型只查对应接口，失败时清理上一条详情。 | 不同表有同号记录时，目标 404 或 503 均只显示对应错误，页面和导出均不出现另一条报告。独立验证旧式无类型链接的兼容行为。 |
 
 ## 第三批　完成教学路径和恢复体验
@@ -52,7 +52,7 @@
 | 路径 | 回归样本与交付条件 |
 |---|---|
 | AI 聊天、小组讨论、AI 伙伴（已验收） | 已有 20 条可发送历史时，新提问在发出的最多 20 条消息中。超过 200 条的静默讨论重进后按游标补齐、去重，并继续做成员复核。同账号评分凭证过期保留未保存方案并可重评，切换账号仍清理前一人的草稿。入口分别为[聊天](../../frontend/src/pages/AIAgents/index.tsx)、[讨论流](../../backend/app/api/endpoints/agents/ai_agents/group_discussion.py)、[榜单](../../frontend/ai-partner/src/leaderboard-controller.ts)。 |
-| PythonLab 停止与恢复（真实 broker 和回收已验，真实浏览器 DAP 待验） | [停止接口](../../backend/app/api/pythonlab/sessions.py)区分派发失败、停止中与已终止，worker 确认精确资源身份后写终态。停止失败可重试；断点刷新后同账号同实验可继续或明确停止旧会话。Chrome channel 和 WebKit 用真实点击连续通过多个断点。另对[长连接](../../backend/app/api/pythonlab/ws/handlers.py)测连接持有时间，并在隔离环境做提示词保存、重建、回读。 |
+| PythonLab 停止与恢复（真实 broker 和回收已验，真实浏览器 DAP 待验） | 停止接口（`backend/app/api/pythonlab/sessions.py`，已随 Phase 2 退役）区分派发失败、停止中与已终止，worker 确认精确资源身份后写终态。停止失败可重试；断点刷新后同账号同实验可继续或明确停止旧会话。Chrome channel 和 WebKit 用真实点击连续通过多个断点。另对长连接（`backend/app/api/pythonlab/ws/handlers.py`，已随 Phase 2 退役）测连接持有时间，并在隔离环境做提示词保存、重建、回读。 |
 | KNN（已验收） | [冻结弹窗](../../frontend/src/pages/Admin/ITTechnology/KnnManager/DataDialogs.tsx)按[采集合同](../features/KNN_SURVEY.md)选取有效答案，同步旧测试预期。用四份普通问卷冻结，自选与默认学生 A 均成功；导出无学号，重填后已冻结快照保持。可独立提前交付。 |
 | 课程和游戏（已验收） | [章节编辑器](../../frontend/src/pages/Admin/ITTechnology/learning/EditorPage.tsx)和阅读页按同一来源回读，改完刷新后师生读到同一正文。专用 [ML 书籍](../../backend/app/services/ml/book_service.py)用隔离 PostgreSQL 实测章节 1、2 对调，失败后前端恢复。密码锁阻止保存空池并能打开旧空池配置。 |
 | 系统开关、导航和文章（双浏览器已验收） | 系统和 XBK 配置读取失败显示未知、允许重试、暂禁写入；健康检查失败时环境显示未知。分类和关键词同时传入文章列表。登录密码按钮支持键盘并有名称，首页首次焦点可见，访客返回 `/home`。Chrome/WebKit 验证。范围参见[系统设置](../../frontend/src/pages/Admin/System/index.tsx)、[文章](../../frontend/src/pages/Articles/index.tsx)、[访客头栏](../../frontend/src/layouts/BasicLayout.tsx)。 |
@@ -127,7 +127,7 @@
 
 - [ ] 在已获准的独立 Docker 主机核验 daemon、镜像身份、Compose canonical 配置、独立网络和数据卷。只用合成 PostgreSQL/Redis、合成账号与回环网关，`REDIS_HOST=redis`，不接生产数据、生产凭据、真实供应商或生产 Docker socket。起栈前确认固定模拟项目、端口、卷和工作区无其他任务占用；目标不明或已有资源时停止，不替别人清理。真实 PythonLab 仅在允许调度专用沙箱的隔离 daemon 执行。
 - [ ] 启动后先比对六张实际容器镜像及生效 PG/Redis/Celery 目标，再确认空库迁移到唯一 head、合成 AUTH ready、两类 worker 和 `/api/health` 都正常且报告 `2.2.11`。证据须来自真实容器，HTTP 200 但 `degraded` 不算通过。
-- [ ] 走最小业务路径：合成用户登录、退出和角色检查；一节合成课投放和提交；Typst 真 worker 编译并回读 PDF；Chrome channel 与 WebKit 的 PythonLab 两账号连续断点、继续及停止，用实际容器确认网络隔离、无宿主端口与停止后回收。参考[现有冒烟编排](../../scripts/prod-smoke/run.sh)逐项执行上述路径；[浏览器调试验收](../../frontend/scripts/pythonlab-debug-smoke.mjs)分别用 `--browser chrome` 和 `--browser webkit`，入口限定本次回环网关。未跑的项目逐项列明。不用无 socket 健康预检代替真实沙箱验收，不以新工作区的 API 字段考核 2.2.11。
+- [ ] 走最小业务路径：合成用户登录、退出和角色检查；一节合成课投放和提交；Typst 真 worker 编译并回读 PDF；Chrome channel 与 WebKit 的 PythonLab 两账号连续断点、继续及停止，用实际容器确认网络隔离、无宿主端口与停止后回收。参考[现有冒烟编排](../../scripts/prod-smoke/run.sh)逐项执行上述路径；浏览器调试验收（`frontend/scripts/pythonlab-debug-smoke.mjs`，已随 Phase 2 退役）分别用 `--browser chrome` 和 `--browser webkit`，入口限定本次回环网关。未跑的项目逐项列明。不用无 socket 健康预检代替真实沙箱验收，不以新工作区的 API 字段考核 2.2.11。
 - [ ] 检查合成资源、卷和工作区按本次归属回收，记录日志与用例结果。任一必要路径失败或审批拒绝启动则停在 R1；不把生产当成首次启动测试。迁移、Redis 与隔离运行过后才能关闭 `OPS-06`。
 
 #### R1 CI 隔离验收方案
@@ -136,7 +136,7 @@
 
 **取证复核边界**：报告逐项对照原工件，job 已取消或最终非 `success` 时不能验收；补回收后记录实际残留，不抹掉首次失败；原生日志只输出固定阶段与安全错误信息，不写含任务标识的请求路径。完成本地正反例前不进入发布。
 
-**入口**：手动触发的 `.github/workflows/release-image-smoke.yml` 只验收已发布的 2.2.11，不改发布流程或六张镜像，也不重跑会推镜像的 `dockerhub-amd64`。该入口已提交并推至独立 PR，尚无 R1 运行记录。现有 [PythonLab PR runtime](../../.github/workflows/pythonlab-pr-runtime.yml) 从源码构建沙箱；将它固定到兼容 runner 只修 PR 检查，不代替 R1。
+**入口**：手动触发的 `.github/workflows/release-image-smoke.yml` 只验收已发布的 2.2.11，不改发布流程或六张镜像，也不重跑会推镜像的 `dockerhub-amd64`。该入口已提交并推至独立 PR，尚无 R1 运行记录。原 PythonLab PR runtime（`.github/workflows/pythonlab-pr-runtime.yml`，已随 Phase 2 退役）从源码构建沙箱；将它固定到兼容 runner 只修 PR 检查，不代替 R1。
 
 | 步骤 | 实施决定 | 必须看到的结果 |
 |---|---|---|
