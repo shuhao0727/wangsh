@@ -2,7 +2,7 @@
 
 > 状态：active
 > Owner：project-governance
-> 最近复核：2026-12-03（现行计划与归档入口）
+> 最近复核：2026-12-08（新增 PythonLab 全面重设计专项计划）
 
 本目录只保存当前执行计划。已结束、被替代或仅供追溯的日期计划进入归档；
 未完成事项必须先承接到当前台账，归档不代表已修复或已验收。
@@ -12,6 +12,7 @@
 | [当前项目整理台账](project-consolidation.md) | 唯一当前台账：工作位置、改动依赖、未结事项、owner 与关闭条件 |
 | [2.2.2→2.2.8 审查问题修复计划](2026-11-05-release-228-review-fixes.md) | **active**。查各阶段已实施条目、待验证项及仍需决定的事项 |
 | [全站功能整改计划](2026-11-18-site-remediation.md) | **active**。查课堂、成绩与误写的分项验收，以及会考与 Typst 复审 |
+| [PythonLab 全面重设计实施计划](2026-12-08-pythonlab-redesign.md) | **active**。纯浏览器 Pyodide 工作台、单步时间轴、自动流程图与分期清理旧前端/Docker 沙箱计划 |
 | [UI 路线图](../ui/UI_REDESIGN_ROADMAP.md) | 页面整理进度；分别记录工程验证与用户确认 |
 | [测试状态](../testing/TEST_STATUS.md) | 当前结果、环境、范围和未覆盖项 |
 | [归档索引](../archive/README.md#已归档正文) | 按日期查找已完成或被替代的计划、盘点与审计 |
