@@ -75,7 +75,7 @@ describe("机器学习第 2 课：回归与梯度下降引擎与五步课堂", (
     expect(strictlyLongestCorrect).toBeLessThanOrEqual(2);
   });
 
-  it("走通第 2 课完整五步课堂（PK → 动态食堂 → 理论 → 驯服 LR / 压平过拟合 / 实验室 / Python → 汇报）", () => {
+  it("走通第 2 课完整五步课堂（PK → 动态食堂 → 理论 → 驯服 LR / 压平过拟合 / 实验室 / Python → 汇报）", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ml?lesson=regression-gd"]}>
@@ -84,7 +84,7 @@ describe("机器学习第 2 课：回归与梯度下降引擎与五步课堂", (
     );
 
     expect(
-      screen.getByText(
+      await screen.findByText(
         "预测食堂排队时间时，模型怎样靠「误差正方形」一步步找准最佳拟合线？为什么盲目升阶反而会预测失真？",
       ),
     ).toBeInTheDocument();

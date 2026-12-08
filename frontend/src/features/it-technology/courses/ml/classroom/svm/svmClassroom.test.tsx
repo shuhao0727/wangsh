@@ -176,7 +176,7 @@ describe("第 6 课 svmEngine 核心求解与教学规律", () => {
 });
 
 describe("第 6 课五步动态课堂完整交互流", () => {
-  it("通过 /it-technology/ml?lesson=svm 加载并走完 ①→②→③→④→⑤ 全流程", () => {
+  it("通过 /it-technology/ml?lesson=svm 加载并走完 ①→②→③→④→⑤ 全流程", async () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/it-technology/ml?lesson=svm"]}>
         <LearningPage />
@@ -185,8 +185,10 @@ describe("第 6 课五步动态课堂完整交互流", () => {
 
     // Step 1: 交互手调分界线 vs SVM 最大间隔 PK
     expect(
-      screen.getByText(
+      await screen.findByText(
         "同样能把两类样本分开的无数条直线中，为什么 SVM 偏要找最宽的隔离带？面对线性切不开的同心圆，它靠什么破局？",
+        undefined,
+        { timeout: 5000 },
       ),
     ).toBeInTheDocument();
     expect(screen.getByText(/最宽安全隔离带挑战：3 条 100% 全对的直线/)).toBeInTheDocument();

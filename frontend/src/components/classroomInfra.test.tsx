@@ -390,13 +390,13 @@ describe("classroom infrastructure contracts", () => {
     });
   });
 
-  it("MLLearningPage falls back to default lesson 0 when ?lesson=unknown is given", () => {
+  it("MLLearningPage falls back to default lesson 0 when ?lesson=unknown is given", async () => {
     render(
       <MemoryRouter initialEntries={["/it-technology/ml?lesson=unknown"]}>
         <MLLearningPage />
       </MemoryRouter>,
     );
-    expect(screen.getByText(/你随手画一颗爱心/)).toBeInTheDocument();
+    expect(await screen.findByText(/你随手画一颗爱心/)).toBeInTheDocument();
   });
 
   it.each([

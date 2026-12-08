@@ -64,6 +64,13 @@ export const getCompareRecordFullTitle = (
   record: Pick<AnalysisRecord, "id" | "title">,
 ): string => String(record.title || "").trim() || `#${record.id}`;
 
+export const formatCompareRecordTitleWithId = (
+  record: Pick<AnalysisRecord, "id" | "title">,
+): string => {
+  const rawTitle = String(record.title || "").trim();
+  return rawTitle ? `${rawTitle} #${record.id}` : `#${record.id}`;
+};
+
 export const formatCompareDate = (createdAt?: string): string => {
   if (!createdAt) return "";
   const parsed = dayjs(createdAt);
@@ -81,54 +88,77 @@ export const formatBloomAxisLabel = (
   record: Pick<AnalysisRecord, "id" | "title">,
   recordCount = 2,
 ): string => {
-  const fullTitle = getCompareRecordFullTitle(record);
+  const rawTitle = String(record.title || "").trim();
+  const idTag = `#${record.id}`;
+  if (!rawTitle) return idTag;
   const lineChars = recordCount <= 3 ? 14 : recordCount <= 5 ? 11 : 9;
-  const maxChars = lineChars * 2;
-  const chars = Array.from(fullTitle);
-  const clipped = chars.length > maxChars ? `${chars.slice(0, maxChars).join("")}…` : fullTitle;
-  const clippedChars = Array.from(clipped);
-  if (clippedChars.length <= lineChars) return clipped;
-  return `${clippedChars.slice(0, lineChars).join("")}\n${clippedChars.slice(lineChars).join("")}`;
+  const maxTitleChars = Math.max(4, lineChars * 2 - idTag.length - 1);
+  const clippedTitle = truncateCompareText(rawTitle, maxTitleChars);
+  const combined = `${clippedTitle} ${idTag}`;
+  const chars = Array.from(combined);
+  if (chars.length <= lineChars) return combined;
+  return `${chars.slice(0, lineChars).join("")}\n${chars.slice(lineChars).join("")}`;
 };
 
 export const buildTimelineLegendNames = (
   records: Array<Pick<AnalysisRecord, "id" | "title" | "created_at">>,
   maxChars = COMPARE_LEGEND_MAX_CHARS,
 ): string[] => {
-  const baseNames = records.map((record) =>
-    truncateCompareText(getCompareRecordFullTitle(record), maxChars),
+  const trimmedTitles = records.map((record) => String(record.title || "").trim());
+  const baseNames = records.map((record, index) =>
+    trimmedTitles[index] ? truncateCompareText(trimmedTitles[index], maxChars) : `#${record.id}`,
   );
   const counts = new Map<string, number>();
   baseNames.forEach((name) => counts.set(name, (counts.get(name) || 0) + 1));
 
-  const withDate = baseNames.map((name, index) => {
-    if ((counts.get(name) || 0) <= 1) return name;
+  return baseNames.map((name, index) => {
+    const idTag = `#${records[index].id}`;
+    if (!trimmedTitles[index]) return idTag;
+    if ((counts.get(name) || 0) <= 1) return `${name} ${idTag}`;
     const date = formatCompareDate(records[index].created_at);
-    return date ? `${name} (${date.slice(5)})` : `${name} (#${records[index].id})`;
+    return date ? `${name} (${date.slice(5)}) ${idTag}` : `${name} ${idTag}`;
   });
+};
 
-  const dateCounts = new Map<string, number>();
-  withDate.forEach((name) => dateCounts.set(name, (dateCounts.get(name) || 0) + 1));
-
-  return withDate.map((name, index) =>
-    (dateCounts.get(name) || 0) > 1 ? `${name} #${records[index].id}` : name,
-  );
+const getRecordBloomDistribution = (
+  record: NormalizedAnalysisRecord,
+): Record<string, number> | null => {
+  const direct = record.normalizedResult?.bloom;
+  if (direct && typeof direct === "object" && Object.keys(direct).length > 0) {
+    return direct as Record<string, number>;
+  }
+  const buckets = Array.isArray(record.normalizedResult?.timeline_buckets)
+    ? record.normalizedResult.timeline_buckets
+    : [];
+  const summed: Record<string, number> = {};
+  let hasBucketBloom = false;
+  buckets.forEach((bucket: any) => {
+    const bucketBloom = bucket?.bloom ?? bucket?.bloom_distribution;
+    if (!bucketBloom || typeof bucketBloom !== "object") return;
+    Object.entries(bucketBloom).forEach(([bloomKey, count]) => {
+      if (typeof count === "number" && Number.isFinite(count)) {
+        summed[bloomKey] = (summed[bloomKey] || 0) + count;
+        hasBucketBloom = true;
+      }
+    });
+  });
+  return hasBucketBloom ? summed : null;
 };
 
 export const bloomSeriesData = (records: NormalizedAnalysisRecord[], key: string) =>
   records.map((record) => {
-    const value = record.normalizedResult?.bloom?.[key];
+    const value = getRecordBloomDistribution(record)?.[key];
     // 缺失层级保持空值，不用 0 冒充“没有提问”。
     return typeof value === "number" ? value : null;
   });
 
 export const timelineSeriesData = (records: NormalizedAnalysisRecord[]) => {
   const legendNames = buildTimelineLegendNames(records);
-  const prepared = records.map((record, index) => {
+  return records.map((record, index) => {
     const buckets = Array.isArray(record.normalizedResult?.timeline_buckets)
       ? record.normalizedResult.timeline_buckets
       : [];
-    const points = buckets
+    const sortedPoints = buckets
       .map((bucket: any) => {
         const ms = Date.parse(bucket?.bucket_start);
         return Number.isFinite(ms)
@@ -138,35 +168,19 @@ export const timelineSeriesData = (records: NormalizedAnalysisRecord[]) => {
       .filter(
         (point: { ms: number; count: number } | null): point is { ms: number; count: number } =>
           point !== null,
-      );
+      )
+      .sort((a: { ms: number; count: number }, b: { ms: number; count: number }) => a.ms - b.ms);
+    const seriesOrigin = sortedPoints.length > 0 ? sortedPoints[0].ms : 0;
     return {
       name: legendNames[index],
-      fullTitle: getCompareRecordFullTitle(record),
+      fullTitle: formatCompareRecordTitleWithId(record),
       dateLabel: formatCompareDate(record.created_at),
-      points,
+      data: sortedPoints.map(
+        (point: { ms: number; count: number }) =>
+          [(point.ms - seriesOrigin) / 60000, point.count] as [number, number],
+      ),
     };
   });
-  const allTimes = prepared.flatMap((series) =>
-    series.points.map((point: { ms: number; count: number }) => point.ms),
-  );
-  if (allTimes.length === 0) {
-    return prepared.map((series) => ({
-      name: series.name,
-      fullTitle: series.fullTitle,
-      dateLabel: series.dateLabel,
-      data: [] as [number, number][],
-    }));
-  }
-  const origin = Math.min(...allTimes);
-  return prepared.map((series) => ({
-    name: series.name,
-    fullTitle: series.fullTitle,
-    dateLabel: series.dateLabel,
-    data: series.points.map(
-      (point: { ms: number; count: number }) =>
-        [(point.ms - origin) / 60000, point.count] as [number, number],
-    ),
-  }));
 };
 
 export const buildGenerativeComparison = (records: NormalizedAnalysisRecord[]) => {
@@ -390,7 +404,7 @@ const TaskAnalysisComparePage: React.FC = () => {
           const recordIndex = items[0]?.dataIndex;
           const record = recordIndex !== undefined ? records[recordIndex] : undefined;
           if (!record) return "";
-          const fullTitle = escapeHtml(getCompareRecordFullTitle(record));
+          const fullTitle = escapeHtml(formatCompareRecordTitleWithId(record));
           const dateLabel = formatCompareDate(record.created_at);
           const validItems = items.filter((item) => typeof item.value === "number");
           const total = validItems.reduce((sum, item) => sum + Number(item.value || 0), 0);
@@ -709,6 +723,7 @@ const TaskAnalysisComparePage: React.FC = () => {
                     </th>
                     {records.map((record, index) => {
                       const fullTitle = getCompareRecordFullTitle(record);
+                      const fullTitleWithId = formatCompareRecordTitleWithId(record);
                       const dateLabel = formatCompareDate(record.created_at);
                       return (
                         <th
@@ -723,12 +738,13 @@ const TaskAnalysisComparePage: React.FC = () => {
                             />
                             <div className="min-w-0">
                               <span
-                                title={fullTitle}
+                                title={fullTitleWithId}
                                 className="line-clamp-2 text-sm font-medium leading-snug text-text-base"
                               >
                                 {fullTitle}
                               </span>
                               <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs font-normal tabular-nums text-text-tertiary">
+                                <span className="font-mono">#{record.id}</span>
                                 {dateLabel && <span>{dateLabel}</span>}
                                 {record.class_name && !fullTitle.includes(record.class_name) && (
                                   <span className="truncate">{record.class_name}</span>
@@ -852,7 +868,7 @@ const TaskAnalysisComparePage: React.FC = () => {
             <div className="mb-4">
               <h2 className="text-base font-medium text-text-base">时序提问量对比</h2>
               <p className="mt-0.5 text-xs text-text-tertiary">
-                X 轴按所选记录的最早时段对齐为课堂相对分钟数，便于比较各课时提问波峰的先后与密度
+                X 轴按各课时首个有效时段对齐为课堂相对分钟数，便于比较不同课时的提问波峰先后与密度
               </p>
             </div>
             {hasTimelineData ? (

@@ -696,7 +696,10 @@ const AdminITTechnology: React.FC = () => {
       return;
     }
     if (key === "it_dianming") openSubView("dianming");
-    if (key === "it_python_lab") setAgentConfigVisible(true);
+    if (key === "it_python_lab") {
+      if (!canToggleFlags) return;
+      setAgentConfigVisible(true);
+    }
     if (key === "it_machine_learning") void navigate("/admin/it-technology/ml-book-editor");
     if (key === "it_ai_exploration") openSubView("ai");
     if (key === "it_agent_exploration") openSubView("agents");
@@ -921,7 +924,8 @@ const AdminITTechnology: React.FC = () => {
                     const enabled = groupMasterKey ? masterEnabled : flags[flagKey] === true;
                     const showManagerAction =
                       (app.hasManager || !!app.actionHref) &&
-                      (app.key !== "it_game_repo" || canManageITGameRepo(auth.user?.role_code));
+                      (app.key !== "it_game_repo" || canManageITGameRepo(auth.user?.role_code)) &&
+                      (app.key !== "it_python_lab" || canToggleFlags);
                     const managerAriaLabel =
                       app.key === "it_knn"
                         ? "KNN 运动习惯采集管理"
@@ -1052,7 +1056,9 @@ const AdminITTechnology: React.FC = () => {
             </section>
           );
         })}
-        <AgentConfigModal visible={agentConfigVisible} onClose={() => setAgentConfigVisible(false)} />
+        {canToggleFlags && (
+          <AgentConfigModal visible={agentConfigVisible} onClose={() => setAgentConfigVisible(false)} />
+        )}
       </div>
     </AdminPage>
   );

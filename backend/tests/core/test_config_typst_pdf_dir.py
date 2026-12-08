@@ -8,7 +8,7 @@ def _prod_required_kwargs() -> dict:
         "SECRET_KEY": "x" * 32,
         "POSTGRES_PASSWORD": "test-pg-password",
         "SUPER_ADMIN_PASSWORD": "admin-password",
-        "AGENT_API_KEY_ENCRYPTION_KEY": "k" * 32,
+        "AGENT_API_KEY_ENCRYPTION_KEY": "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
     }
 
 

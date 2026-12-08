@@ -326,7 +326,7 @@ describe("第 9 课五步动态课堂完整交互流", () => {
     30000,
   );
 
-  it("通过 /it-technology/ml?lesson=q-learning 路由加载第 9 课", () => {
+  it("通过 /it-technology/ml?lesson=q-learning 路由加载第 9 课", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ml?lesson=q-learning"]}>
@@ -334,7 +334,7 @@ describe("第 9 课五步动态课堂完整交互流", () => {
       </MemoryRouter>,
     );
     expect(
-      screen.getByText(/第 9 课 · Q-Learning 强化学习/),
+      await screen.findByText(/第 9 课 · Q-Learning 强化学习/, undefined, { timeout: 5000 }),
     ).toBeInTheDocument();
     expect(screen.getByText(/迷雾盲走挑战/)).toBeInTheDocument();
   });

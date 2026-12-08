@@ -51,7 +51,7 @@ describe("第 0 课《机器学习 → 深度学习》引擎与五步课堂", ()
     expect(new Set(ML_TO_DL_QUIZ_QUESTIONS.map((q) => q.answer)).size).toBe(4);
   });
 
-  it("通过 /it-technology/ai?lesson=ml-to-dl 走通全 5 步课堂", () => {
+  it("通过 /it-technology/ai?lesson=ml-to-dl 走通全 5 步课堂", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=ml-to-dl"]}>
@@ -59,7 +59,7 @@ describe("第 0 课《机器学习 → 深度学习》引擎与五步课堂", ()
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/特征工程师破防瞬间/)).toBeInTheDocument();
+    expect(await screen.findByText(/特征工程师破防瞬间/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "学生任务单" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /路线 B · 端到端深度学习/ }));
@@ -79,7 +79,7 @@ describe("第 0 课《机器学习 → 深度学习》引擎与五步课堂", ()
     expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
   });
 
-  it("Step 4 反馈框随当前配置实时变绿/变红，底栏重置同步还原局部实验状态", () => {
+  it("Step 4 反馈框随当前配置实时变绿/变红，底栏重置同步还原局部实验状态", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=ml-to-dl&step=experiment"]}>
@@ -88,7 +88,7 @@ describe("第 0 课《机器学习 → 深度学习》引擎与五步课堂", ()
     );
 
     // 关卡 1：取消默认 inkRatio 后选 ≤3 特征达标，再多选第 4 个特征应立刻切回超限提示（徽章 ✓ 仍保留）
-    fireEvent.click(screen.getByRole("button", { name: /全图总像素占比/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /全图总像素占比/ }));
     fireEvent.click(screen.getByRole("button", { name: /中心 2×2 像素密度/ }));
     fireEvent.click(screen.getByRole("button", { name: /上下半区墨水差/ }));
     fireEvent.click(screen.getByRole("button", { name: /顶角\/边界框锐角比/ }));

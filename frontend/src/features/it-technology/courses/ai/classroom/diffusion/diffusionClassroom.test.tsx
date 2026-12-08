@@ -75,7 +75,7 @@ describe("第 4 课《扩散模型 Diffusion》引擎与五步课堂", () => {
     expect(new Set(DIFFUSION_QUIZ_QUESTIONS.map((q) => q.answer)).size).toBe(4);
   });
 
-  it("通过 /it-technology/ai?lesson=diffusion 走通全 5 步课堂", () => {
+  it("通过 /it-technology/ai?lesson=diffusion 走通全 5 步课堂", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=diffusion"]}>
@@ -84,7 +84,7 @@ describe("第 4 课《扩散模型 Diffusion》引擎与五步课堂", () => {
     );
 
     expect(
-      screen.getByText(
+      await screen.findByText(
         "文生图模型不是一笔一笔画出来的，而是从一团纯雪花噪点逐步去噪「雕」出来的——步数太少和 CFG 引导太强分别会让画面出什么问题？",
       ),
     ).toBeInTheDocument();
@@ -115,7 +115,7 @@ describe("第 4 课《扩散模型 Diffusion》引擎与五步课堂", () => {
     expect(screen.getAllByDisplayValue(/【我们的结论】：/).length).toBeGreaterThanOrEqual(3);
   });
 
-  it("不同 Seed 具备可辨识图像差异、3 步胶片自适应列数、沙箱双重序列化与状态实时解绑", () => {
+  it("不同 Seed 具备可辨识图像差异、3 步胶片自适应列数、沙箱双重序列化与状态实时解绑", async () => {
     const s11 = simulateReverseDiffusion({
       promptId: "sun_mountain",
       seed: 11,
@@ -168,7 +168,7 @@ describe("第 4 课《扩散模型 Diffusion》引擎与五步课堂", () => {
         <AILearningPage />
       </MemoryRouter>,
     );
-    const slider = screen.getAllByRole("slider")[0];
+    const slider = (await screen.findAllByRole("slider"))[0];
     fireEvent.change(slider, { target: { value: "16" } });
     expect(screen.getByText(/通关！画面噪点成功清零/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /关卡 1：3 步废片清晰复原挑战.*✓/ })).toBeInTheDocument();

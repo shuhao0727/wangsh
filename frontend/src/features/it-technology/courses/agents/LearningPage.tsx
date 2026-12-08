@@ -6,19 +6,63 @@
 import React, { lazy } from "react";
 import { Bot } from "lucide-react";
 import { CourseClassroomLayout } from "../../classroom/CourseClassroomLayout";
+import type { LessonCompletionEvidence, LessonStepKey } from "../../classroom/types";
 import { AGENTS_CLASSROOM_LESSONS, AGENTS_MODULE_GROUPS } from "./classroom/catalog";
-import { AgentCapstoneLesson } from "./classroom/agentCapstone/AgentCapstoneLesson";
-import { BareVsAgentLesson } from "./classroom/bareVsAgent/BareVsAgentLesson";
-import { MemorySlotsLesson } from "./classroom/memorySlots/MemorySlotsLesson";
-import { MultiAgentLesson } from "./classroom/multiAgent/MultiAgentLesson";
-import { PersonaJsonLesson } from "./classroom/personaJson/PersonaJsonLesson";
-import { PromptInjectionLesson } from "./classroom/promptInjection/PromptInjectionLesson";
-import { RagHandbookLesson } from "./classroom/ragHandbook/RagHandbookLesson";
-import { ReactPlanningLesson } from "./classroom/reactPlanning/ReactPlanningLesson";
-import { ReflectionLesson } from "./classroom/reflection/ReflectionLesson";
-import { ToolUseLesson } from "./classroom/ToolUseLesson";
+
+type LessonComponentProps = {
+  initialStep?: LessonStepKey;
+  onChangeStepUrl?: (step: LessonStepKey) => void;
+  completed: boolean;
+  onMarkComplete: (evidence?: LessonCompletionEvidence) => void;
+};
+
+type LazyLessonComponent = React.LazyExoticComponent<React.ComponentType<LessonComponentProps>>;
+
+const AgentCapstoneLesson = lazy(() =>
+  import("./classroom/agentCapstone/AgentCapstoneLesson").then((m) => ({ default: m.AgentCapstoneLesson })),
+);
+const BareVsAgentLesson = lazy(() =>
+  import("./classroom/bareVsAgent/BareVsAgentLesson").then((m) => ({ default: m.BareVsAgentLesson })),
+);
+const MemorySlotsLesson = lazy(() =>
+  import("./classroom/memorySlots/MemorySlotsLesson").then((m) => ({ default: m.MemorySlotsLesson })),
+);
+const MultiAgentLesson = lazy(() =>
+  import("./classroom/multiAgent/MultiAgentLesson").then((m) => ({ default: m.MultiAgentLesson })),
+);
+const PersonaJsonLesson = lazy(() =>
+  import("./classroom/personaJson/PersonaJsonLesson").then((m) => ({ default: m.PersonaJsonLesson })),
+);
+const PromptInjectionLesson = lazy(() =>
+  import("./classroom/promptInjection/PromptInjectionLesson").then((m) => ({ default: m.PromptInjectionLesson })),
+);
+const RagHandbookLesson = lazy(() =>
+  import("./classroom/ragHandbook/RagHandbookLesson").then((m) => ({ default: m.RagHandbookLesson })),
+);
+const ReactPlanningLesson = lazy(() =>
+  import("./classroom/reactPlanning/ReactPlanningLesson").then((m) => ({ default: m.ReactPlanningLesson })),
+);
+const ReflectionLesson = lazy(() =>
+  import("./classroom/reflection/ReflectionLesson").then((m) => ({ default: m.ReflectionLesson })),
+);
+const ToolUseLesson = lazy(() =>
+  import("./classroom/ToolUseLesson").then((m) => ({ default: m.ToolUseLesson })),
+);
 
 const LegacyLearningArchive = lazy(() => import("./LegacyLearningArchive"));
+
+const AGENTS_LESSON_COMPONENTS: Record<string, LazyLessonComponent> = {
+  "bare-vs-agent": BareVsAgentLesson,
+  "persona-json": PersonaJsonLesson,
+  "tool-use": ToolUseLesson,
+  "rag-handbook": RagHandbookLesson,
+  "memory-slots": MemorySlotsLesson,
+  "react-planning": ReactPlanningLesson,
+  reflection: ReflectionLesson,
+  "multi-agent": MultiAgentLesson,
+  "prompt-injection": PromptInjectionLesson,
+  "agent-capstone": AgentCapstoneLesson,
+};
 
 interface AgentsLearningPageProps {
   embedded?: boolean;
@@ -35,98 +79,9 @@ const AgentsLearningPage: React.FC<AgentsLearningPageProps> = ({ embedded = fals
     defaultLessonId="bare-vs-agent"
     embedded={embedded}
     renderLesson={({ lesson, initialStep, onChangeStepUrl, completed, onMarkComplete }) => {
-      if (lesson.id === "persona-json") {
-        return (
-          <PersonaJsonLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "tool-use") {
-        return (
-          <ToolUseLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "rag-handbook") {
-        return (
-          <RagHandbookLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "memory-slots") {
-        return (
-          <MemorySlotsLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "react-planning") {
-        return (
-          <ReactPlanningLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "reflection") {
-        return (
-          <ReflectionLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "multi-agent") {
-        return (
-          <MultiAgentLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "prompt-injection") {
-        return (
-          <PromptInjectionLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "agent-capstone") {
-        return (
-          <AgentCapstoneLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
+      const LessonComponent = AGENTS_LESSON_COMPONENTS[lesson.id] ?? BareVsAgentLesson;
       return (
-        <BareVsAgentLesson
+        <LessonComponent
           initialStep={initialStep}
           onChangeStepUrl={onChangeStepUrl}
           completed={completed}

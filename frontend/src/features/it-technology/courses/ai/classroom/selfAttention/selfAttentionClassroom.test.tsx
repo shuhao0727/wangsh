@@ -94,7 +94,7 @@ describe("第 6 课《Transformer 自注意力》引擎与五步课堂", () => {
     expect(new Set(SELF_ATTN_QUIZ_QUESTIONS.map((q) => q.answer)).size).toBe(4);
   });
 
-  it("通过 /it-technology/ai?lesson=self-attention 走通全 5 步课堂", () => {
+  it("通过 /it-technology/ai?lesson=self-attention 走通全 5 步课堂", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=self-attention"]}>
@@ -103,7 +103,7 @@ describe("第 6 课《Transformer 自注意力》引擎与五步课堂", () => {
     );
 
     expect(
-      screen.getByText(
+      await screen.findByText(
         "「苹果很好吃」和「苹果发新手机」里同一个词含义完全不同——自注意力机制怎样用 Q/K/V 权重消歧，为什么必须除以 √d_k 和加因果遮罩？",
       ),
     ).toBeInTheDocument();
@@ -135,7 +135,7 @@ describe("第 6 课《Transformer 自注意力》引擎与五步课堂", () => {
     expect(screen.getAllByDisplayValue(/【我们的结论】：/).length).toBeGreaterThanOrEqual(3);
   });
 
-  it("Step 1 挂载不触发 Step 4 指代通关、微检验无错别字、单引号沙箱安全且重置清空局部状态", () => {
+  it("Step 1 挂载不触发 Step 4 指代通关、微检验无错别字、单引号沙箱安全且重置清空局部状态", async () => {
     const q3 = SELF_ATTN_QUIZ_QUESTIONS.find((q) => q.id === "attn-q3");
     expect(q3).toBeDefined();
     expect(q3!.options.map((o) => o.text).join(" ")).toContain("神经网络");
@@ -160,6 +160,7 @@ describe("第 6 课《Transformer 自注意力》引擎与五步课堂", () => {
         <AILearningPage />
       </MemoryRouter>,
     );
+    await screen.findByText(/同样叫「苹果」/);
     expect(localStorage.getItem("wangsh_ai_self_attn_classroom_v1")).not.toContain('"pronounHeavyDone":true');
 
     fireEvent.click(screen.getByRole("button", { name: /^4\s*试验探究$/ }));

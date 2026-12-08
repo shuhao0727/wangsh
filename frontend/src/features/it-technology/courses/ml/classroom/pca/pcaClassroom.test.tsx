@@ -272,7 +272,7 @@ describe("第 8 课五步动态课堂完整交互流", () => {
     expect(onMarkComplete).toHaveBeenCalledTimes(1);
   });
 
-  it("通过 /it-technology/ml?lesson=pca 路由加载第 8 课 PcaLesson", () => {
+  it("通过 /it-technology/ml?lesson=pca 路由加载第 8 课 PcaLesson", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ml?lesson=pca"]}>
@@ -280,7 +280,7 @@ describe("第 8 课五步动态课堂完整交互流", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/第 8 课 · PCA 主成分降维/)).toBeInTheDocument();
+    expect(await screen.findByText(/第 8 课 · PCA 主成分降维/)).toBeInTheDocument();
     expect(screen.getByText(/最佳拍照角度挑战/)).toBeInTheDocument();
   });
 });

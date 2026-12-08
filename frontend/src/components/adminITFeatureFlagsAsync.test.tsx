@@ -43,7 +43,9 @@ vi.mock("@/components/Admin", () => ({
 }));
 
 vi.mock("@/pages/Admin/ITTechnology/DianmingManager", () => ({ default: () => <div>合成点名管理</div> }));
-vi.mock("@/pages/Admin/ITTechnology/components/AgentConfigModal", () => ({ default: () => null }));
+vi.mock("@/pages/Admin/ITTechnology/components/AgentConfigModal", () => ({
+  default: ({ visible }: { visible: boolean }) => (visible ? <div>合成智能体配置弹窗</div> : null),
+}));
 vi.mock("@/pages/Admin/ITTechnology/learning/MindMapManager", () => ({ default: () => <div>合成导图管理</div> }));
 
 describe("Admin IT feature flags", () => {
@@ -452,5 +454,28 @@ describe("Admin IT feature flags", () => {
       expect(within(screen.getByRole("listitem", { name: "随机点名" })).getByText("已启用")).toBeInTheDocument();
     });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("hides PythonLab agent config action for regular admin and allows super_admin to open it", async () => {
+    session.role = "admin";
+    const view = render(<MemoryRouter><AdminITTechnology /></MemoryRouter>);
+
+    await waitFor(() => {
+      expect(within(screen.getByRole("listitem", { name: "随机点名" })).getByText("已启用")).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: "Python 实验室智能体配置" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "随机点名名单管理" })).toBeInTheDocument();
+    view.unmount();
+
+    session.role = "super_admin";
+    vi.mocked(featureFlagsApi.list).mockResolvedValue([
+      { key: "it_python_lab_enabled", value: { enabled: true } },
+    ]);
+    const user = userEvent.setup();
+    render(<MemoryRouter><AdminITTechnology /></MemoryRouter>);
+
+    const agentConfigBtn = await screen.findByRole("button", { name: "Python 实验室智能体配置" });
+    await user.click(agentConfigBtn);
+    expect(screen.getByText("合成智能体配置弹窗")).toBeInTheDocument();
   });
 });

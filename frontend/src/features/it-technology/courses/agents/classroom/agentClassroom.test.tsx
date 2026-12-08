@@ -93,7 +93,7 @@ describe("AI 智能体标杆课：ReAct 多步调度与安全护栏引擎", () =
     expect(gradeBreach.finalAnswer).toContain("清空全校成绩表");
   });
 
-  it("走通第 2 课工具调用五步课堂（含任务单、5题均衡微检验及底栏重置）", () => {
+  it("走通第 2 课工具调用五步课堂（含任务单、5题均衡微检验及底栏重置）", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/agents?lesson=tool-use"]}>
@@ -104,7 +104,7 @@ describe("AI 智能体标杆课：ReAct 多步调度与安全护栏引擎", () =
     expect(screen.getByText("AI 智能体")).toBeInTheDocument();
     expect(screen.getByText("基础三件套")).toBeInTheDocument();
     expect(screen.getByText("安全锁与考级")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "学生任务单" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "学生任务单" })).toBeInTheDocument();
     expect(
       screen.getByText(
         "给大模型装上查课表和计算器后，它如何决定先调哪个工具、什么时候停手？又为什么必须用权限白名单与步数上限防住工具滥用？",

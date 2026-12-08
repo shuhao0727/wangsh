@@ -226,7 +226,7 @@ describe("第 7 课 clusteringEngine 核心求解与无监督深化规律", () =
 });
 
 describe("第 7 课五步动态课堂完整交互流", () => {
-  it("通过 /it-technology/ml?lesson=kmeans-dbscan 加载并走完 ①→②→③→④→⑤ 全流程及新增深度控件", () => {
+  it("通过 /it-technology/ml?lesson=kmeans-dbscan 加载并走完 ①→②→③→④→⑤ 全流程及新增深度控件", async () => {
     render(
       <MemoryRouter initialEntries={["/it-technology/ml?lesson=kmeans-dbscan"]}>
         <LearningPage />
@@ -235,8 +235,10 @@ describe("第 7 课五步动态课堂完整交互流", () => {
 
     // Step 1: 核心问题常驻锚定 + 校园照提色卡 + 3D RGB 云旋转 + 压缩账单 + 手选 5 颗种子 PK
     expect(
-      screen.getByText(
+      await screen.findByText(
         "在没有任何类别标签的情况下，K-Means 和 DBSCAN 分别按什么规则把数据聚成群？遇到环形或变密度分布时谁会失效？",
+        undefined,
+        { timeout: 5000 },
       ),
     ).toBeInTheDocument();
     expect(screen.getByText(/校园风景照里没有「标签」/)).toBeInTheDocument();
@@ -340,7 +342,7 @@ describe("第 7 课五步动态课堂完整交互流", () => {
     expect(screen.getByRole("button", { name: /自由 Python 试验场/ })).toBeInTheDocument();
   }, 30000);
 
-  it("Step 3 与 Step 4 渲染 KaTeX 公式卡片无报错，且 5 处独立提示卡片均可按需展开", () => {
+  it("Step 3 与 Step 4 渲染 KaTeX 公式卡片无报错，且 5 处独立提示卡片均可按需展开", async () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/it-technology/ml?lesson=kmeans-dbscan&step=theory"]}>
         <LearningPage />
@@ -348,7 +350,9 @@ describe("第 7 课五步动态课堂完整交互流", () => {
     );
 
     // Slide 0: 两张核心公式卡片 (欧氏距离归队与质心更新 + SSE)
-    expect(screen.getByText(/核心公式 · 欧氏距离归队与质心更新/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/核心公式 · 欧氏距离归队与质心更新/, undefined, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/优化目标 · 簇内误差平方和（SSE）/)).toBeInTheDocument();
     expect(container.querySelectorAll(".katex").length).toBeGreaterThan(0);
     expect(container.querySelectorAll(".katex-error")).toHaveLength(0);

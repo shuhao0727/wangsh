@@ -102,7 +102,7 @@ describe("第 2 课《反向传播 & 激活函数》引擎与五步课堂", () =
     expect(new Set(BACKPROP_QUIZ_QUESTIONS.map((q) => q.answer)).size).toBe(4);
   });
 
-  it("通过 /it-technology/ai?lesson=backprop-act 走通全 5 步课堂", () => {
+  it("通过 /it-technology/ai?lesson=backprop-act 走通全 5 步课堂", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=backprop-act"]}>
@@ -111,7 +111,7 @@ describe("第 2 课《反向传播 & 激活函数》引擎与五步课堂", () =
     );
 
     expect(
-      screen.getByText(
+      await screen.findByText(
         "神经网络输出猜错了，误差怎么沿权重连线逐层追责？为什么 5 层网络用 Sigmoid 会出现梯度消失，而 ReLU 又可能「神经元死亡」？",
       ),
     ).toBeInTheDocument();
@@ -143,7 +143,7 @@ describe("第 2 课《反向传播 & 激活函数》引擎与五步课堂", () =
     expect(screen.getAllByDisplayValue(/【我们的结论】：/).length).toBeGreaterThanOrEqual(3);
   });
 
-  it("Step 4 双关卡反馈框实时跟随当前参数、Tanh 默认不误判通关且底栏完整重置", () => {
+  it("Step 4 双关卡反馈框实时跟随当前参数、Tanh 默认不误判通关且底栏完整重置", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=backprop-act&step=experiment"]}>
@@ -152,7 +152,7 @@ describe("第 2 课《反向传播 & 激活函数》引擎与五步课堂", () =
     );
 
     // 关卡 1：切到 ReLU 救活后，切回 Sigmoid 反馈框应立即回退为梯度消失警告（保留 ✓ 徽章）
-    fireEvent.click(screen.getByRole("button", { name: "ReLU" }));
+    fireEvent.click(await screen.findByRole("button", { name: "ReLU" }));
     expect(screen.getByText(/已救活深层梯度回传！/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /关卡 1：.*✓/ })).toBeInTheDocument();
 

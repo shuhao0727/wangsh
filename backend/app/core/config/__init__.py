@@ -20,6 +20,16 @@ from app.core.config._pythonlab import PythonLabSettingsMixin
 from app.core.config._services import ServicesSettingsMixin
 
 
+def _validate_fernet_key(value: str | None) -> None:
+    """验证生产环境智能体 API Key 加密密钥为合法 Fernet 格式。"""
+    from cryptography.fernet import Fernet
+
+    try:
+        Fernet(str(value or "").strip().encode("utf-8"))
+    except (ValueError, TypeError) as exc:
+        raise ValueError("AGENT_API_KEY_ENCRYPTION_KEY 不是合法的 Fernet 密钥") from exc
+
+
 def _resolve_typst_pdf_storage_dir(
     configured_dir: str,
     deployment_env: str,
@@ -83,6 +93,7 @@ class Settings(
             must_set("POSTGRES_PASSWORD", self.POSTGRES_PASSWORD)
             must_set("SUPER_ADMIN_PASSWORD", self.SUPER_ADMIN_PASSWORD)
             must_set("AGENT_API_KEY_ENCRYPTION_KEY", self.AGENT_API_KEY_ENCRYPTION_KEY or "")
+            _validate_fernet_key(self.AGENT_API_KEY_ENCRYPTION_KEY)
 
             if len(self.SECRET_KEY) < 32:
                 raise ValueError("SECRET_KEY 长度过短，建议至少 32 字符")

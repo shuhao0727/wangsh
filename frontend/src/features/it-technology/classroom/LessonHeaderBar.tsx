@@ -32,8 +32,8 @@ export const LessonHeaderBar: React.FC<LessonHeaderBarProps> = ({
 
   return (
     <>
-      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5">
-        <nav aria-label="五步课堂流程" className="flex min-w-0 items-center gap-1 overflow-x-auto">
+      <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-2 sm:px-5">
+        <nav aria-label="五步课堂流程" className="flex min-w-0 max-w-full items-center gap-1 overflow-x-auto">
           {FIVE_STEP_FLOW.map((item, idx) => {
             const active = step === item.key;
             return (
@@ -86,7 +86,7 @@ export const LessonHeaderBar: React.FC<LessonHeaderBarProps> = ({
           )}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           {rightSlot}
           <button
             type="button"

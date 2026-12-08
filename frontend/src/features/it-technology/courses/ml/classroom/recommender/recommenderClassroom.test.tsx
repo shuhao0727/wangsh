@@ -411,7 +411,7 @@ describe("第 10 课五步动态课堂完整交互流", () => {
     30000,
   );
 
-  it("通过 /it-technology/ml?lesson=recommender 路由加载第 10 课", () => {
+  it("通过 /it-technology/ml?lesson=recommender 路由加载第 10 课", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ml?lesson=recommender"]}>
@@ -419,7 +419,7 @@ describe("第 10 课五步动态课堂完整交互流", () => {
       </MemoryRouter>,
     );
     expect(
-      screen.getByText(/第 10 课 · 协同过滤推荐/),
+      await screen.findByText(/第 10 课 · 协同过滤推荐/, undefined, { timeout: 5000 }),
     ).toBeInTheDocument();
     expect(screen.getByText(/只看你的 5 个评分/)).toBeInTheDocument();
   });

@@ -99,7 +99,7 @@ describe("机器学习第 0 课：亲手驯出你的第一个 AI（涂鸦引擎�
     expect(strictlyLongestCorrect).toBeLessThanOrEqual(2);
   });
 
-  it("走通第 0 课完整五步课堂（踢馆+分诊 → 30秒驯AI+左上角反转 → 0/1矩阵与6术语 → 捷径热力图/公平性/Python → 汇报）", () => {
+  it("走通第 0 课完整五步课堂（踢馆+分诊 → 30秒驯AI+左上角反转 → 0/1矩阵与6术语 → 捷径热力图/公平性/Python → 汇报）", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ml?lesson=rule-vs-ml"]}>
@@ -107,7 +107,7 @@ describe("机器学习第 0 课：亲手驯出你的第一个 AI（涂鸦引擎�
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/你随手画一颗爱心，为什么 20 行 if-else 规则当场翻车/)).toBeInTheDocument();
+    expect(await screen.findByText(/你随手画一颗爱心，为什么 20 行 if-else 规则当场翻车/)).toBeInTheDocument();
     expect(
       screen.getByText(
         "没有人为涂鸦写一条规则，AI 只看几十张草图就能识别；可它学到的究竟是图形本身，还是数据里的「作弊捷径」？",

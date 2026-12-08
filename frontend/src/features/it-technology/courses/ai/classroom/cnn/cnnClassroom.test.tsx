@@ -93,7 +93,7 @@ describe("第 3 课《卷积神经网络 CNN》引擎与五步课堂", () => {
     expect(new Set(CNN_QUIZ_QUESTIONS.map((q) => q.answer)).size).toBe(4);
   });
 
-  it("通过 /it-technology/ai?lesson=cnn-vision 走通全 5 步课堂", () => {
+  it("通过 /it-technology/ai?lesson=cnn-vision 走通全 5 步课堂", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=cnn-vision"]}>
@@ -101,7 +101,7 @@ describe("第 3 课《卷积神经网络 CNN》引擎与五步课堂", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/猜出背后用了哪种 3×3 滤镜/)).toBeInTheDocument();
+    expect(await screen.findByText(/猜出背后用了哪种 3×3 滤镜/)).toBeInTheDocument();
     expect(screen.getByText(/神秘滤镜权重已遮蔽/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "学生任务单" })).toBeInTheDocument();
 
@@ -124,7 +124,7 @@ describe("第 3 课《卷积神经网络 CNN》引擎与五步课堂", () => {
     expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
   });
 
-  it("对抗关卡正确展示新类别置信度，空画布隐藏特征条并同步 Step 5，底栏重置还原画布", () => {
+  it("对抗关卡正确展示新类别置信度，空画布隐藏特征条并同步 Step 5，底栏重置还原画布", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=cnn-vision&step=experiment"]}>
@@ -133,7 +133,7 @@ describe("第 3 课《卷积神经网络 CNN》引擎与五步课堂", () => {
     );
 
     // 关卡 2：数字 8 抹掉 3 个右上边缘像素翻盘为数字 6，显示新类置信度 71.1% 而非原类 20.5%
-    fireEvent.click(screen.getByRole("button", { name: /关卡 2：/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /关卡 2：/ }));
     fireEvent.click(screen.getByRole("button", { name: "8" }));
     fireEvent.pointerDown(screen.getByRole("button", { name: "手写格 2,8" }));
     fireEvent.pointerDown(screen.getByRole("button", { name: "手写格 2,9" }));

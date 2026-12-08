@@ -153,7 +153,7 @@ describe("机器学习第 4 课：朴素贝叶斯校园反诈引擎与五步课�
     ).toBe(false);
   });
 
-  it("走通第 4 课完整五步课堂（PK → 动态词库/打乱词序 → 4页图解 → 攻防/实验室/Python → 汇报）", () => {
+  it("走通第 4 课完整五步课堂（PK → 动态词库/打乱词序 → 4页图解 → 攻防/实验室/Python → 汇报）", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ml?lesson=naive-bayes"]}>
@@ -162,7 +162,7 @@ describe("机器学习第 4 课：朴素贝叶斯校园反诈引擎与五步课�
     );
 
     expect(
-      screen.getByText(
+      await screen.findByText(
         "只统计每个词出现的概率就能拦截诈骗短信——一旦遇到从未见过的生词或「不要点击」这类否定句，朴素贝叶斯为何会失灵？",
       ),
     ).toBeInTheDocument();

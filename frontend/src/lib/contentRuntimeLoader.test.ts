@@ -142,8 +142,9 @@ describe("index.html 首屏合同", () => {
     expect(html).toContain('src="/src/index.tsx"');
   });
 
-  it("保留字体与 KaTeX 样式表的静态引用不变", () => {
-    expect(html).toContain("fonts.googleapis.com/css2?family=Inter");
+  it("移除阻塞首屏的 Google Fonts 外链，并保持 KaTeX 样式由本地构建打包", () => {
+    expect(html).not.toContain("fonts.googleapis.com");
+    expect(html).not.toContain("fonts.gstatic.com");
     // KaTeX CSS 由 src/index.tsx 里的 import 'katex/dist/katex.min.css' 打包进产物
     expect(html).not.toMatch(/cdn\.jsdelivr\.net\/npm\/katex/);
   });

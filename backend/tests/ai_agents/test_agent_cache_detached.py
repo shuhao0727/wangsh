@@ -113,9 +113,121 @@ def test_env_example_agent_key_is_placeholder_rejected_by_production():
 
     with pytest.raises(ValueError):
         Settings(
+            _env_file=None,
             DEBUG=False,
             SECRET_KEY="x" * 32,
             POSTGRES_PASSWORD="postgres",
             SUPER_ADMIN_PASSWORD="admin-password",
             AGENT_API_KEY_ENCRYPTION_KEY=value,
         )
+
+
+def test_get_agent_real_cache_hit_returns_unbound_instance_and_invalidates_on_write():
+    """真调 get_agent：首次查库写缓存，二次命中返游离实例，更新/删除即失效。"""
+    from sqlalchemy import inspect as sa_inspect
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+    from sqlalchemy.orm import object_session
+
+    from app.models.agents.ai_agent import AIAgent
+    from app.schemas.agents import AIAgentUpdate
+
+    class _GuardSession:
+        async def execute(self, *_args, **_kwargs):
+            raise AssertionError("命中缓存时不应再次查询数据库")
+
+    async def scenario():
+        engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+        factory = async_sessionmaker(engine, expire_on_commit=False)
+        ai_agent_svc._AGENT_CACHE.clear()
+        try:
+            async with engine.begin() as conn:
+                await conn.run_sync(lambda sync_conn: AIAgent.__table__.create(sync_conn))
+
+            async with factory() as seed_session:
+                seeded = AIAgent(
+                    name="缓存实测智能体",
+                    agent_type="dify",
+                    model_name="deepseek-chat",
+                    system_prompt="你是严谨的教学助手",
+                    api_endpoint="http://127.0.0.1:5001/v1",
+                    is_active=True,
+                    is_deleted=False,
+                )
+                seed_session.add(seeded)
+                await seed_session.commit()
+                await seed_session.refresh(seeded)
+                agent_id = int(seeded.id)
+
+            async with factory() as read_session:
+                first = await ai_agent_svc.get_agent(read_session, agent_id)
+                assert first is not None
+                assert first.name == "缓存实测智能体"
+
+            cached = ai_agent_svc._AGENT_CACHE.get(agent_id)
+            assert isinstance(cached, dict)
+            assert not hasattr(cached, "sa_instance_state")
+
+            second = await ai_agent_svc.get_agent(_GuardSession(), agent_id)
+            assert second is not None
+            assert sa_inspect(second).session is None
+            assert object_session(second) is None
+            assert second.name == "缓存实测智能体"
+            assert second.system_prompt == "你是严谨的教学助手"
+            assert second.api_endpoint == "http://127.0.0.1:5001/v1"
+            assert second.agent_type == "dify"
+            assert second.model_name == "deepseek-chat"
+            assert second.is_active is True
+
+            async with factory() as write_session:
+                updated = await ai_agent_svc.update_agent(
+                    write_session,
+                    agent_id,
+                    AIAgentUpdate(name="已更新智能体", system_prompt="新系统提示词"),
+                )
+                assert updated is not None
+                assert agent_id not in ai_agent_svc._AGENT_CACHE
+
+                refetched = await ai_agent_svc.get_agent(write_session, agent_id)
+                assert refetched is not None
+                assert refetched.name == "已更新智能体"
+                assert refetched.system_prompt == "新系统提示词"
+                assert agent_id in ai_agent_svc._AGENT_CACHE
+
+                deleted = await ai_agent_svc.delete_agent(write_session, agent_id)
+                assert deleted is True
+                assert agent_id not in ai_agent_svc._AGENT_CACHE
+                assert await ai_agent_svc.get_agent(write_session, agent_id) is None
+        finally:
+            ai_agent_svc._AGENT_CACHE.clear()
+            await engine.dispose()
+
+    asyncio.run(scenario())
+
+
+def test_production_settings_validates_fernet_key_format():
+    """A-4：非 DEBUG 模式下启动即校验 AGENT_API_KEY_ENCRYPTION_KEY 为合法 Fernet 密钥。"""
+    from app.core.config import Settings
+
+    for bad_key in (
+        "ZGV2X29ubHlfYWdlbnRfa2V5X2VuY3J5cHRpb25fa2V5XzMy",
+        "not-a-valid-key",
+    ):
+        with pytest.raises(ValueError, match="不是合法的 Fernet 密钥"):
+            Settings(
+                _env_file=None,
+                DEBUG=False,
+                SECRET_KEY="x" * 32,
+                POSTGRES_PASSWORD="postgres",
+                SUPER_ADMIN_PASSWORD="admin-password",
+                AGENT_API_KEY_ENCRYPTION_KEY=bad_key,
+            )
+
+    ok_settings = Settings(
+        _env_file=None,
+        DEBUG=False,
+        SECRET_KEY="x" * 32,
+        POSTGRES_PASSWORD="postgres",
+        SUPER_ADMIN_PASSWORD="admin-password",
+        AGENT_API_KEY_ENCRYPTION_KEY="ZGV2X29ubHlfYWdlbnRfa2V5X2VuY3J5cHRpb25fMzI=",
+    )
+    assert ok_settings.DEBUG is False

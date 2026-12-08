@@ -120,7 +120,7 @@ describe("第 8 课《大模型炼成 & 慢思考（CoT）》引擎与五步课�
     expect(shortestCorrectCount).toBe(0);
   });
 
-  it("通过 /it-technology/ai?lesson=llm-cot 走通全 5 步课堂与挑战", () => {
+  it("通过 /it-technology/ai?lesson=llm-cot 走通全 5 步课堂与挑战", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=llm-cot"]}>
@@ -130,7 +130,7 @@ describe("第 8 课《大模型炼成 & 慢思考（CoT）》引擎与五步课�
 
     // ① 情景引入
     expect(
-      screen.getByText(/为什么聪明的大模型也会在小学应用题里一口猜错/),
+      await screen.findByText(/为什么聪明的大模型也会在小学应用题里一口猜错/),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "学生任务单" })).toBeInTheDocument();
     expect(screen.getByText(/模式 A · 一口直答（快思考）/)).toBeInTheDocument();
@@ -196,7 +196,7 @@ describe("第 8 课《大模型炼成 & 慢思考（CoT）》引擎与五步课�
     expect(screen.getByText(/当堂微检验（5 题/)).toBeInTheDocument();
   });
 
-  it("L8 动态草稿同步实验室复杂度/台账，且底栏重置清空挑战局部状态", () => {
+  it("L8 动态草稿同步实验室复杂度/台账，且底栏重置清空挑战局部状态", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=llm-cot&step=experiment"]}>
@@ -205,7 +205,7 @@ describe("第 8 课《大模型炼成 & 慢思考（CoT）》引擎与五步课�
     );
 
     // 切到高难竞赛题并回填数据框架，验证不再写死 20%/80%/100%
-    fireEvent.click(screen.getByRole("button", { name: /B\. CoT 推理策略对比实验室/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /B\. CoT 推理策略对比实验室/ }));
     fireEvent.click(screen.getByRole("button", { name: "高难竞赛题" }));
     fireEvent.click(screen.getByRole("button", { name: /汇总成果进 ⑤ 小组汇报/ }));
     expect(

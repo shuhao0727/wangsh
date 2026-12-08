@@ -3,6 +3,7 @@ import dayjs from "dayjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import PrivacyConsentPanel from "./PrivacyConsentPanel";
 import { privacyApi } from "@services/privacy";
+import { showMessage } from "@/lib/toast";
 
 vi.mock("@/lib/toast", () => ({
   showMessage: { success: vi.fn(), error: vi.fn() },
@@ -158,6 +159,8 @@ describe("PrivacyConsentPanel", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "保存" })[0]);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/同意状态保存失败/);
+    expect(showMessage.success).not.toHaveBeenCalled();
+    expect(screen.getByText(/当前：未记录/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "关闭" }));
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
 
@@ -166,5 +169,25 @@ describe("PrivacyConsentPanel", () => {
     vi.mocked(privacyApi.list).mockResolvedValueOnce([] as never);
     render(<PrivacyConsentPanel />);
     expect(await screen.findByText("暂无可配置的授权项")).toBeInTheDocument();
+  });
+
+  it("shows error alert and keeps consented state when withdraw fails", async () => {
+    vi.mocked(privacyApi.withdraw).mockRejectedValueOnce(new Error("withdraw failed"));
+    render(<PrivacyConsentPanel />);
+    expect(await screen.findByText("学习数据分析")).toBeInTheDocument();
+
+    const dataCheckbox = screen.getAllByRole("checkbox")[1] as HTMLInputElement;
+    fireEvent.click(dataCheckbox);
+    fireEvent.click(screen.getAllByRole("button", { name: "保存" })[1]);
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "确认撤回" }));
+
+    await waitFor(() => expect(privacyApi.withdraw).toHaveBeenCalledWith("DATA_ANALYSIS"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/同意状态保存失败/);
+    expect(showMessage.success).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(screen.getByText("当前：已同意")).toBeInTheDocument();
+    expect(screen.queryByText("当前：已撤回")).not.toBeInTheDocument();
   });
 });

@@ -342,7 +342,7 @@ describe("第 11 课五步动态课堂完整交互流", () => {
     45000,
   );
 
-  it("通过 /it-technology/ml?lesson=arena 路由加载第 11 课", () => {
+  it("通过 /it-technology/ml?lesson=arena 路由加载第 11 课", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ml?lesson=arena"]}>
@@ -350,7 +350,7 @@ describe("第 11 课五步动态课堂完整交互流", () => {
       </MemoryRouter>,
     );
     expect(
-      screen.getByText(/第 11 课 · 算法竞技场/),
+      await screen.findByText(/第 11 课 · 算法竞技场/, undefined, { timeout: 5000 }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/算法世界杯：押一个会在双月牙上翻车的模型/),

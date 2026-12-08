@@ -35,7 +35,7 @@ describe("深度学习与大模型标杆课：MLP 反向传播引擎", () => {
     expect(linearEval.accuracy).toBeLessThanOrEqual(75);
   });
 
-  it("走通深度学习五步课堂（一刀切 PK → 动态画板 → 理论讲解 → 破局/训练场/Python → 小组汇报）", () => {
+  it("走通深度学习五步课堂（一刀切 PK → 动态画板 → 理论讲解 → 破局/训练场/Python → 小组汇报）", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=mlp-xor"]}>
@@ -48,7 +48,7 @@ describe("深度学习与大模型标杆课：MLP 反向传播引擎", () => {
     expect(screen.getByText("大模型内核")).toBeInTheDocument();
 
     // Step 1 -> Step 2
-    fireEvent.click(screen.getByRole("button", { name: /第 2 关 · 终极谜题/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /第 2 关 · 终极谜题/ }));
     fireEvent.click(screen.getByRole("button", { name: /带着疑问进入 ② 小组探究/ }));
     expect(screen.getByText(/单神经元参数实时调优/)).toBeInTheDocument();
 
@@ -83,7 +83,7 @@ describe("深度学习与大模型标杆课：MLP 反向传播引擎", () => {
     expect(new Set(MLP_QUIZ_QUESTIONS.map((q) => q.answer)).size).toBe(4);
   });
 
-  it("Step 1 偏置更新最高分、H=2/H=3 均通关、自创图形同步 custom 且底栏完整重置", () => {
+  it("Step 1 偏置更新最高分、H=2/H=3 均通关、自创图形同步 custom 且底栏完整重置", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=mlp-xor"]}>
@@ -92,7 +92,7 @@ describe("深度学习与大模型标杆课：MLP 反向传播引擎", () => {
     );
 
     // Step 1：切到第 2 关再切回第 1 关，初始角度不为 100% 满分；第 2 关拖动偏置更新最高分
-    fireEvent.click(screen.getByRole("button", { name: /第 2 关 · 终极谜题/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /第 2 关 · 终极谜题/ }));
     fireEvent.change(screen.getByRole("slider", { name: /平移直线偏置 b/ }), { target: { value: "0.4" } });
     expect(screen.getAllByText(/75%/).length).toBeGreaterThanOrEqual(1);
     expect(

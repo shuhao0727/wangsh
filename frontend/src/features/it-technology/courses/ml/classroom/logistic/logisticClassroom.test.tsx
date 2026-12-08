@@ -87,7 +87,7 @@ describe("机器学习第 3 课：逻辑回归与模型评估引擎", () => {
     expect(strictlyLongestCorrect).toBeLessThanOrEqual(2);
   });
 
-  it("走通第 3 课完整五步课堂（PK → 95%陷阱工作台 → 4页图解 → 双战场/实验室/Python → 小组汇报）", () => {
+  it("走通第 3 课完整五步课堂（PK → 95%陷阱工作台 → 4页图解 → 双战场/实验室/Python → 小组汇报）", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ml?lesson=logistic-eval"]}>
@@ -97,7 +97,7 @@ describe("机器学习第 3 课：逻辑回归与模型评估引擎", () => {
 
     // Step 1: 核心问题常驻锚定 + 情景引入
     expect(
-      screen.getByText(
+      await screen.findByText(
         "一个准确率高达 95% 的体检初筛模型，为什么医院依然不敢直接上线？该如何依据漏诊与误报代价定阈值？",
       ),
     ).toBeInTheDocument();

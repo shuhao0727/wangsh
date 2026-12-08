@@ -160,7 +160,7 @@ describe("第 7 课《文字接龙 & 温度采样》引擎与五步课堂", () =
     expect(strictlyShortestCorrectCount).toBe(0);
   });
 
-  it("通过 /it-technology/ai?lesson=sampling-temp 完整走通 ①→⑤ 步课堂", () => {
+  it("通过 /it-technology/ai?lesson=sampling-temp 完整走通 ①→⑤ 步课堂", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=sampling-temp"]}>
@@ -169,7 +169,7 @@ describe("第 7 课《文字接龙 & 温度采样》引擎与五步课堂", () =
     );
 
     // ① 情景引入
-    expect(screen.getByText(/为什么有时像死板复读机/)).toBeInTheDocument();
+    expect(await screen.findByText(/为什么有时像死板复读机/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "学生任务单" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /T = 0\.1 · 极低温/ }));
     fireEvent.click(screen.getByRole("button", { name: /T = 2\.2 · 超高温/ }));
@@ -236,7 +236,7 @@ describe("第 7 课《文字接龙 & 温度采样》引擎与五步课堂", () =
     expect(completeBtn).not.toBeDisabled();
   });
 
-  it("L7 关卡 1 限制 T<=0.8，且单关重置与底栏重置同步还原局部状态", () => {
+  it("L7 关卡 1 限制 T<=0.8，且单关重置与底栏重置同步还原局部状态", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=sampling-temp&step=experiment"]}>
@@ -245,7 +245,7 @@ describe("第 7 课《文字接龙 & 温度采样》引擎与五步课堂", () =
     );
 
     // 投机 T=2.2 + K=1 不得通关
-    fireEvent.change(screen.getByLabelText("关卡1TopK滑块"), { target: { value: "1" } });
+    fireEvent.change(await screen.findByLabelText("关卡1TopK滑块"), { target: { value: "1" } });
     expect(screen.queryByText(/关卡 1 已通关！/)).not.toBeInTheDocument();
 
     // 合法降温通关后再点击单关重置

@@ -7,21 +7,71 @@
 import React, { lazy } from "react";
 import { Cpu } from "lucide-react";
 import { CourseClassroomLayout } from "../../classroom/CourseClassroomLayout";
-import { ArenaLesson } from "./classroom/arena/ArenaLesson";
+import type { LessonCompletionEvidence, LessonStepKey } from "../../classroom/types";
 import { ML_CLASSROOM_LESSONS, ML_MODULE_GROUPS } from "./classroom/catalog";
-import { ClusteringLesson } from "./classroom/clustering/ClusteringLesson";
-import { DecisionTreeLesson } from "./classroom/decisionTree/DecisionTreeLesson";
-import { KnnLesson } from "./classroom/KnnLesson";
-import { LogisticLesson } from "./classroom/logistic/LogisticLesson";
-import { NaiveBayesLesson } from "./classroom/naiveBayes/NaiveBayesLesson";
-import { PcaLesson } from "./classroom/pca/PcaLesson";
-import { QLearningLesson } from "./classroom/qLearning/QLearningLesson";
-import { RecommenderLesson } from "./classroom/recommender/RecommenderLesson";
-import { RegressionLesson } from "./classroom/regression/RegressionLesson";
-import { RuleVsMlLesson } from "./classroom/ruleVsMl/RuleVsMlLesson";
-import { SvmLesson } from "./classroom/svm/SvmLesson";
+
+type LessonComponentProps = {
+  initialStep?: LessonStepKey;
+  onChangeStepUrl?: (step: LessonStepKey) => void;
+  completed: boolean;
+  onMarkComplete: (evidence?: LessonCompletionEvidence) => void;
+};
+
+type LazyLessonComponent = React.LazyExoticComponent<React.ComponentType<LessonComponentProps>>;
+
+const ArenaLesson = lazy(() =>
+  import("./classroom/arena/ArenaLesson").then((m) => ({ default: m.ArenaLesson })),
+);
+const ClusteringLesson = lazy(() =>
+  import("./classroom/clustering/ClusteringLesson").then((m) => ({ default: m.ClusteringLesson })),
+);
+const DecisionTreeLesson = lazy(() =>
+  import("./classroom/decisionTree/DecisionTreeLesson").then((m) => ({ default: m.DecisionTreeLesson })),
+);
+const KnnLesson = lazy(() =>
+  import("./classroom/KnnLesson").then((m) => ({ default: m.KnnLesson })),
+);
+const LogisticLesson = lazy(() =>
+  import("./classroom/logistic/LogisticLesson").then((m) => ({ default: m.LogisticLesson })),
+);
+const NaiveBayesLesson = lazy(() =>
+  import("./classroom/naiveBayes/NaiveBayesLesson").then((m) => ({ default: m.NaiveBayesLesson })),
+);
+const PcaLesson = lazy(() =>
+  import("./classroom/pca/PcaLesson").then((m) => ({ default: m.PcaLesson })),
+);
+const QLearningLesson = lazy(() =>
+  import("./classroom/qLearning/QLearningLesson").then((m) => ({ default: m.QLearningLesson })),
+);
+const RecommenderLesson = lazy(() =>
+  import("./classroom/recommender/RecommenderLesson").then((m) => ({ default: m.RecommenderLesson })),
+);
+const RegressionLesson = lazy(() =>
+  import("./classroom/regression/RegressionLesson").then((m) => ({ default: m.RegressionLesson })),
+);
+const RuleVsMlLesson = lazy(() =>
+  import("./classroom/ruleVsMl/RuleVsMlLesson").then((m) => ({ default: m.RuleVsMlLesson })),
+);
+const SvmLesson = lazy(() =>
+  import("./classroom/svm/SvmLesson").then((m) => ({ default: m.SvmLesson })),
+);
 
 const LegacyLearningArchive = lazy(() => import("./LegacyLearningArchive"));
+
+const ML_LESSON_COMPONENTS: Record<string, LazyLessonComponent> = {
+  "rule-vs-ml": RuleVsMlLesson,
+  "regression-gd": RegressionLesson,
+  "logistic-eval": LogisticLesson,
+  "naive-bayes": NaiveBayesLesson,
+  "decision-tree-ensemble": DecisionTreeLesson,
+  svm: SvmLesson,
+  "kmeans-dbscan": ClusteringLesson,
+  pca: PcaLesson,
+  "q-learning": QLearningLesson,
+  recommender: RecommenderLesson,
+  knn: KnnLesson,
+  arena: ArenaLesson,
+};
 
 interface MLLearningPageProps {
   embedded?: boolean;
@@ -38,128 +88,9 @@ const MLLearningPage: React.FC<MLLearningPageProps> = ({ embedded = false }) => 
     defaultLessonId="rule-vs-ml"
     embedded={embedded}
     renderLesson={({ lesson, initialStep, onChangeStepUrl, completed, onMarkComplete }) => {
-      if (lesson.id === "rule-vs-ml") {
-        return (
-          <RuleVsMlLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "regression-gd") {
-        return (
-          <RegressionLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "logistic-eval") {
-        return (
-          <LogisticLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "naive-bayes") {
-        return (
-          <NaiveBayesLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "decision-tree-ensemble") {
-        return (
-          <DecisionTreeLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "svm") {
-        return (
-          <SvmLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "kmeans-dbscan") {
-        return (
-          <ClusteringLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "pca") {
-        return (
-          <PcaLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "q-learning") {
-        return (
-          <QLearningLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "recommender") {
-        return (
-          <RecommenderLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "knn") {
-        return (
-          <KnnLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "arena") {
-        return (
-          <ArenaLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
+      const LessonComponent = ML_LESSON_COMPONENTS[lesson.id] ?? RuleVsMlLesson;
       return (
-        <RuleVsMlLesson
+        <LessonComponent
           initialStep={initialStep}
           onChangeStepUrl={onChangeStepUrl}
           completed={completed}

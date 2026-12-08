@@ -8,7 +8,7 @@
  *   就在懒加载路由里。改成运行时按需注入后，首屏静态请求归零。
  *
  * 设计要点：
- *   1. **不进首屏**：`index.html` 不再引用任何 CDN 脚本，只有字体样式表。
+ *   1. **不进首屏**：`index.html` 不再引用任何 CDN 脚本或外链字体样式。
  *   2. **组内串行、组间独立**：同一组按依赖顺序加载，前一个失败后续不再请求，
  *      不会因为 Mermaid 挂了连累 KaTeX。
  *   3. **可等待**：`ensureContentRuntime(name)` 返回 Promise，组件可以选择 await
@@ -88,15 +88,15 @@ const markRuntimeFailed = (name: ContentRuntimeName) => (window: RuntimeWindow) 
  * 是 ESM，用传统 script 加载会抛 "Cannot use import statement outside a module"。
  */
 const RUNTIME_ASSETS: Record<ContentRuntimeName, readonly RuntimeAsset[]> = {
-  // 公式渲染：katex 核心 + auto-render 扩展
+  // 公式渲染：katex 核心 + auto-render 扩展（与 package.json 打包 CSS 版本对齐）
   katex: [
     {
-      src: "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js",
-      integrity: "sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg",
+      src: "https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/katex.min.js",
+      integrity: "sha384-CwjPRVHTvLiMBFjEoij+QZViMV5rhTOIp7CJzl24JEqpRDA1sJFHVXXLURktbYYp",
     },
     {
-      src: "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js",
-      integrity: "sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk",
+      src: "https://cdn.jsdelivr.net/npm/katex@0.16.47/dist/contrib/auto-render.min.js",
+      integrity: "sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz",
       onReady: (window) => {
         window.__katexAutoRenderReady = true;
       },
@@ -105,11 +105,11 @@ const RUNTIME_ASSETS: Record<ContentRuntimeName, readonly RuntimeAsset[]> = {
   // 代码高亮
   highlight: [
     {
-      src: "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js",
-      integrity: "sha384-F/bZzf7p3Joyp5psL90p/p89AZJsndkSoGwRpXcZhleCWhd8SnRuoYo4d0yirjJp",
+      src: "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.12.0/build/highlight.min.js",
+      integrity: "sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTMVq24MBix",
     },
   ],
-  // 流程图（体积最大，必须延后）
+  // 流程图（体积最大，必须延后；保留 11.x 最终稳定版以避免 12.x 体积暴增与默认布局变化）
   mermaid: [
     {
       src: "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js",
@@ -123,12 +123,12 @@ const RUNTIME_ASSETS: Record<ContentRuntimeName, readonly RuntimeAsset[]> = {
       integrity: "sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i",
     },
     {
-      src: "https://cdn.jsdelivr.net/npm/markmap-lib@0.18.12/dist/browser/index.iife.js",
-      integrity: "sha384-ZlXKtR0wcZqxEYI8i3TPFFiOJR1MEdIzdVvnhSOonCrPsBup4dnkRw49FeYhfsHF",
+      src: "https://cdn.jsdelivr.net/npm/markmap-lib@0.18.13/dist/browser/index.iife.js",
+      integrity: "sha384-JKnEtz0ZYvRBC6U0aZnI0CWdeSvVTZmNYxtIwii4PHiIu6lA5pPjFhAs9WCcXG11",
     },
     {
-      src: "https://cdn.jsdelivr.net/npm/markmap-view@0.18.12/dist/browser/index.js",
-      integrity: "sha384-p+gyhsDIg0RmvIKRr9BBGSyJ9NDDkiFsbilRwdZd20Q8mUL2v7e8+orY4pvTV52w",
+      src: "https://cdn.jsdelivr.net/npm/markmap-view@0.18.13/dist/browser/index.js",
+      integrity: "sha384-Q/2tZwevUze9XwrrDHllMasqmUjcfgDdcfZjt49+16fHY5TOHnFgUajUJ6klTKml",
     },
   ],
 };
@@ -140,8 +140,7 @@ const injected = new Set<string>();
 
 const injectScript = (asset: RuntimeAsset): Promise<void> =>
   new Promise<void>((resolve, reject) => {
-    // index.html 里仍保留 KaTeX/highlight 的 defer 脚本（公式与代码块是首屏刚需），
-    // 这时同一 src 已经存在，不能重复注入，只能等它自己加载完。
+    // 若已有同一 src 的非本模块静态脚本，直接等待它加载完成，避免重复注入请求。
     const existing = document.querySelector<HTMLScriptElement>(`script[src="${asset.src}"]`);
     if (existing && !existing.dataset.wsContentRuntime) {
       if (existing.dataset.wsRuntimeSettled === "true") {

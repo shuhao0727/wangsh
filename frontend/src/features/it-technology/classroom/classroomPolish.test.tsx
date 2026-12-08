@@ -29,6 +29,25 @@ describe("五步课堂精修公共底座", () => {
     ).toBeInTheDocument();
   });
 
+  it("LessonHeaderBar 在窄桌面下允许换行并保持右侧操作区右对齐", () => {
+    render(
+      <LessonHeaderBar
+        step="intro"
+        onSelectStep={vi.fn()}
+        projectorMode={false}
+        onToggleProjector={vi.fn()}
+        rightSlot={<span data-testid="lesson-badge">第 0 课</span>}
+      />,
+    );
+    const nav = screen.getByRole("navigation", { name: "五步课堂流程" });
+    const header = nav.parentElement;
+    expect(header?.tagName).toBe("HEADER");
+    expect(header?.className).toContain("flex-wrap");
+    expect(header?.className).toContain("min-h-14");
+    expect(nav.className).toContain("max-w-full");
+    expect(screen.getByTestId("lesson-badge").parentElement?.className).toContain("ml-auto");
+  });
+
   it("LabLogCompareStrip 在记录不足 2 组时提示控制变量，≥2 组时计算准确 Δ 差值", () => {
     const { rerender } = render(
       <LabLogCompareStrip

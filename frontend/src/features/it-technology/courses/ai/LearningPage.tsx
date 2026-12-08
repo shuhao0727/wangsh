@@ -6,19 +6,63 @@
 import React, { lazy } from "react";
 import { Brain } from "lucide-react";
 import { CourseClassroomLayout } from "../../classroom/CourseClassroomLayout";
+import type { LessonCompletionEvidence, LessonStepKey } from "../../classroom/types";
 import { AI_CLASSROOM_LESSONS, AI_MODULE_GROUPS } from "./classroom/catalog";
-import { AiSafetyLesson } from "./classroom/aiSafety/AiSafetyLesson";
-import { BackpropLesson } from "./classroom/backprop/BackpropLesson";
-import { CnnLesson } from "./classroom/cnn/CnnLesson";
-import { DiffusionLesson } from "./classroom/diffusion/DiffusionLesson";
-import { LlmCotLesson } from "./classroom/llmCot/LlmCotLesson";
-import { MlpLesson } from "./classroom/MlpLesson";
-import { MlToDlLesson } from "./classroom/mlToDl/MlToDlLesson";
-import { SamplingTempLesson } from "./classroom/samplingTemp/SamplingTempLesson";
-import { SelfAttentionLesson } from "./classroom/selfAttention/SelfAttentionLesson";
-import { TokenEmbedLesson } from "./classroom/tokenEmbed/TokenEmbedLesson";
+
+type LessonComponentProps = {
+  initialStep?: LessonStepKey;
+  onChangeStepUrl?: (step: LessonStepKey) => void;
+  completed: boolean;
+  onMarkComplete: (evidence?: LessonCompletionEvidence) => void;
+};
+
+type LazyLessonComponent = React.LazyExoticComponent<React.ComponentType<LessonComponentProps>>;
+
+const AiSafetyLesson = lazy(() =>
+  import("./classroom/aiSafety/AiSafetyLesson").then((m) => ({ default: m.AiSafetyLesson })),
+);
+const BackpropLesson = lazy(() =>
+  import("./classroom/backprop/BackpropLesson").then((m) => ({ default: m.BackpropLesson })),
+);
+const CnnLesson = lazy(() =>
+  import("./classroom/cnn/CnnLesson").then((m) => ({ default: m.CnnLesson })),
+);
+const DiffusionLesson = lazy(() =>
+  import("./classroom/diffusion/DiffusionLesson").then((m) => ({ default: m.DiffusionLesson })),
+);
+const LlmCotLesson = lazy(() =>
+  import("./classroom/llmCot/LlmCotLesson").then((m) => ({ default: m.LlmCotLesson })),
+);
+const MlpLesson = lazy(() =>
+  import("./classroom/MlpLesson").then((m) => ({ default: m.MlpLesson })),
+);
+const MlToDlLesson = lazy(() =>
+  import("./classroom/mlToDl/MlToDlLesson").then((m) => ({ default: m.MlToDlLesson })),
+);
+const SamplingTempLesson = lazy(() =>
+  import("./classroom/samplingTemp/SamplingTempLesson").then((m) => ({ default: m.SamplingTempLesson })),
+);
+const SelfAttentionLesson = lazy(() =>
+  import("./classroom/selfAttention/SelfAttentionLesson").then((m) => ({ default: m.SelfAttentionLesson })),
+);
+const TokenEmbedLesson = lazy(() =>
+  import("./classroom/tokenEmbed/TokenEmbedLesson").then((m) => ({ default: m.TokenEmbedLesson })),
+);
 
 const LegacyLearningArchive = lazy(() => import("./LegacyLearningArchive"));
+
+const AI_LESSON_COMPONENTS: Record<string, LazyLessonComponent> = {
+  "ml-to-dl": MlToDlLesson,
+  "mlp-xor": MlpLesson,
+  "backprop-act": BackpropLesson,
+  "cnn-vision": CnnLesson,
+  diffusion: DiffusionLesson,
+  "token-embedding": TokenEmbedLesson,
+  "self-attention": SelfAttentionLesson,
+  "sampling-temp": SamplingTempLesson,
+  "llm-cot": LlmCotLesson,
+  "ai-safety": AiSafetyLesson,
+};
 
 interface AILearningPageProps {
   embedded?: boolean;
@@ -35,98 +79,9 @@ const AILearningPage: React.FC<AILearningPageProps> = ({ embedded = false }) => 
     defaultLessonId="ml-to-dl"
     embedded={embedded}
     renderLesson={({ lesson, initialStep, onChangeStepUrl, completed, onMarkComplete }) => {
-      if (lesson.id === "mlp-xor") {
-        return (
-          <MlpLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "backprop-act") {
-        return (
-          <BackpropLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "cnn-vision") {
-        return (
-          <CnnLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "diffusion") {
-        return (
-          <DiffusionLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "token-embedding") {
-        return (
-          <TokenEmbedLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "self-attention") {
-        return (
-          <SelfAttentionLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "sampling-temp") {
-        return (
-          <SamplingTempLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "llm-cot") {
-        return (
-          <LlmCotLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
-      if (lesson.id === "ai-safety") {
-        return (
-          <AiSafetyLesson
-            initialStep={initialStep}
-            onChangeStepUrl={onChangeStepUrl}
-            completed={completed}
-            onMarkComplete={onMarkComplete}
-          />
-        );
-      }
+      const LessonComponent = AI_LESSON_COMPONENTS[lesson.id] ?? MlToDlLesson;
       return (
-        <MlToDlLesson
+        <LessonComponent
           initialStep={initialStep}
           onChangeStepUrl={onChangeStepUrl}
           completed={completed}

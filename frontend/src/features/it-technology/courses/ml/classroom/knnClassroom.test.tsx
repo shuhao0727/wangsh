@@ -270,18 +270,18 @@ describe("KNN 高中选修课核心引擎（真实超参数 + 混淆矩阵 + 沙
     expect(screen.getByRole("button", { name: "6D 全部" })).toBeDisabled();
   });
 
-  it("默认入口进入第 0 课序章，而不是跳过到 KNN", () => {
+  it("默认入口进入第 0 课序章，而不是跳过到 KNN", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ml"]}>
         <MLLearningPage />
       </MemoryRouter>,
     );
-    expect(screen.getByText(/你随手画一颗爱心/)).toBeInTheDocument();
+    expect(await screen.findByText(/你随手画一颗爱心/)).toBeInTheDocument();
   });
 
 describe("左分类目录 + 右游戏化五步课堂完整体验", () => {
-  it("走通人机 PK 赛 → 数据侦探与清晰度分 → 理论讲解 → 攻防游戏/实验室/Python → 小组汇报", () => {
+  it("走通人机 PK 赛 → 数据侦探与清晰度分 → 理论讲解 → 攻防游戏/实验室/Python → 小组汇报", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ml?lesson=knn"]}>
@@ -297,7 +297,7 @@ describe("左分类目录 + 右游戏化五步课堂完整体验", () => {
 
     // 1. 情景引入：核心问题常驻 + 人机盲测 PK 赛打第 1 题
     expect(
-      screen.getByText(
+      await screen.findByText(
         "只看身边最近的几位同学就能预测新同学的运动类型——邻居数 K、特征选择和单位量纲里，哪一项最容易让 KNN 翻车？",
       ),
     ).toBeInTheDocument();

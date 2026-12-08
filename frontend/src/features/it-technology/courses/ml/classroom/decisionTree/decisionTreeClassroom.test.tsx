@@ -73,7 +73,7 @@ describe("机器学习第 5 课：决策树与集成学习引擎", () => {
     expect(strictlyLongestCount).toBeLessThanOrEqual(2);
   });
 
-  it("走通第 5 课完整五步课堂（PK → 瓜园工作台/森林 → 4页图解 → 剪枝/集成双关卡/实验室/Python → 汇报）", () => {
+  it("走通第 5 课完整五步课堂（PK → 瓜园工作台/森林 → 4页图解 → 剪枝/集成双关卡/实验室/Python → 汇报）", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ml?lesson=decision-tree-ensemble"]}>
@@ -83,7 +83,7 @@ describe("机器学习第 5 课：决策树与集成学习引擎", () => {
 
     // Step 1
     expect(
-      screen.getByText(
+      await screen.findByText(
         "单棵决策树越深越容易死背噪点，把许多棵「各有短板」的树组队成森林或接力提升，为什么反倒能提高泛化能力？",
       ),
     ).toBeInTheDocument();
@@ -146,7 +146,7 @@ describe("机器学习第 5 课：决策树与集成学习引擎", () => {
     expect(screen.getByRole("button", { name: /自由 Python 试验场/ })).toBeInTheDocument();
   });
 
-  it("KaTeX 公式无错渲染、按需提示弹卡可展开、无残留离线术语且 Step 5 完成按钮默认可点", () => {
+  it("KaTeX 公式无错渲染、按需提示弹卡可展开、无残留离线术语且 Step 5 完成按钮默认可点", async () => {
     localStorage.clear();
     const { container } = render(
       <MemoryRouter initialEntries={["/it-technology/ml?lesson=decision-tree-ensemble"]}>
@@ -155,7 +155,7 @@ describe("机器学习第 5 课：决策树与集成学习引擎", () => {
     );
 
     // Step 3: 验证 4 页公式与独立弹卡
-    fireEvent.click(screen.getByRole("button", { name: /进入 ② 小组探究/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /进入 ② 小组探究/ }));
     fireEvent.click(screen.getByRole("button", { name: /进入 ③ 理论讲解/ }));
 
     expect(container.querySelectorAll(".katex").length).toBeGreaterThan(0);

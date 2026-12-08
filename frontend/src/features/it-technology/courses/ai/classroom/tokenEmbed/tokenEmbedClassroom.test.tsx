@@ -51,7 +51,7 @@ describe("第 5 课《Token 分词 & 词向量》引擎与五步课堂", () => {
     expect(new Set(TOKEN_EMBED_QUIZ_QUESTIONS.map((q) => q.answer)).size).toBe(4);
   });
 
-  it("通过 /it-technology/ai?lesson=token-embedding 走通全 5 步课堂", () => {
+  it("通过 /it-technology/ai?lesson=token-embedding 走通全 5 步课堂", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=token-embedding"]}>
@@ -60,7 +60,7 @@ describe("第 5 课《Token 分词 & 词向量》引擎与五步课堂", () => {
     );
 
     expect(
-      screen.getByText(
+      await screen.findByText(
         "连「strawberry 里有几个 r」都能数错的大模型，是怎么把句子拆成 Token 并在高维词向量空间里做语义推理的？",
       ),
     ).toBeInTheDocument();
@@ -118,7 +118,7 @@ describe("第 5 课《Token 分词 & 词向量》引擎与五步课堂", () => {
     }
   });
 
-  it("Step 1 挂载不触发 Step 4 通关、真实遮罩动态揭示，且支持单引号沙箱注入与状态解绑重置", () => {
+  it("Step 1 挂载不触发 Step 4 通关、真实遮罩动态揭示，且支持单引号沙箱注入与状态解绑重置", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=token-embedding"]}>
@@ -126,7 +126,7 @@ describe("第 5 课《Token 分词 & 词向量》引擎与五步课堂", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/大模型真实视野已遮罩/)).toBeInTheDocument();
+    expect(await screen.findByText(/大模型真实视野已遮罩/)).toBeInTheDocument();
     expect(localStorage.getItem("wangsh_ai_token_embed_classroom_v1")).not.toContain('"analogyRoyaltyWon":true');
 
     fireEvent.click(screen.getByRole("button", { name: /unhappiness/ }));

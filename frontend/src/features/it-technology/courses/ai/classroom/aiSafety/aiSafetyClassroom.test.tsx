@@ -145,7 +145,7 @@ describe("第 9 课《AI 边界：幻觉、偏见与安全》引擎与五步课�
     checkMinLabelGap(true);
   });
 
-  it("通过 /it-technology/ai?lesson=ai-safety 走通全 5 步课堂并完成双挑战与微检验", () => {
+  it("通过 /it-technology/ai?lesson=ai-safety 走通全 5 步课堂并完成双挑战与微检验", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=ai-safety"]}>
@@ -154,7 +154,7 @@ describe("第 9 课《AI 边界：幻觉、偏见与安全》引擎与五步课�
     );
 
     // ① 情景引入
-    expect(screen.getByText(/别盲信高置信徽章/)).toBeInTheDocument();
+    expect(await screen.findByText(/别盲信高置信徽章/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "学生任务单" })).toBeInTheDocument();
 
     const hallucBtns = screen.getAllByRole("button", { name: "判为：高置信幻觉" });
@@ -263,7 +263,7 @@ describe("第 9 课《AI 边界：幻觉、偏见与安全》引擎与五步课�
     unmountBar();
   });
 
-  it("L9 底栏重置同步清空挑战局部选择并使草稿与台账联动", () => {
+  it("L9 底栏重置同步清空挑战局部选择并使草稿与台账联动", async () => {
     localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/it-technology/ai?lesson=ai-safety&step=experiment"]}>
@@ -271,7 +271,7 @@ describe("第 9 课《AI 边界：幻觉、偏见与安全》引擎与五步课�
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /平衡重采样 \(Rebalance\)/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /平衡重采样 \(Rebalance\)/ }));
     expect(screen.getByText(/挑战 1 通关！/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /B\. 偏见指标与安全护栏实验室/ }));

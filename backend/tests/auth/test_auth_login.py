@@ -445,7 +445,7 @@ def test_settings_rejects_dev_quick_login_in_production():
             "SECRET_KEY": "a" * 32,
             "POSTGRES_PASSWORD": "pw",
             "SUPER_ADMIN_PASSWORD": "pw",
-            "AGENT_API_KEY_ENCRYPTION_KEY": "key",
+            "AGENT_API_KEY_ENCRYPTION_KEY": "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
         },
     ):
         try:

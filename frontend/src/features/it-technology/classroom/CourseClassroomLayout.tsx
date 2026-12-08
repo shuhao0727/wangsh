@@ -464,14 +464,26 @@ export const CourseClassroomLayout: React.FC<CourseClassroomLayoutProps> = ({
           </div>
         )}
         {activeLesson.status === "ready" ? (
-          renderLesson({
-            lesson: activeLesson,
-            initialStep: stepParam,
-            onChangeStepUrl: updateStepUrl,
-            completed: Boolean(completedLessons[activeLesson.id]),
-            onMarkComplete: (evidence?: LessonCompletionEvidence) =>
-              void markLessonComplete(activeLesson.id, evidence),
-          })
+          <Suspense
+            fallback={
+              <div
+                className="flex min-h-0 flex-1 items-center justify-center bg-[var(--ws-color-bg)] text-sm text-[var(--ws-color-text-secondary)]"
+                role="status"
+                aria-label="正在加载互动课堂"
+              >
+                正在加载本课内容...
+              </div>
+            }
+          >
+            {renderLesson({
+              lesson: activeLesson,
+              initialStep: stepParam,
+              onChangeStepUrl: updateStepUrl,
+              completed: Boolean(completedLessons[activeLesson.id]),
+              onMarkComplete: (evidence?: LessonCompletionEvidence) =>
+                void markLessonComplete(activeLesson.id, evidence),
+            })}
+          </Suspense>
         ) : (
           <PlannedLessonView
             lesson={activeLesson}
