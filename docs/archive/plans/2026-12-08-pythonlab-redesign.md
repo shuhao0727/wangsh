@@ -1,8 +1,10 @@
 # PythonLab 全面重设计实施计划
 
-> 状态：active
+> 状态：archived
 > Owner：pythonlab
 > 最近更新：2026-12-08
+> 归档日期：2026-12-08
+> 归档说明：Phase 1 + Phase 2 改造及教科版升级已全量并入 `main`（`493038ff`..`90657195`）并通过门禁与双浏览器联调，待随后续正式版本发布后关闭台账关联项；详见[项目整理台账](../../plans/project-consolidation.md)。
 
 ## 当前状态
 
@@ -11,14 +13,14 @@
 - 当前阶段：**Phase 1 + Phase 2 全部改造与门禁验证已完成（已提交至 `feat/pythonlab-redesign`，待合入 `main` 与 4 镜像发布）**
 - 下一步：审阅分支提交历史，按授权合入 `main` 并执行 4 镜像发布与线上旧沙箱退役清理
 - 阻塞项：无
-- 关联台账项：[项目整理台账](project-consolidation.md) 中的 `PYLAB-01` / `PYLAB-02` / `PYLAB-NET-01` / `SOCKET-01` / `B-1` 及已下线沙箱历史项均已在当前分支完成本地改造（待合入与部署后关闭）
+- 关联台账项：[项目整理台账](../../plans/project-consolidation.md) 中的 `PYLAB-01` / `PYLAB-02` / `PYLAB-NET-01` / `SOCKET-01` / `B-1` 及已下线沙箱历史项均已在当前分支完成本地改造（待合入与部署后关闭）
 
 ---
 
 ## 一、重构目标与已确认决策
 
 ### 1.1 核心定位与收益
-- **定位**：面向高中信息科技课堂的**纯浏览器在线 Python 编程与执行可视化工作台**，遵循全站 C1 玉露清岚浅色设计语言（[COLORS.md](../../frontend/src/styles/COLORS.md)），**不新增第三方 npm 依赖**。
+- **定位**：面向高中信息科技课堂的**纯浏览器在线 Python 编程与执行可视化工作台**，遵循全站 C1 玉露清岚浅色设计语言（[COLORS.md](../../../frontend/src/styles/COLORS.md)），**不新增第三方 npm 依赖**。
 - **量化目标**：
   - 前端体量从旧版 158 个文件 / 26,037 行收敛至 ~30 个文件 / ~5,000 行（减少约 80%），并卸载不再使用的 `@hpcc-js/wasm`。
   - 统一全站 Pyodide Worker 与 Monaco 编辑器底座，解除 ML / AI / Agents 课堂、会考操作题、管理端对旧 `pythonLab/` 内部文件的耦合。
@@ -39,20 +41,20 @@
 开工前已逐项核对全仓依赖与构建/安全合同，Phase 1/2 须严格遵守以下 6 条约束：
 
 1. **无 `SharedArrayBuffer` 环境下的 `input()` 三层兼容**：
-   - 核查 [gateway/Caddyfile](../../gateway/Caddyfile)、[frontend/caddy/Caddyfile.prod](../../frontend/caddy/Caddyfile.prod) 与 [vite.config.ts](../../frontend/vite.config.ts) 可知，线上与开发均未启用 COEP 头，且学校 HTTP 局域网非安全上下文中 `window.crossOriginIsolated` 为 `false`。
+   - 核查 [gateway/Caddyfile](../../../gateway/Caddyfile)、[frontend/caddy/Caddyfile.prod](../../../frontend/caddy/Caddyfile.prod) 与 [vite.config.ts](../../../frontend/vite.config.ts) 可知，线上与开发均未启用 COEP 头，且学校 HTTP 局域网非安全上下文中 `window.crossOriginIsolated` 为 `false`。
    - **对策**：① 预设多行测试输入队列（run 与 trace 均优先消费）；② 若环境支持 `SharedArrayBuffer` 则自动走 `Atomics.wait` 真阻塞输入；③ 无 SAB 时 Worker 抛出专用输入哨兵返回 `{ type: "needInput", prompt, consumedCount }`，终端读取用户输入后追加队列并固定当次随机会话种子静默续跑，保证普通运行与单步时间轴均支持实时 `input()`。
 2. **3 处站内外部模块跨界依赖旧 `pythonLab/`**：
-   - [PyodideLabEngine.ts](../../frontend/src/features/it-technology/lab/PyodideLabEngine.ts) 与 [PythonExamRunner.tsx](../../frontend/src/pages/ITTechnology/itExam/PythonExamRunner.tsx) 直接引入旧 `pyodideRunner.worker.ts`。
-   - [PythonArenaShell.tsx](../../frontend/src/features/it-technology/classroom/PythonArenaShell.tsx) 与 [KnnPythonArena.tsx](../../frontend/src/features/it-technology/courses/ml/classroom/KnnPythonArena.tsx) 直接引入旧 `LazyMonacoPythonEditor`。
-   - [AgentConfigModal.tsx](../../frontend/src/pages/Admin/ITTechnology/components/AgentConfigModal.tsx) 直接引入旧 `pythonlabCodeApi`。
+   - [PyodideLabEngine.ts](../../../frontend/src/features/it-technology/lab/PyodideLabEngine.ts) 与 [PythonExamRunner.tsx](../../../frontend/src/pages/ITTechnology/itExam/PythonExamRunner.tsx) 直接引入旧 `pyodideRunner.worker.ts`。
+   - [PythonArenaShell.tsx](../../../frontend/src/features/it-technology/classroom/PythonArenaShell.tsx) 与 [KnnPythonArena.tsx](../../../frontend/src/features/it-technology/courses/ml/classroom/KnnPythonArena.tsx) 直接引入旧 `LazyMonacoPythonEditor`。
+   - [AgentConfigModal.tsx](../../../frontend/src/pages/Admin/ITTechnology/components/AgentConfigModal.tsx) 直接引入旧 `pythonlabCodeApi`。
    - **对策**：Step 1.1 先把上述 3 项抽离到公共层（`src/lib/python/`、`src/components/python/`、`src/services/pythonlab.ts`）并保持 100% 协议兼容，全部迁移并验证无回归后再删除旧目录。
 3. **`ui-audit.mjs` 对 `.ts` 像素字面量的正则审计**：
-   - [ui-audit.mjs](../../frontend/scripts/ui-audit.mjs) 会扫描所有 `.ts/.tsx/.css` 中的 `width|height|padding|margin|gap|top|left|borderRadius: <数字>`。
+   - [ui-audit.mjs](../../../frontend/scripts/ui-audit.mjs) 会扫描所有 `.ts/.tsx/.css` 中的 `width|height|padding|margin|gap|top|left|borderRadius: <数字>`。
    - **对策**：流程图几何布局数据结构改用 `boxW`、`boxH`、`padX`、`padY`、`vSpace`、`hSpace`、`cornerR` 等非触发词字段；组件样式统一使用 Tailwind 间距类与 `--ws-*` token，保证新模块 `ui-audit` 新增命中为 `0`。
 4. **卸载 `@hpcc-js/wasm` 联动构建预算合同**：
-   - 卸载 `@hpcc-js/wasm` 并移除 [vite.config.ts](../../frontend/vite.config.ts) 中的 `graphviz-vendor` chunk 时，必须同步更新 [bundle-budget-lib.mjs](../../frontend/scripts/bundle-budget-lib.mjs) 及其单元测试，保证 `npm run test:scripts` 与 `npm run build:check` 通过。
+   - 卸载 `@hpcc-js/wasm` 并移除 [vite.config.ts](../../../frontend/vite.config.ts) 中的 `graphviz-vendor` chunk 时，必须同步更新 [bundle-budget-lib.mjs](../../../frontend/scripts/bundle-budget-lib.mjs) 及其单元测试，保证 `npm run test:scripts` 与 `npm run build:check` 通过。
 5. **Phase 1 / Phase 2 CI 与烟测边界**：
-   - 现有 `.github/workflows/pr-pythonlab-*-gate.yml` 与 [workflow-contracts.test.mjs](../../scripts/workflow-contracts.test.mjs) 强绑定后端沙箱与旧浏览器烟测脚本。
+   - 现有 `.github/workflows/pr-pythonlab-*-gate.yml` 与 [workflow-contracts.test.mjs](../../../scripts/workflow-contracts.test.mjs) 强绑定后端沙箱与旧浏览器烟测脚本。
    - **对策**：Phase 1 不触碰后端沙箱、`docker-compose*.yml` 与发布脚本合同，但同步更新前端烟测以适配新工作台；Phase 2 再成套退役旧沙箱接口、Docker 镜像、Compose 配置与旧 PR Gate 工作流。
 6. **旧案例链接向后兼容**：
    - 保留旧 ID 别名映射（如 `seq_basic`、`loops`、`algorithm_binary_search` 等）重定向到对应新课标案例，避免既有教案或书签返回 404。
@@ -109,7 +111,7 @@ frontend/src/
 - **时间轴追踪器（`pythonTracerSource.ts`）**：仅追踪 `co_filename == "<main>"` 用户帧；捕获 `call` / `line` / `return` / `exception` 并补录模块末态；`id(obj)` 堆对象池防循环引用并标识列表共享引用；步数上限 `2000`、集合展示上限 `50`、字符串截断 `200` 字符；每步记录 `stdoutOffset` 支持时间轴回退时终端输出同步回退。
 - **内存与数据结构可视化（`MemoryVisualizer.tsx`）**：区分全局帧与递归栈帧、高亮本步变更变量；`list`/`tuple` 绘制带下标格子，并结合 AST `Subscript` 分析与常见索引命名（`i/j/k/left/right/mid/low/high`）在格子下方渲染指针箭头；`dict` 渲染键值双列卡；Monaco 行尾同步展示当行变量微标。
 - **教材规范流程图（`pythonAstFlowSource.ts` + `flowchart/layout.ts`）**：`350ms` 防抖由浏览器 Worker 内 Python `ast.parse` 生成，取代旧版 `/syntax/check` 与 `/flow/parse` 后端轮询；按 GB/T 1526 区分圆角起止框、平行四边形输入输出框、菱形判断框（`是 / 否`）、矩形处理框与子程序框；`for/while` 统一左侧外包回路，`elif` 阶梯排布；支持多函数视角切换、单步自动跟切、防白屏降级与 SVG/PNG 导出。
-- **三预设布局与交互细节**：PythonLab 作为全屏独立路由（默认从信息科技目录新标签页打开，顶栏左侧保留返回目录入口），提供「标准教学（左侧 52% 为上代码 64% + 下终端 36%，右侧 48% 独占全高自动流程图，支持切换内存与变量 / 上下同看）」「投屏演示（自动放大字号、左侧代码与终端 + 右侧全高流程图）」「专注编程（全宽上代码 + 下终端，隐藏右侧流程图）」；调试控制按钮严格遵守 [CLAUDE.md](../../CLAUDE.md) 使用原生 `title` 与 `aria-label`；工作台占满单屏高度，不出现外层与内部双滚动条。
+- **三预设布局与交互细节**：PythonLab 作为全屏独立路由（默认从信息科技目录新标签页打开，顶栏左侧保留返回目录入口），提供「标准教学（左侧 52% 为上代码 64% + 下终端 36%，右侧 48% 独占全高自动流程图，支持切换内存与变量 / 上下同看）」「投屏演示（自动放大字号、左侧代码与终端 + 右侧全高流程图）」「专注编程（全宽上代码 + 下终端，隐藏右侧流程图）」；调试控制按钮严格遵守 [CLAUDE.md](../../../CLAUDE.md) 使用原生 `title` 与 `aria-label`；工作台占满单屏高度，不出现外层与内部双滚动条。
 
 ### 3.3 高中信息科技 5 大模块 17 案例
 1. **顺序与输入输出**：变量与元组交换、BMI 体质指数计算（`input`）、摄氏华氏温度换算。
@@ -123,18 +125,18 @@ frontend/src/
 ## 四、分期实施路线
 
 ### Phase 1：前端工作台重做与旧前端清理（优先实施）
-- **Step 1.1 · 共享底座抽离**：建立 `lib/python/`、`components/python/` 与 `services/pythonlab.ts`；将 [PyodideLabEngine.ts](../../frontend/src/features/it-technology/lab/PyodideLabEngine.ts)、[PythonExamRunner.tsx](../../frontend/src/pages/ITTechnology/itExam/PythonExamRunner.tsx)、[PythonArenaShell.tsx](../../frontend/src/features/it-technology/classroom/PythonArenaShell.tsx)、[KnnPythonArena.tsx](../../frontend/src/features/it-technology/courses/ml/classroom/KnnPythonArena.tsx) 与 [AgentConfigModal.tsx](../../frontend/src/pages/Admin/ITTechnology/components/AgentConfigModal.tsx) 迁移至新公共底座并验证单测通过。
+- **Step 1.1 · 共享底座抽离**：建立 `lib/python/`、`components/python/` 与 `services/pythonlab.ts`；将 [PyodideLabEngine.ts](../../../frontend/src/features/it-technology/lab/PyodideLabEngine.ts)、[PythonExamRunner.tsx](../../../frontend/src/pages/ITTechnology/itExam/PythonExamRunner.tsx)、[PythonArenaShell.tsx](../../../frontend/src/features/it-technology/classroom/PythonArenaShell.tsx)、[KnnPythonArena.tsx](../../../frontend/src/features/it-technology/courses/ml/classroom/KnnPythonArena.tsx) 与 [AgentConfigModal.tsx](../../../frontend/src/pages/Admin/ITTechnology/components/AgentConfigModal.tsx) 迁移至新公共底座并验证单测通过。
 - **Step 1.2 · 执行与时间轴引擎**：实现 `pythonTracerSource.ts`、`pythonAstFlowSource.ts`、`errorTranslator.ts` 与 `usePythonEngine.ts`，补齐三层 `input()`、步数与时间熔断、错误翻译单测。
 - **Step 1.3 · 可视化与自动流程图**：实现 `MemoryVisualizer.tsx`、`TraceTimelineBar.tsx`、`flowchart/layout.ts`、`FlowchartSvg.tsx` 及全覆盖单测。
-- **Step 1.4 · 终端、案例库、AI 助教与工作台总装**：实现 `PythonTerminalPanel.tsx`（含搜索与预设输入）、17 课标案例、结构积木条、`AiTutorDrawer.tsx`（对接 [flow/api.py](../../backend/app/api/pythonlab/flow/api.py)）、`SplitPane.tsx` 与 `PythonLabWorkspace.tsx`。
+- **Step 1.4 · 终端、案例库、AI 助教与工作台总装**：实现 `PythonTerminalPanel.tsx`（含搜索与预设输入）、17 课标案例、结构积木条、`AiTutorDrawer.tsx`（对接 [flow/api.py](../../../backend/app/api/pythonlab/flow/api.py)）、`SplitPane.tsx` 与 `PythonLabWorkspace.tsx`。
 - **Step 1.5 · 路由切换与彻底清理旧前端**：
-  - 切换 [PythonLab.tsx](../../frontend/src/pages/ITTechnology/PythonLab.tsx)，更新 [ITTechnology/index.tsx](../../frontend/src/pages/ITTechnology/index.tsx)、[Admin/ITTechnology/index.tsx](../../frontend/src/pages/Admin/ITTechnology/index.tsx) 与 [BasicLayout.tsx](../../frontend/src/layouts/BasicLayout.tsx)。
-  - 彻底删除旧 `frontend/src/pages/Admin/ITTechnology/pythonLab/` 与旧 `frontend/src/features/it-technology/python-lab/`，卸载 `@hpcc-js/wasm` 并更新 [vite.config.ts](../../frontend/vite.config.ts)、[bundle-budget-lib.mjs](../../frontend/scripts/bundle-budget-lib.mjs) 与 `ui-audit` 基线。
+  - 切换 [PythonLab.tsx](../../../frontend/src/pages/ITTechnology/PythonLab.tsx)，更新 [ITTechnology/index.tsx](../../../frontend/src/pages/ITTechnology/index.tsx)、[Admin/ITTechnology/index.tsx](../../../frontend/src/pages/Admin/ITTechnology/index.tsx) 与 [BasicLayout.tsx](../../../frontend/src/layouts/BasicLayout.tsx)。
+  - 彻底删除旧 `frontend/src/pages/Admin/ITTechnology/pythonLab/` 与旧 `frontend/src/features/it-technology/python-lab/`，卸载 `@hpcc-js/wasm` 并更新 [vite.config.ts](../../../frontend/vite.config.ts)、[bundle-budget-lib.mjs](../../../frontend/scripts/bundle-budget-lib.mjs) 与 `ui-audit` 基线。
   - 更新前端烟测脚本适配新工作台。
 
 ### Phase 2：后端沙箱与部署瘦身（Phase 1 验收满意后执行）
 1. **后端接口收敛**：保留 `/api/v2/pythonlab/` 下的 AI 助教、代码优化（含 `znt_optimize_logs` 归属校验与回滚）、Prompt 模板与管理员连通性测试；下线 `sessions`、`ws`、`cfg`、`syntax`、`structured_ir`、`flow/builder`、`core/sandbox/`、`tasks/pythonlab.py` 及 `backend/docker/pythonlab-sandbox/`。
-2. **部署与 CI 瘦身**：移除 `docker-compose.yml` / `docker-compose.dev.yml` / `scripts/deploy.sh` / `scripts/rollback.sh` / `scripts/prod-smoke/` / `.github/workflows/dockerhub-amd64.yml` 中的 `pythonlab-worker`、`pythonlab-sandbox` 与 `/var/run/docker.sock` 挂载；退役旧 `pr-pythonlab-*-gate.yml` 工作流，并同步更新 [PYTHONLAB.md](../features/PYTHONLAB.md)、[DEPLOY.md](../operations/DEPLOY.md)、[workflow-contracts.test.mjs](../../scripts/workflow-contracts.test.mjs) 与 [项目整理台账](project-consolidation.md)。
+2. **部署与 CI 瘦身**：移除 `docker-compose.yml` / `docker-compose.dev.yml` / `scripts/deploy.sh` / `scripts/rollback.sh` / `scripts/prod-smoke/` / `.github/workflows/dockerhub-amd64.yml` 中的 `pythonlab-worker`、`pythonlab-sandbox` 与 `/var/run/docker.sock` 挂载；退役旧 `pr-pythonlab-*-gate.yml` 工作流，并同步更新 [PYTHONLAB.md](../../features/PYTHONLAB.md)、[DEPLOY.md](../../operations/DEPLOY.md)、[workflow-contracts.test.mjs](../../../scripts/workflow-contracts.test.mjs) 与 [项目整理台账](../../plans/project-consolidation.md)。
 
 ---
 

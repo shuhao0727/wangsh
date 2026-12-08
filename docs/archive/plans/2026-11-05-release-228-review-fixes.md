@@ -1,9 +1,11 @@
 # 2.2.2→2.2.8 审查问题修复计划
 
-> 状态：active
+> 状态：archived
 > Owner：project-governance
 > 最近复核：2026-11-06
-> 归档条件：全部条目已修复并验收、转回[台账](project-consolidation.md)或经老大决定不修；未结项先承接到台账再归档。
+> 归档日期：2026-12-08
+> 归档说明：阶段 1 条目已随 `2.2.9`/`2.2.10` 发布，其余未结或后续闭环项已承接至[项目整理台账](../../plans/project-consolidation.md)（本文件保留供追溯）。
+> 归档条件：全部条目已修复并验收、转回[台账](../../plans/project-consolidation.md)或经老大决定不修；未结项先承接到台账再归档。
 
 ## 当前状态
 
@@ -12,7 +14,7 @@
   - 已修复且独立审查通过：SSRF-FLOW-01（A+B）、D3（回退）、D-R2、A-1、A-2、FE-TEST-01、PYLAB-02（本地部分；开发栈两名合成学生同时调试与三项 PythonLab smoke 通过）。
   - 已完成只读核对：SEC-TPL-01（`SUPER_ADMIN_PASSWORD` 命中模板值，处置待老大决定）；D3 前提（生产项目名由 `-p wangsh` 显式传入，发布目录无 `.env`）。
   - ENV-DEV-01：已完成（开发栈沙箱镜像 2.2.8，重建后生效连接与启动前核对一致）。
-- 下一步：**2.2.10 已于 2026-11-06 14:19 部署生产**（[批次记录](../archive/testing/2026-11-06-release-2210.md)；2.2.9 见[批次记录](../archive/testing/2026-11-06-release-229.md)，保留为回滚目标）。2.2.9、2.2.10 附注 tag 已创建并推送 `origin`，分别指向构建源 `50f8c9f`、`154aae0`。待老大：是否批准生产合成账号做登录态验收；生产出现第一个真实调试会话后核对其容器 `NetworkMode=none`；随后阶段 2–3。
+- 下一步：**2.2.10 已于 2026-11-06 14:19 部署生产**（[批次记录](../testing/2026-11-06-release-2210.md)；2.2.9 见[批次记录](../testing/2026-11-06-release-229.md)，保留为回滚目标）。2.2.9、2.2.10 附注 tag 已创建并推送 `origin`，分别指向构建源 `50f8c9f`、`154aae0`。待老大：是否批准生产合成账号做登录态验收；生产出现第一个真实调试会话后核对其容器 `NetworkMode=none`；随后阶段 2–3。
 - 阻断与待老大决定：
   - ①SEC-TPL-01：超管密码命中公开模板值，建议先在后台改密，再把服务器环境变量换成非模板值。
   - ②OPS-07：建议 2.2.9 前给 `stop-dev.sh --all` 加目标确认（会改变 D1 的既有行为）。
@@ -466,7 +468,7 @@
   - flow 测试连接对内网/回环/元数据地址返回拒绝，选 B 时学生、教师角色 403（SSRF-FLOW-01）；
   - quality-gate 中 Caddy 校验实际执行（CI-CADDY-01，若已合入）；
   - Chrome channel 与 WebKit 调试真实点击（B-1）。
-- **2.2.10 发版前检查与部署步骤（2026-11-06 准备，同日按授权执行，结果见[批次记录](../archive/testing/2026-11-06-release-2210.md)）**：
+- **2.2.10 发版前检查与部署步骤（2026-11-06 准备，同日按授权执行，结果见[批次记录](../testing/2026-11-06-release-2210.md)）**：
   - 内容：PYLAB-NET-01（`a8fcb44`）、PYLAB-03（`900a8ab`）与版本号提交；`50f8c9f..` 只改 5 个后端运行文件（`ws/handlers.py`、`ws/validation.py`、`sandbox/docker.py`、`sandbox/docker_runtime.py`、`tasks/pythonlab.py`），无 Alembic 迁移、无前端/网关/依赖改动。阶段 2–3 不进 2.2.10。
   - 构建：版本号提交推送 main、ci-quality 全绿后，dispatch `dockerhub-amd64`（`image_tag=2.2.10`、`push_latest=false`）；版本号提交即构建源，tag 打在它上面，后续文档收尾提交不作构建源。D-R2 守卫拒绝覆盖已发布 tag，构建失败或需改动只能出 2.2.11。
   - 传输：沿用 2.2.9 的 OCI 归档（`skopeo copy --all --preserve-digests`、本地核对根 digest、scp、服务器 `import_exact_oci.py` 逐 blob 校验）。
@@ -498,7 +500,7 @@
 
 ## 需登记台账的条目
 
-由主 Agent 登记到[台账](project-consolidation.md)，本计划为详细方案入口。PYLAB-02 已登记，不重复。
+由主 Agent 登记到[台账](../../plans/project-consolidation.md)，本计划为详细方案入口。PYLAB-02 已登记，不重复。
 
 | 编号 | 一句话 |
 |---|---|
@@ -530,5 +532,5 @@
 - 被复查驳回或撤回的结论：学生沙箱伪造归属日志、陈旧回包串给其他用户、`docker exec` 参数注入、评分失败日志泄露、登录歧义、DNS 未钉扎、`migrate-db` 无备份、`check_agent_endpoints.py` 输出完整端点、workspace 属主、lockfile registry 混用。
 - 低置信待验证疑点（需 Linux 真实后端复现后再定）：Docker 分支 DAP 首包前断开重连只试一次；大段粘贴时 `handlers.py:199` 的 `os.write` 短写丢字节；评分重试也重试 `ConnectError`（只多一次快速失败，在总预算内）。
 - `_prepare_workspace_files` 向学生可写目录写文件的防御审查（不在本区间，建议另做一次专项审查）。
-- 台账已有未结项（SEC-03、PRIV-02/04、PERF-01、UI-01/02、XBK-01、PYLAB-01、PROGRAM-01、DIANMING-01、DIFY-01、SOCKET-01、OPS-01、OPS-06、ACCEPT-02、HOT-01、ARCH-01），以[台账](project-consolidation.md)为准。
+- 台账已有未结项（SEC-03、PRIV-02/04、PERF-01、UI-01/02、XBK-01、PYLAB-01、PROGRAM-01、DIANMING-01、DIFY-01、SOCKET-01、OPS-01、OPS-06、ACCEPT-02、HOT-01、ARCH-01），以[台账](../../plans/project-consolidation.md)为准。
 - 生产长时间运行观察、真实课堂并发压测与回滚实测。

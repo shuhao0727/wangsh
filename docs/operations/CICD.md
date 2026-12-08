@@ -100,7 +100,7 @@ Linux x64 job 从独立目录取正式构建 `15c818c`、run `44002776220` 的�
 只有 GitHub 最终 job 结论为 `success`、冒烟与回收步骤都成功，且证据与原清单逐项一致、残留为零才通过。
 补回收成功只更新残留证据，不改写首次失败。提前失败、取消或超时导致摘要缺失时，不以局部日志判通过。
 本地无 Docker 运行的合同入口为 `python3 -I -B scripts/prod-smoke/test_release_images.py`。
-权限、首次触发和待验范围见 [R1](../plans/2026-11-18-site-remediation.md#r1-ci-隔离验收方案)；本地文件存在不代表已合入、已触发或已通过 R1。
+权限、首次触发和待验范围见 [R1](../archive/plans/2026-11-18-site-remediation.md#r1-ci-隔离验收方案)；本地文件存在不代表已合入、已触发或已通过 R1。
 
 ## 三、部署接口边界
 

@@ -2,7 +2,7 @@
 
 > 状态：active
 > Owner：project-governance
-> 最近复核：2026-12-08（新增 PythonLab、信息学竞赛与 AI 智能体板块重整计划）
+> 最近复核：2026-12-08（已归档 4 份历史/已完成计划，保留活跃台账与 Phase 3 待推进计划）
 
 本目录只保存当前执行计划。已结束、被替代或仅供追溯的日期计划进入归档；
 未完成事项必须先承接到当前台账，归档不代表已修复或已验收。
@@ -10,16 +10,12 @@
 | 入口 | 用途 |
 |---|---|
 | [当前项目整理台账](project-consolidation.md) | 唯一当前台账：工作位置、改动依赖、未结事项、owner 与关闭条件 |
-| [2.2.2→2.2.8 审查问题修复计划](2026-11-05-release-228-review-fixes.md) | **active**。查各阶段已实施条目、待验证项及仍需决定的事项 |
-| [全站功能整改计划](2026-11-18-site-remediation.md) | **active**。查课堂、成绩与误写的分项验收，以及会考与 Typst 复审 |
-| [PythonLab 全面重设计实施计划](2026-12-08-pythonlab-redesign.md) | **active**。纯浏览器 Pyodide 工作台、单步时间轴、自动流程图与分期清理旧前端/Docker 沙箱计划 |
-| [信息学竞赛板块全面重构实施计划](2026-12-08-informatics-redesign.md) | **active**。极简 C1 讲义阅读空间、防传播安全收口、后台同步主控台与复杂度重构 |
-| [AI 智能体板块重整与瘦身实施计划](2026-12-08-ai-agents-redesign.md) | **active**。安全与 50 人并发止血、服务端落库、深度分析瘦身与小组讨论收口计划 |
+| [AI 智能体板块重整与瘦身实施计划](2026-12-08-ai-agents-redesign.md) | **active**。Phase 1/2 已并入 `main` 待发布，保留 Phase 3 课堂教学增值与压测待按需推进 |
 | [UI 路线图](../ui/UI_REDESIGN_ROADMAP.md) | 页面整理进度；分别记录工程验证与用户确认 |
 | [测试状态](../testing/TEST_STATUS.md) | 当前结果、环境、范围和未覆盖项 |
 | [归档索引](../archive/README.md#已归档正文) | 按日期查找已完成或被替代的计划、盘点与审计 |
 
-2.3.1 于 2026-12-02 部署后，[信息技术三门课交互实验台总方案](../archive/plans/2026-12-02-it-technology-interactive-labs.md)已归档。11 月的核验计划、四方对齐盘点和本地改动审计也可从归档索引查阅。
+2026-12-08 已归档已完成或由后续版本取代的 4 份计划（[2.2.2→2.2.8 审查问题修复计划](../archive/plans/2026-11-05-release-228-review-fixes.md)、[全站功能整改计划](../archive/plans/2026-11-18-site-remediation.md)、[信息学竞赛板块全面重构实施计划](../archive/plans/2026-12-08-informatics-redesign.md)、[PythonLab 全面重设计实施计划](../archive/plans/2026-12-08-pythonlab-redesign.md)）。2.3.1 于 2026-12-02 部署后，[信息技术三门课交互实验台总方案](../archive/plans/2026-12-02-it-technology-interactive-labs.md)已归档。11 月的核验计划、四方对齐盘点和本地改动审计也可从归档索引查阅。
 
 ## 维护规则
 

@@ -226,7 +226,7 @@
 - 修复：`backend/app/core/sandbox/docker.py` 让 debug 也 `--network none`，不再发布宿主端口；启动以容器内就绪检查（`/proc/net/tcp`）为准。复用要求两种模式都无网络。`dap_ws` 对 Docker 会话不再要求宿主端口（DAP 本就经 `docker exec` 在容器内连接），旧 TCP 会话保留端口校验。
 - 验证（本地开发栈）：PythonLab/sandbox pytest 488 passed / 60 skipped；容器内绕过 `sitecustomize` 的 TCP/UDP 出站均 `Network is unreachable`、DNS 失败；两名合成学生同时调试各 6/6；Chrome channel 与 WebKit 真实点击各 4/4；独立审查通过。未覆盖：生产验证。
 - 切换与回滚（按代码推断，未实测）：backend 与 pythonlab-worker 同版本切换；回滚到 2.2.9 后，2.2.10 建的调试会话以 4410 关闭，2.2.10 建的沙箱容器不能被 2.2.9 复用，等清理任务回收后学生重新开始调试即可。**订正（2026-11-06 部署前工具审查）**：部署流程的冻结步骤遇到任何 `pythonlab_*` 动态容器就拒绝停流（`freeze_and_backup.py`），旧版本的调试容器不会带进新版本；沙箱复用先比对镜像（`Config.Image` 带版本号），跨版本复用报的是"运行环境资源或镜像不兼容"，不是网络或端口错误。部署后核对带 `wangsh.pythonlab.runtime-mode=debug` 标签的容器 `NetworkMode` 均为 `none`。
-- 详情见[审查问题修复计划](../plans/2026-11-05-release-228-review-fixes.md)。
+- 详情见[审查问题修复计划](../archive/plans/2026-11-05-release-228-review-fixes.md)。
 
 ### worker 在启动中途丢失后，会话恢复必定失败（PYLAB-03，`900a8ab`，已推送，推送后 ci-quality run 42155133967 通过：pytest 3819 passed / 123 skipped）
 
@@ -246,7 +246,7 @@
 - 证据：[批次记录](../archive/testing/2026-11-06-release-229.md)；服务器 `/home/shuhao/wangsh-releases/2.2.9/{backups,evidence}`。
 - git tag：2026-11-06 附注 tag `2.2.9` 已创建并推送 `origin`，指向构建源 `50f8c9f`；与 `2.2.10` 一起原子推送，远端附注对象与构建身份核验一致。
 
-逐条方案、审查结论与剩余验收见[审查问题修复计划](../plans/2026-11-05-release-228-review-fixes.md)。提交：`d6375a3` SSRF-FLOW-01、`199c5e9` D3、`2d239cf` A-1/A-2/FE-TEST-01、`0fa64ca` D-R2、`98f1c46` PYLAB-02；`50bb866` 为 A-2 治理复杂度修复（行为不变）。
+逐条方案、审查结论与剩余验收见[审查问题修复计划](../archive/plans/2026-11-05-release-228-review-fixes.md)。提交：`d6375a3` SSRF-FLOW-01、`199c5e9` D3、`2d239cf` A-1/A-2/FE-TEST-01、`0fa64ca` D-R2、`98f1c46` PYLAB-02；`50bb866` 为 A-2 治理复杂度修复（行为不变）。
 
 ### PythonLab 多人同时调试端口冲突（PYLAB-02）
 
@@ -254,7 +254,7 @@
 - 修复：`backend/app/core/sandbox/docker.py` 改为 `-p 127.0.0.1::5678`，仍只绑定回环地址，宿主端口由 Docker 分配，实际端口由既有 `_get_dynamic_port()` 读回。DAP 数据经 `docker exec` 在容器内连接，不经宿主端口；但读回端口仍是启动门槛（读不回时新建容器报超时，`dap_ws` 要求端口大于 0）。
 - 同批收紧（独立审查发现的回归）：修复后同机可并存多个调试容器，原 debugpy `--listen 0.0.0.0` 会让同一 bridge 上其他学生的代码直连本调试器；改为 `--listen 127.0.0.1`，容器内 DAP 代理本就连 `127.0.0.1`，不受影响。
 - 验证（本地）：修复前 provider 层两名合成用户复现第二个失败；修复后 PythonLab/sandbox 相关 pytest 472 passed / 60 skipped；provider 层两名合成用户同时启动成功（宿主端口不同）、各自 DAP `initialize` 返回 success、容器内 debugpy 仅监听 `127.0.0.1:5678`。未覆盖：真实浏览器双人同时调试、生产验证（待发布后）。
-- 未变：debug 容器仍在默认 bridge、可出站（PythonLab 文档 OPS-01），学生代码的联网限制仅靠可绕过的 `sitecustomize`，已列为 PYLAB-NET-01，见[审查问题修复计划](../plans/2026-11-05-release-228-review-fixes.md)。
+- 未变：debug 容器仍在默认 bridge、可出站（PythonLab 文档 OPS-01），学生代码的联网限制仅靠可绕过的 `sitecustomize`，已列为 PYLAB-NET-01，见[审查问题修复计划](../archive/plans/2026-11-05-release-228-review-fixes.md)。
 
 ### flow 测试连接可被任何登录用户用来请求内网（SSRF-FLOW-01，P1）
 

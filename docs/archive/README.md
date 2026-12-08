@@ -2,7 +2,7 @@
 
 > 状态：active
 > Owner：docs
-> 最近复核：2026-12-03
+> 最近复核：2026-12-08
 
 本目录是 WangSh 历史文档的归档位置。归档内容用于追溯，不再指导当前开发、测试或
 部署；当前入口见 [docs/README.md](../README.md)。
@@ -25,6 +25,10 @@
 
 | 文件 | 内容 |
 |---|---|
+| [plans/2026-12-08-pythonlab-redesign.md](plans/2026-12-08-pythonlab-redesign.md) | PythonLab 纯浏览器 Pyodide 工作台与 Docker 沙箱退役实施计划（Phase 1/2 及教科版升级已并入 `main` 待发布，2026-12-08 归档） |
+| [plans/2026-12-08-informatics-redesign.md](plans/2026-12-08-informatics-redesign.md) | 信息学竞赛板块极简 C1 阅读空间与同步控制台重构计划（Phase 1–4 已并入 `main` 待发布，2026-12-08 归档） |
+| [plans/2026-11-18-site-remediation.md](plans/2026-11-18-site-remediation.md) | 全站功能整改计划与 2.2.11–2.2.13 发布编排（未结项已承接至当前台账，2026-12-08 归档） |
+| [plans/2026-11-05-release-228-review-fixes.md](plans/2026-11-05-release-228-review-fixes.md) | 2.2.2→2.2.8 审查问题修复计划（阶段 1 已随 2.2.9/2.2.10 上线，未结项已承接至当前台账，2026-12-08 归档） |
 | [testing/2026-12-03-release-233.md](testing/2026-12-03-release-233.md) | 2.3.3 直接升版生产切换（跳过 2.3.2）、CI 复核、配对备份、隔离迁移演练、Alembic `20261202_0001` 正式升级与切流健康核验 |
 | [features/chain_agent.md](features/chain_agent.md) | 学生问题链分析 Agent 指令文档（随 AI 智能体板块 2026-12 瘦身重构退役归档） |
 | [截至 2026-12-02 的测试批次记录](testing/2026-12-02-test-status-batches.md) | 原测试摘要全文，含三门课逐批验收、桌面 UI、发布与修复复验、历史门禁计数及未覆盖项 |

@@ -1,18 +1,20 @@
 # 全站功能整改计划
 
-> 状态：active
+> 状态：archived
 > Owner：project-governance，实施时由对应模块维护者负责各项验收
 > 最近复核：2026-11-20
+> 归档日期：2026-12-08
+> 归档说明：历史批次计划（`2.2.11`–`2.2.13` 整改与发布编排）已由后续正式发布及重构取代，未结事项统一由[项目整理台账](../../plans/project-consolidation.md)承接（本文件保留供追溯）。
 
 ## 当前状态
 
 - **2026-11-22 已进入本地复审修复。** 已核对同一会考和 Typst 源码基线。重编号误删、续考丢答、阅卷错分与旧题库升级问题阻塞这批变更的发布验收。下一步按[复审修复范围](#会考与-typst-复审修复)实施，在合成数据上重跑原反例和正常对照。
 - **2.2.13 已部署。** 2026-11-21 00:22 按[离线切换方案](#2213-离线切换方案)完成配对备份、隔离恢复、六应用切换和旧传输缓存整理。现网局域网健康，公网入口仍待独立复核；当前回退目标为 2.2.10。
-- **2.2.12 正式镜像已发布并通过隔离验收。** 构建源为 `main` 的 `d851d84`，六张正式镜像按发布摘要启动，登录、课堂、上传、Typst 与同账号双浏览器 PythonLab 通过，验收资源已回收。SSH 已恢复，现场确认 2.2.10 健康、实际数据挂载未变、数据库迁移头为 `20261026_0001` 且 AUTH ready。2.2.12 清单和源码已进入独立候选目录。现有镜像源拉取和有界重试后仍只有网关 1/6 到齐，其余遇 TLS 或下载超时。本机已重新验核 Docker Hub 六个摘要。该版本补传和生产切换暂停，转为准备 2.2.13。生产停流前仍需确认维护窗口并验证当次配对备份与恢复。[发布记录](../operations/RELEASE_NOTES.md#2212-正式镜像发布) · [隔离验收记录](../archive/testing/2026-11-20-mac-2212-validation.md#正式镜像隔离验收)
+- **2.2.12 正式镜像已发布并通过隔离验收。** 构建源为 `main` 的 `d851d84`，六张正式镜像按发布摘要启动，登录、课堂、上传、Typst 与同账号双浏览器 PythonLab 通过，验收资源已回收。SSH 已恢复，现场确认 2.2.10 健康、实际数据挂载未变、数据库迁移头为 `20261026_0001` 且 AUTH ready。2.2.12 清单和源码已进入独立候选目录。现有镜像源拉取和有界重试后仍只有网关 1/6 到齐，其余遇 TLS 或下载超时。本机已重新验核 Docker Hub 六个摘要。该版本补传和生产切换暂停，转为准备 2.2.13。生产停流前仍需确认维护窗口并验证当次配对备份与恢复。[发布记录](../../operations/RELEASE_NOTES.md#2212-正式镜像发布) · [隔离验收记录](../testing/2026-11-20-mac-2212-validation.md#正式镜像隔离验收)
 - **2.2.11 发布**：六张正式镜像已在服务器按摘要核验，最后管理侧实测为 `2.2.10 healthy`。R1 工作流及两处 CI 修复通过六项检查，已合入 `main` 的 `7e56e9c`。2.2.11 的正式镜像验收仍待运行。服务器停流、备份和切换待安排。[发布步骤](#2211-受控发布执行) · [R1 PR](https://github.com/shuhao0727/wangsh/pull/18)
 - **全站代码整改**：四批整改集中由 `codex/site-remediation` 合入。课堂角色用例由常规 pytest 收集，专用 PostgreSQL、Redis、broker 故障与 worker 回收已有验证。真实浏览器 DAP 已在 Mac Docker 2.2.12 候选中复验。四批改动已随 2.2.12 正式镜像构建，生产上线范围与运营告知待决定。
 - **合并检查**：四批整改和后续 CI 修复通过六项检查，已合入 `main` 的 `59a7992`。[整改 PR](https://github.com/shuhao0727/wangsh/pull/19)
-- 进度和证据见[统一台账](project-consolidation.md)、[测试状态](../testing/TEST_STATUS.md)、[发布记录](../operations/RELEASE_NOTES.md)和[接口合同](../development/API.md)。
+- 进度和证据见[统一台账](../../plans/project-consolidation.md)、[测试状态](../../testing/TEST_STATUS.md)、[发布记录](../../operations/RELEASE_NOTES.md)和[接口合同](../../development/API.md)。
 
 目标是让教师能投放和推进一节课，让学生能恢复自己的作答并按实际题目获评，同时确保预览、测试和批量编辑只影响界面明确指定的对象。沿用现有 React/TypeScript、FastAPI、SQLAlchemy、PostgreSQL、Redis、Celery 及 Docker 的模块和事务边界。11 月 5 日的[版本增量计划](2026-11-05-release-228-review-fixes.md)继续负责其已有条目，本计划只引用重合项。
 
@@ -29,33 +31,33 @@
 
 以下任务分别验收。课堂投放先于整节课联测，两个测评任务可单独交付。每项先跑合成反例，修正在同一基线复核成立的路径，再重跑正反例并记录结果。
 
-- [x] **课堂班级 `CLASS-01`**。修改 [ActivityFormDialog](../../frontend/src/pages/Admin/ClassroomInteraction/components/ActivityFormDialog.tsx) 和[活动服务](../../backend/app/services/classroom.py)。创建与编辑提供班级、回填原值、去空白、上限 50 字。旧空班草稿可读可编辑。启动和重开在现有锁内先校验最新班级。在[活动流程测试](../../backend/tests/classroom/test_classroom_activity_flow.py)验证：启动空班草稿返回 400，同教师原活动继续；重开已结束的空班级活动返回 400，原活动状态和旧答卷不变，不发送启动事件。浏览器走完整恢复路径：教师点击“复制为新草稿”，给副本补甲班再启动；副本使用新 ID，甲班学生可见可答，乙班不可见，原记录仍可查看旧答卷。独立复核新增恢复边界：200 字历史标题可复制，补班保存应保留无限时长 `0`；草稿编辑与启动并发时，在行锁内复查草稿状态，防止启动后改班。
-- [x] **课堂计划推进**。对照[超时逻辑](../../backend/app/services/classroom_lifecycle.py)与[计划服务](../../backend/app/services/classroom_plan.py)。在计划事务内识别已结束的关联活动，补齐计划项与当前项指针。扩展[计划测试](../../backend/tests/classroom/test_classroom_plan.py)：分别用“当前题超时”和“教师在活动页结束当前题”准备数据，再独立验证四个入口。①下一题：下一待办项开始；②指定启动某题：所选项开始；这两个入口均须结束旧项，`current_item_id` 指向新项。③单独结束当前题：指针清空、计划仍进行；④结束整个计划：指针清空、计划已结束。另在专用 PostgreSQL 用两个事务交错执行同一题超时结束与教师推进；最终状态与推进一次相同，每轮活动仅在提交后发一次结束事件。
-- [x] **测评续答**。保留开放列表的时间窗口合同，为启用配置下本人的进行中会话提供续答入口。恢复原会话 ID、开始时间和已保存答案；倒计时从原开始时间算起，采用续答时的当前配置时限，不在本批新增时限快照。修改[会话服务](../../backend/app/services/assessment/session_service.py)和[学生面板](../../frontend/src/pages/AIAgents/AssessmentPanel.tsx)。用[时间窗回归](../../backend/tests/assessment/test_assessment_availability_isolated.py)及浏览器验证关窗后刷新仍可续答，同一时刻新学生不能起测，已停用配置沿用现有禁用规则。固定测试时钟：按 20 分钟起测，管理员改为 10 分钟，开始后第 4 分钟刷新，应显示剩余 6 分钟；归零只提示，不自动交卷。实测旧页面会把已保存的填空和简答渲染为空白可编辑输入。续答应回显保存值，按现有单题提交规则禁止重复保存。
-- [x] **测评评分快照**。AI 填空与简答评分、学生结果、[后台详情](../../backend/app/api/endpoints/assessment/admin.py)及答卷导出使用该次作答的题目快照，无快照历史题沿用题库来源。[隔离答卷测试](../../backend/tests/assessment/test_assessment_result_visibility_isolated.py)用不同内容的模板题和生成题，检查评分提示文本、数据库落分、师生详情和实际 Excel 内容。既有成绩的核查与更正需要独立的数据范围、备份和授权。
-- [x] **降权后的事件流**。独立复核追加两个清理边界：Redis 复核等待不占用角色查询事务，订阅初始化等待取消后清理队列。通用与课堂后台在订阅前、发送前和空闲时核对当前角色，关闭失去权限的频道。合成 ASGI 验证普通资料更新继续收事件、降权或停用关闭旧流、重新连接选用当前角色对应的频道或被拒绝。沿用[认证合同](../features/AUTH.md)和最后一名活跃超管保护。
+- [x] **课堂班级 `CLASS-01`**。修改 [ActivityFormDialog](../../../frontend/src/pages/Admin/ClassroomInteraction/components/ActivityFormDialog.tsx) 和[活动服务](../../../backend/app/services/classroom.py)。创建与编辑提供班级、回填原值、去空白、上限 50 字。旧空班草稿可读可编辑。启动和重开在现有锁内先校验最新班级。在[活动流程测试](../../../backend/tests/classroom/test_classroom_activity_flow.py)验证：启动空班草稿返回 400，同教师原活动继续；重开已结束的空班级活动返回 400，原活动状态和旧答卷不变，不发送启动事件。浏览器走完整恢复路径：教师点击“复制为新草稿”，给副本补甲班再启动；副本使用新 ID，甲班学生可见可答，乙班不可见，原记录仍可查看旧答卷。独立复核新增恢复边界：200 字历史标题可复制，补班保存应保留无限时长 `0`；草稿编辑与启动并发时，在行锁内复查草稿状态，防止启动后改班。
+- [x] **课堂计划推进**。对照[超时逻辑](../../../backend/app/services/classroom_lifecycle.py)与[计划服务](../../../backend/app/services/classroom_plan.py)。在计划事务内识别已结束的关联活动，补齐计划项与当前项指针。扩展[计划测试](../../../backend/tests/classroom/test_classroom_plan.py)：分别用“当前题超时”和“教师在活动页结束当前题”准备数据，再独立验证四个入口。①下一题：下一待办项开始；②指定启动某题：所选项开始；这两个入口均须结束旧项，`current_item_id` 指向新项。③单独结束当前题：指针清空、计划仍进行；④结束整个计划：指针清空、计划已结束。另在专用 PostgreSQL 用两个事务交错执行同一题超时结束与教师推进；最终状态与推进一次相同，每轮活动仅在提交后发一次结束事件。
+- [x] **测评续答**。保留开放列表的时间窗口合同，为启用配置下本人的进行中会话提供续答入口。恢复原会话 ID、开始时间和已保存答案；倒计时从原开始时间算起，采用续答时的当前配置时限，不在本批新增时限快照。修改[会话服务](../../../backend/app/services/assessment/session_service.py)和[学生面板](../../../frontend/src/pages/AIAgents/AssessmentPanel.tsx)。用[时间窗回归](../../../backend/tests/assessment/test_assessment_availability_isolated.py)及浏览器验证关窗后刷新仍可续答，同一时刻新学生不能起测，已停用配置沿用现有禁用规则。固定测试时钟：按 20 分钟起测，管理员改为 10 分钟，开始后第 4 分钟刷新，应显示剩余 6 分钟；归零只提示，不自动交卷。实测旧页面会把已保存的填空和简答渲染为空白可编辑输入。续答应回显保存值，按现有单题提交规则禁止重复保存。
+- [x] **测评评分快照**。AI 填空与简答评分、学生结果、[后台详情](../../../backend/app/api/endpoints/assessment/admin.py)及答卷导出使用该次作答的题目快照，无快照历史题沿用题库来源。[隔离答卷测试](../../../backend/tests/assessment/test_assessment_result_visibility_isolated.py)用不同内容的模板题和生成题，检查评分提示文本、数据库落分、师生详情和实际 Excel 内容。既有成绩的核查与更正需要独立的数据范围、备份和授权。
+- [x] **降权后的事件流**。独立复核追加两个清理边界：Redis 复核等待不占用角色查询事务，订阅初始化等待取消后清理队列。通用与课堂后台在订阅前、发送前和空闲时核对当前角色，关闭失去权限的频道。合成 ASGI 验证普通资料更新继续收事件、降权或停用关闭旧流、重新连接选用当前角色对应的频道或被拒绝。沿用[认证合同](../../features/AUTH.md)和最后一名活跃超管保护。
 
 ## 第二批　防止误删、覆盖和错误报告
 
 | 独立任务 | 实施入口与决定 | 关闭条件 |
 |---|---|---|
-| 用户批量删除（已验收） | [用户页](../../frontend/src/pages/Admin/Users/index.tsx)、[选择集](../../frontend/src/pages/Admin/Users/hooks/useUsers.ts)。筛选条件改变时清理原选择，确认框列出本次对象。 | 勾选甲后筛到乙，删除按钮不可用；再选乙，确认名单及合成请求均只有乙。 |
-| 用户 CSV/XLSX 导入（已验收） | [导入服务](../../backend/app/api/endpoints/management/users/import_service.py)统一表头与行键。新增用户未填角色、状态时沿用“学生、启用”。更新已有用户时，角色和状态逐字段处理：缺列、空单元格或纯空白均保留原值；显式填写才按现有校验和权限变更。前端分别展示成功数和逐行错误。 | 在[用户导入用例](../../backend/tests/users/test_users_import.py)对 CSV 和 XLSX 分别验证：仅传学号、姓名，以及用完整模板留空角色和状态，更新后均仍为停用教师。再验只显式填写一个字段时另一个不变、越权变更拒绝、带空白表头及混合成功时页面显示真实写入数和错误行。 |
-| 点名和 XBK（已验收） | [点名编辑](../../frontend/src/pages/Admin/ITTechnology/DianmingManager.tsx)锁定原班级键。[XBK 导入](../../backend/app/api/endpoints/xbk/import_export.py)将行号、显式年级与数据一起筛选；[课程变更](../../backend/app/services/xbk/selection_rules.py)核对已有有效志愿的年级。 | 编辑甲班后乙班原名单完整。坏行在前、跨年级有效行在后时，预览和执行均返回实际行号及 422，零写入。有高二志愿的全年级课程收窄到高一返回 409。 |
-| Typst 预览、保存（已验收；编辑器已于 2026-12-08 退役） | [笔记编辑器替代入口](../../frontend/src/pages/Admin/Informatics/index.tsx)原编辑器采用“预览已保存版本”并明确提示。显式保存合并原文件集合和入口。 | 新建未保存的笔记分别点“预览”和“分屏”：两次均提示先保存、保留编辑内容，创建请求为零。已有笔记用带独立样式的两文件样本：切换视图不提交编辑表单；即使编译失败，已发布正文、开关、文件集合与原版 PDF 可读性不变。显式保存后只更新目标文件。 |
-| 智能体测试连接（已验收） | [AgentForm](../../frontend/src/pages/Admin/AIAgents/components/AgentForm.tsx)测试已保存配置，连接字段有草稿时提示。 | 修改地址、模型与密钥后点测试再取消，测试请求使用已保存组合，配置更新请求数为零；显式保存后测试采用新组合。使用供应商桩。 |
+| 用户批量删除（已验收） | [用户页](../../../frontend/src/pages/Admin/Users/index.tsx)、[选择集](../../../frontend/src/pages/Admin/Users/hooks/useUsers.ts)。筛选条件改变时清理原选择，确认框列出本次对象。 | 勾选甲后筛到乙，删除按钮不可用；再选乙，确认名单及合成请求均只有乙。 |
+| 用户 CSV/XLSX 导入（已验收） | [导入服务](../../../backend/app/api/endpoints/management/users/import_service.py)统一表头与行键。新增用户未填角色、状态时沿用“学生、启用”。更新已有用户时，角色和状态逐字段处理：缺列、空单元格或纯空白均保留原值；显式填写才按现有校验和权限变更。前端分别展示成功数和逐行错误。 | 在[用户导入用例](../../../backend/tests/users/test_users_import.py)对 CSV 和 XLSX 分别验证：仅传学号、姓名，以及用完整模板留空角色和状态，更新后均仍为停用教师。再验只显式填写一个字段时另一个不变、越权变更拒绝、带空白表头及混合成功时页面显示真实写入数和错误行。 |
+| 点名和 XBK（已验收） | [点名编辑](../../../frontend/src/pages/Admin/ITTechnology/DianmingManager.tsx)锁定原班级键。[XBK 导入](../../../backend/app/api/endpoints/xbk/import_export.py)将行号、显式年级与数据一起筛选；[课程变更](../../../backend/app/services/xbk/selection_rules.py)核对已有有效志愿的年级。 | 编辑甲班后乙班原名单完整。坏行在前、跨年级有效行在后时，预览和执行均返回实际行号及 422，零写入。有高二志愿的全年级课程收窄到高一返回 409。 |
+| Typst 预览、保存（已验收；编辑器已于 2026-12-08 退役） | [笔记编辑器替代入口](../../../frontend/src/pages/Admin/Informatics/index.tsx)原编辑器采用“预览已保存版本”并明确提示。显式保存合并原文件集合和入口。 | 新建未保存的笔记分别点“预览”和“分屏”：两次均提示先保存、保留编辑内容，创建请求为零。已有笔记用带独立样式的两文件样本：切换视图不提交编辑表单；即使编译失败，已发布正文、开关、文件集合与原版 PDF 可读性不变。显式保存后只更新目标文件。 |
+| 智能体测试连接（已验收） | [AgentForm](../../../frontend/src/pages/Admin/AIAgents/components/AgentForm.tsx)测试已保存配置，连接字段有草稿时提示。 | 修改地址、模型与密钥后点测试再取消，测试请求使用已保存组合，配置更新请求数为零；显式保存后测试采用新组合。使用供应商桩。 |
 | 流程图回写（已验收） | 对照旧 `frontend/src/pages/Admin/ITTechnology/pythonLab/flow/cfg_to_flow.ts`、旧 `frontend/src/pages/Admin/ITTechnology/pythonLab/components/rightPanel/RightPanelView.tsx`（已在 PythonLab 前端重做中随旧目录移除）及既有未提交的标题限长。手动同步按钮和 `hooks/usePythonFlowSync.ts` 的自动回写共用“能否完整还原源码”的判定；展示标题或超时占位图不能代替原稿。 | 用长字符串标题被截断、解析超时仅返回展示图两类样本，分别验手动同步与自动模式：画布保留限长或降级展示，编辑器源码与操作前逐字相同。用短赋值作对照，确认两种模式仍支持无损往返与正常图形编辑。 |
-| 分析详情（已验收） | [详情读取](../../frontend/src/pages/Admin/AgentData/results/hooks/useAnalysisDetail.ts)把类型和 ID 作为记录身份，显式类型只查对应接口，失败时清理上一条详情。 | 不同表有同号记录时，目标 404 或 503 均只显示对应错误，页面和导出均不出现另一条报告。独立验证旧式无类型链接的兼容行为。 |
+| 分析详情（已验收） | [详情读取](../../../frontend/src/pages/Admin/AgentData/results/hooks/useAnalysisDetail.ts)把类型和 ID 作为记录身份，显式类型只查对应接口，失败时清理上一条详情。 | 不同表有同号记录时，目标 404 或 503 均只显示对应错误，页面和导出均不出现另一条报告。独立验证旧式无类型链接的兼容行为。 |
 
 ## 第三批　完成教学路径和恢复体验
 
 | 路径 | 回归样本与交付条件 |
 |---|---|
-| AI 聊天、小组讨论、AI 伙伴（已验收） | 已有 20 条可发送历史时，新提问在发出的最多 20 条消息中。超过 200 条的静默讨论重进后按游标补齐、去重，并继续做成员复核。同账号评分凭证过期保留未保存方案并可重评，切换账号仍清理前一人的草稿。入口分别为[聊天](../../frontend/src/pages/AIAgents/index.tsx)、[讨论流](../../backend/app/api/endpoints/agents/ai_agents/group_discussion.py)、[榜单](../../frontend/ai-partner/src/leaderboard-controller.ts)。 |
+| AI 聊天、小组讨论、AI 伙伴（已验收） | 已有 20 条可发送历史时，新提问在发出的最多 20 条消息中。超过 200 条的静默讨论重进后按游标补齐、去重，并继续做成员复核。同账号评分凭证过期保留未保存方案并可重评，切换账号仍清理前一人的草稿。入口分别为[聊天](../../../frontend/src/pages/AIAgents/index.tsx)、[讨论流](../../../backend/app/api/endpoints/agents/ai_agents/group_discussion.py)、[榜单](../../../frontend/ai-partner/src/leaderboard-controller.ts)。 |
 | PythonLab 停止与恢复（真实 broker 和回收已验，真实浏览器 DAP 待验） | 停止接口（`backend/app/api/pythonlab/sessions.py`，已随 Phase 2 退役）区分派发失败、停止中与已终止，worker 确认精确资源身份后写终态。停止失败可重试；断点刷新后同账号同实验可继续或明确停止旧会话。Chrome channel 和 WebKit 用真实点击连续通过多个断点。另对长连接（`backend/app/api/pythonlab/ws/handlers.py`，已随 Phase 2 退役）测连接持有时间，并在隔离环境做提示词保存、重建、回读。 |
-| KNN（已验收） | [冻结弹窗](../../frontend/src/pages/Admin/ITTechnology/KnnManager/DataDialogs.tsx)按[采集合同](../features/KNN_SURVEY.md)选取有效答案，同步旧测试预期。用四份普通问卷冻结，自选与默认学生 A 均成功；导出无学号，重填后已冻结快照保持。可独立提前交付。 |
-| 课程和游戏（已验收） | [章节编辑器](../../frontend/src/pages/Admin/ITTechnology/learning/EditorPage.tsx)和阅读页按同一来源回读，改完刷新后师生读到同一正文。专用 [ML 书籍](../../backend/app/services/ml/book_service.py)用隔离 PostgreSQL 实测章节 1、2 对调，失败后前端恢复。密码锁阻止保存空池并能打开旧空池配置。 |
-| 系统开关、导航和文章（双浏览器已验收） | 系统和 XBK 配置读取失败显示未知、允许重试、暂禁写入；健康检查失败时环境显示未知。分类和关键词同时传入文章列表。登录密码按钮支持键盘并有名称，首页首次焦点可见，访客返回 `/home`。Chrome/WebKit 验证。范围参见[系统设置](../../frontend/src/pages/Admin/System/index.tsx)、[文章](../../frontend/src/pages/Articles/index.tsx)、[访客头栏](../../frontend/src/layouts/BasicLayout.tsx)。 |
+| KNN（已验收） | [冻结弹窗](../../../frontend/src/pages/Admin/ITTechnology/KnnManager/DataDialogs.tsx)按[采集合同](../../features/KNN_SURVEY.md)选取有效答案，同步旧测试预期。用四份普通问卷冻结，自选与默认学生 A 均成功；导出无学号，重填后已冻结快照保持。可独立提前交付。 |
+| 课程和游戏（已验收） | [章节编辑器](../../../frontend/src/pages/Admin/ITTechnology/learning/EditorPage.tsx)和阅读页按同一来源回读，改完刷新后师生读到同一正文。专用 [ML 书籍](../../../backend/app/services/ml/book_service.py)用隔离 PostgreSQL 实测章节 1、2 对调，失败后前端恢复。密码锁阻止保存空池并能打开旧空池配置。 |
+| 系统开关、导航和文章（双浏览器已验收） | 系统和 XBK 配置读取失败显示未知、允许重试、暂禁写入；健康检查失败时环境显示未知。分类和关键词同时传入文章列表。登录密码按钮支持键盘并有名称，首页首次焦点可见，访客返回 `/home`。Chrome/WebKit 验证。范围参见[系统设置](../../../frontend/src/pages/Admin/System/index.tsx)、[文章](../../../frontend/src/pages/Articles/index.tsx)、[访客头栏](../../../frontend/src/layouts/BasicLayout.tsx)。 |
 
 ## 第四批　精简、产品与运维
 
@@ -114,7 +116,7 @@
 
 **目标**：只将 `15c818c` 构建的正式 2.2.11 升到生产；以生产现行 2.2.10（`154aae0`）为本次回退目标。四批未提交整改不参与此次切换，不用工作区重新构建发布标签。
 
-**执行顺序**：R0 → R1 → R2 → R3 → R4 → R5。每阶段先核对目标和授权，满足退出条件并在[测试状态](../testing/TEST_STATUS.md)记结果后再前进。R6 是故障分支，不是例行步骤。操作细则以[发布指南](../operations/DEPLOY.md)为准；适用事实来自[2.2.11 发布记录](../operations/RELEASE_NOTES.md)与[2.2.10 历史验收](../archive/testing/2026-11-06-release-2210.md)，历史数据或耗时不代替本次验证。
+**执行顺序**：R0 → R1 → R2 → R3 → R4 → R5。每阶段先核对目标和授权，满足退出条件并在[测试状态](../../testing/TEST_STATUS.md)记结果后再前进。R6 是故障分支，不是例行步骤。操作细则以[发布指南](../../operations/DEPLOY.md)为准；适用事实来自[2.2.11 发布记录](../../operations/RELEASE_NOTES.md)与[2.2.10 历史验收](../testing/2026-11-06-release-2210.md)，历史数据或耗时不代替本次验证。
 
 **需要老大提供的事项**：R1 采用已确认的临时 runner 方案，不买主机、不新增工件存储，不提供 SSH 凭据、生产配置或业务数据。本地验证后，分别授权提交、推送/合入与首次触发。R1 通过后，再确认维护窗口的起止和时区、停流/通知负责人、实际生产变更范围，以及是否预授权满足 R6 条件时回退。未授权的不操作，不先开生产窗口等待演练。
 
@@ -127,7 +129,7 @@
 
 - [ ] 在已获准的独立 Docker 主机核验 daemon、镜像身份、Compose canonical 配置、独立网络和数据卷。只用合成 PostgreSQL/Redis、合成账号与回环网关，`REDIS_HOST=redis`，不接生产数据、生产凭据、真实供应商或生产 Docker socket。起栈前确认固定模拟项目、端口、卷和工作区无其他任务占用；目标不明或已有资源时停止，不替别人清理。真实 PythonLab 仅在允许调度专用沙箱的隔离 daemon 执行。
 - [ ] 启动后先比对六张实际容器镜像及生效 PG/Redis/Celery 目标，再确认空库迁移到唯一 head、合成 AUTH ready、两类 worker 和 `/api/health` 都正常且报告 `2.2.11`。证据须来自真实容器，HTTP 200 但 `degraded` 不算通过。
-- [ ] 走最小业务路径：合成用户登录、退出和角色检查；一节合成课投放和提交；Typst 真 worker 编译并回读 PDF；Chrome channel 与 WebKit 的 PythonLab 两账号连续断点、继续及停止，用实际容器确认网络隔离、无宿主端口与停止后回收。参考[现有冒烟编排](../../scripts/prod-smoke/run.sh)逐项执行上述路径；浏览器调试验收（`frontend/scripts/pythonlab-debug-smoke.mjs`，已随 Phase 2 退役）分别用 `--browser chrome` 和 `--browser webkit`，入口限定本次回环网关。未跑的项目逐项列明。不用无 socket 健康预检代替真实沙箱验收，不以新工作区的 API 字段考核 2.2.11。
+- [ ] 走最小业务路径：合成用户登录、退出和角色检查；一节合成课投放和提交；Typst 真 worker 编译并回读 PDF；Chrome channel 与 WebKit 的 PythonLab 两账号连续断点、继续及停止，用实际容器确认网络隔离、无宿主端口与停止后回收。参考[现有冒烟编排](../../../scripts/prod-smoke/run.sh)逐项执行上述路径；浏览器调试验收（`frontend/scripts/pythonlab-debug-smoke.mjs`，已随 Phase 2 退役）分别用 `--browser chrome` 和 `--browser webkit`，入口限定本次回环网关。未跑的项目逐项列明。不用无 socket 健康预检代替真实沙箱验收，不以新工作区的 API 字段考核 2.2.11。
 - [ ] 检查合成资源、卷和工作区按本次归属回收，记录日志与用例结果。任一必要路径失败或审批拒绝启动则停在 R1；不把生产当成首次启动测试。迁移、Redis 与隔离运行过后才能关闭 `OPS-06`。
 
 #### R1 CI 隔离验收方案
@@ -142,7 +144,7 @@
 |---|---|---|
 | CI-1 启动条件 | 只用 `workflow_dispatch`，无 push/PR/定时触发，无任意 URL、命令或 SSH 输入。使用 [GitHub-hosted `ubuntu-24.04`](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) 的一次性 x64 VM，一个独占 job，上限 30 分钟。不用 self-hosted 或 `ubuntu-slim`。 | 首步要求 `runner.environment=github-hosted`、`runner.os=Linux`、`runner.arch=X64`；实查 `uname -m` 和 Docker 平台、Compose 版本及本机 daemon。无 runner 自有 Docker 的执行许可或无法确认目标，就不启动。首次触发前须取得授权。 |
 | CI-2 固定输入 | 从两个独立目录使用已审阅的 workflow 源与固定的候选提交 `15c818cbba840aee490198a2652a9fe66641d4fa`，禁持久化 Git 凭据。从 [run 44002776220](https://github.com/shuhao0727/wangsh/actions/runs/44002776220) 取 `release-set-44002776220` 工件，仅作为数据。只拉六个正式发布摘要及官方 `postgres:16-alpine`、`redis:7-alpine`，记录并锁定本轮基础镜像身份；不重建、不推送、不用 `latest` 替代。 | 校验解包后的 **`release-set.txt` 原始字节**，不是外层归档：SHA256 等于 `090ff2346c3735313a98fa4557a6c57c41d8928b2dee03cb4690e9c305f7b502`。六个逻辑名唯一、`2.2.11` 引用严格匹配；每个镜像的实际 `RepoDigests` 与发布清单一致且为 `linux/amd64`。工件缺失、限流或任一摘要不符均阻断。 |
-| CI-3 生成并启动合成栈 | 复用构建源 [Compose 规范化器](../../scripts/prepare-production-simulation.py)，不调用默认生产启动或旧 `simulate` 的自动启动分支。首轮渲染前设置 `REDIS_HOST=redis`；检查 `wangsh_sim`、回环端口、专用卷和 `data/pythonlab/simulations/run.*` 工作区无占用。仅 backend 和 PythonLab worker 可挂临时 VM 自有 socket 及本次工作区，核对实际 socket GID 和 appuser 写权限，不放宽 daemon 权限。六服务锁定官方摘要，`PYTHONLAB_SANDBOX_IMAGE` 也锁定已预置的同一沙箱摘要；用 `--no-build --pull never` 起栈。 | canonical 配置的数据服务只接内部网络和专用卷，只有网关另接入口网并绑定 `127.0.0.1`，不接 Dify 或无关挂载。按容器实际 Image ID 对照已核准镜像；核对 PG/Redis/Celery 生效目标，再确认空库 head、合成 AUTH ready、两类 worker 和 `/api/health` 的 `healthy` / `2.2.11`。 |
+| CI-3 生成并启动合成栈 | 复用构建源 [Compose 规范化器](../../../scripts/prepare-production-simulation.py)，不调用默认生产启动或旧 `simulate` 的自动启动分支。首轮渲染前设置 `REDIS_HOST=redis`；检查 `wangsh_sim`、回环端口、专用卷和 `data/pythonlab/simulations/run.*` 工作区无占用。仅 backend 和 PythonLab worker 可挂临时 VM 自有 socket 及本次工作区，核对实际 socket GID 和 appuser 写权限，不放宽 daemon 权限。六服务锁定官方摘要，`PYTHONLAB_SANDBOX_IMAGE` 也锁定已预置的同一沙箱摘要；用 `--no-build --pull never` 起栈。 | canonical 配置的数据服务只接内部网络和专用卷，只有网关另接入口网并绑定 `127.0.0.1`，不接 Dify 或无关挂载。按容器实际 Image ID 对照已核准镜像；核对 PG/Redis/Celery 生效目标，再确认空库 head、合成 AUTH ready、两类 worker 和 `/api/health` 的 `healthy` / `2.2.11`。 |
 | CI-4 按最小清单冒烟 | 真实登录/退出与角色检查；教职账号投放单题投票，合成学生提交一次，教师回读统计。Typst 复用已有冒烟逻辑，额外断言异步任务。PythonLab 用合成账号分别跑 `--browser chrome`、`--browser webkit` 的 `debug-happy-path` 和 `debug-multi-breakpoint-continue-to-end`，并以两账号核对会话分别回收。 | 投票响应数与对应选项票数均为 1。Typst 任务 `SUCCESS`、`pdf_ready=true`，导出以 `%PDF-` 开头；同步回退或轮询超时不算异步成功。两浏览器实点断点与 Continue，动态沙箱实际镜像匹配、无网络与宿主端口，按确切容器 ID 验停止回收。缺浏览器、沙箱不可用、只能启动无 socket 子集或任一必测失败，R1 不记通过。 |
 | CI-5 清理与报告 | 无论成功失败都尝试清理本 job 的 Compose、卷、动态沙箱和工作区，只匹配本次归属，拒绝同名未知资源。执行步骤留出清理时限，另有回收步骤读取本 job 保存的归属。只在运行摘要和原生日志展示脱敏证据，不上传新工件或创建 Actions 缓存。 | 证据含构建号、清单 SHA、逐镜像摘要/平台、逐阶段状态和残留数。冒烟与回收步骤都成功，必测阶段齐全、残留为零才通过。提前失败、取消、超时或缺证据均不通过；不发布数据库、原始 Compose、env、聊天/学生数据、原始浏览器记录或截图。 |
 
@@ -156,14 +158,14 @@ CI 改动与未提交的产品整改分开审查；分别获准后才提交、�
 
 - [ ] 只读复核当前主机密钥、daemon、`current`、八个生产容器、Compose 来源、实际 PG/Redis 挂载、运行角色、数据库 revision、AUTH ready、磁盘余量及业务文件挂载。确认正式 HTTPS 入口和当前访问基线；曾失败的 6608 握手不写成已验，也不通过关 TLS 规避。发布前核对生效的安全配置；发现默认凭据或配置异常只报字段与状态，不输出值、不擅自改密。
 - [ ] 按真实 `COMPOSE_FILE` / `ENV_FILE` / project 准备候选与回退对照。候选配置使用 `15c818c` 的六个 `:2.2.11` 引用；回退固定本轮实际 2.2.10 源码、配置和六个镜像 ID。canonical 差异须限于核准的版本/镜像项，PG、Redis、上传、PDF、PythonLab workspace、网络和密钥来源保持原目标。先确认写入候选目录的授权。
-- [ ] 标准 [发布脚本](../../scripts/deploy.sh)会精确匹配 `:2.2.11`，不接受用纯摘要 Compose 引用替代门禁。另获授权后，从同仓库已核验摘要逐一只补不存在的本地 `:2.2.11` 镜像引用，回读 `RepoDigests` 和 `linux/amd64`；已有标签摘要不一致就停，不覆盖、不推送。以真实候选上下文跑 `verify-release-set` 并核对六张本地镜像。`up-no-build` 即使启动阶段禁拉取，也会查远端 manifest，必须在停流前确认服务器的实际 registry 查询可用；不可用不跳过门禁。
+- [ ] 标准 [发布脚本](../../../scripts/deploy.sh)会精确匹配 `:2.2.11`，不接受用纯摘要 Compose 引用替代门禁。另获授权后，从同仓库已核验摘要逐一只补不存在的本地 `:2.2.11` 镜像引用，回读 `RepoDigests` 和 `linux/amd64`；已有标签摘要不一致就停，不覆盖、不推送。以真实候选上下文跑 `verify-release-set` 并核对六张本地镜像。`up-no-build` 即使启动阶段禁拉取，也会查远端 manifest，必须在停流前确认服务器的实际 registry 查询可用；不可用不跳过门禁。
 - [ ] 汇报 R1/R2 结果与未覆盖项，老大核准窗口内的停流、快照、应用切换和故障处理边界后才开始 R3。候选清单或回退配置无法核验、现网目标变化或维护入口不能挡住正常师生流量，一律不进入窗口。
 
 ### R3　停流与成对备份（在获批窗口执行）
 
 - [ ] 记录停流前运行快照，按批准方式关闭日常访问，排空活动课堂、在途写请求、Celery 在途/预约任务与动态 PythonLab 会话。阻止旧 writer 继续写入，保留 PostgreSQL/Redis 运行；仍有在途写入且无法安全排空时停止切换，不强杀教学会话。
 - [ ] 在同一停写点保存 PostgreSQL dump、Redis RDB、上传、Typst PDF、PythonLab workspace 与可信归属记录，生成配对 manifest。核对非空、归档可读、逐文件校验和。备份目录必须属于本次发布；不沿用 11 月 6 日的旧快照。
-- [ ] 按[备份与恢复约定](../operations/DEPLOY.md#数据备份与恢复)验证这对快照的隔离恢复：核对 schema/revision、逐表摘要、序列和关键关联，Redis 键/RDB 与业务归档指纹对齐，读取恢复后的实际应用。恢复目标无生产挂载和对外端口，真实备份留在获准环境，不外传。失败、身份不符或超出窗口则不切换，按原计划确认 2.2.10 健康后恢复服务。
+- [ ] 按[备份与恢复约定](../../operations/DEPLOY.md#数据备份与恢复)验证这对快照的隔离恢复：核对 schema/revision、逐表摘要、序列和关键关联，Redis 键/RDB 与业务归档指纹对齐，读取恢复后的实际应用。恢复目标无生产挂载和对外端口，真实备份留在获准环境，不外传。失败、身份不符或超出窗口则不切换，按原计划确认 2.2.10 健康后恢复服务。
 
 ### R4　只切换六个应用（release-ops）
 
@@ -174,17 +176,17 @@ CI 改动与未提交的产品整改分开审查；分别获准后才提交、�
 ### R5　放流、观察与记录（release-ops + testing）
 
 - [ ] R4 关键项全部通过后才按窗口授权恢复流量。先验证正式入口和公开健康，建议观察放流后首 15 分钟（窗口确认时定稿），对照发布前的 5xx、登录失败与 worker 状态；若关键路径失败，及时停流并按 R6 处置。按获准范围观察首个课堂使用窗口，不主动写入师生数据，未观察不写成已验。
-- [ ] 把版本、构建、镜像身份、变更项、备份/恢复证明、运行态结果及未覆盖项回填[测试状态](../testing/TEST_STATUS.md)和[发布记录](../operations/RELEASE_NOTES.md)。保留 2.2.10 回退资源，不顺手清理或改 Git tag。
+- [ ] 把版本、构建、镜像身份、变更项、备份/恢复证明、运行态结果及未覆盖项回填[测试状态](../../testing/TEST_STATUS.md)和[发布记录](../../operations/RELEASE_NOTES.md)。保留 2.2.10 回退资源，不顺手清理或改 Git tag。
 
 ### R6　失败时回退（只按授权执行）
 
 - [ ] 保持停流或先按获准方式重新停流，核对新版本是否已写入、当前 revision、AUTH 撤销证据与新旧版本兼容性。
 - [ ] 若确认仍兼容，在授权内按固定镜像回退六应用到 2.2.10，保留 PG/Redis；核对实际版本、镜像、`current`、健康与入口后再开放。
-- [ ] 若不兼容、不能确认或需恢复快照，先汇报影响及可能丢失的写入范围，按[回滚与恢复约定](../operations/DEPLOY.md#回滚流程)取得对应授权。不自动降级数据库、覆盖数据或在回退失败时放流。
+- [ ] 若不兼容、不能确认或需恢复快照，先汇报影响及可能丢失的写入范围，按[回滚与恢复约定](../../operations/DEPLOY.md#回滚流程)取得对应授权。不自动降级数据库、覆盖数据或在回退失败时放流。
 
 ## 交付与验证规则
 
-每个可独立回退的任务记录反例、修改范围、正反向回归和未覆盖环境，由另一位审查者核对来源与结果。前端改动运行 `npm run type-check` 和受影响的 Vitest，交互用浏览器走正常入口。后端按[测试隔离前提](../../backend/tests/README.md)选择模块测试，涉及锁、唯一约束或事务时使用专用 PostgreSQL。提交前按项目要求运行迁移与治理检查并核准上次 CI 全绿基线。各批结果回填[测试状态](../testing/TEST_STATUS.md)和[统一台账](project-consolidation.md)，保留原有未提交改动。实现、历史数据修复、提交、推送和生产变更分别按项目授权执行。
+每个可独立回退的任务记录反例、修改范围、正反向回归和未覆盖环境，由另一位审查者核对来源与结果。前端改动运行 `npm run type-check` 和受影响的 Vitest，交互用浏览器走正常入口。后端按[测试隔离前提](../../../backend/tests/README.md)选择模块测试，涉及锁、唯一约束或事务时使用专用 PostgreSQL。提交前按项目要求运行迁移与治理检查并核准上次 CI 全绿基线。各批结果回填[测试状态](../../testing/TEST_STATUS.md)和[统一台账](../../plans/project-consolidation.md)，保留原有未提交改动。实现、历史数据修复、提交、推送和生产变更分别按项目授权执行。
 
 ## 变更日志
 
