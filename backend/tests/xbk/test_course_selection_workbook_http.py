@@ -441,7 +441,7 @@ def test_global_request_budget_rejects_oversized_multipart_before_route(harness)
         response = await request(
             harness["app"], "POST", "/api/v1/xbk/course-selection-workbook/preview",
             data={"year": YEAR, "term": TERM},
-            files=upload(b"x" * (2 * 1024 * 1024), name="oversized.xlsx"),
+            files=upload(b"x" * (12 * 1024 * 1024), name="oversized.xlsx"),
         )
         assert response.status_code == 413
         assert response.json() == {"detail": "请求体超过该接口允许预算"}

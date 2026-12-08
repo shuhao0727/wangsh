@@ -185,6 +185,7 @@ if settings.DEBUG:
         allow_credentials=True,
         allow_methods=_cors_methods,
         allow_headers=_cors_headers,
+        expose_headers=["Content-Disposition"],
     )
 elif settings.CORS_ORIGINS:
     app.add_middleware(
@@ -193,6 +194,7 @@ elif settings.CORS_ORIGINS:
         allow_credentials=True,
         allow_methods=_cors_methods,
         allow_headers=_cors_headers,
+        expose_headers=["Content-Disposition"],
     )
 
 app.add_middleware(SecurityHeadersMiddleware)

@@ -11,9 +11,19 @@ from sqlalchemy import Numeric, and_, case, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
+from app.api.endpoints.xbk._common import UNSELECTED_COURSE_CODES
+from app.core.config import settings
 from app.utils.academic_year import split_academic_year
 from app.models import XbkCourse, XbkSelection, XbkStudent
-from app.services.xbk.exports.common import class_sort_key, cn_len, safe_sheet_name, force_text_cells
+from app.services.xbk.exports.common import (
+    calc_wrapped_row_height,
+    class_sort_key,
+    cn_len,
+    force_text_cells,
+    format_grade_class_label,
+    is_sqlite_session,
+    unique_sheet_name,
+)
 
 
 def _title_year_range(year: str, year_start: Optional[int], year_end: Optional[int]) -> Tuple[int, int]:
@@ -23,34 +33,22 @@ def _title_year_range(year: str, year_start: Optional[int], year_end: Optional[i
     return ys, ye
 
 
-def _guess_grade(class_name: Optional[str]) -> str:
-    if not class_name:
-        return ""
-    s = str(class_name)
-    for g in ["高一", "高二", "高三", "初一", "初二", "初三"]:
-        if s.startswith(g):
-            return g
-    return ""
-
-
-def _format_grade_class(grade_filter: Optional[str], cls: str) -> str:
+def _format_grade_class(grade_filter: Optional[str], cls: Optional[str]) -> str:
     s = str(cls or "").strip()
+    g = str(grade_filter or "").strip()
     if not s:
-        g = (grade_filter or "").strip() or "年级"
-        return f"{g} 班"
+        return f"{g or '年级'} 班"
 
-    m = re.match(r"^(高一|高二|高三|初一|初二|初三)", s)
-    grade_in_name = m.group(1) if m else ""
-    g = (grade_filter or "").strip() or grade_in_name or _guess_grade(s) or "年级"
+    m = re.match(r"^(高一|高二|高三|初一|初二|初三)\s*[\(（]?(\d+)[\)）]?\s*班?$", s)
+    if m:
+        resolved_grade = g or m.group(1)
+        return f"{resolved_grade} ({m.group(2)})班"
 
-    mnum = re.search(r"(\d+)", s)
-    if mnum:
-        num = mnum.group(1)
-        return f"{g} ({num})班"
+    m_plain = re.match(r"^[\(（]?(\d+)[\)）]?\s*班?$", s)
+    if m_plain:
+        return f"{g or '年级'} ({m_plain.group(1)})班"
 
-    if s.endswith("班"):
-        return s
-    return f"{g} {s}班"
+    return format_grade_class_label(g, s)
 
 
 def _apply_distribution_style(ws) -> None:
@@ -104,18 +102,18 @@ def _apply_merged_cell_borders(ws) -> None:
 
 
 def _adjust_column_widths(ws) -> None:
-    recommended_widths = {"A": 8, "B": 25, "C": 15, "D": 18, "E": 10}
-    max_widths = {"A": 12, "B": 30, "C": 20, "D": 25, "E": 15}
+    recommended_widths = {"A": 10, "B": 25, "C": 15, "D": 18, "E": 12}
+    max_widths = {"A": 14, "B": 36, "C": 22, "D": 28, "E": 18}
     for letter, col_idx in zip(["A", "B", "C", "D", "E"], range(1, 6)):
         recommended_width = recommended_widths[letter]
         max_width = max_widths[letter]
-        max_content_len = cn_len(ws.cell(row=1, column=col_idx).value)
-        for row in range(1, ws.max_row + 1):
+        max_content_len = 0
+        for row in range(2, ws.max_row + 1):
             v = ws.cell(row=row, column=col_idx).value
             if v is None:
                 continue
             max_content_len = max(max_content_len, cn_len(v))
-        content_based = max_content_len + 2
+        content_based = max_content_len + 3
         ws.column_dimensions[letter].width = max(recommended_width, min(content_based, max_width))
 
 
@@ -124,20 +122,18 @@ def _adjust_row_heights(ws) -> None:
         ws.row_dimensions[1].height = 35
     if ws.max_row >= 2:
         ws.row_dimensions[2].height = 25
+    col_widths = [
+        float(ws.column_dimensions[letter].width or 12)
+        for letter in ("A", "B", "C", "D", "E")
+    ]
     for row in range(3, ws.max_row + 1):
-        max_lines = 1
-        for col in range(1, ws.max_column + 1):
-            v = ws.cell(row=row, column=col).value
-            if v is None:
-                continue
-            text = str(v)
-            lines = text.count("\n") + 1
-            if len(text) > 30:
-                lines += len(text) // 30
-            max_lines = max(max_lines, lines)
-        base_height = 18
-        extra_height = (max_lines - 1) * 5
-        ws.row_dimensions[row].height = min(base_height + extra_height, 40)
+        pairs = [
+            (ws.cell(row=row, column=col).value, col_widths[col - 1])
+            for col in range(1, min(ws.max_column, 5) + 1)
+        ]
+        ws.row_dimensions[row].height = calc_wrapped_row_height(
+            pairs, base_height=20, line_height=17, max_height=72,
+        )
 
 
 def _set_page_settings(ws) -> None:
@@ -168,16 +164,21 @@ async def build_class_distribution_xlsx(
 ) -> BytesIO:
     ys, ye = _title_year_range(year, year_start, year_end)
 
-    numeric_course_code = case(
-        (XbkSelection.course_code.op("~")("^[0-9]+$"), cast(XbkSelection.course_code, Numeric(50, 0))),
-        else_=None,
-    )
+    use_sqlite = is_sqlite_session(db)
+    order_clauses: list = [XbkStudent.class_name.asc()]
+    if not use_sqlite:
+        numeric_course_code = case(
+            (XbkSelection.course_code.op("~")("^[0-9]+$"), cast(XbkSelection.course_code, Numeric(50, 0))),
+            else_=None,
+        )
+        order_clauses.append(numeric_course_code.asc().nulls_last())
+    order_clauses.extend([XbkSelection.course_code.asc(), XbkStudent.student_no.asc()])
     stmt = (
         select(
             XbkStudent.grade.label("grade"),
             XbkStudent.class_name.label("class_name"),
             XbkStudent.student_no.label("student_no"),
-            func.coalesce(XbkSelection.name, XbkStudent.name).label("student_name"),
+            XbkStudent.name.label("student_name"),
             XbkSelection.course_code.label("course_code"),
             XbkCourse.course_name.label("course_name"),
             XbkCourse.teacher.label("teacher"),
@@ -188,6 +189,7 @@ async def build_class_distribution_xlsx(
             XbkStudent,
             and_(
                 XbkStudent.is_deleted.is_(False),
+                XbkStudent.status == "active",
                 XbkStudent.year == XbkSelection.year,
                 XbkStudent.term == XbkSelection.term,
                 XbkStudent.student_no == XbkSelection.student_no,
@@ -202,13 +204,13 @@ async def build_class_distribution_xlsx(
                 XbkCourse.course_code == XbkSelection.course_code,
             ),
         )
-        .where(XbkSelection.is_deleted.is_(False), XbkSelection.year == year, XbkSelection.term == term)
-        .order_by(
-            XbkStudent.class_name.asc(),
-            numeric_course_code.asc().nulls_last(),
-            XbkSelection.course_code.asc(),
-            XbkStudent.student_no.asc(),
+        .where(
+            XbkSelection.is_deleted.is_(False),
+            XbkSelection.year == year,
+            XbkSelection.term == term,
+            XbkSelection.course_code.notin_(UNSELECTED_COURSE_CODES),
         )
+        .order_by(*order_clauses)
     )
     if grade:
         stmt = stmt.where(XbkStudent.grade == grade)
@@ -226,7 +228,7 @@ def _build_class_distribution_workbook(rows, year, term, grade, ys, ye) -> Bytes
     """同步构建分发表工作簿（由 build_class_distribution_xlsx 放进线程池调用）。"""
     grouped: Dict[tuple[str, str], List[dict]] = {}
     for r in rows:
-        key = (str(r.grade or "未知年级"), str(r.class_name or "未知班级"))
+        key = (str(r.grade or ""), str(r.class_name or "未知班级"))
         grouped.setdefault(key, []).append(
             {
                 "course_code": r.course_code,
@@ -245,6 +247,7 @@ def _build_class_distribution_workbook(rows, year, term, grade, ys, ye) -> Bytes
 
     wb = Workbook()
     wb.remove(wb.active)
+    used_sheets: set[str] = set()
 
     grade_order = {"高一": 0, "高二": 1, "高三": 2}
     for row_grade, cls in sorted(
@@ -253,10 +256,10 @@ def _build_class_distribution_workbook(rows, year, term, grade, ys, ye) -> Bytes
     ):
         items = grouped[(row_grade, cls)]
         grade_class = _format_grade_class(row_grade, cls)
-        sheet_label = cls if grade else f"{row_grade}{cls}"
-        ws = wb.create_sheet(safe_sheet_name(sheet_label))
+        sheet_label = cls if grade else (format_grade_class_label(row_grade, cls) if row_grade else cls)
+        ws = wb.create_sheet(unique_sheet_name(sheet_label, used_sheets))
         ws.merge_cells("A1:E1")
-        ws["A1"] = f"{ys}-{ye}学年{term}江苏省昆山中学{grade_class}校本课程分发表"
+        ws["A1"] = f"{ys}-{ye}学年{term}{settings.XBK_SCHOOL_NAME}{grade_class}校本课程分发表"
         ws["A1"].font = Font(size=14, bold=True)
         ws["A1"].alignment = Alignment(horizontal="center", vertical="center")
         ws.row_dimensions[1].height = 35

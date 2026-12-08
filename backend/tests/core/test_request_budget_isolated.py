@@ -63,6 +63,8 @@ def test_all_current_form_routes_have_explicit_or_safe_fallback_budgets():
     assert select_request_budget(scope("/api/v1/users/import")) == STANDARD_IMPORT_BUDGET
     assert select_request_budget(scope("/api/v1/xbk/import")) == STANDARD_IMPORT_BUDGET
     assert select_request_budget(scope("/api/v1/xbk/import/preview")) == STANDARD_IMPORT_BUDGET
+    assert select_request_budget(scope("/api/v1/xbk/course-selection-workbook/preview")) == STANDARD_IMPORT_BUDGET
+    assert select_request_budget(scope("/api/v1/xbk/course-selection-workbook/confirm")) == STANDARD_IMPORT_BUDGET
     assert select_request_budget(
         scope("/api/v1/informatics/typst-notes/17/assets")
     ) == TYPST_ASSET_BUDGET

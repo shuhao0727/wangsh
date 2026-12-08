@@ -280,18 +280,21 @@ def test_one_workbook_uses_every_actual_class_and_strict_simple_layout():
             class_one.cell(row, 9).data_type,
             class_one.cell(row, 10).data_type,
         )
-        for row in range(3, 3 + 3)
+        for row in range(3, 3 + 2)
     }
     assert summary_by_code["C1"] == (1, 1, "n", "n")
     assert summary_by_code["C2"] == (0, 1, "n", "n")
-    assert summary_by_code["C3"] == (0, 3, "n", "n")
+    assert "C3" not in summary_by_code
+    class_g2 = workbook["高二1班"]
+    assert class_g2.cell(3, 6).value == "C3"
+    assert (class_g2.cell(3, 9).value, class_g2.cell(3, 10).value) == (0, 3)
     assert all(
         cell.data_type != "f"
         for sheet in workbook.worksheets
         for row in sheet.iter_rows()
         for cell in row
     )
-    assert len(class_one.data_validations.dataValidation) == 2
+    assert len(class_one.data_validations.dataValidation) == 1
     first_validation = class_one.data_validations.dataValidation[0]
     assert first_validation.allowBlank
     assert 'D2=""' in first_validation.formula1
@@ -457,13 +460,17 @@ def test_valid_server_expectation_accepts_the_complete_export_baseline():
     students = (
         WorkbookStudent("高一1班", "高一", "1班", "0001", "甲", "C1"),
     )
-    courses = (WorkbookCourse("C1", "课程C1", 2),)
+    courses = (WorkbookCourse("C1", "课程C1", 2, "高一"),)
     expectation = WorkbookExpectation(
         year="2026-2027",
         term="上学期",
-        baseline_id=compute_baseline_id("2026-2027", "上学期", students, courses),
+        baseline_id=compute_baseline_id(
+            "2026-2027", "上学期", students, courses, scope_grade="高一", scope_class="1班",
+        ),
         students=students,
         courses=courses,
+        scope_grade="高一",
+        scope_class="1班",
     )
 
     parsed = parse_course_selection_workbook(output, expected=expectation)

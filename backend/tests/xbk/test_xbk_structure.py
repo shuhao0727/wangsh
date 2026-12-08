@@ -181,10 +181,7 @@ def test_xbk_main_router_includes_all_subrouters():
     from fastapi.routing import iter_route_contexts
     from app.api.endpoints.xbk import router
 
-    paths = set()
-    for route in iter_route_contexts(router.routes):
-        if route.path:
-            paths.add(route.path)  # type: ignore[union-attr]
+    paths = {route.path for route in iter_route_contexts(router.routes) if route.path}
 
     # 验证关键路径存在
     assert "/data/students" in paths or any("/data/students" in str(p) for p in paths)
@@ -226,29 +223,47 @@ def test_write_endpoints_require_admin():
 
 
 def test_read_endpoints_use_require_xbk_access():
-    """GET 端点使用 require_xbk_access（公开/管理员双模式）"""
-    from app.api.endpoints.xbk.students import router as s_router
-    from app.api.endpoints.xbk.courses import router as c_router
-    from app.api.endpoints.xbk.selections import router as sel_router
+    """GET 端点分级绑定目录访问与名册/PII 访问守卫。"""
+    from app.api.endpoints.xbk.analysis import router as a_router
     from app.api.endpoints.xbk.bulk_ops import router as b_router
+    from app.api.endpoints.xbk.courses import router as c_router
+    from app.api.endpoints.xbk.operations import router as op_router
+    from app.api.endpoints.xbk.public_lookup import router as p_router
+    from app.api.endpoints.xbk.selections import router as sel_router
+    from app.api.endpoints.xbk.students import router as s_router
 
-    for router_obj, name in [
-        (s_router, "students"),
-        (c_router, "courses"),
-        (sel_router, "selections"),
-        (b_router, "bulk_ops"),
+    for router_obj, name, expected_dep in [
+        (s_router, "students", "require_xbk_roster_access"),
+        (sel_router, "selections", "require_xbk_roster_access"),
+        (c_router, "courses", "require_xbk_catalog_access"),
+        (b_router, "bulk_ops", "require_xbk_catalog_access"),
     ]:
         for route in router_obj.routes:
-            if not hasattr(route, "methods"):
+            if not hasattr(route, "methods") or "GET" not in getattr(route, "methods", set()):
                 continue
-            methods = getattr(route, "methods", set())
-            if "GET" not in methods:
-                continue
-            deps = [d.call for d in route.dependant.dependencies]  # type: ignore[union-attr]
-            dep_names = [getattr(d, "__name__", str(d)) for d in deps]
-            assert "require_xbk_access" in dep_names, (
-                f"{name} GET {route.path} 缺少 require_xbk_access 依赖"  # type: ignore[union-attr]
-            )
+            deps = [getattr(d.call, "__name__", str(d.call)) for d in route.dependant.dependencies]  # type: ignore[union-attr]
+            assert expected_dep in deps, f"{name} GET {route.path} 缺少 {expected_dep}"  # type: ignore[union-attr]
+
+    analysis_expected = {
+        "/summary": "require_xbk_roster_access",
+        "/course-stats": "require_xbk_catalog_access",
+        "/class-stats": "require_xbk_roster_access",
+        "/capacity-matrix": "require_xbk_roster_access",
+        "/students-with-empty-selection": "require_xbk_roster_access",
+        "/students-without-selection": "require_xbk_roster_access",
+    }
+    for route in a_router.routes:
+        if hasattr(route, "path") and route.path in analysis_expected:
+            deps = [getattr(d.call, "__name__", str(d.call)) for d in route.dependant.dependencies]  # type: ignore[union-attr]
+            assert analysis_expected[route.path] in deps
+
+    for route in op_router.routes:
+        deps = [getattr(d.call, "__name__", str(d.call)) for d in route.dependant.dependencies]  # type: ignore[union-attr]
+        assert "require_admin" in deps
+
+    lookup_route = next(r for r in p_router.routes if getattr(r, "path", "") == "/lookup")
+    lookup_deps = [getattr(d.call, "__name__", str(d.call)) for d in lookup_route.dependant.dependencies]  # type: ignore[union-attr]
+    assert "require_xbk_catalog_access" in lookup_deps
 
 
 # ---------------------------------------------------------------------------

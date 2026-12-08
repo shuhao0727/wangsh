@@ -1,21 +1,27 @@
 from datetime import datetime
+import re
 from typing import Any, Dict, Optional
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from urllib.parse import quote
 
 from app.core.deps import require_admin
 from app.db.database import get_db
 from app.schemas.xbk.academic_year import AcademicYear, split_academic_year
+from app.services.xbk.exports.class_distribution import build_class_distribution_xlsx
+from app.services.xbk.exports.common import format_grade_class_label
 from app.services.xbk.exports.course_selection import (
     CourseSelectionExportConflict,
     CourseSelectionExportScopeError,
     build_student_course_selection_xlsx,
 )
-from app.services.xbk.exports.class_distribution import build_class_distribution_xlsx
 from app.services.xbk.exports.teacher_distribution import build_teacher_distribution_xlsx
+
+
+def _sanitize_part(value: Optional[str]) -> str:
+    return re.sub(r'[\\/:*?"<>|\r\n]+', "_", str(value or "").strip())
 
 
 router = APIRouter()
@@ -59,12 +65,14 @@ async def export_tables(
     start_year, end_year = split_academic_year(year)
     ys = year_start if year_start is not None else start_year
     ye = year_end if year_end is not None else end_year
-    parts = [prefix, f"{ys}-{ye}", term, timestamp]
-    if class_name:
-        parts.insert(2, class_name)
+    parts = [prefix, f"{ys}-{ye}", _sanitize_part(term) or "学期"]
+    scope_part = _sanitize_part(format_grade_class_label(grade, class_name))
+    if scope_part:
+        parts.append(scope_part)
+    parts.append(timestamp)
     filename = "_".join(parts) + ".xlsx"
     fallback_name = f"xbk_export_{timestamp}.xlsx"
-    quoted = quote(filename)
+    quoted = quote(filename, safe="")
     headers = {"Content-Disposition": f"attachment; filename=\"{fallback_name}\"; filename*=UTF-8''{quoted}"}
     return StreamingResponse(
         output,

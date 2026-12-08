@@ -445,10 +445,10 @@ def test_parent_queries_chunked_and_grade_snapshot_not_reference(env):
         preview = await env.imp("selections", rows, preview=True)
         assert preview.status_code == 200 and preview.json()["valid_rows"] == 501
         checks = [t for t in env.trace if "sql" in t]
-        # 2 student chunks, 1 deduplicated course chunk, 2 既有选课快照 chunks (P0-3).
-        assert len(checks) == 5
+        # 2 student chunks, 1 course chunk, 2 snapshot chunks (P0-3), 2 preview insert/update count chunks.
+        assert len(checks) == 7
         assert max(len(t["params"].get("param_1", [])) for t in checks) <= 500
-        assert sum("xbk_selections" in t["sql"] for t in checks) == 2
+        assert sum("xbk_selections" in t["sql"] for t in checks) == 4
         response = await env.imp("selections", rows)
         assert response.status_code == 200 and response.json()["inserted"] == 501
         assert len(env.snapshot()["selections"]) == 501

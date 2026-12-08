@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 from io import BytesIO
 from typing import Optional, Tuple
 
@@ -11,9 +10,20 @@ from sqlalchemy import Numeric, and_, case, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
+from app.api.endpoints.xbk._common import UNSELECTED_COURSE_CODES
+from app.core.config import settings
 from app.utils.academic_year import split_academic_year
 from app.models import XbkCourse, XbkSelection, XbkStudent
-from app.services.xbk.exports.common import class_sort_key, safe_sheet_name, force_text_workbook
+from app.services.xbk.exports.common import (
+    calc_wrapped_row_height,
+    class_sort_key,
+    cn_len as _cn_len,
+    force_text_workbook,
+    format_grade_class_label,
+    is_sqlite_session,
+    unique_sheet_name,
+)
+from app.services.xbk.grade_scope import course_grade_match
 
 
 def _title_year_range(year: str, year_start: Optional[int], year_end: Optional[int]) -> Tuple[int, int]:
@@ -21,36 +31,6 @@ def _title_year_range(year: str, year_start: Optional[int], year_end: Optional[i
     ys = year_start if year_start is not None else academic_start
     ye = year_end if year_end is not None else academic_end
     return ys, ye
-
-
-def _guess_grade(class_name: Optional[str]) -> str:
-    if not class_name:
-        return ""
-    s = str(class_name)
-    for g in ["高一", "高二", "高三", "初一", "初二", "初三"]:
-        if s.startswith(g):
-            return g
-    return ""
-
-
-def _cn_len(value: object) -> int:
-    if value is None:
-        return 0
-    s = str(value)
-    n = 0
-    for ch in s:
-        n += 2 if ord(ch) > 127 else 1
-    return n
-
-
-def _wrap_len(value: object) -> float:
-    if value is None:
-        return 0.0
-    s = str(value)
-    n = 0.0
-    for ch in s:
-        n += 1.4 if ord(ch) > 127 else 1.0
-    return n
 
 
 def _apply_excel_style(ws, header_fill_color: str = "CCE5FF") -> None:
@@ -150,18 +130,18 @@ def _apply_merged_cell_borders(ws) -> None:
 
 def _adjust_column_widths(ws) -> None:
     recommended_widths = {"A": 12, "B": 12, "C": 10, "D": 10, "E": 10, "F": 10, "G": 10, "H": 10, "I": 10}
-    max_widths = {"A": 15, "B": 15, "C": 12, "D": 12, "E": 12, "F": 12, "G": 12, "H": 12, "I": 12}
+    max_widths = {"A": 22, "B": 18, "C": 12, "D": 12, "E": 12, "F": 12, "G": 12, "H": 12, "I": 12}
     for col_idx in range(1, ws.max_column + 1):
         col_letter = get_column_letter(col_idx)
         recommended_width = recommended_widths.get(col_letter, 10)
         max_width = max_widths.get(col_letter, 15)
         max_content_length = 0
-        for row_idx in range(1, ws.max_row + 1):
+        for row_idx in range(5, ws.max_row + 1):
             v = ws.cell(row=row_idx, column=col_idx).value
             if v is None:
                 continue
             max_content_length = max(max_content_length, _cn_len(v))
-        content_based_width = max_content_length + 2
+        content_based_width = max_content_length + 3
         final_width = max(recommended_width, min(content_based_width, max_width))
         ws.column_dimensions[col_letter].width = final_width
 
@@ -174,43 +154,34 @@ def _adjust_row_heights(ws) -> None:
             total += float(w) if w else 10.0
         return total
 
+    width = total_width_chars()
     if ws.max_row >= 1:
-        text = ws.cell(row=1, column=1).value
-        width = total_width_chars()
-        per_line = max(20.0, width * 0.95)
-        lines = 1
-        if text:
-            need = max(_wrap_len(text), _cn_len(text) * 0.7)
-            lines = max(1, int(math.ceil(need / per_line)))
-        ws.row_dimensions[1].height = min(25 + (lines - 1) * 16, 90)
+        ws.row_dimensions[1].height = calc_wrapped_row_height(
+            [(ws.cell(row=1, column=1).value, width * 0.72)],
+            base_height=28, line_height=20, max_height=90,
+        )
     if ws.max_row >= 2:
-        text = ws.cell(row=2, column=1).value
-        width = total_width_chars()
-        per_line = max(30.0, width * 0.95)
-        lines = 1
-        if text:
-            need = max(_wrap_len(text), _cn_len(text) * 0.7)
-            lines = max(1, int(math.ceil(need / per_line)))
-        ws.row_dimensions[2].height = min(20 + (lines - 1) * 18, 110)
+        ws.row_dimensions[2].height = calc_wrapped_row_height(
+            [(ws.cell(row=2, column=1).value, width * 0.80)],
+            base_height=24, line_height=19, max_height=110,
+        )
     if ws.max_row >= 3:
         ws.row_dimensions[3].height = 20
     if ws.max_row >= 4:
         ws.row_dimensions[4].height = 20
 
-    for row in range(5, ws.max_row + 1):
-        max_lines = 1
-        for col in range(1, ws.max_column + 1):
-            cell = ws.cell(row=row, column=col)
-            if cell.value is None:
-                continue
-            text = str(cell.value)
-            lines = text.count("\n") + 1
-            if len(text) > 30:
-                lines += len(text) // 30
-            max_lines = max(max_lines, lines)
-        base_height = 18
-        extra_height = (max_lines - 1) * 5
-        ws.row_dimensions[row].height = min(base_height + extra_height, 40)
+    col_a_width = float(ws.column_dimensions["A"].width or 12)
+    col_b_width = float(ws.column_dimensions["B"].width or 12)
+    if ws.max_row >= 5:
+        ws.row_dimensions[5].height = 22
+    for row in range(6, ws.max_row + 1):
+        ws.row_dimensions[row].height = calc_wrapped_row_height(
+            [
+                (ws.cell(row=row, column=1).value, col_a_width),
+                (ws.cell(row=row, column=2).value, col_b_width),
+            ],
+            base_height=20, line_height=17, max_height=72,
+        )
 
 
 def _set_page_settings(ws) -> None:
@@ -230,19 +201,30 @@ def _set_page_settings(ws) -> None:
     ws.sheet_properties.pageSetUpPr.fitToPage = True
 
 
-async def _load_course_students(db, year, term, grade, class_name, course_code):
-    """Fetch the active same-period roster for one course, with roster filters."""
+async def _load_enrolled_students_by_course(
+    db: AsyncSession,
+    year: str,
+    term: str,
+    grade: Optional[str],
+    class_name: Optional[str],
+    course_codes: list[str],
+) -> dict[str, list]:
+    """一次查询读取全部课程的在读已选名单并按课程代码分组。"""
+    if not course_codes:
+        return {}
     stmt = (
         select(
+            XbkSelection.course_code.label("course_code"),
             XbkStudent.grade.label("grade"),
             XbkStudent.class_name.label("class_name"),
-            func.coalesce(XbkSelection.name, XbkStudent.name).label("student_name"),
+            XbkStudent.name.label("student_name"),
         )
         .select_from(XbkSelection)
         .join(
             XbkStudent,
             and_(
                 XbkStudent.is_deleted.is_(False),
+                XbkStudent.status == "active",
                 XbkStudent.year == XbkSelection.year,
                 XbkStudent.term == XbkSelection.term,
                 XbkStudent.student_no == XbkSelection.student_no,
@@ -252,7 +234,8 @@ async def _load_course_students(db, year, term, grade, class_name, course_code):
             XbkSelection.is_deleted.is_(False),
             XbkSelection.year == year,
             XbkSelection.term == term,
-            XbkSelection.course_code == course_code,
+            XbkSelection.course_code.in_(course_codes),
+            XbkSelection.course_code.notin_(UNSELECTED_COURSE_CODES),
         )
         .order_by(XbkStudent.class_name.asc(), XbkStudent.student_no.asc())
     )
@@ -260,17 +243,18 @@ async def _load_course_students(db, year, term, grade, class_name, course_code):
         stmt = stmt.where(XbkStudent.grade == grade)
     if class_name:
         stmt = stmt.where(XbkStudent.class_name == class_name)
-    rows = (await db.execute(stmt)).all()
-    return rows
+    grouped: dict[str, list] = {}
+    for row in (await db.execute(stmt)).all():
+        grouped.setdefault(str(row.course_code), []).append(row)
+    return grouped
 
 
-def _build_teacher_sheet(wb, c, rows, ys, ye, term, grade):
+def _build_teacher_sheet(wb, c, rows, ys, ye, term, grade, sheet_name: str):
     """Render one populated course; workbook-level text sealing happens after all sheets."""
-    sheet_name = safe_sheet_name(str(c.course_code))
     ws = wb.create_sheet(sheet_name)
 
     ws.merge_cells("A1:I1")
-    ws["A1"] = f"{ys}-{ye}学年{term}江苏省昆山中学校本课程学生签到表"
+    ws["A1"] = f"{ys}-{ye}学年{term}{settings.XBK_SCHOOL_NAME}校本课程学生签到表"
     ws["A1"].font = Font(size=14, bold=True)
     ws["A1"].alignment = Alignment(horizontal="center", vertical="center")
     ws.row_dimensions[1].height = 35
@@ -307,7 +291,11 @@ def _build_teacher_sheet(wb, c, rows, ys, ye, term, grade):
     start_row = 6
     for idx, r in enumerate(rows):
         row_no = start_row + idx
-        ws.cell(row=row_no, column=1).value = r.class_name if grade else f"{r.grade or '未知年级'}{r.class_name or '未知班级'}"
+        ws.cell(row=row_no, column=1).value = (
+            r.class_name
+            if grade
+            else format_grade_class_label(r.grade or "未知年级", r.class_name or "未知班级")
+        )
         ws.cell(row=row_no, column=2).value = r.student_name
 
     _apply_excel_style(ws)
@@ -320,6 +308,7 @@ def _build_teacher_sheet(wb, c, rows, ys, ye, term, grade):
     _adjust_column_widths(ws)
     _adjust_row_heights(ws)
     ws.cell(row=2, column=1).alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    ws.freeze_panes = "A6"
     _set_page_settings(ws)
 
 
@@ -334,34 +323,57 @@ async def build_teacher_distribution_xlsx(
 ) -> BytesIO:
     ys, ye = _title_year_range(year, year_start, year_end)
 
-    numeric_course_code = case(
-        (XbkCourse.course_code.op("~")("^[0-9]+$"), cast(XbkCourse.course_code, Numeric(50, 0))),
-        else_=None,
-    )
-    course_stmt = (
-        select(XbkCourse)
-        .where(XbkCourse.is_deleted.is_(False), XbkCourse.year == year, XbkCourse.term == term)
-        .order_by(numeric_course_code.asc().nulls_last(), XbkCourse.course_code.asc())
+    use_sqlite = is_sqlite_session(db)
+    course_stmt = select(XbkCourse).where(
+        XbkCourse.is_deleted.is_(False),
+        XbkCourse.year == year,
+        XbkCourse.term == term,
+        XbkCourse.course_code.notin_(UNSELECTED_COURSE_CODES),
     )
     if grade:
-        course_stmt = course_stmt.where(XbkCourse.grade == grade)
-    courses = (await db.execute(course_stmt)).scalars().all()
+        course_stmt = course_stmt.where(course_grade_match(grade))
+    if use_sqlite:
+        courses = list((await db.execute(course_stmt)).scalars().all())
+        courses.sort(
+            key=lambda c: (0, int(c.course_code), "")
+            if str(c.course_code).isdigit()
+            else (1, 0, str(c.course_code))
+        )
+    else:
+        numeric_course_code = case(
+            (XbkCourse.course_code.op("~")("^[0-9]+$"), cast(XbkCourse.course_code, Numeric(50, 0))),
+            else_=None,
+        )
+        courses = (
+            await db.execute(course_stmt.order_by(numeric_course_code.asc().nulls_last(), XbkCourse.course_code.asc()))
+        ).scalars().all()
+    rows_by_course = await _load_enrolled_students_by_course(
+        db, year, term, grade, class_name, [str(c.course_code) for c in courses],
+    )
 
     wb = Workbook()
     wb.remove(wb.active)
+    used_sheets: set[str] = set()
 
     for c in courses:
-        rows = await _load_course_students(db, year, term, grade, class_name, c.course_code)
+        rows = rows_by_course.get(str(c.course_code), [])
         if not rows:
             continue
+        grade_order = {"高一": 0, "高二": 1, "高三": 2}
         rows = sorted(
             rows,
-            key=lambda r: (str(r.grade or ""), class_sort_key(str(r.class_name or "")), str(r.student_name or "")),
+            key=lambda r: (
+                grade_order.get(str(r.grade or "").strip(), 99),
+                str(r.grade or ""),
+                class_sort_key(str(r.class_name or "")),
+                str(r.student_name or ""),
+            ),
         )
+        sheet_name = unique_sheet_name(str(c.course_code), used_sheets)
 
         # openpyxl 建表是同步 CPU 操作；逐课放进线程池，工作簿在同一时刻
         # 只被一个线程访问（串行 await），避免阻塞事件循环。
-        await run_in_threadpool(_build_teacher_sheet, wb, c, rows, ys, ye, term, grade)
+        await run_in_threadpool(_build_teacher_sheet, wb, c, rows, ys, ye, term, grade, sheet_name)
 
     if not wb.sheetnames:
         ws = wb.create_sheet("暂无数据")

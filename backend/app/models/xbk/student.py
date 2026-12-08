@@ -18,6 +18,10 @@ class XbkStudent(Base):
             "AND CAST(substr(year, 6, 4) AS INTEGER) = CAST(substr(year, 1, 4) AS INTEGER) + 1",
             name="ck_xbk_students_academic_year",
         ),
+        CheckConstraint(
+            "status IN ('active', 'suspended', 'exempt')",
+            name="ck_xbk_students_status",
+        ),
         UniqueConstraint("year", "term", "student_no", name="uq_xbk_students_year_term_student_no"),
     )
 
@@ -33,6 +37,13 @@ class XbkStudent(Base):
     student_no = Column(String(50), nullable=False, index=True, comment="学号")
     name = Column(String(50), nullable=False, comment="姓名")
     gender = Column(String(10), nullable=True, comment="性别")
+    status = Column(
+        String(20),
+        default="active",
+        server_default="active",
+        nullable=False,
+        comment="学生选课状态（active=正常/suspended=休学/exempt=免修）",
+    )
 
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False, comment="创建时间")
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False, comment="更新时间")

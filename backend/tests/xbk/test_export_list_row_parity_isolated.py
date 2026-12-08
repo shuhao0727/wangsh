@@ -196,7 +196,7 @@ def test_live_grade_and_preserved_selection_name_contract(scope):
     assert rows['007']['年级'] is None and rows['008']['年级'] is None
     assert rows['004']['姓名'] == ('SNAPSHOT-004' if scope == 'selections' else '当前丁')
     assert rows['001']['姓名'] == '无选甲'
-    assert rows['005']['课程代码'] == '休学或其他'
+    assert rows['005']['课程代码'] == '未选'
     assert rows['002']['课程代码'] == rows['003']['课程代码'] == '未选'
     # Course orphans are still real selection rows; do not erase these diagnostics.
     assert rows['010']['课程代码'] == 'MISSING'

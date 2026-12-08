@@ -78,6 +78,7 @@ async def capacity_used_batch(
             XbkSelection.term.in_(terms),
             XbkSelection.course_code.in_(codes),
             XbkStudent.is_deleted.is_(False),
+            XbkStudent.status == "active",
         )
         .group_by(
             XbkSelection.year,

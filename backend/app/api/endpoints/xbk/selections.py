@@ -3,7 +3,7 @@ XBK 选课管理 CRUD 端点（含选课结果查询）
 """
 
 from datetime import datetime, timezone
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import Numeric, and_, cast, func, select
@@ -22,7 +22,13 @@ from app.services.xbk.selection_rules import (
 )
 from app.schemas.xbk import XbkListResponse, XbkSelectionOut, XbkSelectionUpsert
 
-from ._common import apply_common_filters, apply_search_filter, require_xbk_access
+from ._common import (
+    UNSELECTED_COURSE_CODES,
+    apply_common_filters,
+    apply_search_filter,
+    apply_selection_state_filters,
+    require_xbk_access,
+)
 
 router = APIRouter()
 
@@ -72,7 +78,7 @@ async def create_selection(
 ) -> Dict[str, Any]:
     try:
         result = await apply_selection_mutations(
-            db, [SelectionMutation(payload.model_dump())],
+            db, [SelectionMutation(payload.model_dump(exclude_unset=True))],
         )
         await db.commit()
     except IntegrityError as exc:
@@ -105,7 +111,8 @@ async def update_selection(
 ) -> Dict[str, Any]:
     try:
         result = await apply_selection_mutations(
-            db, [SelectionMutation(payload.model_dump(), selection_id=selection_id)],
+            db,
+            [SelectionMutation(payload.model_dump(exclude_unset=True), selection_id=selection_id)],
         )
         await db.commit()
     except IntegrityError as exc:
@@ -141,8 +148,76 @@ async def delete_selection(
         raise HTTPException(status_code=404, detail="选课记录不存在")
     row.is_deleted = True  # type: ignore[assignment]
     row.updated_at = datetime.now(timezone.utc)  # type: ignore[assignment]
-    await db.commit()
+    try:
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
     return None
+
+
+def _student_selection_label(status_val: Optional[str]) -> str:
+    if status_val == "suspended":
+        return "休学"
+    if status_val == "exempt":
+        return "免修"
+    return "未选"
+
+
+def _format_selection_row(student: XbkStudent, selection: Optional[XbkSelection]) -> Dict[str, Any]:
+    student_status = str(getattr(student, "status", "active") or "active")
+    if selection and student_status == "active":
+        item = XbkSelectionOut.model_validate(selection).model_dump()
+        # grade 保留写入时的选课快照，student_grade 始终反映学生当前年级。
+        item["student_grade"] = student.grade
+        item["student_status"] = student_status
+        if not item["course_code"] or item["course_code"] in UNSELECTED_COURSE_CODES:
+            item["course_code"] = "未选"
+        return item
+    return {
+        "id": 0,
+        "year": student.year,
+        "term": student.term,
+        "grade": student.grade,
+        "student_grade": student.grade,
+        "student_status": student_status,
+        "student_no": student.student_no,
+        "name": student.name,
+        "course_code": _student_selection_label(student_status),
+    }
+
+
+def _resolve_course_result_display(r: Any) -> tuple[int, str, str, Optional[str], Optional[str]]:
+    student_status = str(getattr(r, "student_status", "active") or "active")
+    if student_status != "active":
+        label = _student_selection_label(student_status)
+        return 0, label, label, None, None
+    if not r.course_code or str(r.course_code) in UNSELECTED_COURSE_CODES:
+        return (int(r.id) if r.id else 0), "未选", "未选", None, None
+    display_code = str(r.course_code)
+    display_name = str(r.course_name) if r.course_name else "未选"
+    teacher = str(r.teacher) if r.teacher else None
+    location = str(r.location) if r.location else None
+    return (int(r.id) if r.id else 0), display_code, display_name, teacher, location
+
+
+def _format_course_result_row(r: Any) -> Dict[str, Any]:
+    student_status = str(getattr(r, "student_status", "active") or "active")
+    row_id, display_code, display_name, teacher, location = _resolve_course_result_display(r)
+    return {
+        "id": row_id,
+        "year": str(r.year),
+        "term": str(r.term),
+        "grade": str(r.grade) if r.grade else None,
+        "student_status": student_status,
+        "student_no": str(r.student_no),
+        "student_name": str(r.student_name) if r.student_name else None,
+        "class_name": str(r.class_name) if r.class_name else None,
+        "course_code": display_code,
+        "course_name": display_name,
+        "teacher": teacher,
+        "location": location,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -160,6 +235,8 @@ async def list_selections(
     size: int = Query(50, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
     _: Optional[Dict[str, Any]] = Depends(require_xbk_access),
+    course_code: Optional[str] = None,
+    selection_status: Optional[Literal["selected", "unselected", "suspended"]] = None,
 ) -> Dict[str, Any]:
     # 以学生表为主，Left Join 选课表，确保未选课学生也能显示
     stmt = (
@@ -174,27 +251,18 @@ async def list_selections(
                 XbkSelection.student_no == XbkStudent.student_no,
             ),
         )
-        .outerjoin(
-            XbkCourse,
-            and_(
-                XbkCourse.is_deleted.is_(False),
-                XbkCourse.year == XbkSelection.year,
-                XbkCourse.term == XbkSelection.term,
-                XbkCourse.course_code == XbkSelection.course_code,
-            ),
-        )
         .where(XbkStudent.is_deleted.is_(False))
     )
 
-    # 关键词覆盖学生、班级以及关联课程字段。
+    # 关键词覆盖学生、班级以及关联选课课程代码字段。
     stmt = apply_common_filters(stmt, XbkStudent, year, term, grade, None)
     stmt = apply_search_filter(stmt, search_text, [
         XbkStudent.student_no, XbkStudent.name, XbkStudent.class_name,
         XbkSelection.course_code,
     ])
-
     if class_name:
         stmt = stmt.where(XbkStudent.class_name == class_name)
+    stmt = apply_selection_state_filters(stmt, course_code, selection_status)
 
     count_stmt = select(func.count()).select_from(stmt.subquery())
     total = (await db.execute(count_stmt)).scalar_one() or 0
@@ -207,27 +275,7 @@ async def list_selections(
         )
     ).all()
 
-    items = []
-    for student, selection in rows:
-        if selection:
-            item = XbkSelectionOut.model_validate(selection).model_dump()
-            # grade 保留写入时的选课快照，student_grade 始终反映学生当前年级。
-            item["student_grade"] = student.grade
-            if not item["course_code"]:
-                item["course_code"] = "未选"
-            items.append(item)
-        else:
-            # 构造虚拟未选记录
-            items.append({
-                "id": 0,
-                "year": student.year,
-                "term": student.term,
-                "grade": student.grade,
-                "student_grade": student.grade,
-                "student_no": student.student_no,
-                "name": student.name,
-                "course_code": "休学或其他",
-            })
+    items = [_format_selection_row(student, selection) for student, selection in rows]
     return {"total": total, "items": items}
 
 
@@ -242,6 +290,8 @@ async def list_course_results(
     size: int = Query(50, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
     _: Optional[Dict[str, Any]] = Depends(require_xbk_access),
+    course_code: Optional[str] = None,
+    selection_status: Optional[Literal["selected", "unselected", "suspended"]] = None,
 ) -> Dict[str, Any]:
     stmt = (
         select(
@@ -249,6 +299,7 @@ async def list_course_results(
             XbkStudent.year.label("year"),
             XbkStudent.term.label("term"),
             XbkStudent.grade.label("grade"),
+            XbkStudent.status.label("student_status"),
             XbkStudent.student_no.label("student_no"),
             XbkStudent.name.label("student_name"),
             XbkStudent.class_name.label("class_name"),
@@ -285,9 +336,9 @@ async def list_course_results(
         XbkSelection.course_code, XbkCourse.course_name,
         XbkCourse.teacher, XbkCourse.location,
     ])
-
     if class_name:
         stmt = stmt.where(XbkStudent.class_name == class_name)
+    stmt = apply_selection_state_filters(stmt, course_code, selection_status)
 
     count_stmt = select(func.count()).select_from(stmt.subquery())
     total = (await db.execute(count_stmt)).scalar_one() or 0
@@ -310,20 +361,5 @@ async def list_course_results(
         )
     ).all()
 
-    items = [
-        {
-            "id": int(r.id) if r.id else 0,
-            "year": str(r.year),
-            "term": str(r.term),
-            "grade": str(r.grade) if r.grade else None,
-            "student_no": str(r.student_no),
-            "student_name": str(r.student_name) if r.student_name else None,
-            "class_name": str(r.class_name) if r.class_name else None,
-            "course_code": str(r.course_code) if r.course_code else ("未选" if r.id else "休学或其他"),
-            "course_name": str(r.course_name) if r.course_name else ("未选" if r.id else "休学或其他"),
-            "teacher": str(r.teacher) if r.teacher else None,
-            "location": str(r.location) if r.location else None,
-        }
-        for r in rows
-    ]
+    items = [_format_course_result_row(r) for r in rows]
     return {"total": total, "items": items}

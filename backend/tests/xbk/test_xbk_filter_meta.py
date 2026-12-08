@@ -7,7 +7,7 @@ from sqlalchemy import event
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.api.endpoints.xbk import bulk_ops
-from app.api.endpoints.xbk._common import require_xbk_access
+from app.api.endpoints.xbk._common import get_xbk_roster_flag, require_xbk_access, require_xbk_catalog_access
 from app.db.database import get_db
 from app.models import XbkCourse, XbkSelection, XbkStudent
 
@@ -38,6 +38,8 @@ async def meta_db():
 
         app.dependency_overrides[get_db] = database
         app.dependency_overrides[require_xbk_access] = lambda: None
+        app.dependency_overrides[require_xbk_catalog_access] = lambda: None
+        app.dependency_overrides[get_xbk_roster_flag] = lambda: True
         reads = []
 
         @event.listens_for(engine.sync_engine, "before_cursor_execute")

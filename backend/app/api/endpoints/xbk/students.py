@@ -16,7 +16,7 @@ from app.models import XbkStudent, XbkSelection
 from app.schemas.xbk.academic_year import AcademicYear
 from app.services.xbk.locking import lock_rows
 from app.services.xbk.selection_rules import guard_student_change
-from app.schemas.xbk import XbkListResponse, XbkStudentOut, XbkStudentUpsert
+from app.schemas.xbk import XbkListResponse, XbkStudentOut, XbkStudentStatus, XbkStudentUpsert
 
 from ._common import apply_common_filters, require_xbk_access
 
@@ -34,11 +34,14 @@ async def list_students(
     size: int = Query(50, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
     _: Optional[Dict[str, Any]] = Depends(require_xbk_access),
+    status: Optional[XbkStudentStatus] = None,
 ) -> Dict[str, Any]:
     stmt = select(XbkStudent).where(XbkStudent.is_deleted.is_(False))
     stmt = apply_common_filters(stmt, XbkStudent, year, term, grade, search_text)
     if class_name:
         stmt = stmt.where(XbkStudent.class_name == class_name)
+    if status:
+        stmt = stmt.where(XbkStudent.status == status)
 
     count_stmt = select(func.count()).select_from(stmt.subquery())
     total = (await db.execute(count_stmt)).scalar_one() or 0
@@ -74,14 +77,20 @@ async def create_student(
         raise HTTPException(status_code=409, detail="学生已存在")
     row = existing or XbkStudent()
     values = payload.model_dump()
+    target_status = str(values.get("status") or "active")
     if existing:
         await guard_student_change(db, existing, values)
     for k, v in values.items():
         setattr(row, k, v)
+    row.status = target_status  # type: ignore[assignment]
     row.is_deleted = False  # type: ignore[assignment]
     row.updated_at = datetime.now(timezone.utc)  # type: ignore[assignment]
     db.add(row)
     try:
+        if target_status != "active":
+            await _soft_delete_student_selections(
+                db, row.year, row.term, row.student_no, row.updated_at,
+            )
         await db.commit()
     except IntegrityError:
         await db.rollback()
@@ -91,6 +100,55 @@ async def create_student(
         raise
     await db.refresh(row)
     return XbkStudentOut.model_validate(row).model_dump()
+
+
+async def _soft_delete_student_selections(
+    db: AsyncSession,
+    year: str,
+    term: str,
+    student_no: str,
+    updated_at: datetime,
+) -> None:
+    locked = await lock_rows(
+        db,
+        XbkSelection,
+        XbkSelection.is_deleted.is_(False),
+        XbkSelection.year == year,
+        XbkSelection.term == term,
+        XbkSelection.student_no == student_no,
+    )
+    if not locked:
+        return
+    await db.execute(
+        update(XbkSelection)
+        .where(XbkSelection.id.in_([item.id for item in locked]))
+        .values(is_deleted=True, updated_at=updated_at)
+    )
+
+
+async def _sync_student_selection_names(
+    db: AsyncSession,
+    year: str,
+    term: str,
+    student_no: str,
+    name: str,
+    updated_at: datetime,
+) -> None:
+    locked = await lock_rows(
+        db,
+        XbkSelection,
+        XbkSelection.is_deleted.is_(False),
+        XbkSelection.year == year,
+        XbkSelection.term == term,
+        XbkSelection.student_no == student_no,
+    )
+    if not locked:
+        return
+    await db.execute(
+        update(XbkSelection)
+        .where(XbkSelection.id.in_([item.id for item in locked]))
+        .values(name=name, updated_at=updated_at)
+    )
 
 
 @router.put("/students/{student_id}", response_model=XbkStudentOut)
@@ -106,10 +164,22 @@ async def update_student(
         raise HTTPException(status_code=404, detail="学生不存在")
     values = payload.model_dump()
     await guard_student_change(db, row, values)
+    old_name = str(row.name or "")
+    target_status = str(values.get("status") or getattr(row, "status", "active") or "active")
     for k, v in values.items():
         setattr(row, k, v)
-    row.updated_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+    row.status = target_status  # type: ignore[assignment]
+    now = datetime.now(timezone.utc)
+    row.updated_at = now  # type: ignore[assignment]
     try:
+        if target_status != "active":
+            await _soft_delete_student_selections(
+                db, row.year, row.term, row.student_no, now,
+            )
+        elif str(values["name"]) != old_name:
+            await _sync_student_selection_names(
+                db, row.year, row.term, row.student_no, str(values["name"]), now,
+            )
         await db.commit()
     except IntegrityError:
         await db.rollback()

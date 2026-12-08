@@ -13,10 +13,11 @@ from dataclasses import asdict, dataclass, field
 from typing import Optional, Sequence
 
 WORKBOOK_FORMAT = 'xbk-course-selection'
-WORKBOOK_VERSION = '1'
+WORKBOOK_VERSION = '2'
+SUPPORTED_WORKBOOK_VERSIONS = frozenset(('1', '2'))
 METADATA_SHEET = '__XBK工作簿信息'
 CATALOG_SHEET = '校本课程目录'
-INSTRUCTION = '只填写本班课程代码；剩余名额仅反映本文件，提交以服务器校验为准。'
+INSTRUCTION = '只填写本年级可选课程代码；剩余名额仅反映本文件，支持按年级或班级回导，提交以服务器校验为准。'
 UNSELECTED_CODE = '未选'
 MAX_XLSX_ARCHIVE_ENTRIES = 1024
 MAX_XLSX_WORKSHEETS = 256
@@ -30,6 +31,7 @@ class WorkbookCourse:
     course_code: str
     course_name: str
     quota: int
+    grade: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -50,6 +52,9 @@ class WorkbookExpectation:
     baseline_id: str
     students: Sequence[WorkbookStudent]
     courses: Sequence[WorkbookCourse]
+    scope_grade: Optional[str] = None
+    scope_class: Optional[str] = None
+    version: str = WORKBOOK_VERSION
 
 
 @dataclass(frozen=True)
@@ -106,10 +111,14 @@ class ParsedCourseSelectionWorkbook:
     term: str
     baseline_id: str
     rows: Sequence[WorkbookSelectionInput]
+    scope_grade: Optional[str] = None
+    scope_class: Optional[str] = None
 
 
 def normalize_cell(value: object) -> Optional[str]:
     if value is None:
         return None
+    if isinstance(value, float) and not isinstance(value, bool) and value.is_integer():
+        return str(int(value))
     text = str(value).strip()
     return text or None

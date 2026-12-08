@@ -5,7 +5,7 @@
 按文档约定给带行号的 422（手工写入仍为 404）；其余未知故障原样抛出，
 由全局处理器返回 500，避免内部诊断信息泄露到响应。
 """
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException
 
@@ -31,21 +31,29 @@ def is_constraint_violation(exc: BaseException) -> bool:
     return any(word in text for word in _CONSTRAINT_KEYWORDS)
 
 
+def _find_missing_row(exc: HTTPException, valid, row_numbers) -> Optional[int]:
+    """定位执行阶段缺失父记录对应的首个物理行号。"""
+    missing_field = getattr(exc, "missing_field", None)
+    missing_values = set(getattr(exc, "missing_values", ()) or ())
+    if missing_field and missing_values:
+        for (values, _), number in zip(valid, row_numbers):
+            if str(values.get(missing_field) or "") in missing_values:
+                return number
+    if "学生不存在" in str(exc.detail):
+        for (values, _), number in zip(valid, row_numbers):
+            if values.get("student_no"):
+                return number
+    return row_numbers[0] if row_numbers else None
+
+
 def row_attributed_error(exc: HTTPException, valid, row_numbers) -> HTTPException:
     """把执行阶段的父记录缺失转成带行号的 422；其他状态码原样返回。"""
     if exc.status_code != 404:
         return exc
-    detail = str(exc.detail)
-    row_number = None
-    if row_numbers and "学生不存在" in detail:
-        # 定位到文件中第一个该父记录已失效的行，便于用户修改
-        for (values, _), number in zip(valid, row_numbers):
-            if values.get("student_no"):
-                row_number = number
-                break
-    if row_number is None and row_numbers:
-        row_number = row_numbers[0]
-    return HTTPException(status_code=422, detail={"row": row_number, "errors": [detail]})
+    return HTTPException(
+        status_code=422,
+        detail={"row": _find_missing_row(exc, valid, row_numbers), "errors": [str(exc.detail)]},
+    )
 
 
 def record_import_identity(scope, values, key_fields, row_number, seen_keys):

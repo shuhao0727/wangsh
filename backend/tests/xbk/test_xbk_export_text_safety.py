@@ -36,7 +36,7 @@ PAYLOADS = [
 SCOPES = ["students", "courses", "selections", "course_results", "unselected", "suspended"]
 KINDS = ["course-selection", "distribution", "teacher-distribution"]
 STUDENT_FIELDS = [("学年", "year"), ("学期", "term"), ("年级", "grade"),
-                  ("班级", "class_name"), ("学号", "student_no"), ("姓名", "name"), ("性别", "gender")]
+                  ("班级", "class_name"), ("学号", "student_no"), ("姓名", "name"), ("性别", "gender"), ("状态", "status")]
 FIELDS = {
     "students": STUDENT_FIELDS, "unselected": STUDENT_FIELDS, "suspended": STUDENT_FIELDS,
     "courses": [("学年", "year"), ("学期", "term"), ("年级", "grade"), ("课程代码", "course_code"),
@@ -73,7 +73,7 @@ class CaptureDb:
 
 def synthetic_row(**changes):
     row = dict(year=YEAR, term=TERM, grade="高一", class_name="1班", student_no="0012",
-               name="合成学生甲", gender="女", course_code="0007", course_name="合成课程乙",
+               name="合成学生甲", gender="女", status="active", course_code="0007", course_name="合成课程乙",
                teacher="合成教师丙", location="合成教室丁", student_name="合成姓名快照戊", quota=3)
     row.update(changes)
     return SimpleNamespace(**row)
@@ -152,7 +152,7 @@ def assert_text(cell, expected):
 @pytest.mark.parametrize("scope", SCOPES)
 @pytest.mark.parametrize("payload", PAYLOADS)
 def test_ordinary_export_every_text_field(scope, payload):
-    text_fields = [attr for _, attr in FIELDS[scope] if attr != "quota"]
+    text_fields = [attr for _, attr in FIELDS[scope] if attr not in {"quota", "status"}]
     row = synthetic_row(**dict.fromkeys(text_fields, payload))
     ws = assert_xlsx_contract(ordinary_bytes(scope, row))["data"]
     assert [cell.value for cell in ws[1]] == [header for header, _ in FIELDS[scope]]
@@ -160,6 +160,8 @@ def test_ordinary_export_every_text_field(scope, payload):
         cell = ws.cell(2, col)
         if attr == "quota":
             assert (cell.value, cell.data_type) == (3, "n")
+        elif attr == "status":
+            assert_text(cell, "正常")
         else:
             assert_text(cell, payload)
 
@@ -169,10 +171,12 @@ def test_ordinary_export_distinct_field_mapping(scope):
     row = synthetic_row()
     ws = assert_xlsx_contract(ordinary_bytes(scope, row))["data"]
     for col, (_, attr) in enumerate(FIELDS[scope], start=1):
-        if attr != "quota":
-            assert_text(ws.cell(2, col), getattr(row, attr))
-        else:
+        if attr == "quota":
             assert (ws.cell(2, col).value, ws.cell(2, col).data_type) == (3, "n")
+        elif attr == "status":
+            assert_text(ws.cell(2, col), "正常")
+        else:
+            assert_text(ws.cell(2, col), getattr(row, attr))
 
 
 def test_ordinary_export_rejects_legacy_xls_alias():
@@ -285,8 +289,8 @@ def test_template_validation_and_protection_are_preserved(course_code):
     assert roster["D2"].value == course_code
     validation = roster.data_validations.dataValidation[0]
     assert validation.formula1 == (
-        '=IFERROR(OR(D2="",D2="未选",AND(D2<>"",'
-        'COUNTIF(D:D,D2)<=VLOOKUP(D2&"",\'校本课程目录\'!$A$3:$D$3,4,0))),FALSE)'
+        '=IF(OR(D2="",D2="未选"),TRUE,'
+        'IFERROR(COUNTIF($D$2:$D$2,D2)<=VLOOKUP(D2&"",$F$3:$H$3,3,0),FALSE))'
     )
     with ZipFile(BytesIO(content)) as archive:
         catalog_tree = ET.fromstring(archive.read("xl/worksheets/sheet1.xml"))
@@ -408,9 +412,11 @@ def test_teacher_multisheet_seals_all_text_after_skipping_empty_course(grade):
     from app.services.xbk.exports.teacher_distribution import build_teacher_distribution_xlsx
 
     courses = [synthetic_row(course_code=code, teacher="教师\r\n=1+1") for code in ["0001", "0002", "0003"]]
-    rows = [synthetic_row(class_name=cls, student_name=name)
-            for cls, name in [("10班", "=1+1\r\n"), ("2班", "0012"), ("1班", "#N/A")]]
-    db = CaptureDb(courses, rows, [], [synthetic_row(student_name="\r=1+1\r\n")])
+    rows = [
+        synthetic_row(course_code="0001", class_name=cls, student_name=name)
+        for cls, name in [("10班", "=1+1\r\n"), ("2班", "0012"), ("1班", "#N/A")]
+    ] + [synthetic_row(course_code="0003", student_name="\r=1+1\r\n")]
+    db = CaptureDb(courses, rows)
     content = asyncio.run(build_teacher_distribution_xlsx(db, YEAR, TERM, None, None, None, grade)).getvalue()
     wb = assert_xlsx_contract(content)
     assert wb.sheetnames == ["0001", "0003"]
@@ -422,7 +428,7 @@ def test_teacher_multisheet_seals_all_text_after_skipping_empty_course(grade):
         assert ws["B6"].data_type == "s" and ws["A2"].data_type == "s"
         assert ws.page_setup.orientation == "landscape"
     assert_text(wb["0001"]["A6"], "1班" if grade else "高一1班")
-    assert len(db.calls) == 4  # Includes the empty course, not a fabricated sheet.
+    assert len(db.calls) == 2  # Courses query + one batched enrollment query.
 
 
 @pytest.mark.parametrize("scope", ["selections", "course_results"])

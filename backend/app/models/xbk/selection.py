@@ -2,7 +2,7 @@
 XBK 选课结果表
 """
 
-from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, Index, Integer, String, UniqueConstraint, func, text
+from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, Index, Integer, String, func, text
 from sqlalchemy.orm import validates
 from sqlalchemy.sql import expression
 from app.db.database import Base
@@ -17,13 +17,6 @@ class XbkSelection(Base):
             "AND CAST(substr(year, 1, 4) AS INTEGER) BETWEEN 2000 AND 2099 "
             "AND CAST(substr(year, 6, 4) AS INTEGER) = CAST(substr(year, 1, 4) AS INTEGER) + 1",
             name="ck_xbk_selections_academic_year",
-        ),
-        UniqueConstraint(
-            "year",
-            "term",
-            "student_no",
-            "course_code",
-            name="uq_xbk_selections_year_term_student_no_course_code",
         ),
         Index(
             "uq_xbk_selections_active_period_student",

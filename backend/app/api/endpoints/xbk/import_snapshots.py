@@ -4,14 +4,19 @@
 快照不一致时整份拒绝，页面选择年级必须与文件一致。与行级校验分开，避免
 import_export 继续膨胀。
 """
-from typing import Any, Dict, List, Optional
+from datetime import datetime
+from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import HTTPException
-from sqlalchemy import select, tuple_
+from sqlalchemy import and_, or_, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.xbk.course import XbkCourse
 from app.models.xbk.selection import XbkSelection
+from app.models.xbk.student import XbkStudent
+from app.services.xbk.locking import lock_ids_chunked
+from app.services.xbk.selection_rules import guard_course_change, guard_student_change
+from sqlalchemy import func
 
 # 课程限额缺失不等于 0：旧实现把 None 写成 0，课程会静默变成“任何人都选不上”。
 _COURSE_QUOTA_REQUIRED = (
@@ -56,6 +61,34 @@ def _normalize_str(value: Any) -> Optional[str]:
     return text or None
 
 
+_STUDENT_STATUS_ALIASES = {
+    "正常": "active",
+    "在读": "active",
+    "active": "active",
+    "休学": "suspended",
+    "休学或其他": "suspended",
+    "suspended": "suspended",
+    "免修": "exempt",
+    "其他": "exempt",
+    "exempt": "exempt",
+}
+
+
+def _normalize_student_status_field(
+    values: Dict[str, Any],
+    messages: List[str],
+) -> None:
+    raw_status = values.get("status")
+    if raw_status is None:
+        values["status"] = "active"
+        return
+    mapped = _STUDENT_STATUS_ALIASES.get(str(raw_status).strip().lower())
+    if mapped is None:
+        messages.append("状态无效（支持：正常/在读、休学、免修，留空默认为正常）")
+        return
+    values["status"] = mapped
+
+
 def _require_selected_grade_matches(
     valid: list, row_numbers: List[int], grade_flags: List[bool], selected_grade: Optional[str],
 ) -> None:
@@ -85,10 +118,12 @@ async def validate_import_parent_snapshots(
       会被文件值静默丢弃（新增路径）或只在库中已有记录时才被拒绝（更新路径），
       同一份文件按记录是否已存在得到两种结果。
     """
-    if scope not in {"courses", "selections"} or not valid or db is None:
+    if not valid or db is None:
         return
     # grade_flags 由调用方按“文件是否显式给出年级”计算，页面默认值不参与比对。
     _require_selected_grade_matches(valid, row_numbers, grade_flags, selected_grade)
+    if scope not in {"courses", "selections"}:
+        return
     if scope == "courses":
         model, key_fields = XbkCourse, ("year", "term", "course_code")
         columns = (XbkCourse.year, XbkCourse.term, XbkCourse.course_code, XbkCourse.grade)
@@ -96,14 +131,15 @@ async def validate_import_parent_snapshots(
         model, key_fields = XbkSelection, ("year", "term", "student_no")
         columns = (XbkSelection.year, XbkSelection.term, XbkSelection.student_no, XbkSelection.grade)
     keys = list({tuple(values[field] for field in key_fields) for values, _ in valid})
-    # 自然键唯一性包含软删除记录（课程按 (year, term, course_code) 唯一，
-    # 选课恢复也会命中旧行），因此这里不按 is_deleted 过滤，避免恢复时静默改快照。
+    # 课程按自然键唯一（含软删除）；选课仅按在读活跃行互斥，历史软删除行不再锁死新年级。
     stored: Dict[tuple[str, ...], List[Optional[str]]] = {}
     key_columns = [getattr(model, field) for field in key_fields]
     for offset in range(0, len(keys), 500):
         statement = select(*columns).where(
             tuple_(*key_columns).in_(keys[offset:offset + 500]),
         )
+        if model is XbkSelection:
+            statement = statement.where(XbkSelection.is_deleted.is_(False))
         for *key, grade in (await db.execute(statement)).all():
             stored.setdefault(tuple(key), []).append(_normalize_str(grade))
     for (values, _), row_number, grade_from_file in zip(valid, row_numbers, grade_flags):
@@ -144,6 +180,26 @@ def _check_snapshot_grade(
     ))
 
 
+def _populate_import_fields(
+    row,
+    scope: str,
+    fields: Dict[str, str],
+    required: List[str],
+    values: Dict[str, Any],
+    preview: Dict[str, Any],
+    messages: List[str],
+    normalize_selection_code,
+) -> None:
+    for label, field in fields.items():
+        value = _normalize_str(row.get(label))
+        if scope == "selections" and label == "课程代码":
+            value = normalize_selection_code(value)
+            preview[label] = value
+        if label in required and value is None:
+            messages.append(f"{label}不能为空")
+        values[field] = value
+
+
 def prepare_import_row(row, scope, defaults, fields, required):
     """Normalize one physical row without deciding whole-file or parent validity."""
     # 延迟导入：这三个辅助函数仍在 import_export 中，模块级导入会形成循环。
@@ -155,7 +211,6 @@ def prepare_import_row(row, scope, defaults, fields, required):
     preview = {k: _normalize_str(row.get(k)) for k in row.index}
     values = {}
     period = None
-    quota_missing = False
     try:
         values["year"], values["term"] = _get_year_term(row, year, term)
         preview["学年"], preview["学期"] = str(values["year"]), values["term"]
@@ -165,16 +220,178 @@ def prepare_import_row(row, scope, defaults, fields, required):
     values["grade"] = _normalize_str(row.get("年级")) or _normalize_str(grade)
     if values["grade"] is not None:
         preview["年级"] = values["grade"]
-    for label, field in fields.items():
-        value = _normalize_str(row.get(label))
-        if scope == "selections" and label == "课程代码":
-            value = _normalize_selection_course_code(value)
-            preview[label] = value
-        if label in required and value is None:
-            messages.append(f"{label}不能为空")
-        values[field] = value
+    _populate_import_fields(
+        row, scope, fields, required, values, preview, messages, _normalize_selection_course_code,
+    )
     quota_missing = apply_course_quota(values, row) if scope == "courses" else False
+    if scope == "students":
+        _normalize_student_status_field(values, messages)
     if not messages:
         values, messages = _validate_import_values(scope, values, fields)
-        restore_course_quota_on_missing(values, quota_missing) if scope == "courses" else None
+        if scope == "courses":
+            restore_course_quota_on_missing(values, quota_missing)
     return values, preview, messages, period, quota_missing
+
+
+async def _query_existing_keys(
+    db: AsyncSession,
+    model,
+    field: str,
+    keys: List[Tuple[str, str, str]],
+    *,
+    active_only: bool,
+) -> set[Tuple[str, str, str]]:
+    existing: set[Tuple[str, str, str]] = set()
+    cols = (model.year, model.term, getattr(model, field))
+    for offset in range(0, len(keys), 500):
+        stmt = select(*cols).where(tuple_(*cols).in_(keys[offset:offset + 500]))
+        if active_only:
+            stmt = stmt.where(model.is_deleted.is_(False))
+        existing.update(tuple(row) for row in (await db.execute(stmt)).all())
+    return existing
+
+
+async def preview_operation_counts(
+    db: Optional[AsyncSession],
+    scope: str,
+    valid: list,
+) -> Tuple[int, int]:
+    """统计导入预览中的预计新增数与更新数。"""
+    if not valid:
+        return 0, 0
+    if db is None:
+        return len(valid), 0
+    spec = {
+        "selections": (XbkSelection, "student_no", True),
+        "students": (XbkStudent, "student_no", False),
+        "courses": (XbkCourse, "course_code", False),
+    }
+    model, field, active_only = spec[scope]
+    keys = sorted({(v["year"], v["term"], v[field]) for v, _ in valid})
+    existing = await _query_existing_keys(db, model, field, keys, active_only=active_only)
+    updated = sum(1 for v, _ in valid if (v["year"], v["term"], v[field]) in existing)
+    return len(valid) - updated, updated
+
+
+_IDENTITY_WHITESPACE = (
+    "\t\n\v\f\r\x1c\x1d\x1e\x1f \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004"
+    "\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
+)
+_STUDENT_IDENTITY_CONFLICT = (
+    "导入学号与数据库中另一姓名或年级的学生冲突，已阻止整份文件导入。请核对跨班级、跨年级的唯一学号；如需更正姓名或年级，请明确编辑原记录。"
+)
+
+
+def _student_identity_condition(values: Dict[str, Any]):
+    name = func.trim(XbkStudent.name, _IDENTITY_WHITESPACE)
+    grade = func.nullif(func.trim(XbkStudent.grade, _IDENTITY_WHITESPACE), "")
+    return and_(
+        name == values["name"],
+        or_(grade.is_(None), values["grade"] is None, grade == values["grade"]),
+    )
+
+
+async def execute_import_upsert(db, scope, model, statement, key_fields, updates, values):
+    """执行单条自然键 upsert，并在学生冲突时拒绝覆盖他人姓名/年级。"""
+    if scope == "students":
+        statement = statement.on_conflict_do_update(
+            index_elements=key_fields, set_=updates, where=_student_identity_condition(values),
+        ).returning(model.id)
+        result = await db.execute(statement)
+        if result.scalar_one_or_none() is None:
+            raise HTTPException(status_code=422, detail=_STUDENT_IDENTITY_CONFLICT)
+    else:
+        await db.execute(statement.on_conflict_do_update(index_elements=key_fields, set_=updates))
+
+
+def check_duplicate_selection_students(
+    valid: list,
+    row_numbers: List[int],
+) -> None:
+    """同一批次选课中每名学生仅能提交一条最终选课记录（预检与执行共判并附带行号）。"""
+    seen: Dict[Tuple[str, str, str], int] = {}
+    for (values, _), row_number in zip(valid, row_numbers):
+        key = (str(values["year"]), str(values["term"]), str(values["student_no"]))
+        first_row = seen.get(key)
+        if first_row is not None:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    f"第{row_number}行与第{first_row}行指向同一学生 {values['student_no']}，"
+                    "同一批次中每名学生只能提交一个最终选课位置，请合并或删去重复行后重试"
+                ),
+            )
+        seen[key] = row_number
+
+
+def build_import_updates(
+    scope: str,
+    values: Dict[str, Any],
+    preview: Dict[str, Any],
+    key_fields: List[str],
+    status_provided: bool,
+    is_existing: bool,
+    now: datetime,
+) -> Dict[str, Any]:
+    """构造 ON CONFLICT DO UPDATE 字典，避免文件缺列把库中历史值静默清成 NULL。"""
+    updates = {field: value for field, value in values.items() if field not in key_fields}
+    if is_existing:
+        if scope == "students":
+            if not status_provided:
+                updates.pop("status", None)
+            if "年级" not in preview or values.get("grade") is None:
+                updates.pop("grade", None)
+            if "性别" not in preview:
+                updates.pop("gender", None)
+        elif scope == "courses":
+            if "课程负责人" not in preview:
+                updates.pop("teacher", None)
+            if "上课地点" not in preview:
+                updates.pop("location", None)
+    updates.update(is_deleted=False, updated_at=now)
+    return updates
+
+
+async def guard_import_parent(db, scope, current, values, references=None, status_provided=True):
+    """导入父记录更新前的状态/年级/限额守卫。"""
+    if current is None:
+        return
+    if scope == "students":
+        if not status_provided:
+            values = {**values, "status": getattr(current, "status", "active") or "active"}
+        await guard_student_change(db, current, values, references=references)
+        return
+    if "quota" not in values:
+        values = {**values, "quota": current.quota}
+    await guard_course_change(
+        db, current, values, references=references, lock_selections=references is None,
+    )
+
+
+async def soft_delete_inactive_student_selections(
+    db: AsyncSession,
+    student_keys: List[Tuple[str, str, str]],
+    now: datetime,
+) -> None:
+    """将转为休学/免修状态的学生的当前有效选课软删除。"""
+    if not student_keys:
+        return
+    locked_ids: list[int] = []
+    for offset in range(0, len(student_keys), 500):
+        chunk = student_keys[offset:offset + 500]
+        rows = await db.execute(
+            select(XbkSelection.id).where(
+                XbkSelection.is_deleted.is_(False),
+                tuple_(XbkSelection.year, XbkSelection.term, XbkSelection.student_no).in_(chunk),
+            )
+        )
+        locked_ids.extend(rows.scalars().all())
+    if not locked_ids:
+        return
+    locked = await lock_ids_chunked(db, XbkSelection, locked_ids)
+    if locked:
+        await db.execute(
+            update(XbkSelection)
+            .where(XbkSelection.id.in_([item.id for item in locked]))
+            .values(is_deleted=True, updated_at=now)
+        )

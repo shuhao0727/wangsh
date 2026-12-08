@@ -3,7 +3,7 @@ import io
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Annotated, Any, Dict, List, Optional, Tuple
+from typing import Annotated, Any, Dict, List, Literal, Optional, Tuple
 
 import pandas as pd
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
@@ -14,23 +14,28 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from app.api.endpoints.xbk.import_errors import (is_constraint_violation, record_import_identity,
-                                               row_attributed_error, row_errors)
+from app.api.endpoints.xbk.import_errors import (is_constraint_violation, record_import_identity, row_attributed_error, row_errors)
 from app.api.endpoints.xbk.import_snapshots import (
-    prepare_import_row, require_xlsx_format, validate_import_parent_snapshots,
+    _STUDENT_IDENTITY_CONFLICT,
+    build_import_updates,
+    check_duplicate_selection_students,
+    execute_import_upsert as _execute_import_upsert,
+    guard_import_parent as _guard_import_parent, prepare_import_row,
+    preview_operation_counts, require_xlsx_format,
+    soft_delete_inactive_student_selections, validate_import_parent_snapshots,
 )
 from app.api.endpoints.xbk._common import selection_reference_errors
 from app.services.xbk.export_service import build_export_frames, write_export_workbook
-from app.services.xbk.locking import lock_key_rows
-from app.services.xbk.selection_rules import (SelectionMutation, apply_selection_mutations,
-                                              guard_course_change, guard_student_change,
-                                              is_active_selection_unique_violation,
-                                              prefetch_student_references)
+from app.services.xbk.locking import lock_ids_chunked, lock_key_rows
+from app.services.xbk.selection_rules import (
+    SelectionMutation, apply_selection_mutations,
+    is_active_selection_unique_violation, prefetch_course_references, prefetch_student_references,
+)
 from app.core.deps import require_admin
 from app.db.database import get_db
-from app.models import XbkStudent
+from app.models import XbkSelection, XbkStudent
 from app.schemas.xbk.academic_year import AcademicYear, normalize_academic_year
-from app.schemas.xbk.data import XbkCourseUpsert, XbkSelectionUpsert, XbkStudentUpsert
+from app.schemas.xbk.data import XbkCourseUpsert, XbkSelectionUpsert, XbkStudentStatus, XbkStudentUpsert
 from pydantic import ValidationError
 
 from ._import_parsing import (
@@ -54,31 +59,12 @@ from .import_columns import (
 
 router = APIRouter()
 
-
 MAX_IMPORT_BYTES = 10 * 1024 * 1024
 MAX_IMPORT_EXPANDED_BYTES = 50 * 1024 * 1024
 MAX_IMPORT_ROWS = 50_000
 MAX_IMPORT_COLUMNS = 100
 _PG_INT_MIN = -(2 ** 31)
 _PG_INT_MAX = 2 ** 31 - 1
-
-
-# Match Python str.strip in SQL; plain trim() only removes spaces.
-_IDENTITY_WHITESPACE = (
-    "\t\n\v\f\r\x1c\x1d\x1e\x1f \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004"
-    "\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
-)
-_STUDENT_IDENTITY_CONFLICT = (
-    "导入学号与数据库中另一姓名或年级的学生冲突，已阻止整份文件导入。请核对跨班级、跨年级的唯一学号；如需更正姓名或年级，请明确编辑原记录。")
-
-
-def _student_identity_condition(values: Dict[str, Any]):
-    name = func.trim(XbkStudent.name, _IDENTITY_WHITESPACE)
-    grade = func.nullif(func.trim(XbkStudent.grade, _IDENTITY_WHITESPACE), "")
-    return and_(
-        name == values["name"],
-        or_(grade.is_(None), values["grade"] is None, grade == values["grade"]),
-    )
 
 
 def _parse_integer(value: Any) -> Optional[int]:
@@ -167,9 +153,9 @@ async def download_template(
     return build_template_response(scope)
 
 
-async def _filter_selection_references(db, valid, row_numbers, errors, *, lock=False):
+async def _filter_selection_references(db, valid, row_numbers, errors):
     """Keep file row attribution while excluding invalid natural-key parents."""
-    reference_errors = await selection_reference_errors(db, [values for values, _ in valid], lock=lock)
+    reference_errors = await selection_reference_errors(db, [values for values, _ in valid], lock=False)
     accepted, accepted_rows, accepted_kept = [], [], []
     for index, (item, row_number, messages) in enumerate(zip(valid, row_numbers, reference_errors)):
         if messages:
@@ -191,7 +177,7 @@ def _validate_import_values(scope, values, fields):
         values = schema.model_validate(values).model_dump()
     except ValidationError as exc:
         labels = {field: label for label, field in fields.items()}
-        labels.update(year="学年", term="学期", grade="年级", quota="限报人数")
+        labels.update(year="学年", term="学期", grade="年级", quota="限报人数", status="状态")
         for error in exc.errors():
             label = labels.get(error["loc"][0], str(error["loc"][0]))
             messages.append(f"{label}: {error['msg']}")
@@ -205,7 +191,6 @@ async def _prepare_import(
     grade: Optional[str],
     file: UploadFile,
     db: AsyncSession,
-    *, lock_references: bool = False,
 ) -> Tuple[int, List[str], List[Tuple[Dict[str, Any], Dict[str, Any]]], List[Dict[str, Any]], List[int]]:
     """One validation path for preview and execute; no database writes here.
 
@@ -243,9 +228,10 @@ async def _prepare_import(
         ))
     if scope == "selections" and valid:
         valid, valid_row_numbers, kept = await _filter_selection_references(
-            db, valid, valid_row_numbers, errors, lock=lock_references,
+            db, valid, valid_row_numbers, errors,
         )
         grade_flags = [grade_flags[index] for index in kept]
+        check_duplicate_selection_students(valid, valid_row_numbers)
     await validate_import_parent_snapshots(
         scope, valid, valid_row_numbers, db, grade_flags,
         selected_grade=_normalize_str(grade),
@@ -253,16 +239,21 @@ async def _prepare_import(
     return int(df.shape[0]), list(df.columns), valid, errors, valid_row_numbers
 
 
-async def _validate_student_identities(scope: str, valid: list, db: AsyncSession) -> None:
-    """Do not overwrite another person (including a deleted record) via import.
-
-    Stable identities can still be reimported to update class/gender. Correcting
-    a student's name/grade requires explicit record editing rather than a bulk
-    upload silently taking over their identifier.
-    """
+async def _validate_student_identities(
+    scope: str,
+    valid: list,
+    db: AsyncSession,
+    row_numbers: Optional[List[int]] = None,
+) -> None:
+    """Do not overwrite another person (including a deleted record) via import."""
     if scope != "students" or not valid or db is None:
         return
     incoming = {(v["year"], v["term"], v["student_no"]): v for v, _ in valid}
+    row_map = (
+        {(v["year"], v["term"], v["student_no"]): num for (v, _), num in zip(valid, row_numbers)}
+        if row_numbers
+        else {}
+    )
     keys = list(incoming)
     for offset in range(0, len(keys), 500):
         statement = select(
@@ -274,7 +265,9 @@ async def _validate_student_identities(scope: str, valid: list, db: AsyncSession
             if (_normalize_str(name) != row["name"] or (
                 _normalize_str(grade) and row["grade"] and _normalize_str(grade) != row["grade"]
             )):
-                raise HTTPException(status_code=422, detail=_STUDENT_IDENTITY_CONFLICT)
+                row_no = row_map.get((y, t, no))
+                prefix = f"第{row_no}行（学号 {no}）：" if row_no is not None else f"学号 {no}："
+                raise HTTPException(status_code=422, detail=f"{prefix}{_STUDENT_IDENTITY_CONFLICT}")
 
 
 @router.post("/import/preview")
@@ -287,42 +280,20 @@ async def preview_import(
     db: AsyncSession = Depends(get_db),
     _: Dict[str, Any] = Depends(require_admin),
 ) -> Dict[str, Any]:
-    total, columns, valid, errors, _row_numbers = await _prepare_import(scope, year, term, grade, file, db)
-    await _validate_student_identities(scope, valid, db)
+    total, columns, valid, errors, row_numbers = await _prepare_import(scope, year, term, grade, file, db)
+    await _validate_student_identities(scope, valid, db, row_numbers)
+    insert_count, update_count = await preview_operation_counts(db, scope, valid)
     return {
         "total_rows": total,
         "valid_rows": len(valid),
         "invalid_rows": len(errors),
-        "errors": errors[:50],
+        "insert_count": insert_count,
+        "update_count": update_count,
+        "total_errors": len(errors),
+        "errors": errors[:200],
         "preview": _preview_rows([preview for _, preview in valid], 10),
         "columns": columns,
     }
-
-
-async def _execute_import_upsert(db, scope, model, statement, key_fields, updates, values):
-    if scope == "students":
-        statement = statement.on_conflict_do_update(
-            index_elements=key_fields, set_=updates,
-            where=_student_identity_condition(values),
-        ).returning(model.id)
-        result = await db.execute(statement)
-        if result.scalar_one_or_none() is None:
-            raise HTTPException(status_code=422, detail=_STUDENT_IDENTITY_CONFLICT)
-    else:
-        statement = statement.on_conflict_do_update(index_elements=key_fields, set_=updates)
-        await db.execute(statement)
-
-
-async def _guard_import_parent(db, scope, current, values, references=None):
-    if current is None:
-        return
-    if scope == "students":
-        await guard_student_change(db, current, values, references=references)
-        return
-    if "quota" not in values:
-        # 未提供限额时保留原值，守卫按库中原限额比较，不能当成 0 误判下调。
-        values = {**values, "quota": current.quota}
-    await guard_course_change(db, current, values)
 
 
 async def _apply_selection_rows(db, valid, row_numbers):
@@ -338,12 +309,20 @@ async def _apply_selection_rows(db, valid, row_numbers):
     return len(valid), decision.inserted, decision.updated
 
 
-async def _prepare_import_context(db, scope, model, key_fields, valid, keys):
-    """加锁、预取父行与学生选课关联，返回逐行写入所需的上下文。
+async def _prefetch_import_references(db, scope, existing_rows):
+    if scope == "students":
+        return await prefetch_student_references(db, existing_rows)
+    if scope != "courses":
+        return {}
+    references_by_key = await prefetch_course_references(db, existing_rows)
+    selection_ids = [s.id for refs in references_by_key.values() for s in refs]
+    if selection_ids:
+        await lock_ids_chunked(db, XbkSelection, selection_ids)
+    return references_by_key
 
-    拆出来单独承担「准备阶段」，让 _apply_valid_import_rows 的主循环
-    只剩写入一件事，两段各自的复杂度都在治理阈值内。
-    """
+
+async def _prepare_import_context(db, scope, model, key_fields, valid, keys):
+    """加锁、预取父行与关联选课记录，返回逐行写入所需的上下文。"""
     locked = await lock_key_rows(db, model, key_fields, keys)
     parent_by_key = {tuple(getattr(row, field) for field in key_fields): row for row in locked}
     await _validate_student_identities(scope, valid, db)
@@ -352,12 +331,8 @@ async def _prepare_import_context(db, scope, model, key_fields, valid, keys):
     for offset in range(0, len(keys), 500):
         statement = select(*key_columns).where(tuple_(*key_columns).in_(keys[offset:offset + 500]))
         existing.update(tuple(row) for row in (await db.execute(statement)).all())
-    # 一次性预取所有将被校验学生的选课关联，避免逐行 guard 各发一次查询。
-    if scope == "students":
-        existing_rows = [row for key, row in parent_by_key.items() if key in existing]
-        references_by_key = await prefetch_student_references(db, existing_rows)
-    else:
-        references_by_key = {}
+    existing_rows = [row for key, row in parent_by_key.items() if key in existing]
+    references_by_key = await _prefetch_import_references(db, scope, existing_rows)
     return parent_by_key, existing, references_by_key
 
 
@@ -370,19 +345,24 @@ async def _apply_valid_import_rows(db, scope, model, key_fields, valid, row_numb
     )
     now = datetime.now(timezone.utc)
     inserted = updated = 0
-    ordered_valid = sorted(valid, key=lambda item: tuple(item[0][field] for field in key_fields))
-    for values, _ in ordered_valid:
+    inactive_student_keys: list[tuple[str, str, str]] = []
+    for values, preview in sorted(valid, key=lambda item: tuple(item[0][field] for field in key_fields)):
         key = tuple(values[field] for field in key_fields)
+        status_provided = scope != "students" or _normalize_str(preview.get("状态")) is not None
         await _guard_import_parent(
-            db, scope, parent_by_key.get(key), values, references_by_key.get(key)
+            db, scope, parent_by_key.get(key), values, references_by_key.get(key), status_provided,
         )
-        updates = {field: value for field, value in values.items() if field not in key_fields}
-        updates.update(is_deleted=False, updated_at=now)
+        updates = build_import_updates(
+            scope, values, preview, key_fields, status_provided, key in existing, now,
+        )
         statement = insert(model).values(**values, is_deleted=False, created_at=now, updated_at=now)
         await _execute_import_upsert(db, scope, model, statement, key_fields, updates, values)
+        if scope == "students" and status_provided and values.get("status") != "active":
+            inactive_student_keys.append(key)
         updated += int(key in existing)
         inserted += int(key not in existing)
         existing.add(key)
+    await soft_delete_inactive_student_selections(db, inactive_student_keys, now)
     return len(valid), inserted, updated
 
 
@@ -450,9 +430,20 @@ async def import_data(
         processed = inserted = updated = 0
         if scope == "selections":
             await db.rollback()
-    return {"total_rows": total, "processed": processed, "inserted": inserted,
-            "updated": updated, "skipped": len(errors), "invalid": len(errors),
-            "errors": errors[:50]}
+    applied_year = str(valid[0][0]["year"]) if valid else None
+    applied_term = str(valid[0][0]["term"]) if valid else None
+    return {
+        "total_rows": total,
+        "processed": processed,
+        "inserted": inserted,
+        "updated": updated,
+        "skipped": len(errors),
+        "invalid": len(errors),
+        "total_errors": len(errors),
+        "errors": errors[:200],
+        "applied_year": applied_year,
+        "applied_term": applied_term,
+    }
 
 
 def _write_export_workbook(
@@ -470,6 +461,9 @@ async def export_data(
     grade: Optional[str] = Query(None),
     class_name: Optional[str] = Query(None),
     search_text: Optional[str] = Query(None),
+    status: Optional[XbkStudentStatus] = None,
+    course_code: Optional[str] = None,
+    selection_status: Optional[Literal["selected", "unselected", "suspended"]] = None,
     format: str = Query("xlsx", pattern="^(xlsx|xls)$"),
     db: AsyncSession = Depends(get_db),
     _: Dict[str, Any] = Depends(require_admin),
@@ -483,6 +477,9 @@ async def export_data(
         grade=grade,
         class_name=class_name,
         search_text=search_text,
+        status=status,
+        course_code=course_code,
+        selection_status=selection_status,
     )
     # Excel 生成是同步 CPU 操作，放进线程池，避免单 worker 下阻塞事件循环
     output = await run_in_threadpool(_write_export_workbook, df, diagnostics_df)

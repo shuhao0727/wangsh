@@ -262,3 +262,4 @@ class ServicesSettingsMixin:
     # 选课表导出的工作表编辑保护密码。仅为防止误改的工作表保护，不构成文件加密；
     # 生产环境建议通过环境变量覆盖并定期轮换（默认值仅为兼容既有工作簿）。
     XBK_EXPORT_SHEET_PASSWORD: str = Field(default="wangshu0727")
+    XBK_SCHOOL_NAME: str = Field(default="江苏省昆山中学")

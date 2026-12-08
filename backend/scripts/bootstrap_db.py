@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 
-from sqlalchemy import Integer, MetaData, text
+from sqlalchemy import Integer, MetaData, UniqueConstraint, text
 
 from app.db.database import engine
 from app.db.migration_state import (
@@ -49,6 +49,7 @@ MIGRATION_ORIGIN_COLUMNS = (
     ("znt_group_discussion_members", "muted_until"),
     ("znt_conversations", "is_archived"),
     ("znt_conversations", "archived_at"),
+    ("xbk_students", "status"),
 )
 # Early migrations guarded these indexes with table_schema='public' and a later
 # historical migration drops them without transaction-safe existence checks.
@@ -188,8 +189,22 @@ async def _create_legacy_baseline(conn, *, schema: str) -> None:
         table.c.year.type = Integer()
         table.c.year.comment = None
         for constraint in tuple(table.constraints):
-            if constraint.name == f"ck_{name}_academic_year":
+            if constraint.name in (f"ck_{name}_academic_year", "ck_xbk_students_status"):
                 table.constraints.remove(constraint)
+        if name == "xbk_selections" and not any(
+            getattr(constraint, "name", None)
+            == "uq_xbk_selections_year_term_student_no_course_code"
+            for constraint in table.constraints
+        ):
+            table.append_constraint(
+                UniqueConstraint(
+                    "year",
+                    "term",
+                    "student_no",
+                    "course_code",
+                    name="uq_xbk_selections_year_term_student_no_course_code",
+                )
+            )
     managed_indexes = _migration_managed_indexes()
     tables = [baseline.tables[name] for name in LEGACY_BASELINE_TABLES]
     for table in tables:

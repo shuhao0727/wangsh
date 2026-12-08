@@ -139,8 +139,16 @@ def test_xbk_academic_year_live_schema():
         checks = []
         report["stages"][stage] = {"http":checks,"errors":failures}
         expected = {
-            "上学期": dict(students=58,courses=0,selections=0,unselected_count=0,suspended_count=58),
-            "1": dict(students=2,courses=2,selections=2,unselected_count=0,suspended_count=0),
+            "上学期": dict(
+                students=58, active_students=58, courses=0, selections=0,
+                unselected_count=58, suspended_count=0, exempt_count=0,
+                no_selection_students=58, completion_rate=0.0, overbooked_bucket_count=0,
+            ),
+            "1": dict(
+                students=2, active_students=2, courses=2, selections=2,
+                unselected_count=0, suspended_count=0, exempt_count=0,
+                no_selection_students=0, completion_rate=100.0, overbooked_bucket_count=0,
+            ),
         }
         try:
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app,raise_app_exceptions=False),base_url="http://isolated.invalid") as client:
@@ -165,7 +173,7 @@ def test_xbk_academic_year_live_schema():
                             record["total"] = value["total"]
                             if path.endswith("course-results"):
                                 if term == "上学期":
-                                    assert all(r["id"]==0 and r["course_code"]=="休学或其他" for r in value["items"])
+                                    assert all(r["id"]==0 and r["course_code"]=="未选" for r in value["items"])
                                     record["virtual_rows"] = 58
                                 else:
                                     assert all(r["id"]>0 and r["course_name"]==f"SyntheticCourse{r['course_code'][1:]}" for r in value["items"])

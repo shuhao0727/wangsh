@@ -75,7 +75,7 @@ def test_nonimport_http_regression_on_disposable_2032_data():
         assert next(r for r in stats if r["course_code"] == pc1["course_code"])["count"] == 1
         zero_row = next(r for r in stats if r["course_code"] == pc0["course_code"])
         assert zero_row["count"] == 0 and zero_row["grade"] == "高一"
-        real_rows = [r for r in stats if r["course_code"] not in {"未选", "休学或其他"}]
+        real_rows = [r for r in stats if r["course_code"] not in {"未选", "休学", "免修"}]
         assert summary["courses"] == len(real_rows) == 2
 
         # Ordinary selection exports use the live roster grade for valid students,
@@ -84,14 +84,14 @@ def test_nonimport_http_regression_on_disposable_2032_data():
             response = request("GET", "/export", params={**scope, "scope": export_scope})
             values = list(load_workbook(BytesIO(response.content)).active.values)
             records = [dict(zip(values[0], row)) for row in values[1:]]
-            # The data export mirrors the list's active roster: a student without
-            # any live selection still appears as a virtual "休学或其他" row.
-            assert (p2["student_no"], "休学或其他") in {
+            # The data export mirrors the list's active roster: an active student without
+            # any live selection appears as a virtual "未选" row.
+            assert (p2["student_no"], "未选") in {
                 (row["学号"], row["课程代码"]) for row in records
             }
             real_rows = [
                 (row["学号"], row["年级"]) for row in records
-                if row["课程代码"] not in {"未选", "休学或其他"}
+                if row["课程代码"] not in {"未选", "休学", "免修"}
             ]
             assert real_rows == [
                 (p1["student_no"], "高一"),
@@ -105,7 +105,7 @@ def test_nonimport_http_regression_on_disposable_2032_data():
         cross_real_rows = {
             r["course_code"]: r
             for r in cross_stats
-            if r["course_code"] not in {"未选", "休学或其他"}
+            if r["course_code"] not in {"未选", "休学", "免修"}
         }
         assert cross_summary["students"] == 3
         assert cross_summary["courses"] == len(cross_real_rows) == 3
@@ -113,7 +113,7 @@ def test_nonimport_http_regression_on_disposable_2032_data():
             ("高一", 1), ("高二", 1),
         }
         assert cross_real_rows[pc2["course_code"]]["count"] == 1
-        absent = request("GET", "/analysis/students-without-selection", params=dict(year=year)).json()["items"]
+        absent = request("GET", "/analysis/students-with-empty-selection", params=dict(year=year)).json()["items"]
         assert any(r["student_no"] == p1["student_no"] and r["term"] == "下学期" for r in absent)
 
         # Unique conflicts return controlled 409s and preserve the old data.

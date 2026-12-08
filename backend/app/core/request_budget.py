@@ -81,6 +81,16 @@ DEFAULT_ROUTE_BUDGETS: tuple[RouteBudget, ...] = (
         exact_path="/api/v1/xbk/import",
     ),
     RouteBudget(
+        STANDARD_IMPORT_BUDGET,
+        frozenset({"POST"}),
+        exact_path="/api/v1/xbk/course-selection-workbook/preview",
+    ),
+    RouteBudget(
+        STANDARD_IMPORT_BUDGET,
+        frozenset({"POST"}),
+        exact_path="/api/v1/xbk/course-selection-workbook/confirm",
+    ),
+    RouteBudget(
         TYPST_ASSET_BUDGET,
         frozenset({"POST"}),
         path_prefix="/api/v1/informatics/typst-notes/",

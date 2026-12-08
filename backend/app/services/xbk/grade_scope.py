@@ -8,8 +8,19 @@
 from typing import Iterable, Mapping, Optional
 
 from fastapi import HTTPException
+from sqlalchemy import or_
 
 from app.models.xbk.course import XbkCourse
+
+
+def course_grade_match(grade: str):
+    """课程年级匹配：显式同年级，或未设年级（全年级可选）。"""
+    return or_(XbkCourse.grade == grade, XbkCourse.grade.is_(None))
+
+
+def course_grades_match(scoped_grades):
+    """班级筛选下的课程年级匹配：命中该班所属年级，或全年级课程。"""
+    return or_(XbkCourse.grade.in_(scoped_grades), XbkCourse.grade.is_(None))
 
 
 def normalize_grade(value: object) -> Optional[str]:

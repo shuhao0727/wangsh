@@ -26,6 +26,8 @@ class CourseSelectionWorkbookPreviewResponse(BaseModel):
     expires_at: datetime
     year: str
     term: str
+    scope_grade: Optional[str] = None
+    scope_class: Optional[str] = None
     baseline_id: str
     total_rows: int
     changed: int

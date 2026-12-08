@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from app.core.deps import require_admin
-from app.core.request_budget import FALLBACK_FORM_BUDGET
+from app.core.request_budget import STANDARD_IMPORT_BUDGET
 from app.db.database import AsyncSessionLocal, get_db
 from app.models import XbkCourse, XbkStudent
 from app.schemas.user_info import UserInfo
@@ -25,11 +25,14 @@ from app.schemas.xbk.course_selection_workbook import (
 )
 from app.services.xbk.course_selection_workbook import (
     METADATA_SHEET,
+    WORKBOOK_VERSION,
     WorkbookArchiveError,
     WorkbookCourse,
     WorkbookExpectation,
     WorkbookStudent,
+    WorkbookValidationError,
     compute_baseline_id,
+    read_course_selection_workbook_expectation,
     validate_xlsx_archive_budget,
 )
 from app.services.xbk.course_selection_workbook_apply import (
@@ -44,20 +47,25 @@ from app.services.xbk.course_selection_workbook_token import (
     issue_course_selection_workbook_token,
     verify_course_selection_workbook_token,
 )
-from app.services.xbk.exports.common import class_sort_key, safe_sheet_name, unique_sheet_name
+from app.services.xbk.exports.common import (
+    class_sort_key,
+    format_grade_class_label,
+    is_sqlite_session,
+    unique_sheet_name,
+)
 from app.services.xbk.exports.course_selection import (
     CATALOG_SHEET,
     CourseSelectionExportConflict,
     _load_selection_map,
 )
+from app.services.xbk.grade_scope import course_grade_match, normalize_grade
 from app.services.xbk.selection_rules import is_active_selection_unique_violation
+from app.services.xbk.workbook_types import normalize_cell
 
 
 router = APIRouter(prefix="/course-selection-workbook")
-# The global request-budget middleware applies FALLBACK_FORM_BUDGET to these new
-# multipart endpoints before Starlette parses the upload. Keep the service-side
-# file cap below that request cap to leave room for multipart framing.
-MAX_WORKBOOK_BYTES = FALLBACK_FORM_BUDGET.max_body_bytes - 64 * 1024
+# Matches STANDARD_IMPORT_BUDGET (12 MiB) registered in DEFAULT_ROUTE_BUDGETS.
+MAX_WORKBOOK_BYTES = STANDARD_IMPORT_BUDGET.max_body_bytes - 64 * 1024
 
 
 async def get_workbook_transaction_db() -> AsyncGenerator[AsyncSession, None]:
@@ -154,13 +162,26 @@ async def _load_current_courses(
     db: AsyncSession,
     year: str,
     term: str,
+    *,
+    grade: Optional[str] = None,
 ) -> list[XbkCourse]:
+    stmt = select(XbkCourse).where(
+        XbkCourse.is_deleted.is_(False),
+        XbkCourse.year == year,
+        XbkCourse.term == term,
+    )
+    if grade:
+        stmt = stmt.where(course_grade_match(grade))
+    if is_sqlite_session(db):
+        courses = list((await db.execute(stmt)).scalars().all())
+        courses.sort(
+            key=lambda c: (0, int(c.course_code), "")
+            if str(c.course_code).isdigit()
+            else (1, 0, str(c.course_code))
+        )
+        return courses
     result = await db.execute(
-        select(XbkCourse).where(
-            XbkCourse.is_deleted.is_(False),
-            XbkCourse.year == year,
-            XbkCourse.term == term,
-        ).order_by(
+        stmt.order_by(
             case(
                 (XbkCourse.course_code.op("~")("^[0-9]+$"), cast(XbkCourse.course_code, Numeric(50, 0))),
                 else_=None,
@@ -175,13 +196,22 @@ async def _load_current_students(
     db: AsyncSession,
     year: str,
     term: str,
+    *,
+    grade: Optional[str] = None,
+    class_name: Optional[str] = None,
 ) -> list[XbkStudent]:
+    stmt = select(XbkStudent).where(
+        XbkStudent.is_deleted.is_(False),
+        XbkStudent.status == "active",
+        XbkStudent.year == year,
+        XbkStudent.term == term,
+    )
+    if grade:
+        stmt = stmt.where(XbkStudent.grade == grade)
+    if class_name:
+        stmt = stmt.where(XbkStudent.class_name == class_name)
     result = await db.execute(
-        select(XbkStudent).where(
-            XbkStudent.is_deleted.is_(False),
-            XbkStudent.year == year,
-            XbkStudent.term == term,
-        ).order_by(
+        stmt.order_by(
             XbkStudent.grade.asc(),
             XbkStudent.class_name.asc(),
             XbkStudent.student_no.asc(),
@@ -254,7 +284,10 @@ def _sheet_names_by_class(
 ) -> dict[tuple[str, str], str]:
     used_sheet_names = {CATALOG_SHEET, METADATA_SHEET}
     return {
-        class_key: unique_sheet_name(f"{class_key[0]}{class_key[1]}", used_sheet_names)
+        class_key: unique_sheet_name(
+            format_grade_class_label(class_key[0], class_key[1]),
+            used_sheet_names,
+        )
         for class_key in ordered_classes
     }
 
@@ -270,18 +303,23 @@ def _manifest_students(
             sheet=sheet_by_class[class_key],
             grade=class_key[0],
             class_name=class_key[1],
-            student_no=str(student.student_no),
-            name=str(student.name),
-            baseline_course=selections_by_student.get(str(student.student_no)),
+            student_no=normalize_cell(student.student_no) or str(student.student_no),
+            name=normalize_cell(student.name) or str(student.name),
+            baseline_course=normalize_cell(selections_by_student.get(str(student.student_no))),
         )
         for class_key in ordered_classes
         for student in students_by_class[class_key]
     )
 
 
-def _manifest_courses(courses: list[XbkCourse]) -> tuple[WorkbookCourse, ...]:
+def _manifest_courses(courses: list[XbkCourse], *, include_grade: bool = True) -> tuple[WorkbookCourse, ...]:
     return tuple(
-        WorkbookCourse(str(course.course_code), str(course.course_name), int(course.quota or 0))
+        WorkbookCourse(
+            normalize_cell(course.course_code) or str(course.course_code),
+            normalize_cell(course.course_name) or str(course.course_name),
+            int(course.quota or 0),
+            normalize_grade(course.grade) if include_grade else None,
+        )
         for course in courses
     )
 
@@ -290,11 +328,16 @@ async def load_current_workbook_expectation(
     db: AsyncSession,
     year: str,
     term: str,
+    *,
+    grade: Optional[str] = None,
+    class_name: Optional[str] = None,
+    version: str = WORKBOOK_VERSION,
 ) -> WorkbookExpectation:
-    """Rebuild the exact all-class export baseline from authoritative rows."""
-
-    courses = await _load_current_courses(db, year, term)
-    students = await _load_current_students(db, year, term)
+    """Rebuild the scoped export baseline from authoritative active rows."""
+    scope_grade = normalize_grade(grade)
+    scope_class = class_name.strip() if class_name and class_name.strip() else None
+    courses = await _load_current_courses(db, year, term, grade=scope_grade)
+    students = await _load_current_students(db, year, term, grade=scope_grade, class_name=scope_class)
     _validate_current_roster(students)
     selections = await _load_current_selection_map(db, year, term, students)
 
@@ -307,14 +350,38 @@ async def load_current_workbook_expectation(
         sheet_by_class,
         selections,
     )
-    manifest_courses = _manifest_courses(courses)
+    manifest_courses = _manifest_courses(courses, include_grade=(version != "1"))
     return WorkbookExpectation(
-        year=year,
-        term=term,
-        baseline_id=compute_baseline_id(year, term, manifest_students, manifest_courses),
-        students=manifest_students,
-        courses=manifest_courses,
+        year=year, term=term,
+        baseline_id=compute_baseline_id(
+            year, term, manifest_students, manifest_courses,
+            version=version, scope_grade=scope_grade, scope_class=scope_class,
+        ),
+        students=manifest_students, courses=manifest_courses,
+        scope_grade=scope_grade, scope_class=scope_class, version=version,
     )
+
+
+def _embedded_expectation_or_422(content: bytes) -> WorkbookExpectation:
+    try:
+        return read_course_selection_workbook_expectation(content)
+    except WorkbookValidationError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "XBK_WORKBOOK_INVALID",
+                "message": "选课工作簿校验失败",
+                "issues": [
+                    {
+                        "code": "XBK_WORKBOOK_INVALID_ROW", "message": issue.reason,
+                        "sheet": issue.sheet, "row": issue.row,
+                        "student_no": issue.student_no, "course_code": issue.course_code,
+                        "details": {"suggestions": []},
+                    }
+                    for issue in exc.issues
+                ],
+            },
+        ) from exc
 
 
 @router.post("/preview", response_model=CourseSelectionWorkbookPreviewResponse)
@@ -327,35 +394,29 @@ async def preview_workbook(
 ) -> CourseSelectionWorkbookPreviewResponse:
     normalized_year, normalized_term = _period(year, term)
     content = await _read_workbook(file)
-    expectation = await load_current_workbook_expectation(db, normalized_year, normalized_term)
-    try:
-        plan = await run_in_threadpool(
-            preview_course_selection_workbook,
-            content,
-            expectation=expectation,
+    embedded = await run_in_threadpool(_embedded_expectation_or_422, content)
+    if embedded.scope_grade is None and embedded.scope_class is None and embedded.version == WORKBOOK_VERSION:
+        expectation = await load_current_workbook_expectation(db, normalized_year, normalized_term)
+    else:
+        expectation = await load_current_workbook_expectation(
+            db, normalized_year, normalized_term,
+            grade=embedded.scope_grade, class_name=embedded.scope_class, version=embedded.version,
         )
+    try:
+        plan = await run_in_threadpool(preview_course_selection_workbook, content, expectation=expectation)
         preview_token, claims = issue_course_selection_workbook_token(
-            admin_id=_admin_id(current_user),
-            year=plan.year,
-            term=plan.term,
-            plan_id=plan.plan_id,
+            admin_id=_admin_id(current_user), year=plan.year, term=plan.term, plan_id=plan.plan_id,
         )
     except CourseSelectionWorkbookServiceError as exc:
         raise _error(exc) from exc
 
     changed_rows = [CourseSelectionWorkbookPlanRowResponse(**row.__dict__) for row in plan.changed_rows]
     return CourseSelectionWorkbookPreviewResponse(
-        plan_id=plan.plan_id,
-        preview_token=preview_token,
-        token_version=TOKEN_VERSION,
-        expires_at=claims.expires_at_datetime,
-        year=plan.year,
-        term=plan.term,
-        baseline_id=plan.baseline_id,
-        total_rows=len(plan.rows),
-        changed=len(plan.changed_rows),
-        unchanged=len(plan.rows) - len(plan.changed_rows),
-        changed_rows=changed_rows,
+        plan_id=plan.plan_id, preview_token=preview_token, token_version=TOKEN_VERSION,
+        expires_at=claims.expires_at_datetime, year=plan.year, term=plan.term,
+        scope_grade=plan.scope_grade, scope_class=plan.scope_class, baseline_id=plan.baseline_id,
+        total_rows=len(plan.rows), changed=len(plan.changed_rows),
+        unchanged=len(plan.rows) - len(plan.changed_rows), changed_rows=changed_rows,
     )
 
 

@@ -7,24 +7,48 @@ from datetime import datetime, timezone
 from typing import Any, Iterable, Mapping, Optional, Sequence
 
 from fastapi import HTTPException
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import XbkCourse, XbkSelection, XbkStudent
-from app.services.xbk.locking import lock_key_rows, lock_rows
-from app.services.xbk.grade_scope import (
-    normalize_grade, validate_course_grade_change, validate_course_grade_scope,
-    validate_student_grade_scope,
+from app.services.xbk.grade_scope import normalize_grade, validate_course_grade_scope
+from app.services.xbk.locking import lock_ids_chunked, lock_key_rows
+from app.services.xbk.parent_guards import (
+    guard_course_change,
+    guard_student_change,
+    prefetch_course_references,
+    prefetch_student_references,
 )
 from app.services.xbk.selection_capacity import (
     capacity_key as _capacity_key,
-    capacity_used_batch as _capacity_used_batch,
     validate_capacities as _validate_capacities,
-    validate_course_quota_reduction,
 )
 
 UNSELECTED_CODES = ("", "未选")
 ACTIVE_SELECTION_UNIQUE_CONSTRAINT = "uq_xbk_selections_active_period_student"
+
+__all__ = [
+    "ACTIVE_SELECTION_UNIQUE_CONSTRAINT",
+    "SelectionApplyResult",
+    "SelectionMutation",
+    "UNSELECTED_CODES",
+    "XbkReferenceNotFound",
+    "apply_selection_mutations",
+    "guard_course_change",
+    "guard_student_change",
+    "is_active_selection_unique_violation",
+    "prefetch_course_references",
+    "prefetch_student_references",
+]
+
+
+class XbkReferenceNotFound(HTTPException):
+    """携带精确缺失业务键的 404，供导入错误归因定位物理行号。"""
+
+    def __init__(self, detail: str, *, missing_field: str, missing_values: Iterable[str]) -> None:
+        super().__init__(status_code=404, detail=detail)
+        self.missing_field = missing_field
+        self.missing_values = tuple(sorted(set(missing_values)))
 
 
 def is_active_selection_unique_violation(exc: BaseException) -> bool:
@@ -34,9 +58,8 @@ def is_active_selection_unique_violation(exc: BaseException) -> bool:
     while current is not None and id(current) not in seen:
         seen.add(id(current))
         diag = getattr(current, "diag", None)
-        constraint_name = (
-            getattr(diag, "constraint_name", None)
-            or getattr(current, "constraint_name", None)
+        constraint_name = getattr(diag, "constraint_name", None) or getattr(
+            current, "constraint_name", None
         )
         if constraint_name == ACTIVE_SELECTION_UNIQUE_CONSTRAINT:
             return True
@@ -56,9 +79,9 @@ class SelectionApplyResult:
     rows: Sequence[XbkSelection]
     inserted: int
     updated: int
-    # 学生当前年级（按 (year, term, student_no) 索引），用于 API 输出
-    # student_grade；选课行上的 grade 仍是写入时的快照。
-    student_grades: Mapping[tuple[str, str, str], Optional[str]] = dataclass_field(default_factory=dict)
+    student_grades: Mapping[tuple[str, str, str], Optional[str]] = dataclass_field(
+        default_factory=dict
+    )
 
 
 def _student_key(values: Mapping[str, Any]) -> tuple[str, str, str]:
@@ -67,10 +90,6 @@ def _student_key(values: Mapping[str, Any]) -> tuple[str, str, str]:
 
 def _course_key(values: Mapping[str, Any]) -> tuple[str, str, str]:
     return (str(values["year"]), str(values["term"]), str(values["course_code"]))
-
-
-def _same_nullable(column, value):
-    return column.is_(None) if value is None else column == value
 
 
 async def _flush(db: AsyncSession) -> None:
@@ -102,15 +121,18 @@ async def _load_selection_snapshots(
     ids = sorted({item.selection_id for item in mutations if item.selection_id is not None})
     if not ids:
         return [], [], {}
-    snapshots = (
-        await db.execute(select(XbkSelection).where(XbkSelection.id.in_(ids)))
-    ).scalars().all()
+    snapshots: list[XbkSelection] = []
+    for offset in range(0, len(ids), 500):
+        snapshots.extend(
+            (await db.execute(select(XbkSelection).where(XbkSelection.id.in_(ids[offset : offset + 500]))))
+            .scalars()
+            .all()
+        )
     found = {row.id for row in snapshots if not row.is_deleted}
     if found != set(ids):
         raise HTTPException(status_code=404, detail="选课记录不存在")
     source_keys = {
-        row.id: (row.year, row.term, row.student_no, row.course_code)
-        for row in snapshots
+        row.id: (row.year, row.term, row.student_no, row.course_code) for row in snapshots
     }
     return ids, snapshots, source_keys
 
@@ -122,40 +144,34 @@ async def _discover_students(
     discovered: list[XbkStudent] = []
     key_list = sorted(student_keys)
     for offset in range(0, len(key_list), 500):
-        conditions = [
-            and_(
-                XbkStudent.year == year,
-                XbkStudent.term == term,
-                XbkStudent.student_no == student_no,
+        rows = (
+            await db.execute(
+                select(XbkStudent).where(
+                    tuple_(XbkStudent.year, XbkStudent.term, XbkStudent.student_no).in_(
+                        key_list[offset : offset + 500]
+                    )
+                )
             )
-            for year, term, student_no in key_list[offset : offset + 500]
-        ]
-        rows = (await db.execute(select(XbkStudent).where(or_(*conditions)))).scalars().all()
+        ).scalars().all()
         discovered.extend(rows)
     return discovered
 
 
 def _active_student_map(students: Iterable[XbkStudent]) -> dict[tuple[str, str, str], XbkStudent]:
-    return {
-        (row.year, row.term, row.student_no): row
-        for row in students
-        if not row.is_deleted
-    }
+    return {(row.year, row.term, row.student_no): row for row in students if not row.is_deleted}
 
 
 def _ensure_target_students_exist(
     target_keys: Sequence[tuple[str, str, str]],
     active_students: Mapping[tuple[str, str, str], XbkStudent],
 ) -> None:
-    if any(key not in active_students for key in target_keys):
-        raise HTTPException(
-            status_code=404,
-            detail="学生不存在（请先维护学生名单；须为同学年、同学期且未删除）",
+    missing = [key[2] for key in target_keys if key not in active_students]
+    if missing:
+        raise XbkReferenceNotFound(
+            "学生不存在（请先维护学生名单；须为同学年、同学期且未删除）",
+            missing_field="student_no",
+            missing_values=missing,
         )
-
-
-def _roster_sort_key(values: Iterable[Any]) -> tuple[str, ...]:
-    return tuple("" if value is None else str(value) for value in values)
 
 
 async def _discover_roster_ids(
@@ -163,21 +179,26 @@ async def _discover_roster_ids(
     discovered_students: Sequence[XbkStudent],
     active_students: Mapping[tuple[str, str, str], XbkStudent],
 ) -> set[int]:
+    """按 (year, term, grade, class_name) 分批预取同班名册 ID，避免跨年级误锁与 N+1 查询。"""
     roster_ids = {row.id for row in discovered_students}
-    buckets = {
-        (row.year, row.term, row.grade, row.class_name)
-        for row in active_students.values()
-    }
-    for year, term, grade, class_name in sorted(buckets, key=_roster_sort_key):
-        condition = and_(
-            XbkStudent.year == year,
-            XbkStudent.term == term,
-            _same_nullable(XbkStudent.grade, grade),
-            XbkStudent.class_name == class_name,
-        )
-        roster_ids.update(
-            (await db.execute(select(XbkStudent.id).where(condition))).scalars().all()
-        )
+    period_classes = sorted(
+        {
+            (row.year, row.term, normalize_grade(row.grade), row.class_name)
+            for row in active_students.values()
+        },
+        key=lambda item: (item[0], item[1], item[2] or "", item[3]),
+    )
+    for offset in range(0, len(period_classes), 100):
+        clauses = [
+            and_(
+                XbkStudent.year == year,
+                XbkStudent.term == term,
+                XbkStudent.class_name == class_name,
+                XbkStudent.grade.is_(None) if stu_grade is None else XbkStudent.grade == stu_grade,
+            )
+            for year, term, stu_grade, class_name in period_classes[offset : offset + 100]
+        ]
+        roster_ids.update((await db.execute(select(XbkStudent.id).where(or_(*clauses)))).scalars().all())
     return roster_ids
 
 
@@ -186,10 +207,15 @@ def _validate_locked_targets(
     discovered: Mapping[tuple[str, str, str], XbkStudent],
     locked: Mapping[tuple[str, str, str], XbkStudent],
 ) -> None:
+    missing = [key[2] for key in target_keys if key not in locked]
+    if missing:
+        raise XbkReferenceNotFound(
+            "学生不存在（请刷新名单后重试）",
+            missing_field="student_no",
+            missing_values=missing,
+        )
     for key in target_keys:
-        locked_student = locked.get(key)
-        if not locked_student:
-            raise HTTPException(status_code=404, detail="学生不存在（请刷新名单后重试）")
+        locked_student = locked[key]
         discovered_student = discovered[key]
         if (locked_student.grade, locked_student.class_name) != (
             discovered_student.grade,
@@ -207,11 +233,7 @@ async def _lock_student_rosters(
     active_students = _active_student_map(discovered)
     _ensure_target_students_exist(target_keys, active_students)
     roster_ids = await _discover_roster_ids(db, discovered, active_students)
-    locked_rows = (
-        await lock_rows(db, XbkStudent, XbkStudent.id.in_(sorted(roster_ids)))
-        if roster_ids
-        else []
-    )
+    locked_rows = await lock_ids_chunked(db, XbkStudent, roster_ids) if roster_ids else []
     locked_students = _active_student_map(locked_rows)
     _validate_locked_targets(target_keys, active_students, locked_students)
     return locked_students
@@ -238,13 +260,18 @@ def _validate_target_courses(
     mutations: Sequence[SelectionMutation],
     courses: Mapping[tuple[str, str, str], XbkCourse],
 ) -> None:
-    for item in mutations:
-        code = str(item.values["course_code"])
-        if code not in UNSELECTED_CODES and _course_key(item.values) not in courses:
-            raise HTTPException(
-                status_code=404,
-                detail="课程不存在（请先维护选课目录；须为同学年、同学期且未删除）",
-            )
+    missing = [
+        str(item.values["course_code"])
+        for item in mutations
+        if str(item.values["course_code"]) not in UNSELECTED_CODES
+        and _course_key(item.values) not in courses
+    ]
+    if missing:
+        raise XbkReferenceNotFound(
+            "课程不存在（请先维护选课目录；须为同学年、同学期且未删除）",
+            missing_field="course_code",
+            missing_values=missing,
+        )
 
 
 async def _lock_courses(
@@ -254,39 +281,36 @@ async def _lock_courses(
 ) -> dict[tuple[str, str, str], XbkCourse]:
     course_keys = _involved_course_keys(mutations, snapshots)
     locked = (
-        await lock_key_rows(
-            db,
-            XbkCourse,
-            ("year", "term", "course_code"),
-            sorted(course_keys),
-        )
+        await lock_key_rows(db, XbkCourse, ("year", "term", "course_code"), sorted(course_keys))
         if course_keys
         else []
     )
-    courses = {
-        (row.year, row.term, row.course_code): row
-        for row in locked
-        if not row.is_deleted
-    }
+    courses = {(row.year, row.term, row.course_code): row for row in locked if not row.is_deleted}
     _validate_target_courses(mutations, courses)
     return courses
 
 
-def _selection_lock_condition(
+async def _lock_selections_chunked(
+    db: AsyncSession,
     student_keys: set[tuple[str, str, str]],
     selection_ids: Sequence[int],
-):
-    conditions = [
-        and_(
-            XbkSelection.year == year,
-            XbkSelection.term == term,
-            XbkSelection.student_no == student_no,
+) -> list[XbkSelection]:
+    ids: set[int] = set(selection_ids)
+    key_list = sorted(student_keys)
+    for offset in range(0, len(key_list), 500):
+        chunk = key_list[offset : offset + 500]
+        ids.update(
+            (
+                await db.execute(
+                    select(XbkSelection.id).where(
+                        tuple_(XbkSelection.year, XbkSelection.term, XbkSelection.student_no).in_(chunk)
+                    )
+                )
+            )
+            .scalars()
+            .all()
         )
-        for year, term, student_no in sorted(student_keys)
-    ]
-    if selection_ids:
-        conditions.append(XbkSelection.id.in_(selection_ids))
-    return or_(*conditions)
+    return await lock_ids_chunked(db, XbkSelection, ids) if ids else []
 
 
 def _validate_selection_snapshots(
@@ -296,9 +320,7 @@ def _validate_selection_snapshots(
     for selection_id, source_key in source_keys.items():
         locked = selections_by_id.get(selection_id)
         locked_key = (
-            (locked.year, locked.term, locked.student_no, locked.course_code)
-            if locked
-            else None
+            (locked.year, locked.term, locked.student_no, locked.course_code) if locked else None
         )
         if locked_key != source_key:
             raise HTTPException(status_code=409, detail="选课记录已被并发修改，请刷新后重试")
@@ -323,11 +345,7 @@ async def _build_selection_context(
     student_keys.update((row.year, row.term, row.student_no) for row in snapshots)
     locked_students = await _lock_student_rosters(db, target_keys, student_keys)
     courses = await _lock_courses(db, mutations, snapshots)
-    locked_selections = await lock_rows(
-        db,
-        XbkSelection,
-        _selection_lock_condition(student_keys, ids),
-    )
+    locked_selections = await _lock_selections_chunked(db, student_keys, ids)
     selections_by_id = {row.id: row for row in locked_selections}
     _validate_selection_snapshots(selections_by_id, source_keys)
     return _SelectionContext(
@@ -339,110 +357,98 @@ async def _build_selection_context(
     )
 
 
-def _ensure_no_other_rows(
-    rows: Iterable[XbkSelection],
-    row: XbkSelection,
-    detail: str,
-) -> None:
-    if any(candidate.id != row.id for candidate in rows):
-        raise HTTPException(status_code=409, detail=detail)
-
-
-def _resolve_explicit_row(
-    item: SelectionMutation,
-    active: Sequence[XbkSelection],
-    exact: Sequence[XbkSelection],
-    selections_by_id: Mapping[int, XbkSelection],
-) -> XbkSelection:
-    row = selections_by_id.get(item.selection_id)
-    if not row or row.is_deleted:
-        raise HTTPException(status_code=404, detail="选课记录不存在")
-    _ensure_no_other_rows(active, row, "该学生存在多条有效选课记录，请先处理历史冲突")
-    _ensure_no_other_rows(exact, row, "目标选课键已有历史记录，需先完成数据清理或唯一约束迁移")
-    return row
-
-
-def _resolve_active_row(
-    item: SelectionMutation,
-    active: Sequence[XbkSelection],
-    exact: Sequence[XbkSelection],
-) -> XbkSelection:
-    if len(active) > 1:
-        raise HTTPException(status_code=409, detail="该学生存在多条有效选课记录，请先处理历史冲突")
-    if not item.replace_existing:
-        raise HTTPException(status_code=409, detail="每名学生只能选择一门课程")
-    row = active[0]
-    _ensure_no_other_rows(exact, row, "目标选课键已有历史记录，需先完成数据清理或唯一约束迁移")
-    return row
-
-
-def _resolve_inactive_row(
-    db: AsyncSession,
-    exact: Sequence[XbkSelection],
-) -> tuple[XbkSelection, bool]:
-    if len(exact) > 1:
-        raise HTTPException(status_code=409, detail="目标选课键存在重复历史记录，请先完成数据清理")
-    if exact:
-        return exact[0], False
-    row = XbkSelection()
-    db.add(row)
-    return row, True
-
-
 def _resolve_mutation_row(
     db: AsyncSession,
     item: SelectionMutation,
     active: Sequence[XbkSelection],
-    exact: Sequence[XbkSelection],
+    exact_deleted: Sequence[XbkSelection],
     selections_by_id: Mapping[int, XbkSelection],
-) -> tuple[XbkSelection, bool]:
+) -> tuple[XbkSelection, bool, bool]:
     if item.selection_id is not None:
-        return _resolve_explicit_row(item, active, exact, selections_by_id), False
+        row = selections_by_id.get(item.selection_id)
+        if not row or row.is_deleted:
+            raise HTTPException(status_code=404, detail="选课记录不存在")
+        cross_student = (str(row.year), str(row.term), str(row.student_no)) != _student_key(item.values)
+        return row, False, cross_student
     if active:
-        return _resolve_active_row(item, active, exact), False
-    return _resolve_inactive_row(db, exact)
+        if len(active) > 1:
+            raise HTTPException(status_code=409, detail="该学生存在多条有效选课记录，请先处理历史冲突")
+        if not item.replace_existing:
+            raise HTTPException(status_code=409, detail="每名学生只能选择一门课程")
+        return active[0], False, False
+    if exact_deleted:
+        return exact_deleted[-1], False, False
+    row = XbkSelection()
+    db.add(row)
+    return row, True, False
 
 
 def _apply_mutation_values(
     row: XbkSelection,
     values: Mapping[str, Any],
+    student: XbkStudent,
     now: datetime,
+    *,
+    created: bool = True,
+    revived: bool = False,
 ) -> None:
-    for field, value in values.items():
+    merged = dict(values)
+    if (created or revived) and "grade" not in merged:
+        merged["grade"] = student.grade
+    if (created or revived) and "name" not in merged:
+        merged["name"] = student.name
+    if not created and not revived and merged.get("name") is None and row.name is not None:
+        merged.pop("name", None)
+    for field, value in merged.items():
         setattr(row, field, value)
     row.is_deleted = False
     row.updated_at = now
+
+
+def _validate_student_status_for_mutation(student: XbkStudent, _course_code: str) -> None:
+    status_val = str(getattr(student, "status", "active") or "active")
+    if status_val != "active":
+        label = "休学" if status_val == "suspended" else "免修"
+        raise HTTPException(
+            status_code=409,
+            detail=f"学生 {student.student_no} 当前状态为{label}，请先恢复正常状态后再修改选课",
+        )
 
 
 def _apply_mutations(
     db: AsyncSession,
     mutations: Sequence[SelectionMutation],
     context: _SelectionContext,
-) -> tuple[list[XbkSelection], int, int, set[tuple[str, str, str, Optional[str], str]]]:
+) -> tuple[list[XbkSelection], int, int, set[tuple[str, str, str, Optional[str], str]], bool]:
     changed_rows: list[XbkSelection] = []
     inserted = updated = 0
+    has_cross_student_update = False
     affected_capacity: set[tuple[str, str, str, Optional[str], str]] = set()
     now = datetime.now(timezone.utc)
     for item in mutations:
         values = dict(item.values)
         key = _student_key(values)
+        student = context.locked_students[key]
+        code = str(values["course_code"])
+        _validate_student_status_for_mutation(student, code)
         rows = context.selections_by_student.get(key, [])
         active = [row for row in rows if not row.is_deleted]
-        code = str(values["course_code"])
-        exact = [row for row in rows if row.course_code == code]
-        row, created = _resolve_mutation_row(
-            db, item, active, exact, context.selections_by_id
+        exact_deleted = [row for row in rows if row.is_deleted and row.course_code == code]
+        row, created, cross_student = _resolve_mutation_row(
+            db, item, active, exact_deleted, context.selections_by_id
         )
+        has_cross_student_update = has_cross_student_update or cross_student
+        revived = not created and bool(row.is_deleted)
         inserted += int(created)
         updated += int(not created)
         if created:
             context.selections_by_student.setdefault(key, []).append(row)
-        _apply_mutation_values(row, values, now)
+        _apply_mutation_values(row, values, student, now, created=created, revived=revived)
         changed_rows.append(row)
-        capacity_key = _capacity_key(values, context.locked_students[key])
+        capacity_key = _capacity_key(values, student)
         if capacity_key:
             affected_capacity.add(capacity_key)
-    return changed_rows, inserted, updated, affected_capacity
+    return changed_rows, inserted, updated, affected_capacity, has_cross_student_update
 
 
 def _validate_final_student_positions(
@@ -451,9 +457,7 @@ def _validate_final_student_positions(
 ) -> None:
     final_rows = list(locked_selections)
     final_rows.extend(
-        row
-        for row in changed_rows
-        if all(row is not current for current in final_rows)
+        row for row in changed_rows if all(row is not current for current in final_rows)
     )
     counts: dict[tuple[str, str, str], int] = {}
     for row in final_rows:
@@ -461,10 +465,7 @@ def _validate_final_student_positions(
             key = (row.year, row.term, row.student_no)
             counts[key] = counts.get(key, 0) + 1
     if any(count > 1 for count in counts.values()):
-        raise HTTPException(
-            status_code=409,
-            detail="每个学期每名学生最多只能有一个有效选课位置",
-        )
+        raise HTTPException(status_code=409, detail="每个学期每名学生最多只能有一个有效选课位置")
 
 
 async def apply_selection_mutations(
@@ -475,202 +476,21 @@ async def apply_selection_mutations(
     if not mutations:
         return SelectionApplyResult(rows=(), inserted=0, updated=0)
     context = await _build_selection_context(db, mutations)
-    changed_rows, inserted, updated, affected = _apply_mutations(db, mutations, context)
+    changed_rows, inserted, updated, affected, has_cross_student_update = _apply_mutations(
+        db, mutations, context
+    )
     await _flush(db)
     _validate_final_student_positions(context.locked_selections, changed_rows)
+    if has_cross_student_update:
+        raise HTTPException(
+            status_code=409,
+            detail="选课记录所属学年、学期或学号与提交不一致，禁止跨学生修改",
+        )
     validate_course_grade_scope(affected, context.courses)
     await _validate_capacities(db, affected, context.courses)
     return SelectionApplyResult(
-        rows=tuple(changed_rows), inserted=inserted, updated=updated,
+        rows=tuple(changed_rows),
+        inserted=inserted,
+        updated=updated,
         student_grades={key: student.grade for key, student in context.locked_students.items()},
     )
-
-
-async def _load_student_references(
-    db: AsyncSession,
-    row: XbkStudent,
-) -> list[XbkSelection]:
-    return (
-        await db.execute(
-            select(XbkSelection).where(
-                XbkSelection.year == row.year,
-                XbkSelection.term == row.term,
-                XbkSelection.student_no == row.student_no,
-            )
-        )
-    ).scalars().all()
-
-
-def _student_natural_key_changed(row: XbkStudent, values: Mapping[str, Any]) -> bool:
-    return any(
-        str(getattr(row, field)) != str(values[field])
-        for field in ("year", "term", "student_no")
-    )
-
-
-def _active_course_references(references: Iterable[XbkSelection]) -> list[XbkSelection]:
-    return [
-        selection
-        for selection in references
-        if not selection.is_deleted and selection.course_code not in UNSELECTED_CODES
-    ]
-
-
-async def _lock_student_reference_courses(
-    db: AsyncSession,
-    active: Sequence[XbkSelection],
-) -> dict[tuple[str, str, str], XbkCourse]:
-    keys = sorted(
-        {(selection.year, selection.term, selection.course_code) for selection in active}
-    )
-    courses = await lock_key_rows(
-        db, XbkCourse, ("year", "term", "course_code"), keys
-    )
-    await lock_rows(
-        db,
-        XbkSelection,
-        XbkSelection.id.in_(sorted(selection.id for selection in active)),
-    )
-    return {
-        (course.year, course.term, course.course_code): course
-        for course in courses
-        if not course.is_deleted
-    }
-
-
-async def _destination_course_used(
-    db: AsyncSession,
-    row: XbkStudent,
-    values: Mapping[str, Any],
-    course_code: str,
-) -> int:
-    statement = (
-        select(func.count(XbkSelection.id))
-        .select_from(XbkSelection)
-        .join(
-            XbkStudent,
-            and_(
-                XbkStudent.year == XbkSelection.year,
-                XbkStudent.term == XbkSelection.term,
-                XbkStudent.student_no == XbkSelection.student_no,
-            ),
-        )
-        .where(
-            XbkSelection.is_deleted.is_(False),
-            XbkSelection.year == values["year"],
-            XbkSelection.term == values["term"],
-            XbkSelection.course_code == course_code,
-            XbkStudent.is_deleted.is_(False),
-            XbkStudent.id != row.id,
-            _same_nullable(XbkStudent.grade, values.get("grade")),
-            XbkStudent.class_name == values["class_name"],
-        )
-    )
-    used = (await db.execute(statement)).scalar_one()
-    return int(used or 0)
-
-
-async def _validate_student_destination_capacity(
-    db: AsyncSession,
-    row: XbkStudent,
-    values: Mapping[str, Any],
-    active: Sequence[XbkSelection],
-    courses: Mapping[tuple[str, str, str], XbkCourse],
-) -> None:
-    for selection in active:
-        course = courses.get((selection.year, selection.term, selection.course_code))
-        if not course:
-            raise HTTPException(status_code=409, detail="学生存在失效课程关联，不能直接变更班级或年级")
-        validate_student_grade_scope([selection], values.get("grade"), courses)
-        used = await _destination_course_used(db, row, values, selection.course_code)
-        if used + 1 > int(course.quota or 0):
-            raise HTTPException(
-                status_code=409,
-                detail=f"目标班级的课程 {selection.course_code} 已满，不能移动学生",
-            )
-
-
-async def prefetch_student_references(
-    db: AsyncSession,
-    rows: Sequence[XbkStudent],
-) -> dict[tuple[str, str, str], list[XbkSelection]]:
-    """一次 IN 查询预取一批学生的选课关联。
-
-    guard_student_change 原本对每名学生单独执行一次 _load_student_references，
-    导入 3000 行时就是 3000 次往返。这里按 (year, term) 分组批量取回后按
-    (year, term, student_no) 建索引，供 guard 复用；查询语义与逐条版本完全一致。
-    """
-    buckets: dict[tuple[str, str], set[str]] = {}
-    for row in rows:
-        buckets.setdefault((row.year, row.term), set()).add(row.student_no)
-    grouped: dict[tuple[str, str, str], list[XbkSelection]] = {}
-    for (year, term), student_nos in buckets.items():
-        numbers = sorted(student_nos)
-        for offset in range(0, len(numbers), 500):
-            chunk = numbers[offset : offset + 500]
-            result = await db.execute(
-                select(XbkSelection).where(
-                    XbkSelection.year == year,
-                    XbkSelection.term == term,
-                    XbkSelection.student_no.in_(chunk),
-                )
-            )
-            for selection in result.scalars().all():
-                grouped.setdefault(
-                    (selection.year, selection.term, selection.student_no), []
-                ).append(selection)
-    return grouped
-
-
-async def guard_student_change(
-    db: AsyncSession,
-    row: XbkStudent,
-    values: Mapping[str, Any],
-    *,
-    references: Optional[Sequence[XbkSelection]] = None,
-) -> None:
-    """Reject unsafe student identity changes and capacity-breaking class moves."""
-    if references is None:
-        references = await _load_student_references(db, row)
-    if _student_natural_key_changed(row, values) and references:
-        raise HTTPException(
-            status_code=409,
-            detail="该学生已有选课关联，不能修改学年、学期或学号",
-        )
-    if (values.get("grade"), values["class_name"]) == (row.grade, row.class_name):
-        return
-    active = _active_course_references(references)
-    if not active:
-        return
-    courses = await _lock_student_reference_courses(db, active)
-    await _validate_student_destination_capacity(db, row, values, active, courses)
-
-
-async def guard_course_change(db: AsyncSession, row: XbkCourse, values: Mapping[str, Any]) -> None:
-    """Protect existing selections when course identity, grade or quota changes."""
-    natural_changed = any(str(getattr(row, field)) != str(values[field]) for field in ("year", "term", "course_code"))
-    references = (await db.execute(select(XbkSelection).where(
-        XbkSelection.year == row.year,
-        XbkSelection.term == row.term,
-        XbkSelection.course_code == row.course_code,
-    ))).scalars().all()
-    if natural_changed and references:
-        raise HTTPException(status_code=409, detail="该课程已有选课关联，不能修改学年、学期或课程代码")
-    active_ids = sorted(selection.id for selection in references if not selection.is_deleted)
-    if active_ids:
-        await lock_rows(db, XbkSelection, XbkSelection.id.in_(active_ids))
-    buckets = (await db.execute(select(
-        XbkStudent.grade, XbkStudent.class_name, func.count(XbkSelection.id),
-    ).select_from(XbkSelection).join(
-        XbkStudent,
-        and_(XbkStudent.year == XbkSelection.year, XbkStudent.term == XbkSelection.term,
-             XbkStudent.student_no == XbkSelection.student_no),
-    ).where(
-        XbkSelection.is_deleted.is_(False),
-        XbkSelection.year == row.year,
-        XbkSelection.term == row.term,
-        XbkSelection.course_code == row.course_code,
-        XbkStudent.is_deleted.is_(False),
-    ).group_by(XbkStudent.grade, XbkStudent.class_name))).all()
-    validate_course_grade_change(row.grade, values.get("grade", row.grade), buckets)
-    validate_course_quota_reduction(buckets, int(values.get("quota") or 0))

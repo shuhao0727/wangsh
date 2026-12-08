@@ -14,11 +14,12 @@ from app.core.deps import require_admin
 from app.db.database import get_db
 from app.models import XbkCourse, XbkSelection
 from app.schemas.xbk.academic_year import AcademicYear
+from app.services.xbk.grade_scope import course_grade_match
 from app.services.xbk.locking import lock_rows
 from app.services.xbk.selection_rules import guard_course_change
 from app.schemas.xbk import XbkCourseOut, XbkCourseUpsert, XbkListResponse
 
-from ._common import apply_common_filters, require_xbk_access
+from ._common import apply_common_filters, require_xbk_catalog_access
 
 router = APIRouter()
 
@@ -32,10 +33,12 @@ async def list_courses(
     page: int = Query(1, ge=1),
     size: int = Query(50, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
-    _: Optional[Dict[str, Any]] = Depends(require_xbk_access),
+    _: Optional[Dict[str, Any]] = Depends(require_xbk_catalog_access),
 ) -> Dict[str, Any]:
     stmt = select(XbkCourse).where(XbkCourse.is_deleted.is_(False))
-    stmt = apply_common_filters(stmt, XbkCourse, year, term, grade, search_text)
+    stmt = apply_common_filters(stmt, XbkCourse, year, term, None, search_text)
+    if grade:
+        stmt = stmt.where(course_grade_match(grade))
 
     count_stmt = select(func.count()).select_from(stmt.subquery())
     total = (await db.execute(count_stmt)).scalar_one() or 0

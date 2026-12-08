@@ -62,7 +62,7 @@ class FakeDb:
                     id=index, year=raw[0], term=raw[1], student_no=raw[2],
                     name=raw[3] if len(raw) >= 5 else "学生甲",
                     grade=raw[4] if len(raw) >= 5 else "高一",
-                    class_name="1班", gender=None, is_deleted=deleted,
+                    class_name="1班", gender=None, status="active", is_deleted=deleted,
                 ))
             elif table == "xbk_courses":
                 deleted = bool(raw[3]) if parent_source and len(raw) > 3 else len(raw) == 3
@@ -92,7 +92,7 @@ class FakeDb:
             is_parent_scope_query = (
                 table in ("xbk_students", "xbk_courses")
                 and "is_deleted is false" in sql.lower()
-                and len(statement.selected_columns) in (3, 4)
+                and len(statement.selected_columns) in (3, 4, 5)
             )
             if (not is_parent_scope_query
                     and (table in ("xbk_courses", "xbk_selections")
@@ -119,7 +119,11 @@ class FakeDb:
                 if is_parent:
                     self.parent_queries.append(statement)
                 if table == "xbk_selections":
-                    source = self.existing if "xbk_students" in self.parents else ()
+                    source = (
+                        [row for row in self.existing if len(row) >= 4]
+                        if "xbk_students" in self.parents
+                        else ()
+                    )
                 else:
                     source = self.parents.get(table, ()) if is_parent else self.existing
                 records = self._orm_records(table, source, parent_source=is_parent)
@@ -133,18 +137,23 @@ class FakeDb:
             if is_parent_scope_query:
                 # Parent records are separate from the imported table's existing
                 # keys. Honor both requested period/key and soft-delete state.
-                # 课程范围校验同时读取课程开设年级和学生当前名册年级。
-                assert len(statement.selected_columns) == 4
+                assert len(statement.selected_columns) in (4, 5)
                 self.parent_queries.append(statement)
-                # `tuple_(...).in_()` 可能被编译成元组列表参数，也可能展开为
-                # 多个独立命名参数；两种形状都要还原成键集合。
                 raw_keys = list(statement.compile().params.values())
                 if len(raw_keys) == 1 and isinstance(raw_keys[0], (list, tuple, set)):
                     keys = set(raw_keys[0])
                 else:
                     keys = {tuple(raw_keys)}
-                rows = [(*row[:3], row[4] if table == "xbk_students" and len(row) >= 5 else "高一")
-                        for row in self.parents.get(table, ()) if row[3] is False and row[:3] in keys]
+                if table == "xbk_students":
+                    rows = [
+                        (*row[:3], row[4] if len(row) >= 5 else "高一", "active")
+                        for row in self.parents.get(table, ()) if row[3] is False and row[:3] in keys
+                    ]
+                else:
+                    rows = [
+                        (*row[:3], "高一")
+                        for row in self.parents.get(table, ()) if row[3] is False and row[:3] in keys
+                    ]
                 return SimpleNamespace(all=lambda: rows)
             if len(statement.selected_columns) == 5:
                 return SimpleNamespace(all=lambda: [row if len(row) == 5 else (*row, "学生甲", None) for row in self.existing])
@@ -567,9 +576,11 @@ def test_selection_blank_code_and_independent_snapshots_preserved():
 def test_errors_and_preview_return_limits():
     good = ROWS["students"]
     bad = {**good, "年份": "invalid"}
-    result = preview(rows=[{**good, "学号": str(i)} for i in range(12)] + [bad] * 52)
-    assert result["valid_rows"] == 12 and result["invalid_rows"] == 52
-    assert len(result["preview"]) == 10 and len(result["errors"]) == 50
+    result = preview(rows=[{**good, "学号": str(i)} for i in range(12)] + [bad] * 205)
+    assert result["valid_rows"] == 12 and result["invalid_rows"] == 205
+    assert result["total_errors"] == 205
+    assert result["insert_count"] == 12 and result["update_count"] == 0
+    assert len(result["preview"]) == 10 and len(result["errors"]) == 200
 
 
 def test_http_preview_and_execute_csv_contract_with_mock_dependencies():

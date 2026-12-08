@@ -8,6 +8,8 @@ from typing import Any, Optional
 import pandas as pd
 from fastapi import HTTPException
 
+from app.services.xbk.workbook_archive import WorkbookArchiveError, validate_xlsx_archive_budget
+
 
 def normalize_str(v: Any) -> Optional[str]:
     if v is None or pd.isna(v):
@@ -52,9 +54,10 @@ def read_excel_rows(content: bytes, extension: str, max_rows: int, max_expanded_
     # Keep those readable, but never treat arbitrary non-Excel bytes as CSV.
     is_xlsx = zipfile.is_zipfile(io.BytesIO(content))
     if is_xlsx:
-        with zipfile.ZipFile(io.BytesIO(content)) as archive:
-            if sum(info.file_size for info in archive.infolist()) > max_expanded_bytes:
-                raise HTTPException(status_code=413, detail="Excel 解压后内容过大，请拆分文件")
+        try:
+            validate_xlsx_archive_budget(content, max_total_bytes=max_expanded_bytes)
+        except WorkbookArchiveError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
     engine = "openpyxl" if is_xlsx or extension == ".xlsx" else "xlrd"
     return pd.read_excel(
         io.BytesIO(content), engine=engine, header=None, dtype=str,

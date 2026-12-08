@@ -186,32 +186,47 @@ def test_selection_import_rejects_two_final_rows_for_same_student_atomically(db)
     assert active(db) == []
 
 
-def test_student_natural_key_change_rejected_even_for_soft_deleted_history(db):
+def test_student_natural_key_change_allows_soft_deleted_history_and_blocks_active(db):
     student = roster("S1", "1班")
-    seed(db, student, choice("S1", "C1", deleted=True))
+    deleted = choice("S1", "C1", deleted=True)
+    seed(db, student, deleted)
     changed = XbkStudentUpsert(
         year=YEAR, term=TERM, grade="高一", class_name="1班",
         student_no="S1-NEW", name="S1", gender=None,
     )
+    res = asyncio.run(students.update_student(student.id, changed, db, {}))
+    assert res["student_no"] == "S1-NEW"
 
+    active_student = roster("S2", "1班")
+    seed(db, active_student, catalog("C1", 2), choice("S2", "C1"))
+    blocked = XbkStudentUpsert(
+        year=YEAR, term=TERM, grade="高一", class_name="1班",
+        student_no="S2-NEW", name="S2", gender=None,
+    )
     with pytest.raises(HTTPException) as caught:
-        asyncio.run(students.update_student(student.id, changed, db, {}))
+        asyncio.run(students.update_student(active_student.id, blocked, db, {}))
     assert caught.value.status_code == 409
-    assert db.session.get(XbkStudent, student.id).student_no == "S1"
 
 
-def test_course_code_change_rejected_even_for_soft_deleted_history(db):
+def test_course_code_change_allows_soft_deleted_history_and_blocks_active(db):
     course = catalog("C1", 2)
     seed(db, course, choice("S1", "C1", deleted=True))
     changed = XbkCourseUpsert(
         year=YEAR, term=TERM, grade="高一", course_code="C1-NEW",
         course_name="renamed", quota=2,
     )
+    res = asyncio.run(courses.update_course(course.id, changed, db, {}))
+    assert res["course_code"] == "C1-NEW"
 
+    active_course = catalog("C2", 2)
+    seed(db, roster("S2", "1班"), active_course, choice("S2", "C2"))
+    blocked = XbkCourseUpsert(
+        year=YEAR, term=TERM, grade="高一", course_code="C2-NEW",
+        course_name="renamed", quota=2,
+    )
     with pytest.raises(HTTPException) as caught:
-        asyncio.run(courses.update_course(course.id, changed, db, {}))
+        asyncio.run(courses.update_course(active_course.id, blocked, db, {}))
     assert caught.value.status_code == 409
-    assert db.session.get(XbkCourse, course.id).course_code == "C1"
 
 
 def test_quota_guard_uses_max_per_class_not_cross_class_total(db):

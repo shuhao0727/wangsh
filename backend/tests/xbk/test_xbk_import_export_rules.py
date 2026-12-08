@@ -39,23 +39,27 @@ class _SelectionParentsDb:
     async def execute(self, statement):
         table = statement.get_final_froms()[0].name
         if table == "xbk_selections":
-            # P0-3 新增：导入前读取既有选课年级快照（含软删除，按自然键唯一）。
-            assert tuple(column.key for column in statement.selected_columns) == (
-                "year", "term", "student_no", "grade",
-            )
+            cols = tuple(column.key for column in statement.selected_columns)
             keys = next(iter(statement.compile().params.values()))
+            if cols == ("year", "term", "student_no"):
+                self.queries.append(("selections_keys", keys))
+                return SimpleNamespace(
+                    all=lambda: [row[:3] for row in self.selections if row[:3] in keys]
+                )
+            # P0-3 新增：导入前读取既有选课年级快照（含软删除，按自然键唯一）。
+            assert cols == ("year", "term", "student_no", "grade")
             self.queries.append(("selections", keys))
             rows = [row for row in self.selections if row[:3] in keys]
             return SimpleNamespace(all=lambda: rows)
         assert table == "xbk_students"
         assert tuple(column.key for column in statement.selected_columns) == (
-            "year", "term", "student_no", "grade",
+            "year", "term", "student_no", "grade", "status",
         )
         assert "xbk_students.is_deleted IS false" in str(statement)
         keys = next(iter(statement.compile().params.values()))
         self.queries.append(keys)
         rows = [
-            (year, term, student_no, grade)
+            (year, term, student_no, grade, "active")
             for year, term, student_no, grade, is_deleted in self.students
             if is_deleted is False and (year, term, student_no) in keys
         ]
@@ -240,7 +244,7 @@ def test_remap_courses_accepts_课程人数_alias() -> None:
 
 
 def test_template_columns_contract() -> None:
-    assert _template_columns("students") == ["学年", "学期", "年级", "班级", "学号", "姓名", "性别"]
+    assert _template_columns("students") == ["学年", "学期", "年级", "班级", "学号", "姓名", "性别", "状态"]
     assert _template_columns("courses") == ["学年", "学期", "年级", "课程代码", "课程名称", "课程负责人", "各班限报人数", "上课地点"]
     assert _template_columns("selections") == ["学年", "学期", "年级", "学号", "姓名", "课程代码"]
 

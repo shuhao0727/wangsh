@@ -14,7 +14,12 @@ from app.models import XbkCourse, XbkSelection, XbkStudent
 from app.schemas.xbk.academic_year import AcademicYear
 from app.services.xbk.locking import delete_locked_rows, frozen_id_condition, lock_rows
 
-from ._common import apply_common_filters, require_xbk_access
+from ._common import (
+    apply_common_filters,
+    get_xbk_roster_flag,
+    require_xbk_catalog_access,
+    resolve_roster_access,
+)
 
 router = APIRouter()
 
@@ -140,19 +145,25 @@ async def get_meta(
     term: Optional[str] = Query(None),
     grade: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
-    _: Optional[Dict[str, Any]] = Depends(require_xbk_access),
+    user: Optional[Dict[str, Any]] = Depends(require_xbk_catalog_access),
+    roster_flag: Optional[bool] = Depends(get_xbk_roster_flag),
     scope: Optional[Literal["filter"]] = None,
 ) -> Dict[str, Any]:
     filters = (year, term, grade)
     year_filters = (None, None, None) if scope == "filter" else filters
     term_filters = (year, None, None) if scope == "filter" else filters
+    can_see_roster = resolve_roster_access(roster_flag, user)
     queries = []
-    for model in (XbkStudent, XbkCourse, XbkSelection):
-        queries.append(_meta_values("years", model, model.year, year_filters))
-        queries.append(_meta_values("terms", model, model.term, term_filters))
-    queries.append(_meta_values("classes", XbkStudent, XbkStudent.class_name, filters))
+    if can_see_roster:
+        for model in (XbkStudent, XbkCourse, XbkSelection):
+            queries.append(_meta_values("years", model, model.year, year_filters))
+            queries.append(_meta_values("terms", model, model.term, term_filters))
+        queries.append(_meta_values("classes", XbkStudent, XbkStudent.class_name, filters))
+    else:
+        queries.append(_meta_values("years", XbkCourse, XbkCourse.year, year_filters))
+        queries.append(_meta_values("terms", XbkCourse, XbkCourse.term, term_filters))
 
-    # UNION 按 (类别, 值) 跨表去重；同一条 SQL 读取三个候选集合。
+    # UNION 按 (类别, 值) 跨表去重；同一条 SQL 读取候选项，自助查课模式不暴露班级名册。
     options = {"years": [], "terms": [], "classes": []}
     for key, value in await db.execute(union(*queries)):
         options[key].append(value)

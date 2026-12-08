@@ -51,6 +51,7 @@ def students_mapping() -> Dict[str, List[str]]:
         "学号": ["学生学号", "student_no", "studentId", "student_id"],
         "姓名": ["学生姓名", "name", "student_name"],
         "性别": ["gender", "sex"],
+        "状态": ["学生状态", "status"],
     }
 
 
@@ -103,6 +104,7 @@ def import_spec(scope: str) -> Tuple[Any, Dict[str, List[str]], List[str], Dict[
     if scope == "students":
         return XbkStudent, students_mapping(), ["班级", "学号", "姓名"], {
             "班级": "class_name", "学号": "student_no", "姓名": "name", "性别": "gender",
+            "状态": "status",
         }, ["year", "term", "student_no"]
     if scope == "courses":
         return XbkCourse, courses_mapping(), ["课程代码", "课程名称"], {

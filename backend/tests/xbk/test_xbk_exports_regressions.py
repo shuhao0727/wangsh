@@ -60,12 +60,12 @@ def test_export_endpoint_passes_grade_to_every_builder(monkeypatch, kind, builde
 
 
 def test_student_template_honors_page_filters_for_roster_scope():
-    # P0-2：年级/班级筛选现在真正作用于名册；课程目录仍按学年/学期整体加载。
-    # 第三个结果集为空：该学期无任何名册时仍允许导出仅含目录的模板。
+    # P0-2 & 年级共享课程匹配：年级筛选保留同年级与全年级（NULL）课程。
     db = CaptureDb([], [], [])
     asyncio.run(course_selection.build_student_course_selection_xlsx(
         db, 2026, "上学期", "1班", None, None, grade="高一"))
-    assert "xbk_courses.grade =" not in str(db.statements[0])
+    course_sql = str(db.statements[0])
+    assert "xbk_courses.grade =" in course_sql and "xbk_courses.grade IS NULL" in course_sql
     student_sql = str(db.statements[1])
     assert "xbk_students.grade =" in student_sql
     assert "xbk_students.class_name =" in student_sql
@@ -101,7 +101,7 @@ def test_student_template_preserves_course_identifiers_and_supports_text_codes(c
     validation = next(iter(wb["高一1班"].data_validations.dataValidation))
     assert "ISNUMBER(D2)" not in validation.formula1
     assert 'VLOOKUP' in validation.formula1
-    assert ",4,0)" in validation.formula1
+    assert ",3,0)" in validation.formula1
 
 
 def test_student_course_selection_populates_current_codes_by_class():

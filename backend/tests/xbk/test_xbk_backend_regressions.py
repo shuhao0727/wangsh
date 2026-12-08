@@ -16,7 +16,11 @@ from sqlalchemy.orm import Session
 
 from app.models import XbkCourse, XbkSelection, XbkStudent
 from app.api.endpoints.xbk import analysis, bulk_ops, students, courses, selections
-from app.api.endpoints.xbk._common import require_xbk_access
+from app.api.endpoints.xbk._common import (
+    require_xbk_access,
+    require_xbk_catalog_access,
+    require_xbk_roster_access,
+)
 from app.schemas.xbk import XbkStudentUpsert, XbkCourseUpsert, XbkSelectionUpsert
 from app.services.xbk.exports.class_distribution import build_class_distribution_xlsx
 from app.services.xbk.exports.teacher_distribution import build_teacher_distribution_xlsx
@@ -90,14 +94,14 @@ def run_filtered(fn, db, **filters):
 
 @pytest.mark.parametrize("other", [dict(year=OTHER_YEAR), dict(term="下学期")])
 def test_suspended_is_scoped_to_student_year_and_term(db, other):
-    seed(db, student(), student(**other), course(), selection())
+    seed(db, student(), student(status="suspended", **other), course(), selection())
     summary = run_filtered(analysis.get_summary, db)
     assert summary["suspended_count"] == 1
     rows = run_filtered(analysis.students_without_selection, db)["items"]
     assert len(rows) == 1
     assert all(rows[0][key] == value for key, value in other.items())
     stats = run_filtered(analysis.course_stats, db)["items"]
-    assert next(r for r in stats if r["course_code"] == "休学或其他")["count"] == 1
+    assert next(r for r in stats if r["course_code"] == "休学")["count"] == 1
 
 
 def test_stats_use_live_roster_grade_not_selection_snapshot(db):
@@ -232,14 +236,19 @@ def test_cross_grade_class_filter_keeps_student_course_and_stats_scopes_aligned(
     real_rows = {
         row["course_code"]: row
         for row in stats
-        if row["course_code"] not in {"未选", "休学或其他"}
+        if row["course_code"] not in {"未选", "休学", "免修"}
     }
     assert summary == {
         "students": 2,
+        "active_students": 2,
         "courses": 2,
         "selections": 2,
         "unselected_count": 0,
         "suspended_count": 0,
+        "exempt_count": 0,
+        "no_selection_students": 0,
+        "completion_rate": 100.0,
+        "overbooked_bucket_count": 0,
     }
     assert {code: row["count"] for code, row in real_rows.items()} == {"G1-C": 1, "G2-C": 1}
     assert {(row["grade"], row["class_count"]) for row in real_rows.values()} == {
@@ -311,20 +320,34 @@ def test_empty_distribution_is_a_valid_workbook(builder, args):
     assert wb.active["A1"].value == "当前筛选条件下暂无数据"
 
 
-@pytest.mark.parametrize("enabled,user,allowed", [
-    (False, None, False), (False, {"role_code": "teacher"}, False),
-    (False, {"role_code": "student"}, False),
-    (False, {"role_code": "admin"}, True), (False, {"role_code": "super_admin"}, True),
-    (True, None, True), (True, {"role_code": "student"}, True),
+@pytest.mark.parametrize("enabled,public_mode,user,allowed_roster,allowed_catalog", [
+    (False, "self_lookup", None, False, False),
+    (False, "self_lookup", {"role_code": "teacher"}, True, True),
+    (False, "self_lookup", {"role_code": "student"}, False, False),
+    (False, "self_lookup", {"role_code": "admin"}, True, True),
+    (False, "self_lookup", {"role_code": "super_admin"}, True, True),
+    (True, "self_lookup", None, False, True),
+    (True, "self_lookup", {"role_code": "student"}, False, True),
+    (True, "full_roster", None, True, True),
+    (True, "full_roster", {"role_code": "student"}, True, True),
 ])
-def test_feature_flag_read_access_matrix(enabled, user, allowed):
-    result = SimpleNamespace(scalar_one_or_none=lambda: SimpleNamespace(value={"enabled": enabled}))
+def test_feature_flag_read_access_matrix(enabled, public_mode, user, allowed_roster, allowed_catalog):
+    result = SimpleNamespace(
+        scalar_one_or_none=lambda: SimpleNamespace(value={"enabled": enabled, "public_mode": public_mode})
+    )
     db = SimpleNamespace(execute=AsyncMock(return_value=result))
-    if allowed:
-        assert asyncio.run(require_xbk_access(db, user)) == user
+    assert require_xbk_access is require_xbk_roster_access
+    if allowed_roster:
+        assert asyncio.run(require_xbk_roster_access(db, user)) == user
     else:
         with pytest.raises(HTTPException) as exc:
-            asyncio.run(require_xbk_access(db, user))
+            asyncio.run(require_xbk_roster_access(db, user))
+        assert exc.value.status_code == 403
+    if allowed_catalog:
+        assert asyncio.run(require_xbk_catalog_access(db, user)) == user
+    else:
+        with pytest.raises(HTTPException) as exc:
+            asyncio.run(require_xbk_catalog_access(db, user))
         assert exc.value.status_code == 403
 
 
@@ -649,7 +672,7 @@ def test_selections_list_filters_by_live_grade_and_exposes_student_grade(db):
     )
     assert stale["total"] == 1
     assert stale["items"][0]["student_no"] == "EMPTY"
-    assert stale["items"][0]["course_code"] == "休学或其他"
+    assert stale["items"][0]["course_code"] == "未选"
     assert stale["items"][0]["grade"] == stale["items"][0]["student_grade"] == "高一"
 
 
@@ -739,9 +762,9 @@ def test_unselected_export_filters_live_student_grade(db, empty_code):
 
 @pytest.mark.parametrize("term", [None, "上学期", "下学期"])
 def test_suspended_export_correlates_semester_and_ignores_selection_grade(db, term):
-    seed(db, student("SAME", year=2032), student("SAME", year=2032, term="下学期"),
+    seed(db, student("SAME", year=2032), student("SAME", year=2032, term="下学期", status="suspended"),
          selection("SAME", "C1", year=2032, grade="高二"),
-         student("OUT", year=2032, grade="高二"))
+         student("OUT", year=2032, grade="高二", status="suspended"))
     rows = _export_records(db, "suspended", term=term)
     expected = [] if term == "上学期" else [(FUTURE_YEAR, "下学期", "SAME")]
     assert [(r["学年"], r["学期"], r["学号"]) for r in rows] == expected

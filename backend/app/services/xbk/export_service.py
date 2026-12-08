@@ -18,10 +18,19 @@ from app.api.endpoints.xbk._common import (
     UNSELECTED_COURSE_CODES,
     apply_common_filters,
     apply_search_filter,
+    apply_selection_state_filters,
 )
 from app.models import XbkCourse, XbkSelection, XbkStudent
 from app.schemas.xbk.academic_year import AcademicYear
+from app.schemas.xbk.data import XbkStudentStatus
 from app.services.xbk.exports.common import force_text_cells
+from app.services.xbk.grade_scope import course_grade_match
+
+_STUDENT_STATUS_LABELS = {
+    "active": "正常",
+    "suspended": "休学",
+    "exempt": "免修",
+}
 
 
 def _student_rows_to_df(rows: List[XbkStudent]) -> pd.DataFrame:
@@ -35,9 +44,11 @@ def _student_rows_to_df(rows: List[XbkStudent]) -> pd.DataFrame:
                 "学号": r.student_no,
                 "姓名": r.name,
                 "性别": r.gender,
+                "状态": _STUDENT_STATUS_LABELS.get(str(getattr(r, "status", "active") or "active"), "正常"),
             }
             for r in rows
-        ]
+        ],
+        columns=["学年", "学期", "年级", "班级", "学号", "姓名", "性别", "状态"],
     )
 
 
@@ -49,7 +60,9 @@ def _apply_student_filters(
     class_name: Optional[str],
     search_text: Optional[str],
 ) -> Any:
-    stmt = apply_common_filters(stmt, XbkStudent, year, term, grade, class_name)
+    stmt = apply_common_filters(stmt, XbkStudent, year, term, grade, None)
+    if class_name:
+        stmt = stmt.where(XbkStudent.class_name == class_name)
     return apply_search_filter(
         stmt,
         search_text,
@@ -64,13 +77,23 @@ async def _export_students(
     grade: Optional[str],
     class_name: Optional[str],
     search_text: Optional[str],
+    status: Optional[XbkStudentStatus] = None,
 ) -> Tuple[pd.DataFrame, None]:
     stmt = select(XbkStudent).where(XbkStudent.is_deleted.is_(False))
+    if status:
+        stmt = stmt.where(XbkStudent.status == status)
     stmt = _apply_student_filters(stmt, year, term, grade, class_name, search_text)
     rows = (
         await db.execute(stmt.order_by(XbkStudent.class_name.asc(), XbkStudent.student_no.asc()))
     ).scalars().all()
     return _student_rows_to_df(list(rows)), None
+
+
+def _course_export_sort_key(row: XbkCourse) -> Tuple[int, int, str, str, str]:
+    code = str(row.course_code or "")
+    if code.isdigit():
+        return (0, int(code), "", str(row.year or ""), str(row.term or ""))
+    return (1, 0, code, str(row.year or ""), str(row.term or ""))
 
 
 async def _export_courses(
@@ -81,7 +104,9 @@ async def _export_courses(
     search_text: Optional[str],
 ) -> Tuple[pd.DataFrame, None]:
     stmt = select(XbkCourse).where(XbkCourse.is_deleted.is_(False))
-    stmt = apply_common_filters(stmt, XbkCourse, year, term, grade, None)
+    stmt = apply_common_filters(stmt, XbkCourse, year, term, None, None)
+    if grade:
+        stmt = stmt.where(course_grade_match(grade))
     stmt = apply_search_filter(
         stmt,
         search_text,
@@ -92,7 +117,8 @@ async def _export_courses(
             XbkCourse.location,
         ],
     )
-    rows = (await db.execute(stmt.order_by(XbkCourse.course_code.asc()))).scalars().all()
+    rows = list((await db.execute(stmt)).scalars().all())
+    rows.sort(key=_course_export_sort_key)
     df = pd.DataFrame(
         [
             {
@@ -106,7 +132,8 @@ async def _export_courses(
                 "上课地点": r.location,
             }
             for r in rows
-        ]
+        ],
+        columns=["学年", "学期", "年级", "课程代码", "课程名称", "课程负责人", "各班限报人数", "上课地点"],
     )
     return df, None
 
@@ -141,14 +168,31 @@ async def _query_active_selections(
     grade: Optional[str],
     class_name: Optional[str],
     search_text: Optional[str],
+    course_code: Optional[str],
+    selection_status: Optional[str],
     selection_join: Any,
     course_join: Any,
 ) -> List[Any]:
-    missing_label = case((XbkSelection.id.is_(None), "休学或其他"), else_="未选")
+    is_active_student = XbkStudent.status == "active"
+    status_label = case(
+        (XbkStudent.status == "suspended", "休学"),
+        (XbkStudent.status == "exempt", "免修"),
+        else_="未选",
+    )
+    course_code_expr = case(
+        (~is_active_student, status_label),
+        else_=func.coalesce(func.nullif(XbkSelection.course_code, ""), "未选"),
+    )
     student_name = (
         XbkStudent.name
         if scope == "course_results"
-        else case((XbkSelection.id.is_not(None), XbkSelection.name), else_=XbkStudent.name)
+        else case(
+            (
+                and_(is_active_student, XbkSelection.id.is_not(None)),
+                func.coalesce(func.nullif(XbkSelection.name, ""), XbkStudent.name),
+            ),
+            else_=XbkStudent.name,
+        )
     )
     columns = [
         XbkStudent.year.label("year"),
@@ -156,19 +200,22 @@ async def _query_active_selections(
         XbkStudent.grade.label("grade"),
         XbkStudent.student_no.label("student_no"),
         student_name.label("student_name"),
-        func.coalesce(func.nullif(XbkSelection.course_code, ""), missing_label).label("course_code"),
+        course_code_expr.label("course_code"),
     ]
     if scope == "course_results":
         columns.extend(
             [
                 XbkStudent.class_name.label("class_name"),
-                func.coalesce(func.nullif(XbkCourse.course_name, ""), missing_label).label("course_name"),
-                XbkCourse.teacher.label("teacher"),
-                XbkCourse.location.label("location"),
+                case(
+                    (~is_active_student, status_label),
+                    else_=func.coalesce(func.nullif(XbkCourse.course_name, ""), "未选"),
+                ).label("course_name"),
+                case((is_active_student, XbkCourse.teacher), else_=None).label("teacher"),
+                case((is_active_student, XbkCourse.location), else_=None).label("location"),
             ]
         )
 
-    # Match the list's active-roster row set, including virtual unselected rows.
+    # Match the list's active-roster row set, including virtual unselected/status rows.
     # Grade remains live-roster grade, not the historical selection snapshot.
     stmt = (
         select(*columns)
@@ -182,8 +229,10 @@ async def _query_active_selections(
         year,
         term,
         grade,
-        class_name,
+        None,
     )
+    if class_name:
+        stmt = stmt.where(XbkStudent.class_name == class_name)
     search_columns = [
         XbkStudent.student_no,
         XbkStudent.name,
@@ -193,6 +242,7 @@ async def _query_active_selections(
     if scope == "course_results":
         search_columns.extend([XbkCourse.course_name, XbkCourse.teacher, XbkCourse.location])
     stmt = apply_search_filter(stmt, search_text, search_columns)
+    stmt = apply_selection_state_filters(stmt, course_code, selection_status)
 
     order: List[Any] = [XbkStudent.class_name.asc()]
     if scope == "course_results":
@@ -213,9 +263,15 @@ async def _query_orphan_selection_diagnostics(
     grade: Optional[str],
     class_name: Optional[str],
     search_text: Optional[str],
+    course_code: Optional[str],
+    selection_status: Optional[str],
     student_join: Any,
     course_join: Any,
 ) -> List[Any]:
+    if selection_status in {"unselected", "suspended"} or (
+        course_code and course_code in (*UNSELECTED_COURSE_CODES, "休学", "免修")
+    ):
+        return []
     # Retain the previous orphan diagnostics, but not as fictitious list rows.
     # A soft-deleted parent is deliberately equivalent to a missing active one.
     diagnostic_columns = [
@@ -255,6 +311,10 @@ async def _query_orphan_selection_diagnostics(
             [XbkStudent.class_name, XbkCourse.course_name, XbkCourse.teacher, XbkCourse.location]
         )
     stmt = apply_search_filter(stmt, search_text, search_columns)
+    if course_code:
+        stmt = stmt.where(XbkSelection.course_code == course_code)
+    elif selection_status == "selected":
+        stmt = stmt.where(XbkSelection.course_code.notin_(UNSELECTED_COURSE_CODES))
     return list(
         (await db.execute(stmt.order_by(XbkSelection.student_no.asc(), XbkSelection.course_code.asc()))).all()
     )
@@ -291,13 +351,35 @@ async def _export_selections_or_results(
     grade: Optional[str],
     class_name: Optional[str],
     search_text: Optional[str],
+    course_code: Optional[str] = None,
+    selection_status: Optional[str] = None,
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
     student_join, selection_join, course_join = _selection_join_conditions()
     rows = await _query_active_selections(
-        db, scope, year, term, grade, class_name, search_text, selection_join, course_join
+        db,
+        scope,
+        year,
+        term,
+        grade,
+        class_name,
+        search_text,
+        course_code,
+        selection_status,
+        selection_join,
+        course_join,
     )
     diagnostic_rows = await _query_orphan_selection_diagnostics(
-        db, scope, year, term, grade, class_name, search_text, student_join, course_join
+        db,
+        scope,
+        year,
+        term,
+        grade,
+        class_name,
+        search_text,
+        course_code,
+        selection_status,
+        student_join,
+        course_join,
     )
     headers = (
         ["学年", "学期", "年级", "班级", "学号", "姓名", "课程代码", "课程名称", "负责人", "地点"]
@@ -320,29 +402,19 @@ async def _export_unselected(
     class_name: Optional[str],
     search_text: Optional[str],
 ) -> Tuple[pd.DataFrame, None]:
-    student_join, _, _ = _selection_join_conditions()
-    stmt = (
-        select(XbkStudent)
-        .select_from(XbkSelection)
-        .join(XbkStudent, student_join)
-        .where(
-            XbkSelection.is_deleted.is_(False),
-            XbkSelection.course_code.in_(UNSELECTED_COURSE_CODES),
-        )
+    has_real_selection = select(XbkSelection.id).where(
+        XbkSelection.is_deleted.is_(False),
+        XbkSelection.year == XbkStudent.year,
+        XbkSelection.term == XbkStudent.term,
+        XbkSelection.student_no == XbkStudent.student_no,
+        XbkSelection.course_code.notin_(UNSELECTED_COURSE_CODES),
+    ).exists()
+    stmt = select(XbkStudent).where(
+        XbkStudent.is_deleted.is_(False),
+        XbkStudent.status == "active",
+        ~has_real_selection,
     )
-    if year is not None:
-        stmt = stmt.where(XbkSelection.year == year)
-    if term:
-        stmt = stmt.where(XbkSelection.term == term)
-    if grade:
-        stmt = stmt.where(XbkStudent.grade == grade)
-    if class_name:
-        stmt = stmt.where(XbkStudent.class_name == class_name)
-    stmt = apply_search_filter(
-        stmt,
-        search_text,
-        [XbkStudent.student_no, XbkStudent.name, XbkStudent.class_name],
-    )
+    stmt = _apply_student_filters(stmt, year, term, grade, class_name, search_text)
     rows = (
         await db.execute(stmt.order_by(XbkStudent.class_name.asc(), XbkStudent.student_no.asc()))
     ).scalars().all()
@@ -357,16 +429,13 @@ async def _export_suspended(
     class_name: Optional[str],
     search_text: Optional[str],
 ) -> Tuple[pd.DataFrame, None]:
-    students_stmt = select(XbkStudent).where(XbkStudent.is_deleted.is_(False))
-    selections_stmt = select(XbkSelection.id).where(
-        XbkSelection.is_deleted.is_(False),
-        XbkSelection.year == XbkStudent.year,
-        XbkSelection.term == XbkStudent.term,
-        XbkSelection.student_no == XbkStudent.student_no,
+    students_stmt = select(XbkStudent).where(
+        XbkStudent.is_deleted.is_(False),
+        XbkStudent.status.in_(("suspended", "exempt")),
     )
     students_stmt = _apply_student_filters(
         students_stmt, year, term, grade, class_name, search_text
-    ).where(~selections_stmt.exists())
+    )
     rows = (
         await db.execute(
             students_stmt.order_by(XbkStudent.class_name.asc(), XbkStudent.student_no.asc())
@@ -384,14 +453,17 @@ async def build_export_frames(
     grade: Optional[str],
     class_name: Optional[str],
     search_text: Optional[str],
+    status: Optional[XbkStudentStatus] = None,
+    course_code: Optional[str] = None,
+    selection_status: Optional[str] = None,
 ) -> Tuple[pd.DataFrame, Optional[pd.DataFrame]]:
     if scope == "students":
-        return await _export_students(db, year, term, grade, class_name, search_text)
+        return await _export_students(db, year, term, grade, class_name, search_text, status)
     if scope == "courses":
         return await _export_courses(db, year, term, grade, search_text)
     if scope in {"selections", "course_results"}:
         return await _export_selections_or_results(
-            db, scope, year, term, grade, class_name, search_text
+            db, scope, year, term, grade, class_name, search_text, course_code, selection_status
         )
     if scope == "unselected":
         return await _export_unselected(db, year, term, grade, class_name, search_text)

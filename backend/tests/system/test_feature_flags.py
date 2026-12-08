@@ -48,6 +48,7 @@ EXPECTED_PUBLIC_FEATURE_FLAG_KEYS = {
     "it_game_lock_cracker_enabled",
     "it_game_repo_enabled",
     "it_exam_enabled",
+    "xbk_public_enabled",
 }
 
 PUBLIC_PATH = "/api/v1/system/public/feature-flags"
@@ -60,6 +61,7 @@ STORED_FLAGS = {
     "it_game_repo_enabled": {"other": True},
     "articles_nav_enabled": [True],
     "personal_programs_nav_enabled": None,
+    "xbk_public_enabled": {"enabled": True, "nested": {"secret": "synthetic"}},
     "python_lab_agent_config": {"enabled": True, "model": "private"},
 }
 
@@ -174,7 +176,7 @@ def test_admin_feature_flags_require_auth():
 
 def test_public_feature_flag_allowlist_matches_existing_consumers():
     assert PUBLIC_FEATURE_FLAG_KEYS == EXPECTED_PUBLIC_FEATURE_FLAG_KEYS
-    assert len(PUBLIC_FEATURE_FLAG_KEYS) == 16
+    assert len(PUBLIC_FEATURE_FLAG_KEYS) == 17
 
 
 @pytest.mark.parametrize("enabled", [True, False])
@@ -260,7 +262,7 @@ def test_public_feature_flag_rejects_non_allowlisted_key_before_query(key):
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("stored", "expected_enabled"),
-    [({}, {}), (STORED_FLAGS, {"it_python_lab_enabled": True, "it_exam_enabled": False})],
+    [({}, {}), (STORED_FLAGS, {"it_python_lab_enabled": True, "it_exam_enabled": False, "xbk_public_enabled": True})],
     ids=["empty", "mixed"],
 )
 async def test_public_batch_returns_all_keys_in_one_allowlisted_select(stored, expected_enabled):
@@ -292,6 +294,7 @@ async def test_public_single_keeps_projection_and_hides_private_rows():
         for key, value in [
             ("it_python_lab_enabled", {"enabled": True}),
             ("it_exam_enabled", {"enabled": False}),
+            ("xbk_public_enabled", {"enabled": True}),
             ("it_dianming_enabled", {}),
             ("ai_agents_nav_enabled", {}),
         ]:

@@ -37,6 +37,7 @@ PUBLIC_FEATURE_FLAG_KEYS = frozenset(
         "it_game_lock_cracker_enabled",
         "it_game_repo_enabled",
         "it_exam_enabled",
+        "xbk_public_enabled",
     }
 )
 
@@ -92,7 +93,16 @@ async def create_or_update_feature_flag(
     flag = result.scalar_one_or_none()
 
     if flag:
-        flag.value = data.value
+        next_value = data.value
+        if (
+            data.key == "xbk_public_enabled"
+            and isinstance(next_value, dict)
+            and "public_mode" not in next_value
+            and isinstance(flag.value, dict)
+            and "public_mode" in flag.value
+        ):
+            next_value = {**next_value, "public_mode": flag.value["public_mode"]}
+        flag.value = next_value
     else:
         flag = FeatureFlag(key=data.key, value=data.value)
         db.add(flag)

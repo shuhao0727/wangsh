@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from typing import Optional
 
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
@@ -16,6 +17,21 @@ THIN_SIDE = Side(style="thin", color="D9D9D9")
 THIN_BORDER = Border(left=THIN_SIDE, right=THIN_SIDE, top=THIN_SIDE, bottom=THIN_SIDE)
 
 
+def is_sqlite_session(db: object) -> bool:
+    """Detect SQLite sessions while leaving mock/capture DBs on PostgreSQL dialect."""
+    session_obj = getattr(db, "session", db)
+    get_bind = getattr(session_obj, "get_bind", None)
+    bind = None
+    if callable(get_bind):
+        try:
+            bind = get_bind()
+        except Exception:
+            bind = None
+    if bind is None:
+        bind = getattr(session_obj, "bind", None)
+    return getattr(getattr(bind, "dialect", None), "name", None) == "sqlite"
+
+
 def cn_len(value: object) -> int:
     if value is None:
         return 0
@@ -26,14 +42,67 @@ def cn_len(value: object) -> int:
     return n
 
 
+def calc_wrapped_row_height(
+    values_and_widths: list[tuple[object, float]],
+    *,
+    base_height: int = 20,
+    line_height: int = 17,
+    max_height: int = 96,
+) -> int:
+    """按 CJK 双倍视觉宽度估算多行文本自适应行高。"""
+    max_lines = 1
+    for val, col_width in values_and_widths:
+        if val is None:
+            continue
+        text = str(val).strip()
+        if not text:
+            continue
+        effective_width = max(6.0, float(col_width) - 2.0)
+        lines = 0
+        for part in text.splitlines() or [text]:
+            part_len = max(1, cn_len(part))
+            lines += max(1, (part_len + int(effective_width) - 1) // int(effective_width))
+        max_lines = max(max_lines, lines)
+    return min(max(base_height, max_lines * line_height + 4), max_height)
+
+
+def format_grade_class_label(grade: Optional[str], class_name: Optional[str]) -> str:
+    """拼接年级与班级显示标签，避免“高一高一1班”重复前缀。"""
+    raw_g = "" if grade is None else str(grade)
+    raw_cls = "" if class_name is None else str(class_name)
+    g = raw_g.strip()
+    cls = raw_cls.strip()
+    if g and cls:
+        if cls != g and cls.startswith(g):
+            return raw_cls
+        return f"{raw_g}{raw_cls}"
+    return raw_cls or raw_g
+
+
+def _merged_span_coords(ws) -> set[tuple[int, int]]:
+    """收集跨列合并单元格坐标，避免单列自动宽度被标题横幅撑爆。"""
+    coords: set[tuple[int, int]] = set()
+    if not ws.merged_cells:
+        return coords
+    for merged in ws.merged_cells.ranges:
+        if merged.max_col > merged.min_col:
+            for r in range(merged.min_row, merged.max_row + 1):
+                for c in range(merged.min_col, merged.max_col + 1):
+                    coords.add((r, c))
+    return coords
+
+
 def auto_adjust_column_width(ws, min_width: int = 10, max_width: int = 48, sample_rows: int = 300) -> None:
     max_row = ws.max_row
     max_col = ws.max_column
     if max_row < 1 or max_col < 1:
         return
+    skip_coords = _merged_span_coords(ws)
     for col in range(1, max_col + 1):
         max_len = 0
         for row in range(1, min(max_row, sample_rows) + 1):
+            if (row, col) in skip_coords:
+                continue
             v = ws.cell(row=row, column=col).value
             if v is None:
                 continue
@@ -76,23 +145,31 @@ def apply_table_style(
 
 
 def safe_sheet_name(name: str) -> str:
-    s = (name or "").strip()
-    s = s.replace("/", " ").replace("\\", " ").replace(":", " ").replace("*", " ").replace("?", " ").replace("[", "(").replace("]", ")")
-    s = s[:31]
-    return s if s else "Sheet"
+    s = re.sub(r"[\x00-\x1f]+", "", str(name or ""))
+    for ch in ("/", "\\", ":", "*", "?"):
+        s = s.replace(ch, " ")
+    s = s.replace("[", "(").replace("]", ")")
+    s = s.strip(" '")[:31].strip(" '")
+    if not s:
+        return "Sheet"
+    if s.lower() == "history":
+        return "History_表"
+    return s
 
 
 def unique_sheet_name(label: str, used: set[str]) -> str:
-    """按 safe_sheet_name 生成不重名的工作表名，重名时追加 _2、_3 后缀。
+    """按 safe_sheet_name 生成大小写不敏感的不重名工作表名，重名时追加 _2、_3 后缀。
 
-    Excel 限制表名 31 字符，追加后缀时先截断 base 再拼接，避免超长。
+    Excel 工作表名不区分大小写且限长 31 字符，追加后缀时先截断并修剪末尾单引号再拼接。
     """
     base = safe_sheet_name(label)
+    used_lower = {u.lower() for u in used}
     candidate = base
     suffix = 2
-    while candidate in used:
+    while candidate.lower() in used_lower:
         marker = f"_{suffix}"
-        candidate = f"{base[:31 - len(marker)]}{marker}"
+        prefix = base[: 31 - len(marker)].rstrip(" '")
+        candidate = f"{prefix or 'Sheet'}{marker}"
         suffix += 1
     used.add(candidate)
     return candidate
