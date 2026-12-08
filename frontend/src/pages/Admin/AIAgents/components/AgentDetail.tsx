@@ -119,6 +119,12 @@ const AgentDetail: React.FC<AgentDetailProps> = ({
               {typeMeta.fullText}
             </Badge>
             <Badge
+              variant={agent.visibility === "backend_only" ? "neutral" : "info"}
+              className="font-normal"
+            >
+              {agent.visibility === "backend_only" ? "仅后台" : "学生可见"}
+            </Badge>
+            <Badge
               variant={isActive ? "success" : "neutral"}
               className="gap-1.5"
             >

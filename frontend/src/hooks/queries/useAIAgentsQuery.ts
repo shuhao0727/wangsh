@@ -1,10 +1,29 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { aiAgentsApi } from "@services/agents";
 import type { AgentFormValues } from "@services/znt/types";
 import { queryKeys } from "./queryKeys";
 
 /** @deprecated Use queryKeys.aiAgents instead */
 export const AI_AGENTS_QUERY_KEY = "ai-agents";
+
+export function invalidateAgentCatalogQueries(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: queryKeys.aiAgents.all });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.activeAgents.all });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.discussion.allAgents() });
+}
+
+type ApiResponseError = Error & { status?: number };
+
+function throwApiFailure(
+  response: { message?: string; status?: number },
+  fallbackMessage: string,
+): never {
+  const err = new Error(response.message || fallbackMessage) as ApiResponseError;
+  if (typeof response.status === "number") {
+    err.status = response.status;
+  }
+  throw err;
+}
 
 export function useAgentsList(params: {
   page: number;
@@ -23,6 +42,9 @@ export function useAgentsList(params: {
         agent_type: params.agentType,
         is_active: params.isActive,
       });
+      if (!response.success) {
+        throwApiFailure(response, "获取智能体列表失败");
+      }
       return response.data;
     },
     placeholderData: (prev) => prev,
@@ -34,6 +56,9 @@ export function useAgentStatistics() {
     queryKey: queryKeys.aiAgents.statistics(),
     queryFn: async () => {
       const response = await aiAgentsApi.getAgentStatistics();
+      if (!response.success) {
+        throwApiFailure(response, "获取智能体统计数据失败");
+      }
       return response.data;
     },
   });
@@ -42,9 +67,15 @@ export function useAgentStatistics() {
 export function useCreateAgent() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: AgentFormValues) => aiAgentsApi.createAgent(data),
+    mutationFn: async (data: AgentFormValues) => {
+      const response = await aiAgentsApi.createAgent(data);
+      if (!response.success) {
+        throwApiFailure(response, "创建智能体失败");
+      }
+      return response;
+    },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.aiAgents.all });
+      invalidateAgentCatalogQueries(queryClient);
     },
   });
 }
@@ -52,10 +83,15 @@ export function useCreateAgent() {
 export function useUpdateAgent() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: Partial<AgentFormValues> }) =>
-      aiAgentsApi.updateAgent(id, data),
+    mutationFn: async ({ id, data }: { id: number; data: Partial<AgentFormValues> }) => {
+      const response = await aiAgentsApi.updateAgent(id, data);
+      if (!response.success) {
+        throwApiFailure(response, "更新智能体信息失败");
+      }
+      return response;
+    },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.aiAgents.all });
+      invalidateAgentCatalogQueries(queryClient);
     },
   });
 }
@@ -63,9 +99,15 @@ export function useUpdateAgent() {
 export function useDeleteAgent() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => aiAgentsApi.deleteAgent(id),
+    mutationFn: async (id: number) => {
+      const response = await aiAgentsApi.deleteAgent(id);
+      if (!response.success) {
+        throwApiFailure(response, "删除智能体失败");
+      }
+      return response;
+    },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.aiAgents.all });
+      invalidateAgentCatalogQueries(queryClient);
     },
   });
 }
@@ -75,12 +117,20 @@ export function useBatchDeleteAgents() {
   return useMutation({
     mutationFn: async (ids: number[]) => {
       const results = await Promise.allSettled(
-        ids.map((id) => aiAgentsApi.deleteAgent(id))
+        ids.map(async (id) => {
+          const response = await aiAgentsApi.deleteAgent(id);
+          if (!response.success) {
+            throwApiFailure(response, "删除智能体失败");
+          }
+          return response;
+        }),
       );
       return results;
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.aiAgents.all });
+    onSuccess: (results) => {
+      if (results.some((r) => r.status === "fulfilled")) {
+        invalidateAgentCatalogQueries(queryClient);
+      }
     },
   });
 }

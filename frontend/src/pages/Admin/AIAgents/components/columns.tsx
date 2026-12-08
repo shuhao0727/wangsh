@@ -218,14 +218,15 @@ export const getAgentColumns = (
     id: "status",
     header: "状态",
     accessorFn: (row) => row.status ?? row.is_active,
-    size: 128,
+    size: 148,
     meta: {
-      headerClassName: "w-32 whitespace-nowrap",
-      cellClassName: "w-32 align-middle whitespace-nowrap",
+      headerClassName: "min-w-36 whitespace-nowrap",
+      cellClassName: "min-w-36 align-middle whitespace-nowrap",
     },
     cell: ({ row }) => {
       const record = row.original;
       const isActive = Boolean(record.status ?? record.is_active);
+      const isBackendOnly = record.visibility === "backend_only";
       const testStatus = testStatusMap[record.id];
 
       return (
@@ -249,6 +250,11 @@ export const getAgentColumns = (
             />
             {isActive ? "启用" : "停用"}
           </Badge>
+          {isBackendOnly ? (
+            <Badge variant="neutral" className="font-normal">
+              仅后台
+            </Badge>
+          ) : null}
 
           {testStatus ? (
             <HoverTip

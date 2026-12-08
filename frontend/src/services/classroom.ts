@@ -1,6 +1,7 @@
 // 课堂互动 API
 
 import { api } from "./api";
+import { aiAgentsApi } from "./agents";
 
 const BASE = "/classroom";
 const ADMIN_BASE = "/classroom/admin";
@@ -147,12 +148,17 @@ export const classroomApi = {
     return resp.data as unknown as ActivityStats;
   },
   getActiveAgents: async (): Promise<ActiveAgentOption[]> => {
-    const resp = await api.get("/ai-agents/active");
-    const rows = Array.isArray(resp.data) ? resp.data : [];
-    return rows.map((row: { id?: unknown; name?: unknown; agent_name?: unknown }) => ({
-      id: Number(row?.id || 0),
-      name: String(row?.name || row?.agent_name || `智能体${row?.id ?? ""}`),
-    })).filter((row: ActiveAgentOption) => Number.isFinite(row.id) && row.id > 0);
+    const res = await aiAgentsApi.getAgents({ is_active: true, limit: 200 });
+    if (!res.success) {
+      throw new Error(res.message || "获取智能体列表失败");
+    }
+    const rows = res.data?.items ?? [];
+    return rows
+      .map((row) => ({
+        id: Number(row?.id || 0),
+        name: String(row?.name || row?.agent_name || `智能体${row?.id ?? ""}`),
+      }))
+      .filter((row: ActiveAgentOption) => Number.isFinite(row.id) && row.id > 0);
   },
 
   // 学生端

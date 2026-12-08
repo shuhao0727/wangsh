@@ -1,5 +1,7 @@
 // 智能体管理、使用统计与模型发现的前端类型。
 
+export type AgentVisibility = "student" | "backend_only";
+
 // AI智能体类型
 export interface AIAgent {
   id: number;
@@ -14,6 +16,7 @@ export interface AIAgent {
   has_api_key?: boolean;
   api_key_last4?: string;
   is_active: boolean;
+  visibility?: AgentVisibility;
   status?: boolean; // 用于前端状态显示
   is_deleted: boolean;
   created_at: string;
@@ -32,13 +35,14 @@ export const AgentTypeValues = {
 export interface AgentFormValues {
   name: string;
   agent_type: AgentType;
-  model_name?: string;
-  system_prompt?: string;
-  description?: string;
+  model_name?: string | null;
+  system_prompt?: string | null;
+  description?: string | null;
   api_endpoint?: string;
   api_key?: string;
   clear_api_key?: boolean;
   is_active: boolean;
+  visibility?: AgentVisibility;
 }
 
 export interface AgentStatisticsData {
@@ -213,6 +217,7 @@ export interface BaseResponse<T = any> {
   data: T;
   message?: string;
   success: boolean;
+  status?: number;
 }
 
 export interface PaginatedResponse<T> {

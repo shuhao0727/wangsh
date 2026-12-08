@@ -1,7 +1,7 @@
 import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AIAgent } from "@/services/znt/types";
+import type { AIAgent } from "@services/agents";
 import AgentForm from "./AgentForm";
 
 // 外层 success 只表示 HTTP 请求完成；真正的测试结果在 data（后端 AgentTestResponse）里。
@@ -11,7 +11,7 @@ const mock = vi.hoisted(() => ({
   discoverModels: vi.fn(),
   updateAgent: vi.fn(),
 }));
-vi.mock("@/services/znt/api", () => ({ aiAgentsApi: mock }));
+vi.mock("@services/agents", () => ({ aiAgentsApi: mock }));
 vi.mock("@/lib/toast", () => ({
   showMessage: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));

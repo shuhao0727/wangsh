@@ -123,7 +123,6 @@ const adminActions: ActionItem[] = [
 
 const teachingActions: ActionItem[] = [
   { path: "/admin/classroom-plan", label: "课堂计划", hint: "编排并推进课堂互动步骤", icon: ListOrdered, tone: "info" },
-  { path: "/admin/group-discussion", label: "小组讨论", hint: "巡检课堂分组会话与记录", icon: MessagesSquare, tone: "primary" },
   { path: "/admin/classroom-interaction", label: "课堂互动", hint: "发起课堂投票与实时问答", icon: Zap, tone: "warning" },
   { path: "/admin/it-technology", label: "KNN 演示", hint: "管理免登录课堂采样批次", icon: Laptop, tone: "secondary" },
 ];

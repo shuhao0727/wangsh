@@ -4,15 +4,90 @@
  */
 import { useCallback, useRef } from "react";
 import { createParser, type EventSourceMessage } from "eventsource-parser";
+import {
+  authApi,
+  authTokenStorage,
+  getStoredAccessToken,
+  notifyAuthExpired,
+} from "@services/api";
 
 import {
   createReasoningContentFilter,
   sanitizeReasoningContent,
 } from "../utils/reasoningContentFilter";
 
+const extractStructuredDetail = (detail: unknown): { message: string; errorCode?: string } => {
+  if (!detail) return { message: "" };
+  if (typeof detail === "string") return { message: detail.trim() };
+  if (Array.isArray(detail)) {
+    const parts = detail
+      .map((item) => {
+        if (!item) return "";
+        if (typeof item === "string") return item.trim();
+        if (typeof item === "object") {
+          const obj = item as Record<string, unknown>;
+          const loc = Array.isArray(obj.loc) ? obj.loc.map(String).join(".") : "";
+          const msg = String(obj.msg || obj.message || obj.detail || "").trim();
+          return [loc, msg].filter(Boolean).join(": ");
+        }
+        return String(item);
+      })
+      .filter(Boolean);
+    return { message: parts.join("；") };
+  }
+  if (typeof detail === "object") {
+    const obj = detail as Record<string, unknown>;
+    const code =
+      typeof obj.error === "string"
+        ? obj.error
+        : typeof obj.code === "string"
+          ? obj.code
+          : undefined;
+    const nested = extractStructuredDetail(obj.detail).message;
+    const rawMsg =
+      typeof obj.message === "string"
+        ? obj.message
+        : typeof obj.msg === "string"
+          ? obj.msg
+          : nested || (code ?? "");
+    return { message: rawMsg.trim(), errorCode: code };
+  }
+  return { message: String(detail).trim() };
+};
+
+const parseHttpErrorPayload = (rawText: string): { detail: string; errorCode?: string } => {
+  const trimmed = rawText.trim();
+  if (!trimmed) return { detail: "" };
+  try {
+    const payload = JSON.parse(trimmed) as Record<string, unknown>;
+    const topCode =
+      typeof payload?.error === "string"
+        ? payload.error
+        : typeof payload?.code === "string"
+          ? payload.code
+          : undefined;
+    const structured = extractStructuredDetail(payload?.detail);
+    const fallbackMessage =
+      typeof payload?.message === "string" ? payload.message.trim() : "";
+    return {
+      detail: structured.message || fallbackMessage,
+      errorCode: structured.errorCode || topCode,
+    };
+  } catch {
+    return {
+      detail: trimmed.startsWith("<") ? "" : trimmed.slice(0, 220),
+    };
+  }
+};
+
+export interface StreamEndMeta {
+  persisted?: boolean;
+  sessionId?: string;
+}
+
 export interface StreamCallbacks {
   onDelta: (text: string) => void;
-  onEnd: (fullText: string) => void;
+  onEnd: (fullText: string, meta?: StreamEndMeta) => void;
   onError: (errText: string, partialText?: string, errorCode?: string) => void;
   onWorkflowStarted?: (groupId: string) => void;
   onNodeStarted?: (name: string) => void;
@@ -125,13 +200,24 @@ export function useStreamEngine() {
       reasoningFilterFinished = true;
     };
 
-    const finishSuccess = () => {
+    const extractEndMeta = (payload: any): StreamEndMeta | undefined => {
+      const persisted = typeof payload?.persisted === "boolean" ? payload.persisted : undefined;
+      const sessionId = typeof payload?.session_id === "string" ? payload.session_id : undefined;
+      if (persisted === undefined && sessionId === undefined) return undefined;
+      return { persisted, sessionId };
+    };
+
+    const finishSuccess = (meta?: StreamEndMeta) => {
       if (finished) return;
       finalizeReasoningFilter();
       flushDelta();
       finished = true;
       clearIdleTimeout();
-      callbacks.onEnd(fullText);
+      if (meta) {
+        callbacks.onEnd(fullText, meta);
+      } else {
+        callbacks.onEnd(fullText);
+      }
     };
 
     const finishError = (message: string, errorCode?: string) => {
@@ -226,7 +312,7 @@ export function useStreamEngine() {
         replaceWithFinalAnswer(getFinalAnswerText(payload));
         finalizeReasoningFilter();
         if (hasVisibleText(fullText)) {
-          finishSuccess();
+          finishSuccess(extractEndMeta(payload));
           return;
         }
         finishError("模型未返回内容", "empty_answer");
@@ -248,115 +334,181 @@ export function useStreamEngine() {
         replaceWithFinalAnswer(getFinalAnswerText(payload));
         finalizeReasoningFilter();
         if (hasVisibleText(fullText)) {
-          finishSuccess();
+          finishSuccess(extractEndMeta(payload));
           return;
         }
         finishError("模型未返回内容", "empty_answer");
       } else if (eventType === "error") {
         sawTerminalEvent = true;
+        const structured = extractStructuredDetail(payload?.detail);
         const errorCode =
           typeof payload?.error === "string"
             ? payload.error
             : typeof payload?.code === "string"
               ? payload.code
-              : undefined;
+              : structured.errorCode;
         const baseMsg =
-          payload?.message || payload?.detail || "对话发生错误";
-        const errMsg = String(baseMsg).trim() || "对话发生错误";
-        finishError(errMsg.slice(0, 260), errorCode);
+          (typeof payload?.message === "string" && payload.message.trim()) ||
+          structured.message ||
+          "对话发生错误";
+        const errMsg = baseMsg.trim().slice(0, 260) || "对话发生错误";
+        if (errorCode === "session_invalid") {
+          notifyAuthExpired(errMsg);
+        }
+        finishError(errMsg, errorCode);
       }
       // Unknown and reasoning-only events (for example agent_thought) are ignored.
     };
 
     try {
-      // 使用 XHR 实现真正的流式读取
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", url);
-        xhr.setRequestHeader("Content-Type", "application/json");
-        xhr.setRequestHeader("Accept", "text/event-stream");
-        if (extraHeaders) {
-          Object.entries(extraHeaders).forEach(([k, v]) =>
-            xhr.setRequestHeader(k, v),
-          );
-        }
-        xhr.withCredentials = true;
+      let last401Detail = "";
+      let last401Code: string | undefined;
 
-        const parser = createParser({ onEvent: handleEvent });
-        let processedLength = 0;
-
-        // 监听 abort 信号
-        controller.signal.addEventListener("abort", () => xhr.abort());
-
-        // 关键：onprogress 每次收到数据都触发
-        xhr.onprogress = () => {
-          const newText = xhr.responseText.substring(processedLength);
-          processedLength = xhr.responseText.length;
-          if (newText) {
-            armIdleTimeout();
-            parser.feed(newText);
+      const runXhrAttempt = (
+        attemptHeaders?: Record<string, string>,
+        allowRefreshRetry = true,
+      ): Promise<"done" | "retry_401"> =>
+        new Promise<"done" | "retry_401">((resolve, reject) => {
+          if (controller.signal.aborted) {
+            resolve("done");
+            return;
           }
-        };
-
-        xhr.onload = () => {
-          // 处理剩余数据
-          const remaining = xhr.responseText.substring(processedLength);
-          if (remaining) {
-            parser.feed(remaining);
+          const xhr = new XMLHttpRequest();
+          xhr.open("POST", url);
+          xhr.setRequestHeader("Content-Type", "application/json");
+          xhr.setRequestHeader("Accept", "text/event-stream");
+          if (attemptHeaders) {
+            Object.entries(attemptHeaders).forEach(([k, v]) =>
+              xhr.setRequestHeader(k, v),
+            );
           }
-          // eventsource-parser 需要空行派发最后一个事件；正常 SSE 多一个空行也不会产生事件。
-          parser.feed("\n\n");
-          if (!finished) {
-            if (xhr.status < 200 || xhr.status >= 300) {
-              let detail = "";
-              let errorCode: string | undefined;
-              try {
-                const payload = JSON.parse(xhr.responseText);
-                detail = String(
-                  payload?.detail || payload?.message || "",
-                ).trim();
-                errorCode =
-                  typeof payload?.error === "string"
-                    ? payload.error
-                    : typeof payload?.code === "string"
-                      ? payload.code
-                      : undefined;
-              } catch {
-                const text = xhr.responseText.trim();
-                if (text && !text.startsWith("<")) detail = text.slice(0, 220);
-              }
-              const suffix = detail ? `：${detail.slice(0, 220)}` : "";
-              finishError(`请求失败（HTTP ${xhr.status}）${suffix}`, errorCode);
-            } else {
-              const contentType = xhr.getResponseHeader("Content-Type") || "";
+          xhr.withCredentials = true;
+
+          const parser = createParser({ onEvent: handleEvent });
+          let processedLength = 0;
+
+          const onAbort = () => xhr.abort();
+          controller.signal.addEventListener("abort", onAbort, { once: true });
+
+          // 关键：onprogress 每次收到数据都触发
+          xhr.onprogress = () => {
+            const newText = xhr.responseText.substring(processedLength);
+            processedLength = xhr.responseText.length;
+            if (newText) {
+              armIdleTimeout();
+              parser.feed(newText);
+            }
+          };
+
+          xhr.onload = () => {
+            controller.signal.removeEventListener("abort", onAbort);
+            const remaining = xhr.responseText.substring(processedLength);
+            if (remaining) {
+              parser.feed(remaining);
+            }
+            // eventsource-parser 需要空行派发最后一个事件；正常 SSE 多一个空行也不会产生事件。
+            parser.feed("\n\n");
+            if (!finished) {
               if (
-                contentType &&
-                !contentType.toLowerCase().includes("text/event-stream")
+                xhr.status === 401 &&
+                allowRefreshRetry &&
+                !hasVisibleText(fullText)
               ) {
-                finishError("服务返回了非流式响应");
-              } else if (hasVisibleText(fullText) && !sawTerminalEvent) {
-                finishError("流式响应提前结束", "stream_incomplete");
+                const hadAuthContext = Boolean(
+                  attemptHeaders?.Authorization ||
+                    attemptHeaders?.authorization ||
+                    getStoredAccessToken(),
+                );
+                if (hadAuthContext) {
+                  const parsed = parseHttpErrorPayload(xhr.responseText);
+                  last401Detail = parsed.detail;
+                  last401Code = parsed.errorCode;
+                  resolve("retry_401");
+                  return;
+                }
+              }
+              if (xhr.status < 200 || xhr.status >= 300) {
+                const { detail, errorCode } = parseHttpErrorPayload(xhr.responseText);
+                const suffix = detail ? `：${detail.slice(0, 220)}` : "";
+                finishError(`请求失败（HTTP ${xhr.status}）${suffix}`, errorCode);
               } else {
-                finishError("模型未返回内容", "empty_answer");
+                const contentType = xhr.getResponseHeader("Content-Type") || "";
+                if (
+                  contentType &&
+                  !contentType.toLowerCase().includes("text/event-stream")
+                ) {
+                  finishError("服务返回了非流式响应");
+                } else if (hasVisibleText(fullText) && !sawTerminalEvent) {
+                  finishError("流式响应提前结束", "stream_incomplete");
+                } else {
+                  finishError("模型未返回内容", "empty_answer");
+                }
               }
             }
-          }
-          resolve();
-        };
+            resolve("done");
+          };
 
-        xhr.onerror = () => reject(new Error("网络错误"));
-        xhr.onabort = () => {
-          if (!finished && timeoutTriggered) {
-            finishError(`请求超时（${Math.ceil(timeoutMs / 1000)}秒）`);
-          } else if (!finished && controller.signal.reason === "user_stop") {
-            finishError("已停止生成");
-          } else {
+          xhr.onerror = () => {
+            controller.signal.removeEventListener("abort", onAbort);
+            reject(new Error("网络错误"));
+          };
+          xhr.onabort = () => {
+            if (!finished && timeoutTriggered) {
+              finishError(`请求超时（${Math.ceil(timeoutMs / 1000)}秒）`);
+            } else if (!finished && controller.signal.reason === "user_stop") {
+              finishError("已停止生成");
+            } else {
+              finishSilently();
+            }
+            resolve("done");
+          };
+          xhr.send(JSON.stringify(body));
+        });
+
+      const outcome = await runXhrAttempt(extraHeaders, true);
+      if (outcome === "retry_401" && !controller.signal.aborted) {
+        try {
+          const resp = await authApi.refreshToken(undefined, { silent: true });
+          if (controller.signal.aborted) {
             finishSilently();
+            return;
           }
-          resolve();
-        };
-        xhr.send(JSON.stringify(body));
-      });
+          const raw = resp?.data as Record<string, unknown> | null;
+          const tokenData = (
+            raw && typeof raw === "object" && "data" in raw ? raw.data : raw
+          ) as Record<string, string> | null;
+          if (tokenData?.access_token || tokenData?.refresh_token) {
+            authTokenStorage.set(
+              tokenData?.access_token ?? null,
+              tokenData?.refresh_token ?? null,
+            );
+          }
+          const freshToken = tokenData?.access_token || getStoredAccessToken();
+          const retryHeaders: Record<string, string> = {
+            ...(extraHeaders || {}),
+            ...(freshToken ? { Authorization: `Bearer ${freshToken}` } : {}),
+          };
+          armIdleTimeout();
+          await runXhrAttempt(retryHeaders, false);
+        } catch (refreshErr) {
+          if (controller.signal.aborted) {
+            finishSilently();
+            return;
+          }
+          const status = (refreshErr as { response?: { status?: number } })
+            ?.response?.status;
+          if (status !== 429) {
+            authTokenStorage.clear();
+            notifyAuthExpired(last401Detail || "登录状态已失效，请重新登录");
+          }
+          finishError(
+            last401Detail
+              ? `请求失败（HTTP 401）：${last401Detail.slice(0, 220)}`
+              : "登录状态已失效，请重新登录",
+            last401Code || "session_invalid",
+          );
+        }
+      }
     } catch (e: any) {
       if (e?.name === "AbortError") return;
       finishError(e?.message || "网络错误");

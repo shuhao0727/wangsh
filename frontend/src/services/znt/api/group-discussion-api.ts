@@ -692,6 +692,7 @@ export const groupDiscussionApi = {
     agentId: number;
     date?: string;
     className?: string;
+    prompt?: string;
   }): Promise<BaseResponse<GroupDiscussionAdminAnalyzeResponse>> => {
     try {
       const response = await api.post(`${BASE_PATH}/admin/cross-system-analyze`, {
@@ -699,6 +700,7 @@ export const groupDiscussionApi = {
         agent_id: params.agentId,
         date: params.date,
         class_name: params.className,
+        prompt: params.prompt,
       }, { timeout: 180000 });
       const raw = response.data as unknown as Record<string, unknown>;
       const data = (raw && typeof raw === "object" && "data" in raw ? raw.data : raw) as unknown;

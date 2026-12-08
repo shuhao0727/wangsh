@@ -4,7 +4,6 @@ import dayjs from "dayjs";
 import SharedResultLayout from "./SharedResultLayout";
 import TaskAnalysisStateShell from "./TaskAnalysisStateShell";
 import { useAnalysisDetail } from "./hooks/useAnalysisDetail";
-import { useNormalizedResult } from "./hooks/useNormalizedResult";
 import { escapeHtml } from "../normalize";
 import { reportDownloads } from "./reportDownloads";
 import HotQuestionTimeline from "./HotQuestionTimeline";
@@ -325,7 +324,10 @@ const HotAnalysisResultPage: React.FC = () => {
 };
 
 export const HotAnalysisResult: React.FC<{ detail: TaskAnalysisDetail }> = ({ detail }) => {
-  const { resultData } = useNormalizedResult(detail);
+  const resultData = useMemo<TaskAnalysisResult>(
+    () => (detail?.result?.result || detail?.result || {}) as TaskAnalysisResult,
+    [detail],
+  );
   const model = useMemo(() => buildHotTimeline(resultData, detail), [resultData, detail]);
   const phases = useMemo(() => buildHotPhases(model), [model]);
   const totals = resultData.question_classification?.totals;

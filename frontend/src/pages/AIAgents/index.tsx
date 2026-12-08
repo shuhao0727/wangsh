@@ -1,22 +1,11 @@
 import { showMessage } from "@/lib/toast";
 import { createUuid } from "@/lib/uuid";
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   Bot,
   BookOpen,
   Code2,
   MessageSquare,
-  User,
 } from "lucide-react";
 import AgentSidebar from "./AgentSidebar";
 import ChatArea from "./ChatArea";
@@ -24,7 +13,6 @@ import GroupDiscussionPanel from "./GroupDiscussionPanel";
 import AssessmentPanel from "./AssessmentPanel";
 import ClassroomPanel from "./ClassroomPanel";
 import { ClassroomDockProvider, ClassroomDockRail } from "./ClassroomDock";
-import AgentErrorBoundary from "./AgentErrorBoundary";
 import useAuth from "@hooks/useAuth";
 import { useAdminSSE } from "@hooks/useAdminSSE";
 import type {
@@ -79,14 +67,11 @@ const AIAgentsPage: React.FC = () => {
   // 统一认证状态
   const auth = useAuth();
 
-  // 登录模态框状态
-  const [loginModalVisible, setLoginModalVisible] = useState(false);
-  const [draftMessage, setDraftMessage] = useState("");
-  const [loginUsername, setLoginUsername] = useState("");
-  const [loginPassword, setLoginPassword] = useState("");
-
-  // 智能体列表
+  // 智能体列表与加载状态
   const [agents, setAgents] = useState<Agent[]>([]);
+  const [agentsLoadState, setAgentsLoadState] = useState<
+    "loading" | "ready" | "empty" | "error"
+  >("loading");
 
   // 当前选中的智能体
   const [currentAgent, setCurrentAgent] = useState<Agent | null>(null);
@@ -101,7 +86,19 @@ const AIAgentsPage: React.FC = () => {
 
   // All history reads share one generation, including automatic restoration.
   const historyRequest = useRef(0);
+  const isStreamingRef = useRef(false);
   const [historyStatus, setHistoryStatus] = useState<"idle" | "loading" | "error" | "readonly">("idle");
+
+  const [historyVisible, setHistoryVisible] = useState(true);
+  const [workflowGroups, setWorkflowGroups] = useState<WorkflowGroup[]>([]);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [currentStreamingMessageId, setCurrentStreamingMessageId] = useState<string | null>(null);
+  const [streamStartTime, setStreamStartTime] = useState<number | null>(null);
+
+  const updateStreamingState = useCallback((active: boolean) => {
+    isStreamingRef.current = active;
+    setIsStreaming(active);
+  }, []);
 
   const historyStatusMessage = historyStatus === "loading"
     ? "历史记录加载中…"
@@ -119,27 +116,24 @@ const AIAgentsPage: React.FC = () => {
     setHistoryStatus("idle");
     setStreamingContent("");
     setCurrentStreamingMessageId(null);
-    setIsStreaming(false);
+    updateStreamingState(false);
     return () => { historyRequest.current += 1; };
-  }, [auth.isAuthenticated, auth.user?.id, currentAgent?.id]);
+  }, [auth.isAuthenticated, auth.user?.id, currentAgent?.id, updateStreamingState]);
 
   // 输入消息
   const [inputMessage, setInputMessage] = useState("");
-
-  // 对话历史可见性
-  const [historyVisible, setHistoryVisible] = useState(true);
-  const [workflowGroups, setWorkflowGroups] = useState<WorkflowGroup[]>([]);
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [currentStreamingMessageId, setCurrentStreamingMessageId] = useState<string | null>(null);
-  const [streamStartTime, setStreamStartTime] = useState<number | null>(null);
 
   // 使用 useStreamEngine hook
   const { startStream: startStreamEngine, stopStream } = useStreamEngine();
 
   // 加载启用的智能体
   const loadAgents = useCallback(async () => {
+    setAgentsLoadState("loading");
     try {
       const response = await aiAgentsApi.getActiveAgents();
+      if (response.success === false) {
+        throw new Error(response.message || "加载智能体列表失败");
+      }
       const activeAgents: AIAgent[] = response.data || [];
 
       const mappedAgents: Agent[] = activeAgents.map((agent, index) => {
@@ -177,74 +171,23 @@ const AIAgentsPage: React.FC = () => {
           };
         });
 
-        // 如果后端没有智能体，使用默认的模拟智能体（可选）
-        if (mappedAgents.length === 0) {
-          const defaultAgents: Agent[] = [
-            {
-              id: "study-assistant",
-              name: "学习助手",
-              description: "帮助你解决学习问题，提供学习建议",
-              icon: <BookOpen className="h-4 w-4" />,
-              color: "var(--ws-color-primary)",
-              status: "online",
-            },
-            {
-              id: "code-tutor",
-              name: "代码导师",
-              description: "编程问题解答，代码审查与优化",
-              icon: <Code2 className="h-4 w-4" />,
-              color: "var(--ws-color-success)",
-              status: "online",
-            },
-            {
-              id: "contest-guide",
-              name: "竞赛指导",
-              description: "信息学竞赛题目解析与训练指导",
-              icon: <Bot className="h-4 w-4" />,
-              color: "var(--ws-color-secondary)",
-              status: "offline",
-            },
-            {
-              id: "document-analyzer",
-              name: "文档分析",
-              description: "文档内容提取、总结与分析",
-              icon: <MessageSquare className="h-4 w-4" />,
-              color: "var(--ws-color-warning)",
-              status: "online",
-            },
-          ];
-          setAgents(defaultAgents);
-          setCurrentAgent(defaultAgents[0]);
-        } else {
-          setAgents(mappedAgents);
-          setCurrentAgent(mappedAgents[0]);
-        }
-      } catch (error) {
-        logger.error("加载智能体列表失败:", error);
-        showMessage.error("加载智能体列表失败，使用默认智能体");
-
-        // 失败时使用默认智能体
-        const defaultAgents: Agent[] = [
-          {
-            id: "study-assistant",
-            name: "学习助手",
-            description: "帮助你解决学习问题，提供学习建议",
-            icon: <BookOpen className="h-4 w-4" />,
-            color: "var(--ws-color-primary)",
-            status: "online",
-          },
-          {
-            id: "code-tutor",
-            name: "代码导师",
-            description: "编程问题解答，代码审查与优化",
-            icon: <Code2 className="h-4 w-4" />,
-            color: "var(--ws-color-success)",
-            status: "online",
-          },
-        ];
-        setAgents(defaultAgents);
-        setCurrentAgent(defaultAgents[0]);
+      setAgents(mappedAgents);
+      if (mappedAgents.length === 0) {
+        setCurrentAgent(null);
+        setAgentsLoadState("empty");
+      } else {
+        setCurrentAgent((prev) =>
+          (prev && mappedAgents.find((a) => a.id === prev.id)) || mappedAgents[0],
+        );
+        setAgentsLoadState("ready");
       }
+    } catch (error) {
+      logger.error("加载智能体列表失败:", error);
+      setAgents([]);
+      setCurrentAgent(null);
+      setAgentsLoadState("error");
+      showMessage.error("加载智能体列表失败，请稍后重试");
+    }
   }, []);
 
   // 首次加载
@@ -257,14 +200,15 @@ const AIAgentsPage: React.FC = () => {
     void loadAgents();
   }, auth.isAdmin());
 
-  // 监听认证状态变化，登录后显示欢迎消息
+  // 监听认证状态变化，仅在历史空闲且已选中会话、消息仍为空时补充欢迎消息（避免历史加载期间闪烁欢迎画布）
   useEffect(() => {
     if (
       auth.isAuthenticated &&
+      historyStatus === "idle" &&
+      Boolean(currentSessionId) &&
       messages.length === 0 &&
       currentAgent
     ) {
-      // 登录成功后显示欢迎消息（不再限制学生角色）
       const welcomeMessage: Message = {
         id: `welcome-${Date.now()}`,
         content: `你好！我是${currentAgent.name}，有什么可以帮助你的吗？`,
@@ -279,7 +223,13 @@ const AIAgentsPage: React.FC = () => {
       setSessions([]);
       setCurrentSessionId(null);
     }
-  }, [auth.isAuthenticated, currentAgent, messages.length]);
+  }, [
+    auth.isAuthenticated,
+    currentAgent,
+    currentSessionId,
+    historyStatus,
+    messages.length,
+  ]);
 
   const getSessionStorageKey = useCallback(
     (agentId: string) => {
@@ -387,7 +337,7 @@ const AIAgentsPage: React.FC = () => {
     stopStream("navigation");
     setStreamingContent("");
     setCurrentStreamingMessageId(null);
-    setIsStreaming(false);
+    updateStreamingState(false);
     const agent = agents.find((a) => a.id === agentId);
     if (agent) {
       setCurrentAgent(agent);
@@ -409,6 +359,7 @@ const AIAgentsPage: React.FC = () => {
 
   // 发送消息
   const handleSendMessage = (text?: string) => {
+    if (isStreamingRef.current) return;
     const content = (text ?? inputMessage).trim();
     logger.debug("🔍 handleSendMessage 被调用", {
       inputMessage: content,
@@ -443,8 +394,7 @@ const AIAgentsPage: React.FC = () => {
     }
 
     if (!auth.isAuthenticated) {
-      setDraftMessage(content);
-      setLoginModalVisible(true);
+      showMessage.warning("登录状态已失效，请重新登录");
       return;
     }
 
@@ -478,15 +428,23 @@ const AIAgentsPage: React.FC = () => {
 
     const startStream = async () => {
       setStreamStartTime(Date.now());
-      setIsStreaming(true);
+      updateStreamingState(true);
       const streamStartedAt = Date.now();
 
-      // 构建多轮对话上下文
+      // 构建多轮对话上下文：排除前端合成欢迎语与错误提示气泡，避免误入模型上下文
       // 接口最多 20 条，为当前提问保留最后一条。
       const contextMessages = messages
-        .filter(msg => msg.sender === "user" || msg.content)
+        .filter(
+          (msg) =>
+            !msg.id.startsWith("welcome-") &&
+            !msg.id.startsWith("err-") &&
+            (msg.sender === "user" || Boolean(msg.content?.trim())),
+        )
         .slice(-19)
-        .map(msg => ({ role: msg.sender === "user" ? "user" : "assistant", content: msg.content }));
+        .map((msg) => ({
+          role: msg.sender === "user" ? "user" : "assistant",
+          content: msg.content,
+        }));
       contextMessages.push({ role: "user", content });
 
       let currentGroupId = "";
@@ -533,11 +491,35 @@ const AIAgentsPage: React.FC = () => {
         );
       };
 
+      const refreshConversations = (delayMs = 0) => {
+        const run = () => {
+          if (request !== historyRequest.current || !auth.isAuthenticated) return;
+          agentDataApi.listConversations({
+            agent_id: parseInt(String(currentAgent.id), 10),
+            limit: 5,
+          }).then(listResp => {
+            if (request !== historyRequest.current) return;
+            if (listResp.success) {
+              const activeSummary = listResp.data.find((session) => session.session_id === activeSessionId);
+              if (activeSummary && activeSummary.agent_id !== Number(currentAgent.id)) {
+                setHistoryStatus("readonly");
+              }
+              setSessions(listResp.data.filter((session) => session.agent_id === Number(currentAgent.id)));
+            }
+          }).catch(() => {});
+        };
+        if (delayMs > 0) {
+          setTimeout(run, delayMs);
+        } else {
+          run();
+        }
+      };
+
       const persistUsage = async (answerText: string) => {
         if (request !== historyRequest.current || usageSaved || !userMessage.content || !auth.isAuthenticated) return;
         usageSaved = true;
         try {
-          await agentDataApi.createUsage({
+          const usageResp = await agentDataApi.createUsage({
             agent_id: parseInt(String(currentAgent.id), 10),
             user_id: auth.user?.id,
             question: userMessage.content,
@@ -545,23 +527,14 @@ const AIAgentsPage: React.FC = () => {
             session_id: activeSessionId,
             response_time_ms: Date.now() - streamStartedAt,
           });
+          if (usageResp && usageResp.success === false) {
+            usageSaved = false;
+            logger.warn("写入对话记录返回失败:", usageResp.message);
+            showMessage.warning("对话记录保存失败，请稍后重试");
+            return;
+          }
           if (request !== historyRequest.current) return;
-          setTimeout(() => {
-            if (request !== historyRequest.current) return;
-            agentDataApi.listConversations({
-              agent_id: parseInt(String(currentAgent.id), 10),
-              limit: 5,
-            }).then(listResp => {
-              if (request !== historyRequest.current) return;
-              if (listResp.success) {
-                const activeSummary = listResp.data.find((session) => session.session_id === activeSessionId);
-                if (activeSummary && activeSummary.agent_id !== Number(currentAgent.id)) {
-                  setHistoryStatus("readonly");
-                }
-                setSessions(listResp.data.filter((session) => session.agent_id === Number(currentAgent.id)));
-              }
-            }).catch(() => {});
-          }, 1000);
+          refreshConversations(1000);
         } catch (error) {
           logger.error("写入对话记录失败:", error);
         }
@@ -577,6 +550,8 @@ const AIAgentsPage: React.FC = () => {
             messages: contextMessages,
             user: auth.getDisplayName() || "guest",
             inputs: {},
+            session_id: activeSessionId,
+            persist: true,
           },
           headers: token ? { Authorization: `Bearer ${token}` } : undefined,
           callbacks: {
@@ -584,7 +559,7 @@ const AIAgentsPage: React.FC = () => {
               if (request !== historyRequest.current) return;
               setStreamingContent(text);
             },
-            onEnd: (fullText) => {
+            onEnd: (fullText, meta) => {
               if (request !== historyRequest.current) return;
               if (!fullText || !fullText.trim()) {
                 const errMsg: Message = {
@@ -597,7 +572,7 @@ const AIAgentsPage: React.FC = () => {
                 setMessages((prev) => [...prev, errMsg]);
                 setStreamingContent("");
                 setCurrentStreamingMessageId(null);
-                setIsStreaming(false);
+                updateStreamingState(false);
                 return;
               }
               const finalMsg: Message = {
@@ -610,8 +585,14 @@ const AIAgentsPage: React.FC = () => {
               setMessages((prev) => [...prev, finalMsg]);
               setStreamingContent("");
               setCurrentStreamingMessageId(null);
-              setIsStreaming(false);
-              void persistUsage(fullText);
+              updateStreamingState(false);
+              if (meta?.persisted === true) {
+                refreshConversations();
+              } else if (meta?.persisted === false) {
+                showMessage.warning("对话记录保存失败，请稍后重试");
+              } else {
+                void persistUsage(fullText);
+              }
             },
             onError: (errText, partialText, errorCode) => {
               if (request !== historyRequest.current) return;
@@ -637,7 +618,7 @@ const AIAgentsPage: React.FC = () => {
               });
               setStreamingContent("");
               setCurrentStreamingMessageId(null);
-              setIsStreaming(false);
+              updateStreamingState(false);
             },
             onWorkflowStarted: (groupId) => {
               if (request !== historyRequest.current) return;
@@ -663,7 +644,7 @@ const AIAgentsPage: React.FC = () => {
           agentId: currentAgent.id,
         };
         setMessages((prev) => [...prev, errMsg]);
-        setIsStreaming(false);
+        updateStreamingState(false);
         setCurrentStreamingMessageId(null);
       }
     };
@@ -673,7 +654,7 @@ const AIAgentsPage: React.FC = () => {
   // 停止流式响应
   const handleStopStream = () => {
     stopStream();
-    setIsStreaming(false);
+    updateStreamingState(false);
     setCurrentStreamingMessageId(null);
   };
 
@@ -693,7 +674,7 @@ const AIAgentsPage: React.FC = () => {
     stopStream("navigation");
     setStreamingContent("");
     setCurrentStreamingMessageId(null);
-    setIsStreaming(false);
+    updateStreamingState(false);
     createNewConversation(currentAgent);
     handleFocusInput();
   };
@@ -706,7 +687,7 @@ const AIAgentsPage: React.FC = () => {
     stopStream("navigation");
     setStreamingContent("");
     setCurrentStreamingMessageId(null);
-    setIsStreaming(false);
+    updateStreamingState(false);
     setCurrentSessionId(sessionId);
     setMessages([]);
     setWorkflowGroups([]);
@@ -747,53 +728,6 @@ const AIAgentsPage: React.FC = () => {
     };
   }, [stopStream]);
 
-  // 登录处理函数
-  const handleLogin = async () => {
-    const username = loginUsername.trim();
-    const password = loginPassword.trim();
-    if (username.length < 2) {
-      showMessage.warning("请输入至少2个字符的用户名/姓名");
-      return;
-    }
-    if (password.length < 2) {
-      showMessage.warning("请输入至少2个字符的密码/学号");
-      return;
-    }
-    try {
-      const result = await auth.login(username, password);
-      if (result.success) {
-        showMessage.success("登录成功！");
-        setLoginModalVisible(false);
-        setLoginUsername("");
-        setLoginPassword("");
-
-        // 登录成功后自动发送草稿消息
-        if (draftMessage && currentAgent && result.user) {
-          const draft = draftMessage.trim();
-          if (draft) {
-            logger.debug("📝 登录成功后自动发送草稿消息", draft);
-            setDraftMessage("");
-            void handleSendMessage(draft);
-          } else {
-            setDraftMessage("");
-          }
-        }
-      } else {
-        showMessage.error(result.error || "登录失败");
-      }
-    } catch (_error) {
-      showMessage.error("登录过程中发生错误");
-    }
-  };
-
-  // 关闭登录模态框
-  const handleCloseLoginModal = () => {
-    setLoginModalVisible(false);
-    setDraftMessage("");
-    setLoginUsername("");
-    setLoginPassword("");
-  };
-
   const dockedTools = (
     <>
       <GroupDiscussionPanel
@@ -829,123 +763,60 @@ const AIAgentsPage: React.FC = () => {
     ) : null;
 
   return (
-    <AgentErrorBoundary>
-      <ClassroomDockProvider>
-        <div className="ai-agents-page">
-          <div className="ai-agents-shell">
-            {historyVisible && (
-              <aside
-                aria-label="智能体与会话"
-                className="ai-agents-sidebar flex h-full w-64 shrink-0 flex-col border-r border-[var(--ws-color-border-secondary)]"
-              >
-                <AgentSidebar
-                  agents={agents}
-                  currentAgent={currentAgent}
-                  sessions={sessions}
-                  currentSessionId={currentSessionId}
-                  historyVisible={historyVisible}
-                  onAgentChange={handleAgentChange}
-                  onToggleSidebar={handleToggleSidebar}
-                  onStartNewConversation={handleStartNewConversation}
-                  onSelectSession={handleSelectSession}
-                />
-              </aside>
-            )}
-
-            {/* Chat Area */}
-            <div className="flex h-full min-w-0 flex-1 flex-col">
-              <ChatArea
-                messages={messages}
+    <ClassroomDockProvider>
+      <div className="ai-agents-page">
+        <div className="ai-agents-shell">
+          {historyVisible && (
+            <aside
+              aria-label="智能体与会话"
+              className="ai-agents-sidebar flex h-full w-64 shrink-0 flex-col border-r border-[var(--ws-color-border-secondary)]"
+            >
+              <AgentSidebar
+                agents={agents}
                 currentAgent={currentAgent}
-                workflowGroups={workflowGroups}
-                inputMessage={inputMessage}
+                sessions={sessions}
+                currentSessionId={currentSessionId}
                 historyVisible={historyVisible}
-                isAuthenticated={auth.isAuthenticated}
-                isStudent={auth.isStudent()}
-                userDisplayName={auth.getDisplayName() || undefined}
-                isStreaming={isStreaming}
-                streamingContent={streamingContent}
-                currentStreamingMessageId={currentStreamingMessageId}
-                streamStartTime={streamStartTime}
-                headerTools={dockedTools}
-                statusBanner={historyBanner}
-                onStopStream={handleStopStream}
-                onSendMessage={handleSendMessage}
-                onInputChange={setInputMessage}
+                onAgentChange={handleAgentChange}
                 onToggleSidebar={handleToggleSidebar}
+                onStartNewConversation={handleStartNewConversation}
+                onSelectSession={handleSelectSession}
               />
-            </div>
+            </aside>
+          )}
 
-            {/* 统一右侧课堂任务侧栏（小组讨论 / 自主检测 / 课堂互动互斥停靠） */}
-            <ClassroomDockRail />
+          {/* Chat Area */}
+          <div className="flex h-full min-w-0 flex-1 flex-col">
+            <ChatArea
+              messages={messages}
+              currentAgent={currentAgent}
+              workflowGroups={workflowGroups}
+              inputMessage={inputMessage}
+              historyVisible={historyVisible}
+              historyLoading={historyStatus === "loading"}
+              agentsLoadState={agentsLoadState}
+              isAuthenticated={auth.isAuthenticated}
+              isStudent={auth.isStudent()}
+              userDisplayName={auth.getDisplayName() || undefined}
+              isStreaming={isStreaming}
+              streamingContent={streamingContent}
+              currentStreamingMessageId={currentStreamingMessageId}
+              streamStartTime={streamStartTime}
+              headerTools={dockedTools}
+              statusBanner={historyBanner}
+              onStopStream={handleStopStream}
+              onRetryLoadAgents={() => void loadAgents()}
+              onSendMessage={handleSendMessage}
+              onInputChange={setInputMessage}
+              onToggleSidebar={handleToggleSidebar}
+            />
           </div>
 
-        {/* 登录弹窗 */}
-        <Dialog
-          open={loginModalVisible}
-          onOpenChange={(open) => {
-            if (!open) {
-              handleCloseLoginModal();
-            }
-          }}
-        >
-          <DialogContent className="w-full sm:max-w-lg">
-            <DialogHeader>
-              <DialogTitle>
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className="flex h-7 w-7 items-center justify-center rounded-[var(--ws-radius-sm)] text-sm font-semibold text-primary-foreground shadow-[shadow:var(--ws-brand-mark-shadow)]"
-                    style={{ background: "var(--ws-brand-mark-bg)" }}
-                  >
-                    W
-                  </div>
-                  <span>登录</span>
-                </div>
-              </DialogTitle>
-              <DialogDescription>登录后可继续与智能体对话。</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-3 pt-1">
-              <div className="space-y-1.5">
-                <Label htmlFor="login-username">用户名/姓名</Label>
-                <Input
-                  id="login-username"
-                  value={loginUsername}
-                  onChange={(e) => setLoginUsername(e.target.value)}
-                  placeholder="管理员账号 或 学生姓名"
-                  autoComplete="username"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="login-password">密码/学号</Label>
-                <Input
-                  id="login-password"
-                  type="password"
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      void handleLogin();
-                    }
-                  }}
-                  placeholder="管理员密码 或 学号"
-                  autoComplete="current-password"
-                />
-              </div>
-              <Button
-                type="button"
-                className="w-full"
-                onClick={() => void handleLogin()}
-                disabled={auth.isLoading}
-              >
-                <User className="h-4 w-4" />
-                {auth.isLoading ? "登录中..." : "登录"}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+          {/* 统一右侧课堂任务侧栏（小组讨论 / 自主检测 / 课堂互动互斥停靠） */}
+          <ClassroomDockRail />
+        </div>
       </div>
-      </ClassroomDockProvider>
-    </AgentErrorBoundary>
+    </ClassroomDockProvider>
   );
 };
 

@@ -22,11 +22,11 @@ const mock = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/toast", () => ({ showMessage: mock.toast }));
 vi.mock("@services/agents", () => ({ aiAgentsApi: { testAgent: mock.testAgent } }));
-vi.mock("@/services/znt/api", () => ({ aiAgentsApi: { testAgent: mock.testAgent } }));
 vi.mock("@hooks/useAdminSSE", () => ({ useAdminSSE: () => undefined }));
 vi.mock("@hooks/queries/useAIAgentsQuery", () => {
   const mutation = { mutateAsync: vi.fn() };
   return {
+    invalidateAgentCatalogQueries: vi.fn(),
     useAgentsList: () => ({ data: { items: [mock.agent], total: 1 }, isLoading: false }),
     useAgentStatistics: () => ({ data: undefined }),
     useCreateAgent: () => mutation,

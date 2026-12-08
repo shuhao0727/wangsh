@@ -66,6 +66,8 @@ export interface ChatAreaProps {
   workflowGroups?: WorkflowGroup[];
   inputMessage: string;
   historyVisible: boolean;
+  historyLoading?: boolean;
+  agentsLoadState?: "loading" | "ready" | "empty" | "error";
   isAuthenticated: boolean;
   isStudent: boolean;
   userDisplayName?: string;
@@ -76,6 +78,7 @@ export interface ChatAreaProps {
   headerTools?: React.ReactNode;
   statusBanner?: React.ReactNode;
   onStopStream?: () => void;
+  onRetryLoadAgents?: () => void;
   onSendMessage: (text?: string) => void;
   onInputChange: (value: string) => void;
   onToggleSidebar: () => void;

@@ -5,6 +5,8 @@ import { showMessage } from "@/lib/toast";
 import { classroomApi } from "@services/classroom";
 import { planApi } from "@services/classroomPlan";
 
+import { ClassroomDockPane, ClassroomDockProvider, ClassroomDockRail } from "./ClassroomDock";
+import { useClassroomDockPanel } from "./ClassroomDockContext";
 import ClassroomPanel from "./ClassroomPanel";
 
 class MockEventSource {
@@ -589,5 +591,168 @@ describe("ClassroomPanel role boundary", () => {
     expect(screen.queryByText(/11 人参与/)).not.toBeInTheDocument();
     expect(screen.getByText(/只属于第二题的作答/)).toBeInTheDocument();
     expect(screen.queryByText(/只属于第一题的作答/)).not.toBeInTheDocument();
+  });
+
+  it("keeps a single countdown setInterval across ticks instead of rebuilding every second", async () => {
+    vi.useFakeTimers();
+    const intervalSpy = vi.spyOn(globalThis, "setInterval");
+    vi.mocked(classroomApi.getActive).mockResolvedValue([
+      {
+        id: 51,
+        title: "倒计时测试题",
+        activity_type: "vote",
+        status: "active",
+        allow_multiple: false,
+        remaining_seconds: 5,
+        options: [{ key: "A", text: "选项 A" }],
+      } as Awaited<ReturnType<typeof classroomApi.getActive>>[number],
+    ]);
+
+    const { unmount } = render(<ClassroomPanel isAuthenticated isStudent isAdmin={false} userId={2} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.getByText("0:05")).toBeInTheDocument();
+    const initialCalls = intervalSpy.mock.calls.length;
+    expect(initialCalls).toBe(1);
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+    expect(screen.getByText("0:02")).toBeInTheDocument();
+    expect(intervalSpy).toHaveBeenCalledTimes(initialCalls);
+    unmount();
+  });
+
+  it("rejects empty multi-blank submission and submits trimmed non-empty blanks", async () => {
+    vi.mocked(classroomApi.getActive).mockResolvedValueOnce([
+      {
+        id: 52,
+        title: "代码填空题",
+        activity_type: "fill_blank",
+        status: "active",
+        allow_multiple: false,
+        options: [{ key: "__code__", text: "for i in ___(0, ___):" }],
+      } as Awaited<ReturnType<typeof classroomApi.getActive>>[number],
+    ]);
+    const warning = vi.spyOn(showMessage, "warning").mockReturnValue(1);
+    const respondSpy = vi.spyOn(classroomApi, "respond").mockResolvedValue({
+      id: 201,
+      answer: '["range","10"]',
+      is_correct: true,
+      submitted_at: "2026-12-08T00:00:00Z",
+    } as never);
+
+    render(<ClassroomPanel isAuthenticated isStudent isAdmin={false} userId={2} />);
+    await screen.findByText("代码填空题");
+
+    fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+    expect(respondSpy).not.toHaveBeenCalled();
+    expect(warning).toHaveBeenCalledWith("请先作答");
+
+    const blank1 = screen.getByPlaceholderText("填写第 1 处答案");
+    const blank2 = screen.getByPlaceholderText("填写第 2 处答案");
+    fireEvent.change(blank1, { target: { value: "  range " } });
+    fireEvent.change(blank2, { target: { value: " 10 " } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+    });
+    expect(respondSpy).toHaveBeenCalledWith(52, '["range","10"]');
+  });
+
+  it("sorts multi-select vote options without mutating state order", async () => {
+    vi.mocked(classroomApi.getActive).mockResolvedValueOnce([
+      {
+        id: 53,
+        title: "多选题",
+        activity_type: "vote",
+        status: "active",
+        allow_multiple: true,
+        options: [
+          { key: "A", text: "第一项" },
+          { key: "B", text: "第二项" },
+        ],
+      } as Awaited<ReturnType<typeof classroomApi.getActive>>[number],
+    ]);
+    const respondSpy = vi.spyOn(classroomApi, "respond").mockResolvedValue({
+      id: 202,
+      answer: "A,B",
+      is_correct: true,
+      submitted_at: "2026-12-08T00:00:00Z",
+    } as never);
+
+    render(<ClassroomPanel isAuthenticated isStudent isAdmin={false} userId={2} />);
+    await screen.findByText("多选题");
+    const checkboxes = screen.getAllByRole("checkbox");
+    fireEvent.click(checkboxes[1]);
+    fireEvent.click(checkboxes[0]);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+    });
+    expect(respondSpy).toHaveBeenCalledWith(53, "A,B");
+  });
+
+  it("shows a non-destructive notice instead of interrupting an open group discussion dock", async () => {
+    const info = vi.spyOn(showMessage, "info").mockReturnValue(1);
+    const activeActivity = {
+      id: 77,
+      title: "不打断讨论的互动题",
+      activity_type: "vote",
+      status: "active",
+      allow_multiple: false,
+      options: [{ key: "A", text: "选项 A" }],
+    } as Awaited<ReturnType<typeof classroomApi.getActive>>[number];
+    vi.mocked(classroomApi.getActive)
+      .mockReset()
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([activeActivity]);
+
+    const MockDiscussionPane = () => {
+      const { open, openPanel, closePanel } = useClassroomDockPanel("discussion");
+      return (
+        <>
+          <button type="button" onClick={openPanel}>
+            打开小组讨论
+          </button>
+          <ClassroomDockPane open={open} title="小组讨论" icon={<span />} onClose={closePanel}>
+            <div>讨论区内容保持挂载</div>
+          </ClassroomDockPane>
+        </>
+      );
+    };
+
+    render(
+      <ClassroomDockProvider>
+        <div>
+          <MockDiscussionPane />
+          <ClassroomPanel isAuthenticated isStudent isAdmin={false} userId={2} />
+        </div>
+        <ClassroomDockRail />
+      </ClassroomDockProvider>,
+    );
+
+    await waitFor(() => expect(classroomApi.getActive).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole("button", { name: "打开小组讨论" }));
+    expect(screen.getByText("讨论区内容保持挂载")).toBeInTheDocument();
+
+    const stream = MockEventSource.created[0];
+    await act(async () => {
+      stream.onmessage?.(new MessageEvent("message", { data: "{}" }));
+    });
+
+    await waitFor(() =>
+      expect(info).toHaveBeenCalledWith("老师发布了新的课堂互动，可点击顶部「课堂互动」查看"),
+    );
+    expect(screen.getByText("讨论区内容保持挂载")).toBeInTheDocument();
+    expect(screen.queryByText("不打断讨论的互动题")).not.toBeInTheDocument();
+    const chip = screen.getByRole("button", { name: "课堂互动" });
+    expect(chip.querySelector(".ai-dock-dot")).toBeTruthy();
+
+    // Repeated notification for the same activity should not spam toast
+    await act(async () => {
+      stream.onmessage?.(new MessageEvent("message", { data: "{}" }));
+    });
+    await waitFor(() => expect(classroomApi.getActive).toHaveBeenCalledTimes(3));
+    expect(info).toHaveBeenCalledTimes(1);
+
+    // Clicking the chip opens the classroom panel manually
+    fireEvent.click(chip);
+    expect(await screen.findByText("不打断讨论的互动题")).toBeInTheDocument();
   });
 });

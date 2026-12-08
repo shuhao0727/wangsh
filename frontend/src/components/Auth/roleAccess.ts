@@ -43,7 +43,6 @@ export function getAdminMenuWhitelist(role: string | undefined): Set<string> | n
   if (role === "teacher") {
     return new Set([
       "/admin/dashboard",
-      "/admin/group-discussion",
       "/admin/classroom-interaction",
       "/admin/classroom-plan",
       "/admin/informatics",

@@ -17,16 +17,16 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
+  ArrowDown,
   ArrowUpRight,
+  Bot,
   Check,
-  CircleCheck,
-  CircleX,
   Copy,
   GitBranch,
   Loader2,
   PanelLeftOpen,
+  RotateCcw,
   SendHorizonal,
-  Settings,
   Sparkles,
   Square,
   User,
@@ -235,7 +235,6 @@ const MessageBubble = React.memo<{
   userDisplayName?: string;
   isThinking?: boolean;
 }>(({ message, currentAgent, workflowGroups, userDisplayName, isThinking }) => {
-  const [expanded, setExpanded] = React.useState(false);
   const formatTimestamp = (timestamp: string) => {
     return dayjs(timestamp).format("HH:mm");
   };
@@ -245,60 +244,6 @@ const MessageBubble = React.memo<{
     ? message.content
     : sanitizeReasoningContent(message.content || "");
   const displayName = userDisplayName?.trim() || "我";
-  const isWorkflowEvent =
-    !isUser &&
-    message.content &&
-    isWorkflowEventContent(message.content);
-
-  const parseWorkflow = () => {
-    let type: "start" | "node" | "finish" | "error" | "other" = "other";
-    let name = "";
-    let detail = "";
-    const txt = message.content;
-    if (txt.startsWith("工作流启动")) type = "start";
-    else if (txt.startsWith("工作流节点：")) {
-      type = "node";
-      name = txt.replace("工作流节点：", "");
-    } else if (txt.startsWith("节点完成：")) {
-      type = "finish";
-      const m = txt.match(/^节点完成：(.+?)(（(.+?)）)?$/);
-      if (m) {
-        name = m[1] || "";
-        detail = m[3] || "";
-      }
-    } else if (txt.startsWith("工作流错误：")) type = "error";
-
-    const color =
-      type === "start"
-        ? "var(--ws-color-primary)"
-        : type === "node"
-          ? "var(--ws-color-purple)"
-          : type === "finish"
-            ? "var(--ws-color-success)"
-            : type === "error"
-              ? "var(--ws-color-error)"
-              : currentAgent?.color;
-    const icon =
-      type === "start"
-        ? <GitBranch className="h-3.5 w-3.5" />
-        : type === "node"
-          ? <Settings className="h-3.5 w-3.5" />
-          : type === "finish"
-            ? <CircleCheck className="h-3.5 w-3.5" />
-            : type === "error"
-              ? <CircleX className="h-3.5 w-3.5" />
-              : currentAgent?.icon;
-    const label =
-      type === "start"
-        ? "工作流启动"
-        : type === "node"
-          ? `节点：${name}`
-          : type === "finish"
-            ? `节点完成：${name}`
-            : "事件";
-    return { type, name, detail, color, icon, label };
-  };
-  const wf = isWorkflowEvent ? parseWorkflow() : null;
 
   const renderWorkflowGroups = () => {
     if (!workflowGroups || workflowGroups.length === 0) return null;
@@ -422,76 +367,37 @@ const MessageBubble = React.memo<{
           <AvatarFallback
             aria-label={`${currentAgent?.name || "智能体"}头像`}
             className="rounded-[var(--ws-radius-sm)] text-primary-foreground"
-            style={{ backgroundColor: wf ? wf.color : currentAgent?.color }}
+            style={{ backgroundColor: currentAgent?.color }}
           >
-            {wf ? wf.icon : currentAgent?.icon}
+            {currentAgent?.icon}
           </AvatarFallback>
         </Avatar>
         <div className="message-bubble agent">
           <div className="mb-1.5 flex items-center gap-1.5">
-            <span
-              className="text-xs font-medium"
-              style={{ color: wf ? wf.color : "var(--ws-color-text)" }}
-            >
-              {wf ? wf.label : currentAgent?.name}
+            <span className="text-xs font-medium text-[var(--ws-color-text)]">
+              {currentAgent?.name}
             </span>
             <span className="text-xs text-[var(--ws-color-text-tertiary)]" aria-hidden="true">·</span>
             <span className="text-xs text-[var(--ws-color-text-tertiary)] tabular-nums">
               {formatTimestamp(message.timestamp)}
             </span>
           </div>
-          {wf ? (
-            <div>
-              {wf.detail ? (
-                <>
-                  <div className="whitespace-pre-wrap break-words text-sm text-[var(--ws-color-text-secondary)]">
-                    <Button
-                      variant="link"
-                      size="sm"
-                      onClick={() => setExpanded(!expanded)}
-                      className="h-auto p-0"
-                    >
-                      {expanded ? "收起详情" : "查看详情"}
-                    </Button>
-                  </div>
-                  {expanded && (
-                    <div
-                      className="mt-2 whitespace-pre-wrap break-words rounded-[var(--ws-radius-sm)] px-3 py-2 text-sm"
-                      style={{
-                        background: "var(--ws-color-surface-2)",
-                        border: `var(--ws-border-width) solid ${wf.color}`,
-                      }}
-                    >
-                      {wf.detail}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="whitespace-pre-wrap break-words text-sm text-[var(--ws-color-text-secondary)]">
-                  {message.content}
-                </div>
-              )}
+          {renderWorkflowGroups()}
+          {isThinking ? (
+            <div className="py-1" style={{ color: currentAgent?.color }}>
+              <ThinkingBubble />
             </div>
-          ) : (
-            <>
-              {renderWorkflowGroups()}
-              {isThinking ? (
-                <div className="py-1" style={{ color: currentAgent?.color }}>
-                  <ThinkingBubble />
-                </div>
-              ) : displayContent ? (
-                <div className="markdown-body">
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm, remarkMath]}
-                    rehypePlugins={[rehypeKatex]}
-                    components={markdownComponents}
-                  >
-                    {normalizeMarkdown(displayContent)}
-                  </ReactMarkdown>
-                </div>
-              ) : null}
-            </>
-          )}
+          ) : displayContent ? (
+            <div className="markdown-body">
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm, remarkMath]}
+                rehypePlugins={[rehypeKatex]}
+                components={markdownComponents}
+              >
+                {normalizeMarkdown(displayContent)}
+              </ReactMarkdown>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
@@ -512,6 +418,8 @@ const ChatArea: React.FC<ChatAreaProps> = ({
   workflowGroups,
   inputMessage,
   historyVisible,
+  historyLoading = false,
+  agentsLoadState = "loading",
   isAuthenticated,
   isStudent: _isStudent,
   userDisplayName,
@@ -522,12 +430,15 @@ const ChatArea: React.FC<ChatAreaProps> = ({
   headerTools,
   statusBanner,
   onStopStream,
+  onRetryLoadAgents,
   onSendMessage,
   onInputChange,
   onToggleSidebar,
 }) => {
   const messageListRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const isAutoScrollPausedRef = useRef(false);
+  const [showScrollToBottom, setShowScrollToBottom] = useState(false);
   const prevScrollMetaRef = useRef<{
     agentId: string | null;
     firstId: string | null;
@@ -537,6 +448,25 @@ const ChatArea: React.FC<ChatAreaProps> = ({
     firstId: null,
     count: 0,
   });
+
+  // 按 messageId 建 Map 稳定 workflowGroups 引用，恢复 MessageBubble 的 React.memo
+  const workflowGroupsByMessageId = useMemo(() => {
+    const map = new Map<string, WorkflowGroup[]>();
+    for (const group of workflowGroups ?? []) {
+      if (!group.messageId) continue;
+      const existing = map.get(group.messageId);
+      if (existing) {
+        existing.push(group);
+      } else {
+        map.set(group.messageId, [group]);
+      }
+    }
+    return map;
+  }, [workflowGroups]);
+
+  const streamingWorkflows = currentStreamingMessageId
+    ? workflowGroupsByMessageId.get(currentStreamingMessageId)
+    : undefined;
 
   // 获取当前智能体的可见消息
   const visibleMessages = useMemo(() => {
@@ -549,7 +479,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({
     );
   }, [messages, currentAgent]);
 
-  // 空对话或仅有初始合成欢迎语时展示 C1 清岚引导画布
+  // 空对话或仅有初始合成欢迎语时展示 C1 清岚引导画布（历史加载期间不闪烁）
   const isWelcomeOnly =
     visibleMessages.length === 1 &&
     visibleMessages[0].sender === "agent" &&
@@ -557,35 +487,60 @@ const ChatArea: React.FC<ChatAreaProps> = ({
   const showWelcomeState =
     Boolean(currentAgent) &&
     !isStreaming &&
+    !historyLoading &&
     (visibleMessages.length === 0 || isWelcomeOnly);
 
   const currentAgentId = currentAgent?.id ?? null;
   const firstMessageId = visibleMessages[0]?.id ?? null;
   const visibleCount = visibleMessages.length;
 
-  // 智能滚动策略：切换历史会话/首次载入历史时从顶部第 1 轮自然阅读；流式输出或同会话追加新消息时自动滚到底部
+  const handleMessageScroll = () => {
+    const el = messageListRef.current;
+    if (!el) return;
+    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const atBottom = distance <= 48;
+    isAutoScrollPausedRef.current = !atBottom;
+    setShowScrollToBottom(!atBottom && !showWelcomeState && !historyLoading);
+  };
+
+  const handleScrollToBottom = () => {
+    isAutoScrollPausedRef.current = false;
+    setShowScrollToBottom(false);
+    const el = messageListRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  };
+
+  // 智能滚动策略：切换历史会话/首次载入历史时从顶部第 1 轮自然阅读；流式输出上滚暂停吸底；同会话追加新消息时滚到底部
   useEffect(() => {
     const container = messageListRef.current;
     const prev = prevScrollMetaRef.current;
+    const agentChanged = prev.agentId !== currentAgentId;
+    const sessionChanged = prev.firstId !== firstMessageId;
+    const loadedFromEmpty = prev.count === 0 && visibleCount > 0;
+    const sameConversationAppended =
+      !agentChanged &&
+      prev.count > 0 &&
+      prev.firstId === firstMessageId &&
+      visibleCount > prev.count;
+
+    if (agentChanged || sessionChanged || showWelcomeState) {
+      isAutoScrollPausedRef.current = false;
+      setShowScrollToBottom(false);
+    }
 
     if (container) {
       if (isStreaming) {
-        container.scrollTop = container.scrollHeight;
-      } else {
-        const agentChanged = prev.agentId !== currentAgentId;
-        const sessionChanged = prev.firstId !== firstMessageId;
-        const loadedFromEmpty = prev.count === 0 && visibleCount > 0;
-        const sameConversationAppended =
-          !agentChanged &&
-          prev.count > 0 &&
-          prev.firstId === firstMessageId &&
-          visibleCount > prev.count;
-
-        if (showWelcomeState || agentChanged || loadedFromEmpty || sessionChanged) {
-          container.scrollTop = 0;
-        } else if (sameConversationAppended) {
+        if (!isAutoScrollPausedRef.current) {
           container.scrollTop = container.scrollHeight;
         }
+      } else if (showWelcomeState || agentChanged || loadedFromEmpty || sessionChanged) {
+        container.scrollTop = 0;
+      } else if (sameConversationAppended) {
+        isAutoScrollPausedRef.current = false;
+        setShowScrollToBottom(false);
+        container.scrollTop = container.scrollHeight;
       }
     }
 
@@ -709,14 +664,6 @@ const ChatArea: React.FC<ChatAreaProps> = ({
                     prefix="生成中 "
                   />
                 </span>
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  className="h-8 rounded-full px-3 text-xs"
-                  onClick={onStopStream}
-                >
-                  停止
-                </Button>
               </div>
             )}
             {headerTools ? (
@@ -730,16 +677,50 @@ const ChatArea: React.FC<ChatAreaProps> = ({
 
         {/* 消息画布（纯白画布，无多余灰色外框） */}
         {!currentAgent ? (
-          <div className="flex min-h-0 flex-1 flex-col items-center justify-center bg-[var(--ws-color-surface)]">
-            <Loader2 className="h-6 w-6 animate-spin text-[var(--ws-color-primary)]" />
-            <span className="mt-3 block text-sm text-[var(--ws-color-text-secondary)]">
-              正在加载智能体...
-            </span>
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center bg-[var(--ws-color-surface)] px-6 text-center">
+            {agentsLoadState === "error" ? (
+              <>
+                <Bot className="h-7 w-7 text-[var(--ws-color-error)]" />
+                <span className="mt-3 block text-sm font-medium text-[var(--ws-color-text)]">
+                  加载智能体列表失败
+                </span>
+                <span className="mt-1 block text-xs text-[var(--ws-color-text-secondary)]">
+                  请检查网络或服务状态后重试
+                </span>
+                {onRetryLoadAgents && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={onRetryLoadAgents}
+                    className="mt-4 h-[var(--ws-control-height)] rounded-[var(--ws-radius-sm)] px-3 text-sm"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    重新加载
+                  </Button>
+                )}
+              </>
+            ) : agentsLoadState === "empty" ? (
+              <>
+                <Bot className="h-7 w-7 text-[var(--ws-color-text-tertiary)]" />
+                <span className="mt-3 block text-sm text-[var(--ws-color-text-secondary)]">
+                  暂无可用智能体，请联系管理员启用
+                </span>
+              </>
+            ) : (
+              <>
+                <Loader2 className="h-6 w-6 animate-spin text-[var(--ws-color-primary)]" />
+                <span className="mt-3 block text-sm text-[var(--ws-color-text-secondary)]">
+                  正在加载智能体...
+                </span>
+              </>
+            )}
           </div>
         ) : (
           <>
             <div
               ref={messageListRef}
+              onScroll={handleMessageScroll}
               className="min-h-0 flex-1 overflow-y-auto bg-[var(--ws-color-surface)] px-5 pt-8 pb-10 sm:px-8"
             >
               <div
@@ -747,7 +728,17 @@ const ChatArea: React.FC<ChatAreaProps> = ({
                   showWelcomeState ? "" : "gap-6"
                 }`}
               >
-                {showWelcomeState ? (
+                {historyLoading ? (
+                  <div
+                    role="status"
+                    aria-label="加载历史对话"
+                    className="space-y-4 py-4"
+                  >
+                    <Skeleton className="h-12 w-2/3 rounded-[var(--ws-radius-md)]" />
+                    <Skeleton className="ml-auto h-10 w-1/2 rounded-[var(--ws-radius-md)]" />
+                    <Skeleton className="h-20 w-3/4 rounded-[var(--ws-radius-md)]" />
+                  </div>
+                ) : showWelcomeState ? (
                   <div className="ai-welcome-canvas my-auto flex flex-col items-center justify-center py-10 text-center">
                     <div className="relative mb-4 flex items-center justify-center">
                       <WoodlandTutorSprig className="pointer-events-none absolute h-12 w-36 opacity-85" />
@@ -796,21 +787,15 @@ const ChatArea: React.FC<ChatAreaProps> = ({
                   </div>
                 ) : (
                   <>
-                    {visibleMessages.map((message) => {
-                      const messageWorkflows =
-                        workflowGroups?.filter(
-                          (group) => group.messageId === message.id,
-                        ) || [];
-                      return (
-                        <MessageBubble
-                          key={message.id}
-                          message={message}
-                          currentAgent={currentAgent}
-                          workflowGroups={messageWorkflows}
-                          userDisplayName={userDisplayName}
-                        />
-                      );
-                    })}
+                    {visibleMessages.map((message) => (
+                      <MessageBubble
+                        key={message.id}
+                        message={message}
+                        currentAgent={currentAgent}
+                        workflowGroups={workflowGroupsByMessageId.get(message.id)}
+                        userDisplayName={userDisplayName}
+                      />
+                    ))}
                     {isStreaming && (
                       <MessageBubble
                         message={{
@@ -821,17 +806,12 @@ const ChatArea: React.FC<ChatAreaProps> = ({
                           agentId: currentAgent.id,
                         }}
                         currentAgent={currentAgent}
-                        workflowGroups={workflowGroups?.filter(
-                          (group) => group.messageId === currentStreamingMessageId,
-                        )}
+                        workflowGroups={streamingWorkflows}
                         userDisplayName={userDisplayName}
                         isThinking={
                           !streamingContent &&
-                          workflowGroups?.filter(
-                            (group) =>
-                              group.messageId === currentStreamingMessageId &&
-                              group.nodes.length > 0,
-                          ).length === 0
+                          (!streamingWorkflows ||
+                            streamingWorkflows.every((group) => group.nodes.length === 0))
                         }
                       />
                     )}
@@ -842,6 +822,21 @@ const ChatArea: React.FC<ChatAreaProps> = ({
 
             {/* 精雕宽幅悬浮输入条 */}
             <div className="relative shrink-0 border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 pt-3 pb-4 sm:px-8">
+              {showScrollToBottom && (
+                <div className="pointer-events-none absolute inset-x-0 -top-11 z-10 flex justify-center">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleScrollToBottom}
+                    aria-label="回到底部"
+                    className="pointer-events-auto h-8 rounded-full border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 text-xs text-[var(--ws-color-text-secondary)] shadow-sm hover:bg-[var(--ws-color-surface-2)] hover:text-[var(--ws-color-text)]"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                    回到底部
+                  </Button>
+                </div>
+              )}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-linear-to-t from-[var(--ws-color-surface)] to-transparent"

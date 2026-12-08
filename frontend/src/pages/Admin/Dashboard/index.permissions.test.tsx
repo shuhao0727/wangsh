@@ -119,6 +119,7 @@ describe("Dashboard permissions and request ownership", () => {
     expect(screen.queryByRole("link", { name: "导航可见性" })).not.toBeInTheDocument();
     if (role === "teacher") {
       expect(screen.queryByRole("link", { name: "停用账号" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "小组讨论" })).not.toBeInTheDocument();
       expect(screen.getByRole("link", { name: "KNN 演示" })).toHaveAttribute("href", "/admin/it-technology?view=knn");
     } else {
       expect(screen.getByRole("link", { name: "停用账号" })).toHaveAttribute("href", "/admin/users?is_active=false");

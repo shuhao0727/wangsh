@@ -1,14 +1,17 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AUTH_EXPIRED_EVENT, authApi, authTokenStorage } from "@services/api";
 
 import { useStreamEngine } from "./useStreamEngine";
 
 class MockXMLHttpRequest {
   static latest: MockXMLHttpRequest | null = null;
+  static instances: MockXMLHttpRequest[] = [];
 
   responseText = "";
   status = 200;
   withCredentials = false;
+  requestHeaders: Record<string, string> = {};
   onprogress: (() => void) | null = null;
   onload: (() => void) | null = null;
   onerror: (() => void) | null = null;
@@ -17,11 +20,14 @@ class MockXMLHttpRequest {
 
   constructor() {
     MockXMLHttpRequest.latest = this;
+    MockXMLHttpRequest.instances.push(this);
   }
 
   open() {}
 
-  setRequestHeader() {}
+  setRequestHeader(name: string, value: string) {
+    this.requestHeaders[name] = value;
+  }
 
   getResponseHeader(name: string) {
     return name.toLowerCase() === "content-type" ? this.contentType : null;
@@ -61,12 +67,14 @@ describe("useStreamEngine long responses", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     MockXMLHttpRequest.latest = null;
+    MockXMLHttpRequest.instances = [];
     vi.stubGlobal("XMLHttpRequest", MockXMLHttpRequest);
   });
 
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("uses an inactivity timeout instead of cutting off an active long stream", async () => {
@@ -494,6 +502,210 @@ describe("useStreamEngine long responses", () => {
     });
 
     expect(callbacks.onEnd).toHaveBeenCalledWith("最终答案");
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  it("formats FastAPI object detail and 422 validation arrays without [object Object]", async () => {
+    const callbacks = { onDelta: vi.fn(), onEnd: vi.fn(), onError: vi.fn() };
+    const { result } = renderHook(() => useStreamEngine());
+
+    let streamPromise!: Promise<void>;
+    act(() => {
+      streamPromise = result.current.startStream({
+        url: "/api/v1/ai-agents/stream",
+        body: { message: "err" },
+        callbacks,
+      });
+    });
+    const first = MockXMLHttpRequest.latest!;
+    first.responseText = JSON.stringify({
+      detail: { error: "circuit_open", message: "该服务暂时不可用" },
+    });
+    act(() => first.finish(409, "application/json"));
+    await act(async () => {
+      await streamPromise;
+    });
+
+    expect(callbacks.onError).toHaveBeenCalledWith(
+      "请求失败（HTTP 409）：该服务暂时不可用",
+      undefined,
+      "circuit_open",
+    );
+
+    const callbacks422 = { onDelta: vi.fn(), onEnd: vi.fn(), onError: vi.fn() };
+    act(() => {
+      streamPromise = result.current.startStream({
+        url: "/api/v1/ai-agents/stream",
+        body: { message: "err422" },
+        callbacks: callbacks422,
+      });
+    });
+    const second = MockXMLHttpRequest.latest!;
+    second.responseText = JSON.stringify({
+      detail: [{ loc: ["body", "message"], msg: "Field required" }],
+    });
+    act(() => second.finish(422, "application/json"));
+    await act(async () => {
+      await streamPromise;
+    });
+
+    expect(callbacks422.onError).toHaveBeenCalledWith(
+      "请求失败（HTTP 422）：body.message: Field required",
+      undefined,
+      undefined,
+    );
+  });
+
+  it("dispatches auth-expired event when SSE stream reports session_invalid", async () => {
+    vi.setSystemTime(new Date(Date.now() + 10_000));
+    const expiredEvents: CustomEvent[] = [];
+    const listener = (e: Event) => expiredEvents.push(e as CustomEvent);
+    window.addEventListener(AUTH_EXPIRED_EVENT, listener);
+
+    const callbacks = { onDelta: vi.fn(), onEnd: vi.fn(), onError: vi.fn() };
+    const { result } = renderHook(() => useStreamEngine());
+
+    let streamPromise!: Promise<void>;
+    act(() => {
+      streamPromise = result.current.startStream({
+        url: "/api/v1/ai-agents/stream",
+        body: { message: "auth" },
+        callbacks,
+      });
+    });
+    act(() => {
+      MockXMLHttpRequest.latest?.push(
+        `event: error\ndata: ${JSON.stringify({ error: "session_invalid", message: "会话已失效，请重新登录" })}\n\n`,
+      );
+      MockXMLHttpRequest.latest?.finish();
+    });
+    await act(async () => {
+      await streamPromise;
+    });
+
+    window.removeEventListener(AUTH_EXPIRED_EVENT, listener);
+    expect(expiredEvents).toHaveLength(1);
+    expect(callbacks.onError).toHaveBeenCalledWith(
+      "会话已失效，请重新登录",
+      undefined,
+      "session_invalid",
+    );
+  });
+
+  it("refreshes token and retries once on HTTP 401, and expires auth when refresh fails", async () => {
+    vi.setSystemTime(new Date(Date.now() + 20_000));
+    const setSpy = vi.spyOn(authTokenStorage, "set").mockImplementation(() => undefined);
+    const clearSpy = vi.spyOn(authTokenStorage, "clear").mockImplementation(() => undefined);
+    const refreshSpy = vi
+      .spyOn(authApi, "refreshToken")
+      .mockResolvedValue({ data: { access_token: "fresh-token" } } as unknown as Awaited<
+        ReturnType<typeof authApi.refreshToken>
+      >);
+
+    const callbacks = { onDelta: vi.fn(), onEnd: vi.fn(), onError: vi.fn() };
+    const { result } = renderHook(() => useStreamEngine());
+
+    let streamPromise!: Promise<void>;
+    act(() => {
+      streamPromise = result.current.startStream({
+        url: "/api/v1/ai-agents/stream",
+        body: { message: "retry" },
+        headers: { Authorization: "Bearer stale-token" },
+        callbacks,
+      });
+    });
+
+    const firstXhr = MockXMLHttpRequest.instances[0];
+    firstXhr.responseText = JSON.stringify({ detail: "登录已过期" });
+    await act(async () => {
+      firstXhr.finish(401, "application/json");
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(refreshSpy).toHaveBeenCalledTimes(1);
+    expect(setSpy).toHaveBeenCalledWith("fresh-token", null);
+    expect(MockXMLHttpRequest.instances).toHaveLength(2);
+    const retryXhr = MockXMLHttpRequest.instances[1];
+    expect(retryXhr.requestHeaders.Authorization).toBe("Bearer fresh-token");
+
+    act(() => {
+      retryXhr.push(deltaEvent("续期成功"));
+      retryXhr.push(endEvent("续期成功"));
+      retryXhr.finish();
+    });
+    await act(async () => {
+      await streamPromise;
+    });
+    expect(callbacks.onEnd).toHaveBeenCalledWith("续期成功");
+    expect(callbacks.onError).not.toHaveBeenCalled();
+
+    // 刷新也失败时清理凭据并通知登出
+    MockXMLHttpRequest.instances = [];
+    vi.setSystemTime(new Date(Date.now() + 30_000));
+    const expiredEvents: CustomEvent[] = [];
+    const listener = (e: Event) => expiredEvents.push(e as CustomEvent);
+    window.addEventListener(AUTH_EXPIRED_EVENT, listener);
+    refreshSpy.mockRejectedValueOnce({ response: { status: 401 } });
+
+    const callbacksFail = { onDelta: vi.fn(), onEnd: vi.fn(), onError: vi.fn() };
+    act(() => {
+      streamPromise = result.current.startStream({
+        url: "/api/v1/ai-agents/stream",
+        body: { message: "fail-refresh" },
+        headers: { Authorization: "Bearer expired-token" },
+        callbacks: callbacksFail,
+      });
+    });
+    const failXhr = MockXMLHttpRequest.instances[0];
+    failXhr.responseText = JSON.stringify({ detail: "refresh expired" });
+    await act(async () => {
+      failXhr.finish(401, "application/json");
+      await streamPromise;
+    });
+
+    window.removeEventListener(AUTH_EXPIRED_EVENT, listener);
+    expect(clearSpy).toHaveBeenCalled();
+    expect(expiredEvents).toHaveLength(1);
+    expect(callbacksFail.onError).toHaveBeenCalledWith(
+      "请求失败（HTTP 401）：refresh expired",
+      undefined,
+      "session_invalid",
+    );
+  });
+
+  it("passes persisted and sessionId metadata to onEnd when message_end includes them", async () => {
+    const { result } = renderHook(() => useStreamEngine());
+    const callbacks = {
+      onDelta: vi.fn(),
+      onEnd: vi.fn(),
+      onError: vi.fn(),
+    };
+
+    let streamPromise!: Promise<void>;
+    act(() => {
+      streamPromise = result.current.startStream({
+        url: "/api/v1/ai-agents/stream",
+        body: { message: "hello", session_id: "sess-1", persist: true },
+        callbacks,
+      });
+    });
+
+    const xhr = MockXMLHttpRequest.instances[0];
+    act(() => {
+      xhr.push(deltaEvent("你好"));
+      xhr.push('event: message_end\ndata: {"answer":"你好世界","persisted":true,"session_id":"sess-1"}\n\n');
+      xhr.finish();
+    });
+
+    await act(async () => {
+      await streamPromise;
+    });
+
+    expect(callbacks.onEnd).toHaveBeenCalledWith("你好世界", {
+      persisted: true,
+      sessionId: "sess-1",
+    });
     expect(callbacks.onError).not.toHaveBeenCalled();
   });
 });

@@ -3,15 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TaskAnalysisDetail, TaskAnalysisResult } from "@/pages/Admin/AgentData/types";
 import { buildHotPhases, buildHotTimeline, labelText } from "@/pages/Admin/AgentData/results/hotTimeline";
 
-const { useAnalysisDetail, useNormalizedResult, chart, handlers, zrHandlers } = vi.hoisted(() => ({
+const { useAnalysisDetail, chart, handlers, zrHandlers } = vi.hoisted(() => ({
   useAnalysisDetail: vi.fn(),
-  useNormalizedResult: vi.fn(),
   chart: { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn(), containPixel: vi.fn(() => true), convertFromPixel: vi.fn() },
   handlers: new Map<string, (event: unknown) => void>(),
   zrHandlers: new Map<string, (event: unknown) => void>(),
 }));
 vi.mock("@/pages/Admin/AgentData/results/hooks/useAnalysisDetail", () => ({ useAnalysisDetail }));
-vi.mock("@/pages/Admin/AgentData/results/hooks/useNormalizedResult", () => ({ useNormalizedResult }));
 // 图表库已改为按需封装 @/lib/echarts，mock 需指向封装模块
 vi.mock("@/lib/echarts", () => ({
   echarts: {
@@ -75,7 +73,16 @@ const classifiedData: TaskAnalysisResult = {
   },
   classification_status: { enabled: true, status: "completed", reason: null },
 };
-const useResult = (result: TaskAnalysisResult) => useNormalizedResult.mockReturnValue({ resultData: result });
+const useResult = (
+  result: TaskAnalysisResult,
+  customDetail: TaskAnalysisDetail = detail,
+) =>
+  useAnalysisDetail.mockReturnValue({
+    loading: false,
+    error: null,
+    detail: { ...customDetail, result },
+    retry: vi.fn(),
+  });
 const getOption = () => chart.setOption.mock.lastCall![0];
 const choose = (index: number) => fireEvent.change(screen.getByLabelText("查看时段"), { target: { value: String(index) } });
 
@@ -84,7 +91,6 @@ beforeEach(() => {
   handlers.clear();
   zrHandlers.clear();
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
-  useAnalysisDetail.mockReturnValue({ loading: false, detail });
   useResult(resultData);
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -425,8 +431,8 @@ describe("C1 精修增强", () => {
   });
 
   it("优先展示智能体名称与顶部可折叠任务单，并按需渲染 AI 深度洞察摘要", () => {
-    useAnalysisDetail.mockReturnValue({ loading: false, detail: { ...detail, agent_id: 12 } });
-    useResult({ ...classifiedData, agent_name: "循环算法助教" } as TaskAnalysisResult);
+    const customDetail = { ...detail, agent_id: 12 };
+    useResult({ ...classifiedData, agent_name: "循环算法助教" } as TaskAnalysisResult, customDetail);
     const { rerender } = render(<HotAnalysisResultPage />);
 
     // 顶部可折叠任务单与易读智能体名称
@@ -453,7 +459,7 @@ describe("C1 精修增强", () => {
       teaching_suggestions: [
         { theme: "拓展练习", priority: "low", suggestion: "课后布置一题逆序遍历巩固。" },
       ],
-    });
+    }, customDetail);
     rerender(<HotAnalysisResultPage />);
 
     expect(within(screen.getByRole("region", { name: "分析基础信息" })).getByText("#12")).toBeInTheDocument();

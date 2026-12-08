@@ -1,9 +1,8 @@
-import React from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AIAgentsPage from "./index";
 import type { AgentSidebarProps, ChatAreaProps } from "./types";
-import { agentDataApi } from "@services/agents";
+import { agentDataApi, aiAgentsApi } from "@services/agents";
 import { showMessage } from "@/lib/toast";
 
 const boundary = vi.hoisted(() => ({
@@ -317,5 +316,76 @@ describe("FE-01 real page history ownership", () => {
     send(); expect(boundary.start.mock.calls[0][0].body.messages[0].content).toBe("history-B");
     expect(screen.queryByRole("button", { name: "session-orphan" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "session-foreign" })).not.toBeInTheDocument();
+  });
+  it("excludes welcome and error bubbles from contextMessages and prevents double submit while streaming", async () => {
+    vi.mocked(agentDataApi.listConversations).mockResolvedValueOnce(list([]));
+    await mount();
+    send();
+    expect(boundary.start).toHaveBeenCalledOnce();
+    expect(boundary.start.mock.calls[0][0].body.messages).toEqual([{ role: "user", content: "next" }]);
+
+    // 流式尚未结束时连续发送被 isStreamingRef 拦截
+    send();
+    expect(boundary.start).toHaveBeenCalledOnce();
+
+    // 模拟流式出错后再次发送，err-* 气泡不能混入后续上下文
+    await settle(() => boundary.start.mock.calls[0][0].callbacks.onError("上游失败"));
+    expect(text()).toContain("⚠️ 上游失败");
+    send();
+    expect(boundary.start).toHaveBeenCalledTimes(2);
+    const secondContext = boundary.start.mock.calls[1][0].body.messages;
+    expect(secondContext).toEqual([
+      { role: "user", content: "next" },
+      { role: "user", content: "next" },
+    ]);
+  });
+  it("does not inject hardcoded fallback agents when active agents response fails or is empty", async () => {
+    vi.mocked(aiAgentsApi.getActiveAgents).mockResolvedValueOnce({ success: false, data: [], message: "load failed" });
+    await mount();
+    expect(showMessage.error).toHaveBeenCalledWith("加载智能体列表失败，请稍后重试");
+    expect(screen.getByTestId("agent").textContent).toBe("");
+    expect(screen.queryByRole("button", { name: /study-assistant/i })).not.toBeInTheDocument();
+
+    cleanup();
+    vi.mocked(aiAgentsApi.getActiveAgents).mockResolvedValueOnce({ success: true, data: [], message: "ok" });
+    await mount();
+    expect(screen.getByTestId("agent").textContent).toBe("");
+    expect(screen.queryByRole("button", { name: /study-assistant/i })).not.toBeInTheDocument();
+  });
+  it("warns when persistUsage reports success:false", async () => {
+    vi.mocked(agentDataApi.createUsage).mockResolvedValueOnce({
+      success: false,
+      message: "db error",
+      data: { id: 0, user_id: 7, moxing_id: 1 },
+    });
+    await mount();
+    send();
+    await settle(() => boundary.start.mock.calls[0][0].callbacks.onEnd("answer-A"));
+    expect(showMessage.warning).toHaveBeenCalledWith("对话记录保存失败，请稍后重试");
+  });
+
+  it("sends session_id & persist=true and skips legacy POST /usage when backend persisted the stream", async () => {
+    await mount();
+    vi.mocked(agentDataApi.listConversations).mockClear();
+    send();
+
+    const streamCall = boundary.start.mock.calls[0][0];
+    expect(streamCall.body.session_id).toBe("A");
+    expect(streamCall.body.persist).toBe(true);
+
+    await settle(() =>
+      streamCall.callbacks.onEnd("answer-backend", { persisted: true, sessionId: "A" }),
+    );
+    expect(agentDataApi.createUsage).not.toHaveBeenCalled();
+    expect(agentDataApi.listConversations).toHaveBeenCalledWith({ agent_id: 1, limit: 5 });
+
+    // If backend reports persisted: false, warn without triggering blind duplicate POST /usage
+    send();
+    const secondCall = boundary.start.mock.calls[1][0];
+    await settle(() =>
+      secondCall.callbacks.onEnd("answer-failed", { persisted: false, sessionId: "A" }),
+    );
+    expect(agentDataApi.createUsage).not.toHaveBeenCalled();
+    expect(showMessage.warning).toHaveBeenCalledWith("对话记录保存失败，请稍后重试");
   });
 });

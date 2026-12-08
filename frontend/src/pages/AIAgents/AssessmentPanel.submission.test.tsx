@@ -151,14 +151,19 @@ describe("AssessmentPanel submission interlock (real component, synthetic API)",
     expect(assessmentSessionApi.submitAnswer).toHaveBeenCalledWith(10, { answer_id: 101, student_answer: "42" });
     expect(assessmentSessionApi.submit).toHaveBeenCalledOnce();
   });
-  it("rechecks a confirmation opened before short-answer blur starts saving", async () => {
+  it("does not auto-submit short answer on blur and rechecks confirmation while explicit save is in flight", async () => {
     const pending = deferred<AnswerResult>();
     vi.mocked(assessmentSessionApi.submitAnswer).mockReturnValueOnce(pending.promise);
     await openQuiz([question("short_answer")]);
     const textarea = screen.getByPlaceholderText("输入答案");
     typeAnswer("保留这份答案");
-    // Real React events in one batch, including a delayed blur after dialog open.
-    act(() => { button("提交检测").click(); fireEvent.blur(textarea); });
+    fireEvent.blur(textarea);
+    expect(assessmentSessionApi.submitAnswer).not.toHaveBeenCalled();
+    expect(textarea).toBeEnabled();
+    requestSubmit(); confirmIfOpen();
+    expect(assessmentSessionApi.submit).not.toHaveBeenCalled();
+    // Real React events in one batch: opening confirmation while triggering explicit save.
+    act(() => { button("提交检测").click(); button("保存").click(); });
     expect(assessmentSessionApi.submitAnswer).toHaveBeenCalledOnce();
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     confirm();
@@ -269,12 +274,12 @@ describe("AssessmentPanel submission interlock (real component, synthetic API)",
     expect(assessmentSessionApi.submitAnswer).not.toHaveBeenCalled();
     await act(async () => pending.resolve({ session_id: 10, status: "graded", earned_score: 0, total_score: 5, basic_profile_id: null, summary: null }));
   });
-  it("blocks a stale confirmation after short-answer timeout without blur retry loops", async () => {
+  it("blocks settlement after short-answer save timeout without blur auto-submit and permits explicit retry", async () => {
     const pending = deferred<AnswerResult>();
     vi.mocked(assessmentSessionApi.submitAnswer).mockReturnValueOnce(pending.promise);
     await openQuiz([question("short_answer")]); typeAnswer("超时后保留");
     const textarea = screen.getByPlaceholderText("输入答案");
-    act(() => { button("提交检测").click(); fireEvent.blur(textarea); });
+    act(() => { button("提交检测").click(); button("保存").click(); });
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     await act(async () => pending.reject(new Error("timeout")));
     confirm();
@@ -313,5 +318,18 @@ describe("AssessmentPanel submission interlock (real component, synthetic API)",
     fireEvent.click(button("下一题"));
     expect(screen.getByText("自适应合成题")).toBeInTheDocument();
     expect(assessmentSessionApi.submit).not.toHaveBeenCalled();
+  });
+  it("ignores Enter during IME composition on fill-blank input", async () => {
+    await openQuiz();
+    typeAnswer("42");
+    const input = screen.getByPlaceholderText("输入答案");
+    act(() => {
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true }));
+      fireEvent.keyDown(input, { key: "Process" });
+    });
+    expect(assessmentSessionApi.submitAnswer).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(assessmentSessionApi.submitAnswer).toHaveBeenCalledOnce());
+    expect(assessmentSessionApi.submitAnswer).toHaveBeenCalledWith(10, { answer_id: 101, student_answer: "42" });
   });
 });

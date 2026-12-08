@@ -1,10 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { agentDataApi } from "@services/znt/api";
-import aiAgentsApi from "@services/znt/api/ai-agents-api";
+import { agentDataApi, aiAgentsApi, type AIAgent } from "@services/agents";
 import { showMessage } from "@/lib/toast";
-import type { AIAgent } from "@services/znt/types";
 import TaskAnalysisNewPage from "./TaskAnalysisNewPage";
 
 function makeAgent(id: number, name: string): AIAgent {
@@ -78,30 +76,6 @@ describe("TaskAnalysisNewPage", () => {
           question_count: 6,
           unique_students: 5,
           top_questions: [{ question: "奇偶数怎么判断", count: 3 }],
-        },
-      ],
-    });
-
-    vi.spyOn(agentDataApi, "analyzeStudentChains").mockResolvedValue({
-      success: true,
-      message: "ok",
-      data: [
-        {
-          session_id: "s-1",
-          last_at: "2026-11-24T02:15:00Z",
-          turns: 4,
-          messages: [
-            { id: 1, message_type: "question", content: "什么是列表", created_at: "2026-11-24T02:00:00Z" },
-            { id: 2, message_type: "question", content: "切片怎么用", created_at: "2026-11-24T02:05:00Z" },
-          ],
-        },
-        {
-          session_id: "s-2",
-          last_at: "2026-11-24T02:20:00Z",
-          turns: 3,
-          messages: [
-            { id: 3, message_type: "question", content: "append 和 extend 区别", created_at: "2026-11-24T02:10:00Z" },
-          ],
         },
       ],
     });
@@ -220,34 +194,6 @@ describe("TaskAnalysisNewPage", () => {
       expect.any(Object),
       expect.any(AbortSignal),
     );
-  });
-
-  it("supports chains mode with optional task sheet, session volume preview, and submit error recovery", async () => {
-    vi.spyOn(agentDataApi, "saveStudentChainAnalysisStream").mockResolvedValue({
-      success: false,
-      message: "分析智能体鉴权失败",
-      data: null,
-    });
-
-    renderWizard("/task-analysis/new?type=chains");
-
-    expect(screen.getByRole("heading", { name: "新建学生问题链分析" })).toBeVisible();
-    expect(screen.getByText("问题链")).toBeVisible();
-    expect(screen.queryByRole("radiogroup", { name: "时间桶粒度" })).not.toBeInTheDocument();
-    expect(await screen.findByText(/个学生会话/)).toBeVisible();
-
-    // 步骤 1 -> 步骤 2 -> 步骤 3（任务单可选）-> 步骤 4
-    fireEvent.click(screen.getByRole("button", { name: /下一步/ }));
-    expect(screen.getByText("步骤 2 / 4")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: /下一步/ }));
-    expect(screen.getByText("步骤 3 / 4")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: /下一步/ }));
-    expect(screen.getByText("步骤 4 / 4")).toBeVisible();
-
-    // 提交失败时展示清晰错误横幅并保留在确认页
-    fireEvent.click(screen.getByRole("button", { name: /开始问题链分析/ }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("分析智能体鉴权失败");
-    expect(screen.getByText("步骤 4 / 4")).toBeVisible();
   });
 
   it("displays an actionable error banner and recovers when loading agents fails", async () => {

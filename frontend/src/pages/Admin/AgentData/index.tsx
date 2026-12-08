@@ -14,7 +14,7 @@ import TaskAnalysisListPanel from "./components/TaskAnalysisListPanel";
 import type { StatisticsData, SearchFilterParams } from "@services/znt/types";
 import { useAgentDataStatistics } from "@hooks/queries/useAgentDataQuery";
 import { AdminPage } from "@components/Admin";
-import { BarChart3, MessageSquareText, GitFork } from "lucide-react";
+import { BarChart3, MessageSquareText } from "lucide-react";
 
 const EMPTY_STATISTICS: StatisticsData = {
   total_usage: 0,
@@ -26,12 +26,12 @@ const EMPTY_STATISTICS: StatisticsData = {
   month_usage: 0,
 };
 
-type TabKey = "usage" | "hot" | "chains";
+type TabKey = "usage" | "hot";
 
 const normalizeTab = (tab: string | null): TabKey => {
-  if (tab === "analysis") return "hot";
-  if (tab === "task") return "chains";
-  if (tab === "usage" || tab === "hot" || tab === "chains") return tab;
+  if (tab === "analysis" || tab === "hot" || tab === "chains" || tab === "task") {
+    return "hot";
+  }
   return "usage";
 };
 
@@ -91,38 +91,22 @@ const AdminAgentData: React.FC = () => {
                 className="gap-1.5 px-0.5 text-sm hover:text-text-base"
               >
                 <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
-                热点问题
-              </TabsTrigger>
-              <TabsTrigger
-                value="chains"
-                className="gap-1.5 px-0.5 text-sm hover:text-text-base"
-              >
-                <GitFork className="h-3.5 w-3.5" aria-hidden="true" />
-                学生问题链
+                热点问题分析
               </TabsTrigger>
             </TabsList>
           </div>
 
           <TabsContent
             value="usage"
-            forceMount
             className="mt-0 min-h-0 flex-1 flex-col focus-visible:ring-0 data-[state=active]:flex data-[state=inactive]:hidden"
           >
             <UsageRecordPanel onFilterChange={handleFilterChange} />
           </TabsContent>
           <TabsContent
             value="hot"
-            forceMount
             className="mt-0 min-h-0 flex-1 flex-col focus-visible:ring-0 data-[state=active]:flex data-[state=inactive]:hidden"
           >
-            <TaskAnalysisListPanel analysisType="hot" detailView="timeline" />
-          </TabsContent>
-          <TabsContent
-            value="chains"
-            forceMount
-            className="mt-0 min-h-0 flex-1 flex-col focus-visible:ring-0 data-[state=active]:flex data-[state=inactive]:hidden"
-          >
-            <TaskAnalysisListPanel analysisType="chains" detailView="beam" />
+            <TaskAnalysisListPanel />
           </TabsContent>
         </Tabs>
       </section>

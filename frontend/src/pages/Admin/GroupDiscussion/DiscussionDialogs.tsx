@@ -1,12 +1,12 @@
 import React from "react";
 import { Copy, Loader2, Search, Sparkles, X } from "lucide-react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import LazyMarkdownContent from "@components/Common/LazyMarkdownContent";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -23,7 +23,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { User } from "@services/users";
-import type { GroupDiscussionMember } from "@services/znt/api/group-discussion-api";
+import type { GroupDiscussionMember } from "@services/agents";
 import {
   COMPARE_ANALYSIS_TEMPLATES,
   MUTE_DURATION_OPTIONS,
@@ -97,6 +97,9 @@ export const CompareAnalysisDialog: React.FC<CompareAnalysisDialogProps> = ({
             已选 {selectedCount} 个会话
           </Badge>
         </div>
+        <DialogDescription className="sr-only">
+          对已选小组讨论会话执行横向比较或跨系统深度分析。
+        </DialogDescription>
       </DialogHeader>
 
       <div className="min-h-0 flex-1 overflow-y-auto bg-surface px-6 py-5">
@@ -284,8 +287,8 @@ export const CompareAnalysisDialog: React.FC<CompareAnalysisDialogProps> = ({
                 </span>
               </div>
             ) : compareState.result ? (
-              <div className="prose prose-sm max-w-none overflow-x-auto rounded-[var(--ws-radius-sm)] bg-surface-2 p-4 text-text-base">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>{compareState.result}</ReactMarkdown>
+              <div className="overflow-x-auto rounded-[var(--ws-radius-sm)] bg-surface-2 p-4">
+                <LazyMarkdownContent content={compareState.result} className="text-sm leading-6" />
               </div>
             ) : (
               <p className="m-0 text-sm text-text-tertiary">
@@ -331,6 +334,9 @@ export const MuteMemberDialog: React.FC<MuteMemberDialogProps> = ({
     <DialogContent className="w-[92vw] sm:max-w-md">
       <DialogHeader>
         <DialogTitle>禁言成员</DialogTitle>
+        <DialogDescription className="sr-only">
+          设置当前小组成员的禁言时长。
+        </DialogDescription>
       </DialogHeader>
 
       {muteState.target ? (
@@ -478,6 +484,9 @@ export const AddMemberDialog: React.FC<AddMemberDialogProps> = ({
     <DialogContent className="w-[92vw] sm:max-w-lg">
       <DialogHeader>
         <DialogTitle>添加成员</DialogTitle>
+        <DialogDescription className="sr-only">
+          搜索并选择用户添加到当前讨论会话。
+        </DialogDescription>
       </DialogHeader>
 
       <div className="space-y-3">
@@ -601,11 +610,14 @@ export const StudentLearningProfileDialog: React.FC<StudentLearningProfileDialog
     <DialogContent className="w-[92vw] sm:max-w-3xl">
       <DialogHeader>
         <DialogTitle>{profileDialog.title || "学习画像"}</DialogTitle>
+        <DialogDescription className="sr-only">
+          查看或复制生成的学生学习画像分析报告。
+        </DialogDescription>
       </DialogHeader>
       <div className="max-h-[60vh] overflow-y-auto rounded-[var(--ws-radius-sm)] bg-surface-2 p-4">
         {profileDialog.content ? (
-          <div className="prose prose-sm max-w-none overflow-x-auto text-text-base">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{profileDialog.content}</ReactMarkdown>
+          <div className="overflow-x-auto">
+            <LazyMarkdownContent content={profileDialog.content} className="text-sm leading-6" />
           </div>
         ) : (
           <p className="m-0 text-sm text-text-tertiary">暂无内容</p>

@@ -823,6 +823,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
                 placeholder="输入答案"
                 className="bg-surface"
                 onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing || e.key === "Process") return;
                   if (e.key === "Enter" && !answered && answerInput.trim()) {
                     void handleSubmitAnswer(q.answer_id, answerInput);
                   }
@@ -852,19 +853,18 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
                 disabled={answerDisabled}
                 placeholder="输入答案"
                 className="bg-surface"
-                onBlur={() => {
-                  if (!answered && !failedAnswersRef.current.has(q.answer_id) && answerInput.trim()) {
-                    void handleSubmitAnswer(q.answer_id, answerInput);
-                  }
-                }}
               />
-              {!answered && answerInput.trim() && (
-                <Button
-                  size="sm"
-                  onClick={() => void handleSubmitAnswer(q.answer_id, answerInput)}
-                >
-                  保存
-                </Button>
+              {!answered && submittingAnswerId !== q.answer_id && (
+                <div className="flex items-center gap-3">
+                  <Button
+                    size="sm"
+                    disabled={!answerInput.trim() || answerDisabled}
+                    onClick={() => answerInput.trim() && void handleSubmitAnswer(q.answer_id, answerInput)}
+                  >
+                    保存
+                  </Button>
+                  <span className="text-xs text-text-tertiary">编辑完成后请点击「保存」提交本题</span>
+                </div>
               )}
             </div>
           )}
@@ -915,7 +915,11 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
             上一题
           </Button>
           <span className="text-xs text-text-tertiary">
-            {answered ? "本题已作答并保存" : "作答后自动保存进度"}
+            {answered
+              ? "本题已作答并保存"
+              : q.question_type === "choice"
+                ? "选择后自动保存进度"
+                : "作答后请点击提交/保存"}
           </span>
           {currentIdx < questions.length - 1 ? (
             <Button

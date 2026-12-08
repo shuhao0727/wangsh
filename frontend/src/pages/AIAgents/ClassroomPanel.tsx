@@ -22,7 +22,7 @@ import { getStoredAccessToken } from "@services/api";
 import { cn } from "@/lib/utils";
 import { formatBlankAnswers, parseBlankAnswers } from "@/lib/classroomAnswers";
 import { ClassroomDockPane } from "./ClassroomDock";
-import { useClassroomDockPanel } from "./ClassroomDockContext";
+import { type ClassroomDockPanelId, useClassroomDockPanel } from "./ClassroomDockContext";
 import "./ChatArea.css";
 
 type ViewType = "idle" | "vote" | "fill_blank" | "submitted" | "result" | "review";
@@ -138,7 +138,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
   const participantId = canParticipate ? userId : null;
   const participantIdRef = useRef<number | null>(participantId);
   participantIdRef.current = participantId;
-  const { open, setOpen, openPanel: handleOpen } = useClassroomDockPanel("classroom");
+  const { open, setOpen, openPanel: handleOpen, dock } = useClassroomDockPanel("classroom");
 
   const [view, setView] = useState<ViewType>("idle");
   useEffect(() => { viewRef.current = view; }, [view]);
@@ -169,6 +169,11 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
   const viewRef = useRef<ViewType>("idle");
   const activityRef = useRef<Activity | null>(null);
   const openRef = useRef(false);
+  const activeDockPanelRef = useRef<ClassroomDockPanelId | null>(dock?.activePanel ?? null);
+  activeDockPanelRef.current = dock?.activePanel ?? null;
+  const handleOpenRef = useRef(handleOpen);
+  handleOpenRef.current = handleOpen;
+  const notifiedActivityIdRef = useRef<number | null>(null);
 
   useEffect(() => { activityRef.current = activity; }, [activity]);
   useEffect(() => { openRef.current = open; }, [open]);
@@ -201,6 +206,7 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
       ]);
       if (!isCurrentRequest()) return false;
       unavailableForRef.current = null;
+    notifiedActivityIdRef.current = null;
       setUnavailableFor(null);
       setActivePlan(plan);
       if (list.length > 0) {
@@ -214,6 +220,8 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
             setMyAnswer(a.my_answer);
             setView("submitted");
           } else {
+            setMyAnswer(null);
+            setIsCorrect(null);
             setView(a.activity_type === "vote" ? "vote" : "fill_blank");
             setSelectedAnswer("");
             setMultiSelected([]);
@@ -222,7 +230,16 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
           if (a.remaining_seconds != null && a.remaining_seconds > 0) {
             setRemaining(a.remaining_seconds);
           }
-          if (!open) handleOpen();
+          if (!open) {
+            if (activeDockPanelRef.current === "discussion") {
+              if (notifiedActivityIdRef.current !== a.id) {
+                notifiedActivityIdRef.current = a.id;
+                showMessage.info("老师发布了新的课堂互动，可点击顶部「课堂互动」查看");
+              }
+            } else {
+              handleOpenRef.current();
+            }
+          }
         }
       } else if (activity && activity.status === "active") {
         // 活动结束了
@@ -264,12 +281,13 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
       if (!silent) showMessage.error("刷新失败，请稍后重试");
       return false;
     }
-  }, [participantId, handleOpen]);
+  }, [participantId]);
 
   useEffect(() => {
     activeRequestSeqRef.current += 1;
     reviewRequestSeqRef.current += 1;
     unavailableForRef.current = null;
+    notifiedActivityIdRef.current = null;
     activityRef.current = null;
     openRef.current = false;
     viewRef.current = "idle";
@@ -397,13 +415,21 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
   }, [participantId, checkActive, unavailable]);
 
   // 倒计时
+  const isCountingDown = remaining != null && remaining > 0;
+  const activeActivityId = activity?.id ?? null;
   useEffect(() => {
-    if (remaining == null || remaining <= 0) return;
+    if (!isCountingDown) return;
     timerRef.current = setInterval(() => {
-      setRemaining(prev => {
+      setRemaining((prev) => {
         if (prev == null || prev <= 1) {
-          clearInterval(timerRef.current);
+          if (timerRef.current) {
+            clearInterval(timerRef.current);
+            timerRef.current = undefined;
+          }
           const scheduledParticipantId = participantIdRef.current;
+          if (countdownRefreshRef.current) {
+            clearTimeout(countdownRefreshRef.current);
+          }
           countdownRefreshRef.current = setTimeout(() => {
             countdownRefreshRef.current = null;
             if (
@@ -418,8 +444,13 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
         return prev - 1;
       });
     }, 1000);
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [remaining, checkActive]);
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = undefined;
+      }
+    };
+  }, [isCountingDown, activeActivityId, checkActive]);
 
   // 提交答案
   const handleSubmit = async () => {
@@ -428,11 +459,13 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
     if (requestParticipantId == null) return;
     let answer = "";
     if (activity.activity_type === "vote") {
-      answer = activity.allow_multiple ? multiSelected.sort().join(",") : selectedAnswer;
+      answer = activity.allow_multiple ? [...multiSelected].sort().join(",") : selectedAnswer;
     } else {
-      const trimmed = fillAnswers.map((v) => v.trim());
       const blankCount = getBlankCount(activity);
-      answer = blankCount > 1 ? JSON.stringify(trimmed) : (trimmed[0] || "");
+      const trimmed = Array.from({ length: blankCount }, (_, idx) => (fillAnswers[idx] || "").trim());
+      answer = blankCount > 1
+        ? (trimmed.some(Boolean) ? JSON.stringify(trimmed) : "")
+        : (trimmed[0] || "");
     }
     if (!answer) { showMessage.warning("请先作答"); return; }
     setSubmitting(true);

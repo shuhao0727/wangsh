@@ -1,14 +1,19 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { groupDiscussionApi } from "@services/agents";
+import { groupDiscussionApi, type GroupDiscussionMessage } from "@services/agents";
 import { showMessage } from "@/lib/toast";
-import type { GroupDiscussionMessage } from "@services/znt/api/group-discussion-api";
 import GroupDiscussionPanel from "./GroupDiscussionPanel";
 import { parseJoinLockHint } from "./groupDiscussionJoinLock";
 
 vi.mock("@services/agents", () => ({ groupDiscussionApi: {
-  getPublicConfig: vi.fn(), listGroups: vi.fn(), listMessages: vi.fn(), sendMessage: vi.fn(), join: vi.fn(),
+  getPublicConfig: vi.fn(),
+  listGroups: vi.fn(),
+  listMessages: vi.fn(),
+  sendMessage: vi.fn(),
+  join: vi.fn(),
+  adminListClasses: vi.fn().mockResolvedValue({ success: true, message: "", data: [] }),
+  adminListMembers: vi.fn().mockResolvedValue({ success: true, message: "", data: { items: [] } }),
 } }));
 vi.mock("@services", () => ({ config: { apiUrl: "/synthetic-api" }, userApi: {} }));
 vi.mock("@services/api", () => ({ getStoredAccessToken: () => null }));
@@ -42,8 +47,8 @@ const displayedMessages = () => screen.getAllByText(/^讨论消息 /).map(node =
 
 beforeEach(async () => {
   vi.clearAllMocks();
-  localStorage.setItem("gd_session_id", "1");
-  localStorage.setItem("gd_group_no", "1");
+  localStorage.setItem("gd_session_id:u:7", "1");
+  localStorage.setItem("gd_group_no:u:7", "1");
   vi.stubGlobal("EventSource", TestEventSource);
   vi.mocked(groupDiscussionApi.getPublicConfig).mockResolvedValue({
     success: true, message: "", data: { enabled: true, join_lock_seconds: 180, rate_limit_seconds: 5 },
@@ -258,4 +263,69 @@ it("deduplicates in-flight join clicks and disables switching to other groups du
   await click("切换小组");
   await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
   expect(screen.queryByText("组号已锁定为 1 组")).not.toBeInTheDocument();
+});
+
+it("hides admin member controls from students and renders them for admins", async () => {
+  vi.mocked(groupDiscussionApi.listMessages).mockResolvedValue(page([], 0));
+
+  await click("小组讨论");
+  expect(screen.queryByRole("button", { name: "成员" })).not.toBeInTheDocument();
+  expect(groupDiscussionApi.adminListMembers).not.toHaveBeenCalled();
+
+  cleanup();
+  localStorage.setItem("gd_session_id:u:1", "1");
+  localStorage.setItem("gd_group_no:u:1", "1");
+  await act(async () => {
+    render(
+      <TooltipProvider>
+        <GroupDiscussionPanel isAuthenticated isStudent={false} isAdmin userId={1} />
+      </TooltipProvider>,
+    );
+  });
+  await click("小组讨论");
+  expect(screen.getByRole("button", { name: "成员" })).toBeInTheDocument();
+});
+
+it("scopes localStorage by userId and ignores legacy global or other-user keys", async () => {
+  cleanup();
+  localStorage.clear();
+  localStorage.setItem("gd_session_id", "99");
+  localStorage.setItem("gd_group_no", "9");
+  localStorage.setItem("gd_session_id:u:99", "88");
+  localStorage.setItem("gd_group_no:u:99", "8");
+
+  await act(async () => {
+    render(
+      <TooltipProvider>
+        <GroupDiscussionPanel isAuthenticated isStudent isAdmin={false} userId={7} />
+      </TooltipProvider>,
+    );
+  });
+  await click("小组讨论");
+  expect(screen.getByRole("button", { name: "加入小组" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "切换小组" })).not.toBeInTheDocument();
+});
+
+it("ignores Enter during IME composition in the discussion message input", async () => {
+  vi.mocked(groupDiscussionApi.listMessages).mockResolvedValue(page([], 0));
+  vi.mocked(groupDiscussionApi.sendMessage).mockResolvedValue({
+    success: true,
+    message: "",
+    data: { ...row(101), content: "合成输入消息", user_id: 7 },
+  });
+
+  await click("小组讨论");
+  const input = screen.getByPlaceholderText("输入消息...");
+  fireEvent.change(input, { target: { value: "合成输入消息" } });
+  await act(async () => {
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true }));
+    fireEvent.keyDown(input, { key: "Process" });
+  });
+  expect(groupDiscussionApi.sendMessage).not.toHaveBeenCalled();
+
+  await act(async () => {
+    fireEvent.keyDown(input, { key: "Enter" });
+  });
+  expect(groupDiscussionApi.sendMessage).toHaveBeenCalledOnce();
+  expect(groupDiscussionApi.sendMessage).toHaveBeenCalledWith({ sessionId: 1, content: "合成输入消息" });
 });

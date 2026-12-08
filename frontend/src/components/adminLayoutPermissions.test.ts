@@ -32,6 +32,7 @@ describe("admin menu role matrix", () => {
     const whitelist = getAdminMenuWhitelist("admin");
 
     expect(whitelist).toContain("/admin/users");
+    expect(whitelist).toContain("/admin/group-discussion");
     expect(whitelist).toContain("/admin/assessment");
     expect(whitelist).toContain("/admin/it-technology");
   });
@@ -42,6 +43,7 @@ describe("admin menu role matrix", () => {
     expect(whitelist).toContain("/admin/classroom-interaction");
     expect(whitelist).toContain("/admin/informatics");
     expect(whitelist).not.toContain("/admin/users");
+    expect(whitelist).not.toContain("/admin/group-discussion");
     expect(whitelist).not.toContain("/admin/assessment");
     expect(whitelist).toContain("/admin/it-technology");
   });

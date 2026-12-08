@@ -24,7 +24,7 @@ type TaskAnalysisStreamCallbacks = {
   onEvent?: (event: string, payload: TaskAnalysisStreamPayload) => void;
 };
 
-type AgentAnalysisType = "hot_questions" | "student_chains";
+type AgentAnalysisType = "hot_questions";
 type PromptTemplatePayload = {
   analysis_type: AgentAnalysisType;
   name: string;
@@ -390,53 +390,6 @@ const agentDataApi = {
     }
   },
 
-  analyzeStudentChains: async (params: {
-    agent_id: number;
-    user_id?: number;
-    student_id?: string;
-    student_name?: string;
-    class_name?: string;
-    start_at?: string;
-    end_at?: string;
-    limit_sessions?: number;
-  }): Promise<
-    BaseResponse<
-      Array<{
-        session_id: string;
-        last_at: string;
-        turns: number;
-        student_id?: string;
-        user_name?: string;
-        class_name?: string;
-        messages: Array<{
-          id: number;
-          message_type: string;
-          content: string;
-          created_at: string;
-        }>;
-      }>
-    >
-  > => {
-    try {
-      const response = await api.get("/ai-agents/analysis/student-chains/live", {
-        params,
-      });
-      return {
-        data: response.data as unknown as never[],
-        success: true,
-        message: "获取学生提问链条成功",
-      };
-    } catch (error: unknown) {
-      logger.error("获取学生提问链条失败:", error);
-      return {
-        data: [],
-        success: false,
-        message:
-          errMsg(error, "获取学生提问链条失败"),
-      };
-    }
-  },
-
   getFilterOptions: async (): Promise<
     BaseResponse<{ class_names: string[]; grades: string[]; agent_names: string[] }>
   > => {
@@ -457,91 +410,6 @@ const agentDataApi = {
     }
   },
 
-  analyzeTaskSheet: async (params: {
-    task_sheet: string;
-    agent_id: number;
-    start_at?: string;
-    end_at?: string;
-    class_name?: string;
-  }): Promise<
-    BaseResponse<{
-      word_cloud: Array<{ word: string; count: number }>;
-      covered: Array<{ topic: string; questions: string[]; count: number }>;
-      uncovered: Array<{ topic: string; questions: string[]; count: number }>;
-    }>
-  > => {
-    try {
-      const response = await api.client.post("/ai-agents/analysis/task-analysis", params);
-      return {
-        data: response.data as never,
-        success: true,
-        message: "分析完成",
-      };
-    } catch (error: unknown) {
-      logger.error("任务分析失败:", error);
-      return {
-        data: { word_cloud: [], covered: [], uncovered: [] },
-        success: false,
-        message: errMsg(error, "分析失败"),
-      };
-    }
-  },
-
-  listTaskAnalyses: async (): Promise<BaseResponse<unknown[]>> => {
-    try {
-      const response = await api.get("/ai-agents/analysis/task-analyses");
-      return { data: response.data as unknown as unknown[], success: true, message: "ok" };
-    } catch (e: unknown) { return { data: [], success: false, message: errMsg(e, "获取列表失败") }; }
-  },
-
-  getTaskAnalysis: async (id: number): Promise<BaseResponse<unknown>> => {
-    try {
-      const response = await api.get(`/ai-agents/analysis/task-analyses/${id}`);
-      return { data: response.data as unknown, success: true, message: "ok" };
-    } catch (e: unknown) { return { data: null, success: false, message: errMsg(e, "获取失败") }; }
-  },
-
-  saveTaskAnalysis: async (params: {
-    title: string; task_sheet: string; agent_id: number;
-    start_at?: string; end_at?: string; class_name?: string;
-  }): Promise<BaseResponse<unknown>> => {
-    try {
-      const response = await api.client.post("/ai-agents/analysis/task-analyses", params);
-      return { data: response.data as unknown, success: true, message: "保存成功" };
-    } catch (e: unknown) { return { data: null, success: false, message: errMsg(e, "保存失败") }; }
-  },
-
-  saveTaskAnalysisStream: async (
-    params: {
-      title: string; task_sheet: string; agent_id: number;
-      start_at?: string; end_at?: string; class_name?: string;
-      analysis_agent_id?: number; bucket_seconds?: number; custom_prompt?: string;
-      teacher_marks?: Array<{ time: string; question: string }>;
-    },
-    callbacks: TaskAnalysisStreamCallbacks = {},
-  ): Promise<BaseResponse<unknown>> => {
-    try {
-      const token = getStoredAccessToken();
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-        Accept: "text/event-stream",
-      };
-      if (token) headers.Authorization = `Bearer ${token}`;
-      const response = await fetch("/api/v1/ai-agents/analysis/task-analyses/stream", {
-        method: "POST",
-        headers,
-        credentials: "include",
-        body: JSON.stringify(params),
-      });
-      if (!response.ok || !response.body) {
-        throw new Error(`请求失败：${response.status}`);
-      }
-
-      const savedPayload = await readAnalysisSseStream(response, callbacks);
-      return { data: savedPayload as unknown, success: true, message: "保存成功" };
-    } catch (e: unknown) { return { data: null, success: false, message: errMsg(e, "保存失败") }; }
-  },
-
   saveHotQuestionAnalysisStream: async (
     params: {
       title: string; task_sheet: string; agent_id: number;
@@ -554,22 +422,6 @@ const agentDataApi = {
     signal?: AbortSignal,
   ): Promise<BaseResponse<unknown>> => agentDataApi.consumeAnalysisStream(
     "/api/v1/ai-agents/analysis/hot-questions/stream",
-    params,
-    callbacks,
-    signal,
-  ),
-
-  saveStudentChainAnalysisStream: async (
-    params: {
-      title: string; task_sheet?: string; agent_id: number;
-      start_at?: string; end_at?: string; class_name?: string;
-      analysis_agent_id?: number; custom_prompt?: string; prompt_template_id?: number;
-      teacher_marks?: Array<{ time: string; question: string }>;
-    },
-    callbacks: TaskAnalysisStreamCallbacks = {},
-    signal?: AbortSignal,
-  ): Promise<BaseResponse<unknown>> => agentDataApi.consumeAnalysisStream(
-    "/api/v1/ai-agents/analysis/student-chains/stream",
     params,
     callbacks,
     signal,
@@ -607,13 +459,6 @@ const agentDataApi = {
     }
   },
 
-  deleteTaskAnalysis: async (id: number): Promise<BaseResponse<unknown>> => {
-    try {
-      await api.client.delete(`/ai-agents/analysis/task-analyses/${id}`);
-      return { data: null, success: true, message: "已删除" };
-    } catch (e: unknown) { return { data: null, success: false, message: errMsg(e, "删除失败") }; }
-  },
-
   // 热点问题分析
   listHotAnalyses: async (): Promise<BaseResponse<unknown[]>> => {
     try {
@@ -630,26 +475,6 @@ const agentDataApi = {
   deleteHotAnalysis: async (id: number): Promise<BaseResponse<unknown>> => {
     try {
       await api.client.delete(`/ai-agents/analysis/hot-questions/${id}`);
-      return { data: null, success: true, message: "已删除" };
-    } catch (e: unknown) { return { data: null, success: false, message: errMsg(e, "删除失败") }; }
-  },
-
-  // 学生问题链分析
-  listChainAnalyses: async (): Promise<BaseResponse<unknown[]>> => {
-    try {
-      const res = await api.client.get("/ai-agents/analysis/student-chains");
-      return { data: res.data, success: true, message: "ok" };
-    } catch (e: unknown) { return { data: [], success: false, message: errMsg(e, "加载失败") }; }
-  },
-  getChainAnalysis: async (id: number): Promise<BaseResponse<unknown>> => {
-    try {
-      const res = await api.client.get(`/ai-agents/analysis/student-chains/${id}`);
-      return { data: res.data, success: true, message: "ok" };
-    } catch (e: unknown) { return { data: null, success: false, message: errMsg(e, "获取失败") }; }
-  },
-  deleteChainAnalysis: async (id: number): Promise<BaseResponse<unknown>> => {
-    try {
-      await api.client.delete(`/ai-agents/analysis/student-chains/${id}`);
       return { data: null, success: true, message: "已删除" };
     } catch (e: unknown) { return { data: null, success: false, message: errMsg(e, "删除失败") }; }
   },
@@ -751,41 +576,7 @@ const agentDataApi = {
       };
     }
   },
-
-  exportStudentChains: async (params: {
-    agent_id: number;
-    user_id?: number;
-    student_id?: string;
-    student_name?: string;
-    class_name?: string;
-    start_at?: string;
-    end_at?: string;
-    limit_sessions?: number;
-  }): Promise<BaseResponse<Blob>> => {
-    try {
-      const response = await api.client.get("/ai-agents/admin/export/student-chains", {
-        params,
-        responseType: "blob",
-      });
-      return {
-        data: response.data as Blob,
-        success: true,
-        message: "导出成功",
-      };
-    } catch (error: unknown) {
-      logger.error("导出学生提问链条失败:", error);
-      return {
-        data: new Blob([""], { type: "application/octet-stream" }),
-        success: false,
-        message:
-          errMsg(error, "导出失败"),
-      };
-    }
-  },
 };
 
 // 导出所有API
 export { aiAgentsApi, agentDataApi };
-
-// 导出类型
-export type { ZntMoxingStats } from "./ai-agents-api";

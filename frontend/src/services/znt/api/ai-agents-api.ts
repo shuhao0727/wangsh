@@ -5,6 +5,7 @@ import type {
   AIAgent,
   AgentFormValues,
   AgentStatisticsData,
+  AgentVisibility,
   BaseResponse,
   PaginatedResponse,
   // 模型发现相关类型
@@ -18,10 +19,10 @@ import type {
 import { api } from "../../api";
 import { logger } from "../../logger";
 
-// 从 unknown 错误中提取 message 和 response.data
+// 从 unknown 错误中提取 message、HTTP status 和 response.data
 interface ApiErrorShape {
   message?: string;
-  response?: { data?: { detail?: unknown; message?: unknown } };
+  response?: { status?: number; data?: { detail?: unknown; message?: unknown } };
 }
 const asApiError = (e: unknown): ApiErrorShape =>
   (e && typeof e === "object" ? e : {}) as ApiErrorShape;
@@ -77,6 +78,7 @@ const formatAgentResponse = (agent: AgentRaw): AIAgent => {
     has_api_key: bool(agent.has_api_key),
     api_key_last4: typeof agent.api_key_last4 === "string" ? agent.api_key_last4 : undefined,
     is_active: bool(agent.is_active),
+    visibility: agent.visibility === "backend_only" ? "backend_only" : "student",
     status: bool(agent.status) || bool(agent.is_active),
     is_deleted: bool(agent.is_deleted),
     created_at: str(agent.created_at),
@@ -107,6 +109,7 @@ const aiAgentsApi = {
     search?: string;
     agent_type?: string;
     is_active?: boolean;
+    visibility?: AgentVisibility;
   }): Promise<BaseResponse<PaginatedResponse<AIAgent>>> => {
     try {
       const queryParams: Record<string, any> = {};
@@ -115,6 +118,7 @@ const aiAgentsApi = {
       if (params?.search) queryParams.search = params.search;
       if (params?.agent_type) queryParams.agent_type = params.agent_type;
       if (params?.is_active !== undefined) queryParams.is_active = params.is_active;
+      if (params?.visibility) queryParams.visibility = params.visibility;
 
       const response = await api.get(AI_AGENTS_BASE_PATH, { params: queryParams });
       
@@ -134,6 +138,7 @@ const aiAgentsApi = {
           total_pages: 0,
         },
         success: false,
+        status: asApiError(error).response?.status,
         message: toDetailMessage(asApiError(error).response?.data?.detail) || asApiError(error).message || "获取智能体列表失败",
       };
     }
@@ -207,6 +212,7 @@ const aiAgentsApi = {
         api_endpoint: data.api_endpoint,
         api_key: data.api_key,
         is_active: data.is_active,
+        visibility: data.visibility,
       };
 
       // 过滤掉 undefined 和空字符串的可选字段
@@ -236,6 +242,7 @@ const aiAgentsApi = {
           created_at: new Date().toISOString(),
         } as AIAgent,
         success: false,
+        status: asApiError(error).response?.status,
         message: toDetailMessage(asApiError(error).response?.data?.detail) || asApiError(error).message || "创建智能体失败",
       };
     }
@@ -257,10 +264,12 @@ const aiAgentsApi = {
       // FastAPI 对于 PUT /ai-agents/2 和 /ai-agents/2/ 处理方式可能不同
       // 之前的测试表明 PUT /ai-agents/2 是 OK 的，PUT /ai-agents/2/ 会 307
       
-      // 过滤掉 undefined、空字符串和空数组的字段，避免后端验证失败
+      // 允许可清空文本字段显式传 null 清除；其余字段过滤 undefined/null/空串
+      const clearableFields = new Set(["description", "model_name", "system_prompt"]);
       const cleanData = Object.fromEntries(
-        Object.entries(data).filter(([_, v]) => {
-          if (v === undefined || v === null) return false;
+        Object.entries(data).filter(([k, v]) => {
+          if (v === undefined) return false;
+          if (v === null) return clearableFields.has(k);
           if (v === "") return false;
           if (Array.isArray(v) && v.length === 0) return false;
           return true;
@@ -289,6 +298,7 @@ const aiAgentsApi = {
           created_at: new Date().toISOString(),
         } as AIAgent,
         success: false,
+        status: asApiError(error).response?.status,
         message: toDetailMessage(asApiError(error).response?.data?.detail) || asApiError(error).message || "更新智能体信息失败",
       };
     }
@@ -309,6 +319,7 @@ const aiAgentsApi = {
       return {
         data: false,
         success: false,
+        status: asApiError(error).response?.status,
         message: toDetailMessage(asApiError(error).response?.data?.detail) || asApiError(error).message || "删除智能体失败",
       };
     }
@@ -393,30 +404,10 @@ const aiAgentsApi = {
           api_errors: 0,
         },
         success: false,
+        status: asApiError(error).response?.status,
         message: toDetailMessage(asApiError(error).response?.data?.detail) || asApiError(error).message || "获取统计数据失败",
       };
     }
-  },
-
-  // 批量导入智能体（暂时不支持）
-  importAgents: async (_file: File): Promise<BaseResponse<Record<string, unknown>>> => {
-    return {
-      data: {
-        success: false,
-        message: "智能体导入功能暂未实现",
-      },
-      success: true,
-      message: "功能暂未实现",
-    };
-  },
-
-  // 批量删除智能体（暂时不支持）
-  batchDeleteAgents: async (_ids: number[]): Promise<BaseResponse<boolean>> => {
-    return {
-      data: false,
-      success: false,
-      message: "批量删除功能暂未实现",
-    };
   },
 
   // ==============================================
@@ -503,16 +494,6 @@ const aiAgentsApi = {
       };
     }
   },
-};
-
-// ZNT模型统计类型（兼容现有代码）
-export type ZntMoxingStats = {
-  total_records: number;
-  today_records: number;
-  unique_agents: number;
-  unique_users: number;
-  avg_response_time: number;
-  last_updated: string;
 };
 
 export default aiAgentsApi;
