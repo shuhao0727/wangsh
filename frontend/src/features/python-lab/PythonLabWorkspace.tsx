@@ -127,6 +127,7 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
   });
 
   const editorActionsRef = useRef<MonacoEditorActions | null>(null);
+  const checkSessionRef = useRef(0);
 
   const engine = usePythonEngine();
   const {
@@ -279,12 +280,14 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
   }, [breakpoints, clampedStepIdx, isTraceMode, steps]);
 
   const handleCodeChange = useCallback((nextCode: string) => {
+    checkSessionRef.current += 1;
     setCode(nextCode);
     setCheckResult(null);
   }, []);
 
   const handleSelectExample = useCallback(
     (example: PythonLabExample) => {
+      checkSessionRef.current += 1;
       setPlaying(false);
       setViewMode("plain");
       clearTrace();
@@ -306,6 +309,7 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
   );
 
   const handleNewScratch = useCallback(() => {
+    checkSessionRef.current += 1;
     setPlaying(false);
     setViewMode("plain");
     clearTrace();
@@ -323,6 +327,7 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
 
   const handleImportCode = useCallback(
     (importedCode: string) => {
+      checkSessionRef.current += 1;
       setPlaying(false);
       setViewMode("plain");
       clearTrace();
@@ -340,6 +345,7 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
 
   const handleResetExample = useCallback(() => {
     if (isScratch) return;
+    checkSessionRef.current += 1;
     clearExampleDraft(currentExample.id);
     setCode(currentExample.code);
     setPresetStdin(currentExample.presetStdin ?? "");
@@ -455,7 +461,9 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
 
   const handleRunSelfChecks = useCallback(async () => {
     if (selfCheckCases.length === 0) return;
+    const session = ++checkSessionRef.current;
     const res = await runSelfChecks(code, selfCheckCases);
+    if (checkSessionRef.current !== session) return;
     setCheckResult(res);
     setCheckDetailOpen(true);
   }, [code, runSelfChecks, selfCheckCases]);
@@ -920,6 +928,7 @@ export const PythonLabWorkspace: React.FC<PythonLabWorkspaceProps> = ({
         friendlyError={friendlyError}
         stderrText={stderrText}
         stdoutText={terminalStdout}
+        exampleKey={activeStorageId}
         exampleTitle={isScratch ? "自由空白脚本" : currentExample.title}
         exampleKind={isScratch ? "demo" : currentExample.kind}
         exampleTip={isScratch ? undefined : currentExample.tip}

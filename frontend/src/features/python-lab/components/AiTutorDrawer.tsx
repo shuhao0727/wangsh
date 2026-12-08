@@ -1,5 +1,5 @@
 import type React from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Bug,
   Check,
@@ -28,6 +28,7 @@ export interface AiTutorDrawerProps {
   friendlyError: FriendlyPythonError | null;
   stderrText: string;
   stdoutText?: string;
+  exampleKey?: string;
   exampleTitle?: string;
   exampleKind?: ExampleKind;
   exampleTip?: string;
@@ -195,6 +196,7 @@ export const AiTutorDrawer: React.FC<AiTutorDrawerProps> = ({
   friendlyError,
   stderrText,
   stdoutText = "",
+  exampleKey,
   exampleTitle,
   exampleKind,
   exampleTip,
@@ -207,6 +209,11 @@ export const AiTutorDrawer: React.FC<AiTutorDrawerProps> = ({
   const [busyMode, setBusyMode] = useState<"idle" | "chat" | "optimize" | "apply" | "rollback">("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [optState, setOptState] = useState<OptimizeState | null>(null);
+
+  useEffect(() => {
+    setOptState(null);
+    setErrorMsg(null);
+  }, [exampleKey]);
 
   const diffRows = useMemo(
     () => (optState ? computeSimpleLineDiff(optState.originalCode, optState.optimizedCode) : []),

@@ -156,6 +156,43 @@ function orthoPoints(x1: number, y1: number, x2: number, y2: number): LayoutPoin
   ];
 }
 
+function segIntersectsBox(p1: LayoutPoint, p2: LayoutPoint, node: LayoutNode): boolean {
+  const x1 = node.cx - node.boxW / 2 + 2;
+  const x2 = node.cx + node.boxW / 2 - 2;
+  const y1 = node.cy - node.boxH / 2 + 2;
+  const y2 = node.cy + node.boxH / 2 - 2;
+
+  if (Math.abs(p1.x - p2.x) < 0.5) {
+    const x = p1.x;
+    const sy1 = Math.min(p1.y, p2.y);
+    const sy2 = Math.max(p1.y, p2.y);
+    return x > x1 && x < x2 && sy2 > y1 && sy1 < y2;
+  }
+  if (Math.abs(p1.y - p2.y) < 0.5) {
+    const y = p1.y;
+    const sx1 = Math.min(p1.x, p2.x);
+    const sx2 = Math.max(p1.x, p2.x);
+    return y > y1 && y < y2 && sx2 > x1 && sx1 < x2;
+  }
+  return false;
+}
+
+function pathCrossesNodes(
+  points: LayoutPoint[],
+  nodes: LayoutNode[],
+  ignoreIds: Set<string>,
+): boolean {
+  for (let i = 0; i < points.length - 1; i++) {
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    for (const node of nodes) {
+      if (ignoreIds.has(node.id)) continue;
+      if (segIntersectsBox(p1, p2, node)) return true;
+    }
+  }
+  return false;
+}
+
 function makeEdge(
   id: string,
   fromId: string,
@@ -624,6 +661,9 @@ function layoutBlock(
       );
     }
 
+    let loopMinX = leftRailX - 12;
+    let loopMaxX = rightRailX + 12;
+
     if (bodyFrag) {
       edges.push(
         makeEdge(
@@ -690,39 +730,77 @@ function layoutBlock(
         }
 
         for (const cont of bodyFrag.continuePorts) {
-          edges.push(
-            makeEdge(
-              nextEdgeId(),
-              cont.nodeId,
-              diamond.id,
-              [
+          const ignore = new Set([cont.nodeId, diamond.id]);
+          const directLeft: LayoutPoint[] = [
+            { x: cont.x, y: cont.y },
+            { x: cont.x, y: cont.y + 12 },
+            { x: leftRailX, y: cont.y + 12 },
+            { x: leftRailX, y: loopMergeY },
+            { x: 0, y: loopMergeY },
+          ];
+          const dropBus: LayoutPoint[] = [
+            { x: cont.x, y: cont.y },
+            { x: cont.x, y: backBusY },
+            { x: leftRailX, y: backBusY },
+            { x: leftRailX, y: loopMergeY },
+            { x: 0, y: loopMergeY },
+          ];
+          let contPoints = directLeft;
+          if (pathCrossesNodes(directLeft, bodyFrag.nodes, ignore)) {
+            if (!pathCrossesNodes(dropBus, bodyFrag.nodes, ignore)) {
+              contPoints = dropBus;
+            } else {
+              const altRight = rightRailX + 12;
+              loopMaxX = Math.max(loopMaxX, altRight + 12);
+              contPoints = [
                 { x: cont.x, y: cont.y },
                 { x: cont.x, y: cont.y + 12 },
-                { x: leftRailX, y: cont.y + 12 },
-                { x: leftRailX, y: loopMergeY },
+                { x: altRight, y: cont.y + 12 },
+                { x: altRight, y: loopMergeY },
                 { x: 0, y: loopMergeY },
-              ],
-              "loop_back",
-            ),
+              ];
+            }
+          }
+          edges.push(
+            makeEdge(nextEdgeId(), cont.nodeId, diamond.id, contPoints, "loop_back"),
           );
         }
       }
 
+      let leftBreakLane = 0;
       for (const brk of bodyFrag.breakPorts) {
-        edges.push(
-          makeEdge(
-            nextEdgeId(),
-            brk.nodeId,
-            diamond.id,
-            [
+        const ignore = new Set([brk.nodeId, diamond.id]);
+        const candRight: LayoutPoint[] = [
+          { x: brk.x, y: brk.y },
+          { x: brk.x, y: brk.y + 12 },
+          { x: rightRailX, y: brk.y + 12 },
+          { x: rightRailX, y: exitJoinY },
+          { x: 0, y: exitJoinY },
+        ];
+        const candStraight: LayoutPoint[] = [
+          { x: brk.x, y: brk.y },
+          { x: brk.x, y: exitJoinY },
+          { x: 0, y: exitJoinY },
+        ];
+        let brkPoints = candRight;
+        if (pathCrossesNodes(candRight, bodyFrag.nodes, ignore)) {
+          if (!pathCrossesNodes(candStraight, bodyFrag.nodes, ignore)) {
+            brkPoints = candStraight;
+          } else {
+            const laneX = leftRailX - 14 - leftBreakLane * 12;
+            leftBreakLane += 1;
+            loopMinX = Math.min(loopMinX, laneX - 12);
+            brkPoints = [
               { x: brk.x, y: brk.y },
               { x: brk.x, y: brk.y + 12 },
-              { x: rightRailX, y: brk.y + 12 },
-              { x: rightRailX, y: exitJoinY },
+              { x: laneX, y: brk.y + 12 },
+              { x: laneX, y: exitJoinY },
               { x: 0, y: exitJoinY },
-            ],
-            "jump",
-          ),
+            ];
+          }
+        }
+        edges.push(
+          makeEdge(nextEdgeId(), brk.nodeId, diamond.id, brkPoints, "jump"),
         );
       }
     } else if (stepNode) {
@@ -794,8 +872,8 @@ function layoutBlock(
     );
 
     return {
-      minX: leftRailX - 12,
-      maxX: rightRailX + 12,
+      minX: loopMinX,
+      maxX: loopMaxX,
       spanY: exitJoinY,
       entryId: initNode ? initNode.id : diamond.id,
       entryX: 0,
@@ -1036,6 +1114,9 @@ export function layoutFlowScope(
   const nodes: LayoutNode[] = [startNode, ...(body?.nodes ?? []), endNode];
   const edges: LayoutEdge[] = [];
 
+  let rawMinX = Math.min(-startW / 2, -endW / 2, body ? body.minX : -startW / 2);
+  let rawMaxX = Math.max(startW / 2, endW / 2, body ? body.maxX : startW / 2);
+
   if (body) {
     edges.push(
       makeEdge(
@@ -1050,8 +1131,12 @@ export function layoutFlowScope(
 
     const terminalPorts = [...body.exits, ...body.returnPorts];
     const mergeY = endTop - 14;
+    let outerLeftLane = rawMinX - 18;
+    let outerRightLane = rawMaxX + 18;
+
     for (const ex of terminalPorts) {
-      const points =
+      const ignore = new Set([ex.nodeId, endNode.id]);
+      const directPoints: LayoutPoint[] =
         Math.abs(ex.x) < 0.5
           ? [
               { x: ex.x, y: ex.y },
@@ -1063,12 +1148,48 @@ export function layoutFlowScope(
               { x: 0, y: mergeY },
               { x: 0, y: endTop },
             ];
+
+      let chosen = directPoints;
+      if (pathCrossesNodes(directPoints, body.nodes, ignore)) {
+        const leftCand: LayoutPoint[] = [
+          { x: ex.x, y: ex.y },
+          { x: ex.x, y: ex.y + 14 },
+          { x: outerLeftLane, y: ex.y + 14 },
+          { x: outerLeftLane, y: mergeY },
+          { x: 0, y: mergeY },
+          { x: 0, y: endTop },
+        ];
+        const rightCand: LayoutPoint[] = [
+          { x: ex.x, y: ex.y },
+          { x: ex.x, y: ex.y + 14 },
+          { x: outerRightLane, y: ex.y + 14 },
+          { x: outerRightLane, y: mergeY },
+          { x: 0, y: mergeY },
+          { x: 0, y: endTop },
+        ];
+        const leftOk = !pathCrossesNodes(leftCand, body.nodes, ignore);
+        const rightOk = !pathCrossesNodes(rightCand, body.nodes, ignore);
+        if (leftOk && (!rightOk || ex.x <= 0)) {
+          chosen = leftCand;
+          rawMinX = Math.min(rawMinX, outerLeftLane - 12);
+          outerLeftLane -= 14;
+        } else if (rightOk) {
+          chosen = rightCand;
+          rawMaxX = Math.max(rawMaxX, outerRightLane + 12);
+          outerRightLane += 14;
+        } else {
+          chosen = leftCand;
+          rawMinX = Math.min(rawMinX, outerLeftLane - 12);
+          outerLeftLane -= 14;
+        }
+      }
+
       edges.push(
         makeEdge(
           `e_${++edgeCounter.n}`,
           ex.nodeId,
           endNode.id,
-          points,
+          chosen,
           ex.kind,
           ex.label,
         ),
@@ -1086,8 +1207,6 @@ export function layoutFlowScope(
     );
   }
 
-  const rawMinX = Math.min(-startW / 2, -endW / 2, body ? body.minX : -startW / 2);
-  const rawMaxX = Math.max(startW / 2, endW / 2, body ? body.maxX : startW / 2);
   const shiftX = CANVAS_PAD - rawMinX;
   const shiftY = CANVAS_PAD;
 

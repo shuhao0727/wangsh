@@ -19,6 +19,50 @@ function boxesOverlap(
   return ax1 < bx2 && ax2 > bx1 && ay1 < by2 && ay2 > by1;
 }
 
+function segIntersectsBox(
+  p1: { x: number; y: number },
+  p2: { x: number; y: number },
+  n: { cx: number; cy: number; boxW: number; boxH: number },
+): boolean {
+  const x1 = n.cx - n.boxW / 2 + 2;
+  const x2 = n.cx + n.boxW / 2 - 2;
+  const y1 = n.cy - n.boxH / 2 + 2;
+  const y2 = n.cy + n.boxH / 2 - 2;
+  if (Math.abs(p1.x - p2.x) < 0.5) {
+    const x = p1.x;
+    const sy1 = Math.min(p1.y, p2.y);
+    const sy2 = Math.max(p1.y, p2.y);
+    return x > x1 && x < x2 && sy2 > y1 && sy1 < y2;
+  }
+  if (Math.abs(p1.y - p2.y) < 0.5) {
+    const y = p1.y;
+    const sx1 = Math.min(p1.x, p2.x);
+    const sx2 = Math.max(p1.x, p2.x);
+    return y > y1 && y < y2 && sx2 > x1 && sx1 < x2;
+  }
+  return false;
+}
+
+function assertCleanGeometry(layout: ReturnType<typeof layoutFlowScope>) {
+  for (const node of layout.nodes) {
+    expect(node.cx - node.boxW / 2).toBeGreaterThanOrEqual(0);
+    expect(node.cy - node.boxH / 2).toBeGreaterThanOrEqual(0);
+  }
+  for (let i = 0; i < layout.nodes.length; i++) {
+    for (let j = i + 1; j < layout.nodes.length; j++) {
+      expect(boxesOverlap(layout.nodes[i], layout.nodes[j])).toBe(false);
+    }
+  }
+  for (const edge of layout.edges) {
+    for (let k = 0; k < edge.points.length - 1; k++) {
+      for (const node of layout.nodes) {
+        if (node.id === edge.fromId || node.id === edge.toId) continue;
+        expect(segIntersectsBox(edge.points[k], edge.points[k + 1], node)).toBe(false);
+      }
+    }
+  }
+}
+
 describe("flowchart GB/T 1526 自动正交布局引擎", () => {
   it("空主程序仍生成起止节点与连线", () => {
     const scope: FlowScope = { id: "<module>", label: "主程序", startLine: 1, blocks: [] };
@@ -218,5 +262,78 @@ describe("flowchart GB/T 1526 自动正交布局引擎", () => {
         expect(boxesOverlap(layout.nodes[i], layout.nodes[j])).toBe(false);
       }
     }
+  });
+
+  it("递归单分支提前 return 与左侧 branches 内 break 均走外侧/直落走廊，零流线穿框", () => {
+    const factScope: FlowScope = {
+      id: "fact",
+      label: "def fact(n)",
+      startLine: 1,
+      blocks: [
+        {
+          id: "b1",
+          kind: "branch",
+          line: 2,
+          endLine: 3,
+          label: "n <= 1 ?",
+          fullLabel: "if n <= 1:",
+          thenBody: [
+            { id: "b2", kind: "return", line: 3, endLine: 3, label: "返回 1", fullLabel: "return 1" },
+          ],
+          elseBody: [],
+        },
+        { id: "b3", kind: "subroutine", callee: "fact", line: 4, endLine: 4, label: "sub = fact(n - 1)", fullLabel: "sub = fact(n - 1)" },
+        { id: "b4", kind: "return", line: 5, endLine: 5, label: "返回 n * sub", fullLabel: "return n * sub" },
+      ],
+    };
+    assertCleanGeometry(layoutFlowScope(factScope));
+
+    const breakScope: FlowScope = {
+      id: "<module>",
+      label: "主程序",
+      startLine: 1,
+      blocks: [
+        {
+          id: "b1",
+          kind: "loop",
+          loopKind: "while",
+          line: 2,
+          endLine: 10,
+          label: "left <= right ?",
+          fullLabel: "while left <= right:",
+          body: [
+            {
+              id: "b2",
+              kind: "branch",
+              line: 3,
+              endLine: 9,
+              label: "arr[mid] == target ?",
+              fullLabel: "if arr[mid] == target:",
+              thenBody: [
+                { id: "b3", kind: "action", line: 4, endLine: 4, label: "pos = mid", fullLabel: "pos = mid" },
+                { id: "b4", kind: "jump", jumpKind: "break", line: 5, endLine: 5, label: "跳出循环", fullLabel: "break" },
+              ],
+              elseBody: [
+                {
+                  id: "b5",
+                  kind: "branch",
+                  line: 6,
+                  endLine: 9,
+                  label: "arr[mid] < target ?",
+                  fullLabel: "elif arr[mid] < target:",
+                  thenBody: [
+                    { id: "b6", kind: "action", line: 7, endLine: 7, label: "left = mid + 1", fullLabel: "left = mid + 1" },
+                  ],
+                  elseBody: [
+                    { id: "b7", kind: "action", line: 9, endLine: 9, label: "right = mid - 1", fullLabel: "right = mid - 1" },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    assertCleanGeometry(layoutFlowScope(breakScope));
   });
 });
