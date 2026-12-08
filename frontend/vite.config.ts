@@ -66,13 +66,6 @@ function manualChunkForModule(id: string) {
   }
 
   if (
-    isPackage("@hpcc-js/wasm") ||
-    modulePath.startsWith("@hpcc-js/wasm/")
-  ) {
-    return "graphviz-vendor";
-  }
-
-  if (
     isPackage("@xterm/xterm") ||
     isPackage("@xterm/addon-fit") ||
     isPackage("@xterm/addon-search")
@@ -110,7 +103,6 @@ function manualChunkForModule(id: string) {
 // react 与其它重型 vendor 优先级更高，先被捕获，不会再被 markdown 组吸收。
 const CHUNK_GROUPS = [
   { name: "react-vendor", priority: 100 },
-  { name: "graphviz-vendor", priority: 90 },
   { name: "pdf-vendor", priority: 90 },
   { name: "terminal-vendor", priority: 90 },
   { name: "echarts-vendor", priority: 80 },
@@ -244,7 +236,7 @@ export default defineConfig(async ({ mode }) => {
       manifest: true,
       sourcemap: mode !== "production",
       cssCodeSplit: false,
-      // 关闭自动 modulepreload，避免首页提前下载 Monaco/Graphviz 等重型功能包。
+      // 关闭自动 modulepreload，避免首页提前下载 Monaco/Xterm/ECharts 等重型功能包。
       // 动态 import 仍会在进入对应页面或组件时正常拉取依赖。
       modulePreload: false,
       // 分包策略
@@ -305,16 +297,8 @@ export default defineConfig(async ({ mode }) => {
       "process.env.REACT_APP_DEBUG_LOG": JSON.stringify(
         env.REACT_APP_DEBUG_LOG || env.VITE_DEBUG_LOG || ""
       ),
-      "process.env.REACT_APP_PYTHONLAB_RUNTIME": JSON.stringify(
-        env.REACT_APP_PYTHONLAB_RUNTIME || env.VITE_PYTHONLAB_RUNTIME || ""
-      ),
       "process.env.REACT_APP_PYODIDE_BASE_URL": JSON.stringify(
         env.REACT_APP_PYODIDE_BASE_URL || env.VITE_PYODIDE_BASE_URL || ""
-      ),
-      "process.env.REACT_APP_PYTHONLAB_DEBUG_FRONTEND_MODE": JSON.stringify(
-        env.REACT_APP_PYTHONLAB_DEBUG_FRONTEND_MODE ||
-          env.VITE_PYTHONLAB_DEBUG_FRONTEND_MODE ||
-          ""
       ),
     },
   };

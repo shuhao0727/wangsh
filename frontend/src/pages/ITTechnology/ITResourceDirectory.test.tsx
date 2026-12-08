@@ -105,7 +105,7 @@ describe('信息技术学习目录', () => {
     expect(screen.getByText('该分类暂无已启用的资源')).toBeInTheDocument();
     fireEvent.click(within(menu).getByRole('button', { name: /课堂工具\s*5/ }));
     const search = screen.getByRole('searchbox');
-    fireEvent.change(search, { target: { value: ' dap ' } });
+    fireEvent.change(search, { target: { value: ' 可视化 ' } });
     expect(screen.getByText('1 个入口')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Python 实验室' })).toBeInTheDocument();
     fireEvent.change(search, { target: { value: '智能体' } });

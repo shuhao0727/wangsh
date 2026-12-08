@@ -107,7 +107,7 @@ const BasicLayout: React.FC = () => {
 
 
   return (
-    <div className={cn("basic-layout", !location.pathname.startsWith("/it-technology/python-lab") && "ws-embedded-controls", isHomePage && "home-page")}>
+    <div className={cn("basic-layout ws-embedded-controls", isHomePage && "home-page")}>
       {/* 顶部导航栏 — C1 玉露清岚居中悬浮胶囊导航岛 */}
       <header className="top-header">
         <div className="top-header-inner">

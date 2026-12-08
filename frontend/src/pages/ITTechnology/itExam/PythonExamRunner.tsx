@@ -115,7 +115,7 @@ const PythonExamRunner: React.FC<PythonExamRunnerProps> = ({
     pendingCodeRef.current = script;
     if (!workerRef.current) {
       const worker = new Worker(
-        new URL("../../Admin/ITTechnology/pythonLab/workers/pyodideRunner.worker.ts", import.meta.url),
+        new URL("../../../lib/python/pyodide.worker.ts", import.meta.url),
         { type: "module" },
       );
       workerRef.current = worker;

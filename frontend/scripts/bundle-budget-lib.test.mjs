@@ -145,7 +145,7 @@ test("keeps heavy vendor chunks limited to Monaco and ECharts core packages", as
   // 重型分组优先级必须高于 markdown-vendor，否则依赖会被 markdown 组递归吸收。
   const markdown = groups.find((group) => group.name === "markdown-vendor");
   assert.ok(markdown, "markdown-vendor group must exist");
-  for (const name of ["react-vendor", "pdf-vendor", "graphviz-vendor", "terminal-vendor", "echarts-vendor"]) {
+  for (const name of ["react-vendor", "pdf-vendor", "terminal-vendor", "echarts-vendor"]) {
     const group = groups.find((item) => item.name === name);
     assert.ok(group, `${name} group must exist`);
     assert.ok(

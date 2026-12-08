@@ -17,7 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { showMessage } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { LazyMonacoPythonEditor } from "@/pages/Admin/ITTechnology/pythonLab/components/LazyMonacoPythonEditor";
+import { LazyMonacoPythonEditor } from "@/components/python/LazyMonacoPythonEditor";
 import { PyodideLabEngine, type EngineStatus } from "../lab/PyodideLabEngine";
 import { copyTextSafe } from "./clipboard";
 

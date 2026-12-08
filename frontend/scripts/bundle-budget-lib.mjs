@@ -5,7 +5,6 @@ import zlib from "node:zlib";
 const KEY_CHUNKS = {
   monaco: ["monaco", "editor.api2", "editor.worker"],
   echarts: ["echarts"],
-  graphviz: ["graphviz"],
   pyodide: ["pyodide"],
   xterm: ["terminal"],
   pdfjs: ["pdf", "pdf.worker"],

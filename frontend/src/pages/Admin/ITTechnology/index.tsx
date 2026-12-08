@@ -77,7 +77,7 @@ const appConfigs: AppConfig[] = [
   {
     key: "it_python_lab",
     title: "Python 实验室",
-    subtitle: "在线代码沙箱、DAP 调试与 AI 编程助手",
+    subtitle: "浏览器 Python 编程、可视化单步调试与 AI 助教",
     icon: <Code className="h-4 w-4" />,
     color: "var(--ws-color-success)",
     bg: "var(--ws-color-success-soft)",

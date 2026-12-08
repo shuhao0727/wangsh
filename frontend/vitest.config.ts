@@ -32,7 +32,7 @@ export default defineConfig({
       "src/pages/AIAgents/**/*.test.{ts,tsx}",
       "src/pages/Games/Knn/**/*.test.{ts,tsx}",
       "src/pages/Xbk/**/*.test.{ts,tsx}",
-      "src/pages/Admin/ITTechnology/pythonLab/**/*.test.{ts,tsx}",
+      "src/features/python-lab/**/*.test.{ts,tsx}",
       "src/pages/Admin/ITTechnology/DianmingManager.test.tsx",
       "src/pages/Admin/ITTechnology/itExam/**/*.test.{ts,tsx}",
       "src/pages/ITTechnology/**/*.test.{ts,tsx}",

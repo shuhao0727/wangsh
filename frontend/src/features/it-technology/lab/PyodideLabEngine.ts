@@ -113,7 +113,7 @@ export class PyodideLabEngine {
 
   private createWorker(): Worker {
     return new Worker(
-      new URL("../../../pages/Admin/ITTechnology/pythonLab/workers/pyodideRunner.worker.ts", import.meta.url),
+      new URL("../../../lib/python/pyodide.worker.ts", import.meta.url),
       { type: "module" },
     );
   }

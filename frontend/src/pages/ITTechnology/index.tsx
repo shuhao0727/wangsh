@@ -41,7 +41,7 @@ const APPS: DirectoryResource[] = [
   },
   {
     id: 'it_python_lab', flagKey: 'it_python_lab_enabled', group: 'tools',
-    title: 'Python 实验室', meta: '编程 · DAP 调试', icon: Code, href: '/it-technology/python-lab',
+    title: 'Python 实验室', meta: '在线编程 · 可视化单步调试', icon: Code, href: '/it-technology/python-lab',
   },
   {
     id: 'it_dianming', flagKey: 'it_dianming_enabled', group: 'tools',
