@@ -46,32 +46,6 @@ x-common-env: &common-env
   ALL_PROXY: ""
   NO_PROXY: "localhost,127.0.0.1,postgres,redis,backend"
 
-# 包含 common-env + PythonLab 环境变量的合并版本
-x-common-with-pythonlab-env: &common-with-pythonlab-env
-  <<: *common-env
-  PYTHONLAB_SANDBOX_IMAGE: ${PYTHONLAB_SANDBOX_IMAGE:-shuhao07/pythonlab-sandbox:${IMAGE_TAG:-2.4.2}}
-  PYTHONLAB_SANDBOX_PROVIDER: ${PYTHONLAB_SANDBOX_PROVIDER:-docker}
-  PYTHONLAB_DOCKER_RUNTIME: ${PYTHONLAB_DOCKER_RUNTIME:-runc}
-  PYTHONLAB_CONTAINER_NAMESPACE: ${PYTHONLAB_CONTAINER_NAMESPACE:-pythonlab}
-  PYTHONLAB_WORKSPACE_ROOT: ${PYTHONLAB_WORKSPACE_ROOT:-/tmp/pythonlab/workspaces}
-  PYTHONLAB_HOST_WORKSPACE_ROOT: ${PYTHONLAB_HOST_WORKSPACE_ROOT:-./data/pythonlab/workspaces}
-  PYTHONLAB_SESSION_TTL_SECONDS: ${PYTHONLAB_SESSION_TTL_SECONDS:-3600}
-  PYTHONLAB_UNATTACHED_TTL_SECONDS: ${PYTHONLAB_UNATTACHED_TTL_SECONDS:-600}
-  PYTHONLAB_MAX_SESSIONS_PER_USER: ${PYTHONLAB_MAX_SESSIONS_PER_USER:-5}
-  PYTHONLAB_DEBUGPY_PORT: ${PYTHONLAB_DEBUGPY_PORT:-5678}
-  PYTHONLAB_READINESS_TIMEOUT_SECONDS: ${PYTHONLAB_READINESS_TIMEOUT_SECONDS:-30}
-  PYTHONLAB_DEFAULT_CPU_QUOTA: ${PYTHONLAB_DEFAULT_CPU_QUOTA:-50000}
-  PYTHONLAB_DEFAULT_MEMORY_MB: ${PYTHONLAB_DEFAULT_MEMORY_MB:-128}
-  PYTHONLAB_WORKSPACE_DISK_QUOTA_MB: ${PYTHONLAB_WORKSPACE_DISK_QUOTA_MB:-512}
-  PYTHONLAB_CONTAINER_PIDS_LIMIT: ${PYTHONLAB_CONTAINER_PIDS_LIMIT:-128}
-  PYTHONLAB_LOG_MAX_SIZE: ${PYTHONLAB_LOG_MAX_SIZE:-10m}
-  PYTHONLAB_LOG_MAX_FILE: ${PYTHONLAB_LOG_MAX_FILE:-3}
-  PYTHONLAB_ORPHAN_CLEANUP_ENABLED: ${PYTHONLAB_ORPHAN_CLEANUP_ENABLED:-true}
-  PYTHONLAB_ORPHAN_CLEANUP_INTERVAL_SECONDS: ${PYTHONLAB_ORPHAN_CLEANUP_INTERVAL_SECONDS:-300}
-  PYTHONLAB_HEARTBEAT_TIMEOUT_SECONDS: ${PYTHONLAB_HEARTBEAT_TIMEOUT_SECONDS:-180}
-  PYTHONLAB_IDLE_TIMEOUT_SECONDS: ${PYTHONLAB_IDLE_TIMEOUT_SECONDS:-3600}
-  HOST_WORKSPACE_ROOT: "${HOST_WORKSPACE_ROOT:-}"
-
 x-depends-infra: &depends-infra
   postgres:
     condition: service_healthy
@@ -169,7 +143,7 @@ services:
         max-size: "10m"
         max-file: "3"
     environment:
-      <<: *common-with-pythonlab-env
+      <<: *common-env
       # SSE pub/sub 已支持 Redis 模式（多 worker 安全）
       # 如需禁用 Redis pub/sub 回退到进程内模式，设置 SSE_REDIS_PUBSUB_ENABLED=false
       SSE_REDIS_PUBSUB_ENABLED: ${SSE_REDIS_PUBSUB_ENABLED:-true}
@@ -210,22 +184,8 @@ services:
     volumes:
       - typst_pdfs:/app/data/typst_pdfs
       - uploads_data:/app/uploads
-      # ⚠️ 安全提醒：/var/run/docker.sock 赋予容器操控宿主机 Docker 的能力（等同于 root）。
-      # PythonLab 沙箱需要动态创建调试容器，因此必须挂载。
-      # 缓解措施：
-      #   1. 生产环境建议使用独立的 Docker-in-Docker (dind) 服务替代直接挂载 socket
-      #   2. 或在 Kubernetes 中使用 Pod API，避免暴露 Docker socket
-      #   3. 至少确保 backend 容器不暴露到公网，且代码中无命令注入漏洞
-      - /var/run/docker.sock:/var/run/docker.sock
-      - ${PYTHONLAB_HOST_WORKSPACE_ROOT:-./data/pythonlab/workspaces}:${PYTHONLAB_WORKSPACE_ROOT:-/tmp/pythonlab/workspaces}
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    group_add:
-      # 允许非 root 的 appuser 访问宿主机 Docker socket，用于 PythonLab 终端附着。
-      # Docker Desktop/部分部署环境会把 socket 映射为 root:root(0)，生产 Linux
-      # 常见为 root:docker(例如 984/999)，所以同时加入 0 和可覆盖的宿主 GID。
-      - "0"
-      - "${DOCKER_SOCK_GID:-984}"
     deploy:
       resources:
         limits:
@@ -265,7 +225,7 @@ services:
       TYPST_COMPILE_USE_CELERY: "true"
       TYPST_PDF_STORAGE_DIR: "/app/data/typst_pdfs"
       TYPST_STORE_PDF_IN_DB: "false"
-    command: [ "sh", "-c", "celery -A app.celery_app:celery worker -l INFO -Q typst -c ${TYPST_WORKER_CONCURRENCY:-1}" ]
+    command: [ "sh", "-c", "celery -A app.celery_app:celery worker -l INFO -Q typst,celery -c ${TYPST_WORKER_CONCURRENCY:-2} -B -s /tmp/celerybeat-schedule" ]
     healthcheck:
       test: [ "CMD-SHELL", "celery -A app.celery_app:celery inspect ping -d celery@$$HOSTNAME || exit 1" ]
       interval: 30s
@@ -280,80 +240,6 @@ services:
         limits:
           memory: 512M
           cpus: '1.0'
-
-  # 默认 celery 队列 worker：处理 PythonLab 任务和课堂结束后的 AI 分析。
-  pythonlab-worker:
-    platform: linux/amd64
-    build:
-      context: ./backend
-      dockerfile: Dockerfile.prod
-      target: pythonlab_worker_runtime
-      args:
-        PYTHON_IMAGE: ${PYTHON_IMAGE:-public.ecr.aws/docker/library/python:3.13-slim}
-        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple}
-        DEBIAN_MIRROR: ${DEBIAN_MIRROR:-https://mirrors.aliyun.com/debian}
-        DEBIAN_SECURITY_MIRROR: ${DEBIAN_SECURITY_MIRROR:-https://mirrors.aliyun.com/debian-security}
-    image: ${IMAGE_REPOSITORY_PREFIX:-shuhao07}/wangsh-pythonlab-worker:${IMAGE_TAG:-2.4.2}
-    container_name: wangsh-pythonlab-worker
-    labels:
-      <<: *wangsh-labels
-      wangsh.service: "pythonlab-worker"
-    restart: unless-stopped
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
-    depends_on:
-      <<: *depends-infra
-      backend:
-        condition: service_healthy
-    environment:
-      <<: *common-with-pythonlab-env
-      PYTHONPATH: "/app"
-    # 运行身份与 backend 一致（镜像里已是 appuser），不再用 user: "0:0" 提权；
-    # 访问宿主 docker.sock 靠补充组，见 DEPLOY.md「生产发布目录与运行身份」。
-    group_add:
-      - "0"
-      - "${DOCKER_SOCK_GID:-984}"
-    command: [ "sh", "-c", "celery -A app.celery_app:celery worker -l INFO -Q celery -c ${PYTHONLAB_WORKER_CONCURRENCY:-3} --include app.tasks.pythonlab -B" ]
-    healthcheck:
-      test: [ "CMD-SHELL", "celery -A app.celery_app:celery inspect ping -d celery@$$HOSTNAME || exit 1" ]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-    networks:
-      - wangsh-network
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock  # PythonLab 沙箱容器管理所需，安全风险见 backend 注释
-      - ${PYTHONLAB_HOST_WORKSPACE_ROOT:-./data/pythonlab/workspaces}:${PYTHONLAB_WORKSPACE_ROOT:-/tmp/pythonlab/workspaces}
-    deploy:
-      resources:
-        limits:
-          memory: 512M
-          cpus: '1.0'
-
-  pythonlab-sandbox:
-    platform: linux/amd64
-    build:
-      context: ./backend/docker/pythonlab-sandbox
-      args:
-        PYTHON_IMAGE: ${PYTHON_IMAGE:-public.ecr.aws/docker/library/python:3.13-slim}
-        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple}
-    image: ${PYTHONLAB_SANDBOX_IMAGE:-shuhao07/pythonlab-sandbox:${IMAGE_TAG:-2.4.2}}
-    container_name: wangsh-pythonlab-sandbox
-    labels:
-      <<: *wangsh-labels
-      wangsh.service: "pythonlab-sandbox"
-    restart: unless-stopped
-    command: [ "sh", "-lc", "sleep infinity" ]
-    networks:
-      - wangsh-network
-    deploy:
-      resources:
-        limits:
-          # 该占位服务仅用于镜像构建/预拉取；真实调试会话的资源限制由 backend 动态创建时决定。
-          memory: 128M
 
   frontend:
     platform: linux/amd64

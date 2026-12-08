@@ -326,48 +326,6 @@ def test_ai_chat_validates_messages_parameter(monkeypatch):
         assert "messages must be a list" in str(exc.detail)
 
 
-def test_generate_code_from_flow_validates_payload(monkeypatch):
-    """测试 generate_code_from_flow 验证 payload 参数"""
-    import app.api.pythonlab.flow.api as flow_api_module
-
-    async def fake_generate_code_from_flow_internal(flow_data, db):
-        return {"code": "generated code"}
-
-    monkeypatch.setattr(flow_api_module, "generate_code_from_flow_internal", fake_generate_code_from_flow_internal)
-
-    # 测试有效的 flow_data 参数
-    result = asyncio.run(flow_api.generate_code_from_flow(
-        {"flow": {"nodes": [], "edges": []}},
-        current_user={"id": 1, "role_code": "student"},
-        db=FakeOptimizeDb()
-    ))
-    assert result == {"code": "generated code"}
-
-    # 测试缺少 flow 参数
-    try:
-        asyncio.run(flow_api.generate_code_from_flow(
-            {},
-            current_user={"id": 1, "role_code": "student"},
-            db=FakeOptimizeDb()
-        ))
-        raise AssertionError("expected HTTPException")
-    except HTTPException as exc:
-        assert exc.status_code == 400
-        assert "flow 必须为 JSON 对象" in str(exc.detail)
-
-    # 测试 flow 参数不是字典
-    try:
-        asyncio.run(flow_api.generate_code_from_flow(
-            {"flow": "not a dict"},
-            current_user={"id": 1, "role_code": "student"},
-            db=FakeOptimizeDb()
-        ))
-        raise AssertionError("expected HTTPException")
-    except HTTPException as exc:
-        assert exc.status_code == 400
-        assert "flow 必须为 JSON 对象" in str(exc.detail)
-
-
 def test_test_agent_connection_calls_internal_function(monkeypatch):
     """测试 test_agent_connection 调用内部函数"""
     import app.api.pythonlab.flow.api as flow_api_module

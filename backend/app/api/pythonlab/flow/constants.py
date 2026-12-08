@@ -22,17 +22,6 @@ DEFAULT_OPTIMIZE_CODE_PROMPT: Final[str] = """你是一位资深 Python 代码�
 2. 不要输出解释、标题、前后缀、注释说明或 Markdown 代码块标记。
 3. 严格保持与输入代码语义一致。"""
 
-# 复杂度阈值
-COMPLEX_SPLIT_THRESHOLD: Final[int] = 2
-
-# 错误代码
-ERROR_CODES = {
-    "AST_TOO_LARGE": "E_AST_TOO_LARGE",
-    "PARSE_TIMEOUT": "E_PARSE_TIMEOUT",
-    "SYNTAX_ERROR": "E_SYNTAX",
-    "TRUNCATED_WARNING": "W_TRUNCATED",
-}
-
 # 状态常量
 OPTIMIZATION_STATUS = {
     "PENDING": "pending",
@@ -44,16 +33,4 @@ OPTIMIZATION_STATUS = {
 LOG_TYPES = {
     "CODE": "code",
     "FLOW": "flow",
-}
-
-# 边类型
-EDGE_KINDS = {
-    "NEXT": "Next",
-    "TRUE": "True",
-    "FALSE": "False",
-    "RETURN": "Return",
-    "BREAK": "Break",
-    "CONTINUE": "Continue",
-    "EXCEPT": "Except",
-    "FINALLY": "Finally",
 }

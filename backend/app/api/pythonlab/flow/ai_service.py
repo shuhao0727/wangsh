@@ -1,12 +1,11 @@
 """
 Flow AI 服务模块
 
-包含 AI 相关的服务函数，如代码优化、AI 对话、代码生成等。
+包含 AI 相关的服务函数，如代码优化、AI 对话、连通性测试等。
 """
 
 import asyncio
 import ast
-import json
 from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,7 +16,6 @@ from app.models.agents.optimization import OptimizeLog
 from app.services.agents.code_generator import code_generator_client
 
 from .constants import (
-    PROMPT_TEMPLATE_PATH,
     OPTIMIZE_CODE_TEMPLATE_PATH,
     DEFAULT_OPTIMIZE_CODE_PROMPT,
     OPTIMIZATION_STATUS,
@@ -222,60 +220,6 @@ async def ai_chat_internal(
         raise AIAgentError(result.get("error", "AI request failed"), error_type="REQUEST_FAILED")
 
     return {"message": result.get("message", "")}
-
-
-async def generate_code_from_flow_internal(
-    flow_data: Dict[str, Any],
-    db: AsyncSession
-) -> Dict[str, Any]:
-    """内部从流程图生成代码函数"""
-    # 获取智能体配置
-    api_url, api_key, model = await _get_agent_config(db)
-    if not api_url or not api_key:
-        raise AIAgentNotConfiguredError("AI Agent not configured")
-
-    # 读取提示词模板
-    prompt_template = ""
-    if PROMPT_TEMPLATE_PATH.exists():
-        try:
-            prompt_template = PROMPT_TEMPLATE_PATH.read_text(encoding="utf-8")
-        except Exception:
-            pass
-
-    # 构建消息
-    flow_json = json.dumps(flow_data, ensure_ascii=False, indent=2)
-    messages = [
-        {"role": "system", "content": prompt_template},
-        {"role": "user", "content": f"根据以下流程图生成 Python 代码：\n\n{flow_json}"},
-    ]
-
-    try:
-        # 调用 AI 智能体
-        result = await asyncio.wait_for(
-            code_generator_client.chat_completion(
-                messages=messages,
-                api_url=api_url,
-                api_key=api_key,
-                model=model
-            ),
-            timeout=30.0
-        )
-    except asyncio.TimeoutError:
-        raise AIAgentTimeoutError("AI request timed out")
-    except Exception as e:
-        raise AIAgentError(f"AI request failed: {e}", error_type="REQUEST_FAILED")
-
-    if not result.get("success"):
-        raise AIAgentError(result.get("error", "AI request failed"), error_type="REQUEST_FAILED")
-
-    # 处理 AI 响应
-    raw_response = result.get("message", "")
-    code = _normalize_optimized_python_code(raw_response)
-
-    if not code:
-        raise AIAgentError("AI returned empty code", error_type="EMPTY_RESPONSE")
-
-    return {"code": code}
 
 
 async def test_agent_connection_internal(

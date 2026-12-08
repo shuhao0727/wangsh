@@ -176,18 +176,13 @@ async def init_services():
 
 
 def start_background_tasks() -> "asyncio.Task[None] | None":
-    """启动后台定时任务（PythonLab 清理 + GitHub 同步）"""
-    if not bool(getattr(settings, "PYTHONLAB_ORPHAN_CLEANUP_ENABLED", True)):
-        return None
-
-    interval = int(getattr(settings, "PYTHONLAB_ORPHAN_CLEANUP_INTERVAL_SECONDS", 300) or 300)
+    """启动后台定时任务（GitHub 同步）"""
+    interval = 300
 
     async def loop():
         last_sync_ts = 0.0
         while True:
             try:
-                celery_app.send_task("app.tasks.pythonlab.cleanup_orphans")
-                celery_app.send_task("app.tasks.pythonlab.cleanup_stale_sessions")
                 async with AsyncSessionLocal() as db:
                     cfg = await get_or_create_sync_settings(db)
                     enabled = bool(cfg.enabled)  # type: ignore[arg-type]
@@ -198,8 +193,8 @@ def start_background_tasks() -> "asyncio.Task[None] | None":
                     celery_app.send_task("app.tasks.informatics_sync.sync_informatics_from_github")
                     last_sync_ts = now_ts
             except Exception:
-                logger.exception("定时清理/同步任务执行异常")
-            await asyncio.sleep(max(30, interval))
+                logger.exception("后台定时同步任务执行异常")
+            await asyncio.sleep(interval)
 
     return asyncio.create_task(loop())
 

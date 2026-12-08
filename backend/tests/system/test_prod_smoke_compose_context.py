@@ -23,18 +23,6 @@ group_smoke = importlib.util.module_from_spec(GROUP_SMOKE_SPEC)
 sys.modules[GROUP_SMOKE_SPEC.name] = group_smoke
 GROUP_SMOKE_SPEC.loader.exec_module(group_smoke)
 
-PHASEC_SOAK_PATH = (
-    Path(__file__).resolve().parents[2] / "scripts" / "soak_pythonlab_phasec.py"
-)
-PHASEC_SOAK_SPEC = importlib.util.spec_from_file_location(
-    "soak_pythonlab_phasec",
-    PHASEC_SOAK_PATH,
-)
-assert PHASEC_SOAK_SPEC and PHASEC_SOAK_SPEC.loader
-phasec_soak = importlib.util.module_from_spec(PHASEC_SOAK_SPEC)
-sys.modules[PHASEC_SOAK_SPEC.name] = phasec_soak
-PHASEC_SOAK_SPEC.loader.exec_module(phasec_soak)
-
 
 def test_compose_command_preserves_isolated_project_and_paths_with_spaces():
     config = {
@@ -212,12 +200,3 @@ def test_missing_ui_report_fails_the_ui_step_and_overall_status():
     assert step.status == "FAIL"
     assert step.fail_count == 1
     assert step.failures == ["ui report missing"]
-
-
-def test_phasec_soak_redacts_each_round_log_before_writing():
-    redacted = phasec_soak.redact_for_log(
-        "WebSocket failed: wss://example.test/ws?token=phasec-secret\n"
-    )
-
-    assert "phasec-secret" not in redacted
-    assert "token=<redacted>" in redacted

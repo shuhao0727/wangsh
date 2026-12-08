@@ -79,13 +79,11 @@ jobs:
           images=(
             wangsh-backend
             wangsh-typst-worker
-            wangsh-pythonlab-worker
-            pythonlab-sandbox
             wangsh-frontend
             wangsh-gateway
           )
           # 已发布的正式 tag 不可覆盖（覆盖后从 registry 回滚到该版本会拉到新镜像）。
-          # 放在构建前：版本号用错时尽早失败，不白跑六个镜像构建。
+          # 放在构建前：版本号用错时尽早失败，不白跑四个镜像构建。
           # 只有 registry 明确回答 not found 才继续；网络或鉴权失败同样中止，避免检查失效时照常覆盖。
           for image in "${images[@]}"; do
             ref="docker.io/shuhao07/${image}:${RELEASE_TAG}"
@@ -126,30 +124,6 @@ jobs:
           tags: |
             docker.io/shuhao07/wangsh-typst-worker:${{ env.STAGING_TAG }}
 
-      - name: build pythonlab-worker
-        uses: docker/build-push-action@v6
-        with:
-          context: ./backend
-          file: ./backend/Dockerfile.prod
-          target: pythonlab_worker_runtime
-          platforms: linux/amd64
-          push: true
-          build-args: |
-            PYTHON_IMAGE=docker.io/library/python:3.13-slim
-          tags: |
-            docker.io/shuhao07/wangsh-pythonlab-worker:${{ env.STAGING_TAG }}
-
-      - name: build pythonlab-sandbox
-        uses: docker/build-push-action@v6
-        with:
-          context: ./backend/docker/pythonlab-sandbox
-          platforms: linux/amd64
-          push: true
-          build-args: |
-            PYTHON_IMAGE=docker.io/library/python:3.13-slim
-          tags: |
-            docker.io/shuhao07/pythonlab-sandbox:${{ env.STAGING_TAG }}
-
       - name: build frontend
         uses: docker/build-push-action@v6
         with:
@@ -182,8 +156,6 @@ jobs:
           images=(
             wangsh-backend
             wangsh-typst-worker
-            wangsh-pythonlab-worker
-            pythonlab-sandbox
             wangsh-frontend
             wangsh-gateway
           )
@@ -196,8 +168,6 @@ jobs:
           images=(
             wangsh-backend
             wangsh-typst-worker
-            wangsh-pythonlab-worker
-            pythonlab-sandbox
             wangsh-frontend
             wangsh-gateway
           )
@@ -212,8 +182,6 @@ jobs:
           images=(
             wangsh-backend
             wangsh-typst-worker
-            wangsh-pythonlab-worker
-            pythonlab-sandbox
             wangsh-frontend
             wangsh-gateway
           )
@@ -255,8 +223,6 @@ jobs:
           images=(
             wangsh-backend
             wangsh-typst-worker
-            wangsh-pythonlab-worker
-            pythonlab-sandbox
             wangsh-frontend
             wangsh-gateway
           )

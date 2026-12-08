@@ -44,39 +44,37 @@ def test_pythonlab_v2_http_routes_registered(monkeypatch):
     route_map = _collect_http_route_map(app)
 
     expected = {
-        ("/api/v2/pythonlab/sessions", "POST"),
-        ("/api/v2/pythonlab/sessions", "GET"),
-        ("/api/v2/pythonlab/sessions/{session_id}", "GET"),
-        ("/api/v2/pythonlab/sessions/{session_id}/stop", "POST"),
-        ("/api/v2/pythonlab/sessions/cleanup", "POST"),
-        ("/api/v2/pythonlab/flow/parse", "POST"),
-        ("/api/v2/pythonlab/flow/generate_code", "POST"),
         ("/api/v2/pythonlab/flow/prompt_template", "GET"),
         ("/api/v2/pythonlab/flow/prompt_template", "POST"),
         ("/api/v2/pythonlab/flow/test_agent_connection", "POST"),
         ("/api/v2/pythonlab/ai/chat", "POST"),
-        ("/api/v2/pythonlab/syntax/check", "POST"),
-        ("/api/v2/pythonlab/cfg/parse", "POST"),
         ("/api/v2/pythonlab/optimize/code", "POST"),
         ("/api/v2/pythonlab/optimize/apply/{log_id}", "POST"),
         ("/api/v2/pythonlab/optimize/rollback/{log_id}", "GET"),
     }
 
-    missing = expected - route_map
-    assert not missing, f"missing v2 HTTP routes: {sorted(missing)}"
+    assert route_map == expected, f"unexpected v2 HTTP route diff: missing={sorted(expected - route_map)}, extra={sorted(route_map - expected)}"
 
 
-def test_pythonlab_v2_websocket_routes_registered(monkeypatch):
+def test_pythonlab_v2_websocket_and_sandbox_routes_removed(monkeypatch):
     app = _load_app(monkeypatch)
     paths = _collect_route_paths(app)
 
-    expected = {
+    retired = {
+        "/api/v2/pythonlab/sessions",
+        "/api/v2/pythonlab/sessions/{session_id}",
+        "/api/v2/pythonlab/sessions/{session_id}/stop",
+        "/api/v2/pythonlab/sessions/cleanup",
         "/api/v2/pythonlab/sessions/{session_id}/ws",
         "/api/v2/pythonlab/sessions/{session_id}/terminal",
+        "/api/v2/pythonlab/syntax/check",
+        "/api/v2/pythonlab/cfg/parse",
+        "/api/v2/pythonlab/flow/parse",
+        "/api/v2/pythonlab/flow/generate_code",
     }
 
-    missing = expected - paths
-    assert not missing, f"missing v2 websocket routes: {sorted(missing)}"
+    present = retired & paths
+    assert not present, f"retired v2 routes still registered: {sorted(present)}"
 
 
 def test_pythonlab_v1_debug_routes_removed(monkeypatch):

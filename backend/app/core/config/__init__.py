@@ -5,7 +5,6 @@
   _base.py       — 项目信息、服务器、部署、前端、调试、时区
   _security.py   — 密钥、JWT、CORS、超级管理员、会话/IP
   _database.py   — PostgreSQL、Redis、Celery、向量数据库
-  _pythonlab.py  — PythonLab 沙箱调试环境
   _services.py   — AI 智能体、HTTPX、文章缓存、Typst、GitHub 同步、SSE
 """
 
@@ -16,7 +15,6 @@ from pydantic import model_validator
 from app.core.config._base import BaseSettingsMixin, PROJECT_ROOT
 from app.core.config._security import SecuritySettingsMixin
 from app.core.config._database import DatabaseSettingsMixin
-from app.core.config._pythonlab import PythonLabSettingsMixin
 from app.core.config._services import ServicesSettingsMixin
 
 
@@ -50,7 +48,6 @@ class Settings(
     BaseSettingsMixin,
     SecuritySettingsMixin,
     DatabaseSettingsMixin,
-    PythonLabSettingsMixin,
     ServicesSettingsMixin,
     BaseSettings,
 ):
@@ -104,11 +101,6 @@ class Settings(
             self.DEPLOYMENT_ENV,
             self.DEBUG,
         )
-        if not (self.DAP_HOST_IP or "").strip():
-            if self.DEPLOYMENT_ENV == "docker" or os.path.exists("/.dockerenv"):
-                self.DAP_HOST_IP = "host.docker.internal"
-            else:
-                self.DAP_HOST_IP = "127.0.0.1"
         return self
 
     model_config = SettingsConfigDict(

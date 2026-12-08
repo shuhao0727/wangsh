@@ -18,7 +18,6 @@ from app.api.pythonlab.constants import (
     MAX_CODE_SIZE_BYTES,
 )
 
-from .builder import parse_flow_internal
 from .constants import (
     PROMPT_TEMPLATE_PATH,
     MAX_TEMPLATE_SIZE,
@@ -32,7 +31,6 @@ from .exceptions import (
 
 from .ai_service import (
     ai_chat_internal,
-    generate_code_from_flow_internal,
     optimize_code_internal,
     test_agent_connection_internal,
 )
@@ -154,28 +152,6 @@ async def ai_chat(
     return await ai_chat_internal(messages, db)
 
 
-@router.post("/flow/generate_code")
-async def generate_code_from_flow(
-    payload: Dict[str, Any],
-    current_user: Dict[str, Any] = Depends(require_user),
-    db: AsyncSession = Depends(get_db)
-):
-    """
-    使用 AI 智能体根据流程图生成 Python 代码
-    """
-    flow_json = payload.get("flow")
-    if not isinstance(flow_json, dict):
-        raise ValidationError("flow 必须为 JSON 对象", field="flow")
-    try:
-        flow_bytes = len(json.dumps(flow_json, ensure_ascii=False).encode("utf-8"))
-    except (TypeError, ValueError):
-        raise ValidationError("flow 必须可序列化为 JSON", field="flow")
-    if flow_bytes > MAX_AI_PAYLOAD_BYTES:
-        raise SizeLimitError("flow 过大", limit=MAX_AI_PAYLOAD_BYTES)
-
-    return await generate_code_from_flow_internal(flow_json, db)
-
-
 @router.post("/flow/test_agent_connection")
 async def test_agent_connection(
     payload: Dict[str, Any],
@@ -211,23 +187,3 @@ async def test_agent_connection(
         raise ValidationError("model name too long", field="model")
 
     return await test_agent_connection_internal(api_url, api_key, model)
-
-
-@router.post("/flow/parse")
-async def parse_flow(payload: Dict[str, Any], current_user: Dict[str, Any] = Depends(require_user)):
-    """
-    解析代码生成流程图
-    """
-    user_id = int(current_user.get("id") or 0)
-    code = payload.get("code")
-    if not isinstance(code, str):
-        raise ValidationError("code 必须为字符串", field="code")
-
-    if len(code.encode("utf-8")) > MAX_CODE_SIZE_BYTES:
-        raise SizeLimitError("code 过大", limit=MAX_CODE_SIZE_BYTES)
-
-    options = payload.get("options")
-    if not isinstance(options, dict):
-        options = {}
-
-    return await parse_flow_internal(code, options, user_id)

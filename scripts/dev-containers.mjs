@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 export const FAILURE_MESSAGE = "Development container ownership check failed; no containers were modified.";
 const DEV_COMPOSE = "docker-compose.dev.yml";
-const LEGACY_NAMES = ["wangsh-caddy", "wangsh-pythonlab-sandbox"];
+const LEGACY_NAMES = ["wangsh-caddy", "wangsh-pythonlab-sandbox", "wangsh-pythonlab-worker"];
 const LOCAL_CONTEXTS = new Set(["default", "desktop-linux"]);
 const FULL_ID = /^[a-f0-9]{64}$/;
 const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;

@@ -699,7 +699,7 @@ def collect_service_logs(
     sensitive_values: list[str] | None = None,
 ) -> list[str]:
     collected: list[str] = []
-    for service in ["gateway", "backend", "frontend", "pythonlab-worker", "typst-worker"]:
+    for service in ["gateway", "backend", "frontend", "typst-worker"]:
         path = SERVICE_LOG_DIR / f"{service}.log"
         command = compose_command(
             config,
@@ -905,43 +905,6 @@ def main() -> int:
             "modules": ["informatics"],
             "command": [str(VENV_PYTHON), "backend/scripts/smoke_typst_pipeline.py"],
             "env": {**common_env, "USE_BEARER": "true"},
-            "login_heavy": True,
-        },
-        {
-            "name": "pythonlab-owner-concurrency",
-            "kind": "async/worker flows",
-            "modules": ["debug/pythonlab"],
-            "command": [str(VENV_PYTHON), "backend/scripts/smoke_pythonlab_ws_owner_concurrency.py"],
-            "env": {
-                **common_env,
-                "PYTHONLAB_SMOKE_USERNAME": admin_username,
-                "PYTHONLAB_SMOKE_PASSWORD": admin_password,
-            },
-            "login_heavy": True,
-        },
-        {
-            "name": "pythonlab-dap-step-watch",
-            "kind": "async/worker flows",
-            "modules": ["debug/pythonlab"],
-            "command": [str(VENV_PYTHON), "backend/scripts/smoke_pythonlab_dap_step_watch_soak.py"],
-            "env": {
-                **common_env,
-                "PYTHONLAB_SMOKE_USERNAME": admin_username,
-                "PYTHONLAB_SMOKE_PASSWORD": admin_password,
-                "ROUNDS": "3",
-            },
-            "login_heavy": True,
-        },
-        {
-            "name": "pythonlab-print-visibility",
-            "kind": "async/worker flows",
-            "modules": ["debug/pythonlab"],
-            "command": [str(VENV_PYTHON), "backend/scripts/smoke_pythonlab_print_visibility_probe.py"],
-            "env": {
-                **common_env,
-                "PYTHONLAB_SMOKE_USERNAME": admin_username,
-                "PYTHONLAB_SMOKE_PASSWORD": admin_password,
-            },
             "login_heavy": True,
         },
         {

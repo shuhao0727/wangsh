@@ -24,8 +24,6 @@ const driftVersionB = `${sourceVersion}-drift-b`;
 const requiredReleaseImages = [
   "wangsh-backend",
   "wangsh-typst-worker",
-  "wangsh-pythonlab-worker",
-  "pythonlab-sandbox",
   "wangsh-frontend",
   "wangsh-gateway",
 ];
@@ -38,7 +36,6 @@ const detailedHealthContainerServices = [
   "frontend",
   "gateway",
   "typst-worker",
-  "pythonlab-worker",
 ];
 
 function writeExecutable(path, contents) {
@@ -65,8 +62,6 @@ function runDeployWithFakeDocker({
     [
       `shuhao07/wangsh-backend:${sourceVersion}`,
       `shuhao07/wangsh-typst-worker:${sourceVersion}`,
-      `shuhao07/wangsh-pythonlab-worker:${sourceVersion}`,
-      `shuhao07/pythonlab-sandbox:${sourceVersion}`,
       `shuhao07/wangsh-frontend:${sourceVersion}`,
       `shuhao07/wangsh-gateway:${sourceVersion}`,
     ];
@@ -77,9 +72,7 @@ function runDeployWithFakeDocker({
     IMAGE_REPOSITORY_PREFIX: "shuhao07",
     IMAGE_NAME_BACKEND: "wangsh-backend",
     IMAGE_NAME_WORKER: "wangsh-typst-worker",
-    IMAGE_NAME_PYTHONLAB_WORKER: "wangsh-pythonlab-worker",
     IMAGE_NAME_GATEWAY: "wangsh-gateway",
-    PYTHONLAB_SANDBOX_IMAGE: `shuhao07/pythonlab-sandbox:${sourceVersion}`,
     ...envOverrides,
   };
 
@@ -430,7 +423,7 @@ function runRollback({
   noBackup = false,
   restartStatus = 0,
   rollbackOptions = [],
-  runningWriteServices = ["backend", "typst-worker", "pythonlab-worker"],
+  runningWriteServices = ["backend", "typst-worker"],
   stopStatus = 0,
 } = {}) {
   const directory = mkdtempSync(join(tmpdir(), "wangsh-rollback-contract-"));
@@ -480,13 +473,13 @@ if [[ "$*" == *" alembic history" ]]; then
   echo "target_revision -> parent_revision"
   exit 0
 fi
-if [[ "$*" == *" ps --status running --services backend typst-worker pythonlab-worker" ]]; then
+if [[ "$*" == *" ps --status running --services backend typst-worker" ]]; then
   cat <<'EOF'
 ${runningWriteServices.join("\n")}
 EOF
   exit 0
 fi
-if [[ "$*" == *" stop backend typst-worker pythonlab-worker" ]]; then
+if [[ "$*" == *" stop backend typst-worker" ]]; then
   exit ${stopStatus}
 fi
 if [[ "$*" == *" start "* ]]; then
@@ -699,18 +692,18 @@ test("local production simulation uses local images and can smoke with guarantee
   assert.match(deploy, /require_volume_deletion_confirmation/);
   assert.match(deploy, /COMPOSE_PROJECT_NAME:-\}" = "wangsh_sim"/);
   assert.match(deploy, /ALLOW_VOLUME_DELETION/);
-  assert.match(simulateBody, /docker ps -aq --filter "name=\^\/\$\{sim_namespace\}_"/);
-  assert.match(simulateBody, /docker rm -f/);
+  assert.match(simulateBody, /prepare-production-simulation\.py \\\s*\n\s*--port "\$\{sim_web_port\}"/);
   assert.match(simulateBody, /sim_lock_dir/);
   assert.match(simulateBody, /mkdir "\$\{sim_lock_dir\}"/);
   assert.match(simulateBody, /another production simulation is already running/);
   assert.match(simulateBody, /rm -rf -- "\$\{sim_lock_dir\}"/);
 });
 
-test("production compose isolates Redis and PythonLab runtime resources", () => {
+test("production compose isolates Redis and retires PythonLab sandbox socket", () => {
   const compose = read("docker-compose.yml");
   const devCompose = read("docker-compose.dev.yml");
   const redisBody = compose.match(/^  redis:\n    image: redis:7-alpine\n([\s\S]*?)^  backend:/m)?.[1] ?? "";
+  const typstWorkerBody = composeServiceBody("docker-compose.yml", "typst-worker");
 
   assert.doesNotMatch(redisBody, /container_name:/);
   // REDIS_HOST 用显式容器名 wangsh-redis-1，而不是短名 redis。
@@ -722,29 +715,21 @@ test("production compose isolates Redis and PythonLab runtime resources", () => 
   // 导致 backend 报 Authentication required、健康检查变 degraded。
   // 因此现在要求默认值用显式容器名，并禁止默认值回退到短名——方向与旧断言相反。
   // 同时保留 ${REDIS_HOST:-...} 的可覆盖形式：simulate / deploy-local 用其它
-  // COMPOSE_PROJECT 时容器名不同，硬编码会让它们解析失败。
+  // COMPOSE_PROJECT 时容器名不同，硬编码会让它们解析失败。默认值保持生产行为不变。
   assert.match(compose, /^\s{2}REDIS_HOST: \$\{REDIS_HOST:-wangsh-redis-1\}$/m);
   assert.doesNotMatch(compose, /^\s{2}REDIS_HOST: \$\{REDIS_HOST:-redis\}$/m);
   assert.doesNotMatch(compose, /^\s{2}REDIS_HOST: redis$/m);
   assert.match(devCompose, /container_name:\s*wangsh-redis/);
-  assert.match(
-    compose,
-    /^\s{2}PYTHONLAB_CONTAINER_NAMESPACE: \$\{PYTHONLAB_CONTAINER_NAMESPACE:-pythonlab\}$/m,
-  );
-  assert.equal(
-    (
-      compose.match(
-        /\$\{PYTHONLAB_HOST_WORKSPACE_ROOT:-\.\/data\/pythonlab\/workspaces\}:\$\{PYTHONLAB_WORKSPACE_ROOT:-\/tmp\/pythonlab\/workspaces\}/g,
-      ) ?? []
-    ).length,
-    2,
-  );
+  assert.doesNotMatch(compose, /pythonlab-worker|pythonlab-sandbox|docker\.sock|PYTHONLAB_HOST_WORKSPACE_ROOT/);
+  assert.doesNotMatch(devCompose, /pythonlab-worker|docker\.sock|\/tmp\/pythonlab\/workspaces/);
+  assert.match(typstWorkerBody, /-Q typst,celery/);
+  assert.match(typstWorkerBody, /\s-B(?:\s|"|$)/);
 });
 
 test("Compose passes the configured application timezone to backend services", () => {
   const compose = read("docker-compose.yml");
   const devCompose = read("docker-compose.dev.yml");
-  const applicationServices = ["backend", "typst-worker", "pythonlab-worker"];
+  const applicationServices = ["backend", "typst-worker"];
   const timezoneDefault = "\\$\\{TIMEZONE:-Asia/Shanghai\\}";
 
   assert.match(
@@ -752,10 +737,6 @@ test("Compose passes the configured application timezone to backend services", (
     new RegExp(`^  TIMEZONE: ${timezoneDefault}$`, "m"),
   );
   assert.match(compose, new RegExp(`^  TZ: ${timezoneDefault}$`, "m"));
-  assert.match(
-    compose,
-    /^x-common-with-pythonlab-env: &common-with-pythonlab-env\n  <<: \*common-env$/m,
-  );
 
   for (const service of applicationServices) {
     const productionBody = composeServiceBody("docker-compose.yml", service);
@@ -763,7 +744,7 @@ test("Compose passes the configured application timezone to backend services", (
 
     assert.match(
       productionBody,
-      /^\s+<<: \*common(?:-with-pythonlab)?-env$/m,
+      /^\s+<<: \*common-env$/m,
       `production ${service} must inherit the application timezone`,
     );
     assert.match(
@@ -844,29 +825,20 @@ test("production simulation enrolls synthetic auth authority before smoke", () =
   );
 });
 
-test("production simulation overrides parent variables and owns isolated workspaces", () => {
+test("production simulation overrides parent variables and isolates resources", () => {
   const deploy = read("scripts/deploy.sh");
   const simulateBody =
     deploy.match(/\n\s*simulate\)([\s\S]*?)\n\s*;;/)?.[1] ?? "";
 
   assert.match(simulateBody, /sim_project="wangsh_sim"/);
   assert.doesNotMatch(simulateBody, /sim_project="\$\{COMPOSE_PROJECT_NAME/);
-  assert.match(simulateBody, /data\/pythonlab\/simulations/);
-  assert.match(simulateBody, /mktemp -d/);
-  assert.match(simulateBody, /PYTHONLAB_WORKSPACE_ROOT=\/tmp\/pythonlab\/workspaces/);
-  assert.match(simulateBody, /HOST_WORKSPACE_ROOT=\$\{sim_workspace_dir\}/);
-  assert.match(simulateBody, /PYTHONLAB_HOST_WORKSPACE_ROOT=\$\{sim_workspace_dir\}/);
-  assert.match(simulateBody, /sim_namespace="wangsh_sim"/);
-  assert.match(simulateBody, /PYTHONLAB_CONTAINER_NAMESPACE="\$\{sim_namespace\}"/);
   for (const key of [
     "COMPOSE_PROJECT_NAME",
     "APP_VERSION",
     "IMAGE_TAG",
     "REACT_APP_VERSION",
     "IMAGE_REPOSITORY_PREFIX",
-    "PYTHONLAB_SANDBOX_IMAGE",
     "WEB_PORT",
-    "PYTHONLAB_CONTAINER_NAMESPACE",
   ]) {
     assert.match(simulateBody, new RegExp(`${key}=`), `simulation must override ${key}`);
   }
@@ -893,7 +865,6 @@ test("production simulation overrides parent variables and owns isolated workspa
   assert.match(simulateBody, /cleanup_rc/);
   assert.doesNotMatch(simulateBody, /down-v \|\| true/);
   assert.match(simulateBody, /exit "\$\{cleanup_rc\}"/);
-  assert.doesNotMatch(simulateBody, /rm -rf[^\n]*data\/pythonlab\/workspaces/);
 });
 
 test("prod-smoke only trusts the exact simulation project on a loopback origin", () => {
@@ -920,11 +891,9 @@ test("prod-smoke only trusts the exact simulation project on a loopback origin",
   assert.equal(result.status, 0, result.stderr || result.stdout);
 });
 
-test("prod smoke passes PythonLab credentials by contract and redacts recorded commands", () => {
+test("prod smoke redacts recorded commands and protects target", () => {
   const runner = read("scripts/prod-smoke/run.py");
 
-  assert.equal((runner.match(/"PYTHONLAB_SMOKE_USERNAME": admin_username/g) ?? []).length, 3);
-  assert.equal((runner.match(/"PYTHONLAB_SMOKE_PASSWORD": admin_password/g) ?? []).length, 3);
   assert.doesNotMatch(runner, /"--password",\s*\n\s*admin_password/);
   assert.match(runner, /def redact_command\(/);
   assert.match(runner, /command=redact_command\(command/);
@@ -943,48 +912,6 @@ test("prod smoke passes PythonLab credentials by contract and redacts recorded c
   );
   assert.match(runner, /PROD_SMOKE_ALLOW_LIVE/);
   assert.match(runner, /isolated_project/);
-});
-
-test("PythonLab PR browser smoke passes credentials through environment only", () => {
-  const workflow = read(".github/workflows/pythonlab-pr-runtime.yml");
-
-  assert.match(workflow, /ADMIN_PASSWORD:\s*\$\{\{\s*env\.PYTHONLAB_SMOKE_PASSWORD\s*\}\}/);
-  assert.doesNotMatch(workflow, /--password\s+["']?\$PYTHONLAB_SMOKE_PASSWORD/);
-});
-
-test("PythonLab PR runtime streams smoke output through the redacting executor", () => {
-  const prRuntime = read(".github/workflows/pythonlab-pr-runtime.yml");
-
-  assert.match(
-    prRuntime,
-    /python \.\.\/scripts\/prod-smoke\/redact_exec\.py --\s*\\\s*\n\s*node scripts\/pythonlab-debug-smoke\.mjs/,
-  );
-  for (const script of [
-    "smoke_pythonlab_ws_owner_concurrency.py",
-    "smoke_pythonlab_print_visibility_probe.py",
-    "soak_pythonlab_phasec.py",
-  ]) {
-    assert.match(
-      prRuntime,
-      new RegExp(
-        `python scripts/prod-smoke/redact_exec\\.py --\\s*\\\\\\s*\\n\\s*python backend/scripts/${script.replaceAll(".", "\\.")}`,
-      ),
-    );
-  }
-});
-
-test("PythonLab PR failure logs are redacted before publishing", () => {
-  const workflow = read(".github/workflows/pythonlab-pr-runtime.yml");
-
-  assert.match(workflow, /python scripts\/prod-smoke\/redact\.py --tail 200/);
-  assert.doesNotMatch(
-    workflow,
-    /tail -n 200 "\$log_file" >> "\$GITHUB_STEP_SUMMARY"/,
-  );
-  assert.doesNotMatch(
-    workflow,
-    /tail -n 200 \/tmp\/pythonlab-frontend\.log >> "\$GITHUB_STEP_SUMMARY"/,
-  );
 });
 
 test("prod-smoke redactor tails logs and removes token-shaped secrets", () => {
@@ -1306,11 +1233,11 @@ test("backend production builds use configurable Debian mirrors", () => {
   );
   assert.match(
     dockerfile,
-    /sed -i[\s\S]*DEBIAN_MIRROR[\s\S]*DEBIAN_SECURITY_MIRROR[\s\S]*debian\.sources/,
+    /sed -i[\s\S]*DEBIAN_SECURITY_MIRROR[\s\S]*DEBIAN_MIRROR[\s\S]*debian\.sources/,
   );
   assert.equal(
     (compose.match(/DEBIAN_MIRROR: \$\{DEBIAN_MIRROR:-https:\/\/mirrors\.aliyun\.com\/debian\}/g) ?? []).length,
-    3,
+    2,
   );
   assert.equal(
     (
@@ -1318,7 +1245,7 @@ test("backend production builds use configurable Debian mirrors", () => {
         /DEBIAN_SECURITY_MIRROR: \$\{DEBIAN_SECURITY_MIRROR:-https:\/\/mirrors\.aliyun\.com\/debian-security\}/g,
       ) ?? []
     ).length,
-    3,
+    2,
   );
   assert.match(envExample, /^DEBIAN_MIRROR=https:\/\/mirrors\.aliyun\.com\/debian$/m);
   assert.match(
@@ -1376,7 +1303,7 @@ test("verify-release-set rejects missing, duplicate, or tag-mismatched release r
   });
 
   assert.notEqual(missing.status, 0);
-  assert.match(`${missing.stderr}${missing.stdout}`, /six|required|missing/i);
+  assert.match(`${missing.stderr}${missing.stdout}`, /four|required|missing/i);
   assert.notEqual(duplicate.status, 0);
   assert.match(`${duplicate.stderr}${duplicate.stdout}`, /duplicate/i);
   assert.notEqual(tagMismatch.status, 0);
@@ -1389,8 +1316,6 @@ test("verify-release-set rejects compose reference and registry digest drift", (
     composeImages: [
       "shuhao07/wangsh-backend:1.5.9",
       "shuhao07/wangsh-typst-worker:1.6.0",
-      "shuhao07/wangsh-pythonlab-worker:1.6.0",
-      "shuhao07/pythonlab-sandbox:1.6.0",
       "shuhao07/wangsh-frontend:1.6.0",
       "shuhao07/wangsh-gateway:1.6.0",
     ],
@@ -1465,159 +1390,10 @@ test("pull-up only pulls release services and starts without implicit pulls", ()
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.match(
     result.dockerLog,
-    / pull backend typst-worker pythonlab-worker pythonlab-sandbox frontend gateway/,
+    / pull backend typst-worker frontend gateway/,
   );
   assert.doesNotMatch(result.dockerLog, /pull.*(?:postgres|redis)/);
-  assert.match(result.dockerLog, / up -d --no-build --pull never --no-deps backend typst-worker pythonlab-worker pythonlab-sandbox frontend gateway/);
-});
-
-test("PythonLab PR wrappers execute the checked-out PR runtime", () => {
-  const ownerGate = read(".github/workflows/pr-pythonlab-owner-gate.yml");
-  const phasecGate = read(".github/workflows/pr-pythonlab-phasec-gate.yml");
-
-  assert.match(ownerGate, /uses:\s*\.\/\.github\/workflows\/pythonlab-pr-runtime\.yml/);
-  assert.match(ownerGate, /mode:\s*owner/);
-  assert.match(phasecGate, /uses:\s*\.\/\.github\/workflows\/pythonlab-pr-runtime\.yml/);
-  assert.match(phasecGate, /mode:\s*phasec/);
-  assert.doesNotMatch(ownerGate, /head\.repo\.fork/);
-  assert.doesNotMatch(phasecGate, /head\.repo\.fork/);
-  assert.doesNotMatch(ownerGate, /-\s*"frontend\/src\/\*\*"/);
-  assert.doesNotMatch(phasecGate, /-\s*"frontend\/src\/\*\*"/);
-  assert.match(ownerGate, /frontend\/src\/lib\/monacoWorkers\.ts/);
-  assert.match(phasecGate, /frontend\/src\/lib\/monacoWorkers\.ts/);
-});
-
-test("PythonLab PR runtime enrolls durable auth before starting the runtime", () => {
-  const workflow = read(".github/workflows/pythonlab-pr-runtime.yml");
-  const migrateMarker = "- name: migrate current PR database";
-  const enrollmentMarker =
-    "- name: enroll auth authority gate (CI synthetic database)";
-  const startMarker = "- name: start current PR backend and worker";
-  const migrateIndex = workflow.indexOf(migrateMarker);
-  const enrollmentIndex = workflow.indexOf(enrollmentMarker);
-  const startIndex = workflow.indexOf(startMarker);
-
-  assert.ok(migrateIndex >= 0, "missing PythonLab migration step");
-  assert.ok(
-    enrollmentIndex > migrateIndex,
-    "auth authority enrollment must run after migration",
-  );
-  assert.ok(
-    startIndex > enrollmentIndex,
-    "backend and worker must start after auth authority enrollment",
-  );
-
-  const enrollmentStep = workflow.slice(enrollmentIndex, startIndex);
-  assert.match(
-    enrollmentStep,
-    /from app\.services\.auth import bootstrap_durable_auth_authority/,
-  );
-  assert.match(
-    enrollmentStep,
-    /bootstrap_durable_auth_authority\(\s*db,\s*legacy_writers_stopped=True\s*\)/,
-  );
-
-  const sessionPattern =
-    /async with async_sessionmaker\(engine, expire_on_commit=False\)\(\) as db:/g;
-  const sessions = [...enrollmentStep.matchAll(sessionPattern)];
-  assert.equal(
-    sessions.length,
-    2,
-    "enrollment and ready verification must use separate sessions",
-  );
-
-  const bootstrapIndex = enrollmentStep.indexOf(
-    "result = await bootstrap_durable_auth_authority(",
-  );
-  const readyQueryIndex = enrollmentStep.indexOf(
-    'text("SELECT ready FROM auth_authority WHERE id = 1")',
-  );
-  assert.ok(sessions[0].index < bootstrapIndex);
-  assert.ok(
-    sessions[1].index > bootstrapIndex,
-    "ready verification must open a new session after enrollment",
-  );
-  assert.ok(
-    readyQueryIndex > sessions[1].index,
-    "the independent verification session must query ready",
-  );
-  assert.match(
-    enrollmentStep,
-    /if ready is not True:\s*\n\s*raise SystemExit\(/,
-  );
-});
-
-test("PythonLab PR runtime provisions, verifies, and cleans local dependencies", () => {
-  const workflow = read(".github/workflows/pythonlab-pr-runtime.yml");
-
-  assert.match(
-    workflow,
-    /^  current-pr-runtime:\n    runs-on:\s*ubuntu-24\.04$/m,
-    "the locked Playwright Chromium needs a supported Ubuntu runner",
-  );
-
-  for (const required of [
-    "postgres:",
-    "redis:",
-    "build PythonLab sandbox",
-    "start current PR backend and worker",
-    "wait for current PR runtime",
-    "(cd backend && celery",
-    "API_URL: http://127.0.0.1:8000",
-    "if: ${{ always() }}",
-    "cleanup current PR runtime",
-    "setup-node@v4",
-    "npm ci",
-    "Install Playwright Chromium",
-    "pythonlab-debug-smoke.mjs",
-    "--scenario debug-happy-path",
-    "--scenario debug-multi-breakpoint-continue-to-end",
-    "pointer",
-  ]) {
-    assert.ok(workflow.includes(required), `missing workflow contract: ${required}`);
-  }
-  assert.doesNotMatch(workflow, /secrets:\s*[\s\S]*PYTHONLAB_SMOKE_PASSWORD/);
-  const secretKey = workflow.match(/SECRET_KEY:\s*(\S+)/)?.[1] ?? "";
-  assert.ok(secretKey.length >= 32, "PythonLab CI SECRET_KEY must be at least 32 characters");
-
-  const steps = [
-    "setup-node@v4",
-    "npm ci",
-    "Install Playwright Chromium",
-    "start current PR Vite",
-    "wait for current PR frontend",
-    "run frontend PythonLab pointer-click smoke",
-    "--scenario debug-happy-path",
-    "--scenario debug-multi-breakpoint-continue-to-end",
-    "cleanup current PR runtime",
-  ].map((marker) => workflow.indexOf(marker));
-  for (let index = 1; index < steps.length; index += 1) {
-    assert.ok(
-      steps[index - 1] >= 0 && steps[index] > steps[index - 1],
-      `PythonLab frontend execution chain is out of order near ${index}`,
-    );
-  }
-  assert.match(workflow, /npm run dev -- --host 127\.0\.0\.1 --port 6608/);
-  assert.match(workflow, /--base-url http:\/\/127\.0\.0\.1:6608/);
-});
-
-test("PythonLab PR gates rerun when smoke predicates or redaction changes", () => {
-  for (const workflow of [
-    read(".github/workflows/pr-pythonlab-owner-gate.yml"),
-    read(".github/workflows/pr-pythonlab-phasec-gate.yml"),
-  ]) {
-    assert.match(workflow, /scripts\/prod-smoke\/\*\*/);
-    assert.ok(workflow.includes('"frontend/scripts/pythonlab-smoke-contracts*.mjs"'));
-  }
-});
-
-test("Phase C soak redacts every per-round log before writing it", () => {
-  const soak = read("backend/scripts/soak_pythonlab_phasec.py");
-
-  assert.match(soak, /REDACTOR_PATH/);
-  assert.match(soak, /redact_for_log\(output\)/);
-  assert.match(soak, /redacted_output/);
-  assert.doesNotMatch(soak, /log_path\.write_text\(output,/);
+  assert.match(result.dockerLog, / up -d --no-build --pull never --no-deps backend typst-worker frontend gateway/);
 });
 
 test("CI runs repository governance gates", () => {
@@ -1744,7 +1520,6 @@ test("manual health and Typst smoke defaults match the production gateway", () =
   assert.match(healthCheck, /\[\[ "\$frontend_status" != "ok" \]\]/);
   assert.match(healthCheck, /\[\[ "\$gateway_status" != "ok" \]\]/);
   assert.match(healthCheck, /\[\[ "\$typst_status" != "ok" \]\]/);
-  assert.match(healthCheck, /\[\[ "\$pythonlab_status" != "ok" \]\]/);
   assert.match(healthCheck, /docker inspect --format '\{\{\.State\.Status\}\}'/);
   assert.match(
     healthCheck,
@@ -1991,11 +1766,11 @@ test("rollback stops write services before backing up and downgrading", () => {
   assert.doesNotMatch(result.stderr, /local: can only be used in a function/);
   assert.doesNotMatch(result.stderr, /skipping backup/i);
   const runningServicesIndex = result.operations.indexOf(
-    " ps --status running --services backend typst-worker pythonlab-worker",
+    " ps --status running --services backend typst-worker",
   );
   const backupIndex = result.operations.indexOf("backup");
   const stopIndex = result.operations.indexOf(
-    " stop backend typst-worker pythonlab-worker",
+    " stop backend typst-worker",
   );
   const downgradeIndex = result.operations.indexOf(
     " run --rm --no-deps backend alembic downgrade target_revision",
@@ -2023,7 +1798,7 @@ test("rollback stops write services before backing up and downgrading", () => {
 test("rollback backup failure restarts only originally running write services", () => {
   const result = runRollback({
     backupStatus: 17,
-    runningWriteServices: ["backend", "pythonlab-worker"],
+    runningWriteServices: ["backend"],
   });
 
   assert.equal(result.status, 17, `${result.stderr}\n${result.stdout}`);
@@ -2032,11 +1807,11 @@ test("rollback backup failure restarts only originally running write services", 
   assert.match(result.stdout, /Restarting originally running application write services/);
   assert.match(result.stdout, /Application write services restored/);
   const stopIndex = result.operations.indexOf(
-    " stop backend typst-worker pythonlab-worker",
+    " stop backend typst-worker",
   );
   const backupIndex = result.operations.indexOf("backup");
   const restartIndex = result.operations.indexOf(
-    " start backend pythonlab-worker",
+    " start backend",
   );
 
   assert.ok(stopIndex >= 0, result.operations);
@@ -2055,7 +1830,7 @@ test("rollback stop failure restores original services without backup or downgra
   assert.equal(result.status, 19, `${result.stderr}\n${result.stdout}`);
   assert.match(result.stderr, /stopping application write services failed with status 19/i);
   assert.match(result.stderr, /no database downgrade was attempted/i);
-  assert.match(result.operations, / stop backend typst-worker pythonlab-worker/);
+  assert.match(result.operations, / stop backend typst-worker/);
   assert.match(result.operations, / start backend typst-worker/);
   assert.doesNotMatch(result.operations, /^backup$/m);
   assert.doesNotMatch(result.operations, /alembic downgrade/);
@@ -2088,7 +1863,7 @@ test("rollback --no-backup explicitly stops services and downgrades", () => {
   assert.doesNotMatch(result.operations, /^backup$/m);
   assert.match(
     result.operations,
-    / stop backend typst-worker pythonlab-worker/,
+    / stop backend typst-worker/,
   );
   assert.match(
     result.operations,

@@ -116,11 +116,6 @@ services:
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
       - TYPST_COMPILE_USE_CELERY=true
       - TYPST_STORE_PDF_IN_DB=false
-      - PYTHONLAB_DEFAULT_MEMORY_MB=128
-      - PYTHONLAB_SANDBOX_IMAGE=${PYTHONLAB_SANDBOX_IMAGE:-shuhao07/pythonlab-sandbox:2.2.0}
-      - PYTHONLAB_WORKSPACE_ROOT=/tmp/pythonlab/workspaces
-      - PYTHONLAB_DEBUGPY_PORT=${PYTHONLAB_DEBUGPY_PORT:-5678}
-      - PYTHONLAB_READINESS_TIMEOUT_SECONDS=${PYTHONLAB_READINESS_TIMEOUT_SECONDS:-60}
     ports:
       - "8000:8000"
     volumes:
@@ -130,10 +125,6 @@ services:
       - ./data/dev/uploads:/app/uploads
       # Typst PDF 存储目录（与 worker 共享）
       - ./data/dev/typst_pdfs:/app/data/typst_pdfs
-      # ⚠️ 安全提醒：docker.sock 赋予容器 root 级别的主机控制权，仅因 PythonLab 沙箱需要动态创建容器
-      # 缓解措施见 docker-compose.yml 中 backend 服务的注释
-      - /var/run/docker.sock:/var/run/docker.sock
-      - ./data/dev/pythonlab/workspaces:/tmp/pythonlab/workspaces
     depends_on:
       postgres:
         condition: service_healthy
@@ -156,7 +147,7 @@ services:
       timeout: 3s
       retries: 10
 
-  # Celery Worker 服务（Typst 异步任务处理）
+  # Celery Worker 服务（Typst 编译、课堂分析与定时任务）
   typst-worker:
     image: shuhao07/wangsh-typst-worker:dev
     build:
@@ -171,6 +162,7 @@ services:
       - DOCKER_REDIS_HOST=redis
       - SECRET_KEY=${SECRET_KEY}
       - AGENT_API_KEY_ENCRYPTION_KEY=${AGENT_API_KEY_ENCRYPTION_KEY}
+      - AGENT_TRUSTED_INTERNAL_ENDPOINTS=${AGENT_TRUSTED_INTERNAL_ENDPOINTS:-}
       - DEBUG=True
       - LOG_LEVEL=INFO
       - TIMEZONE=${TIMEZONE:-Asia/Shanghai}
@@ -201,71 +193,7 @@ services:
     networks:
       - wangsh-network
     command: >
-      sh -c "sleep 10 && celery -A app.celery_app:celery worker -l INFO -Q typst -c ${TYPST_WORKER_CONCURRENCY:-1}"
-
-  # 默认 celery 队列 Worker（PythonLab 沙箱任务 + 课堂结束后的 AI 分析）
-  pythonlab-worker:
-    image: shuhao07/wangsh-pythonlab-worker:dev
-    build:
-      context: ./backend
-      dockerfile: Dockerfile.dev
-    container_name: wangsh-pythonlab-worker
-    restart: unless-stopped
-    # 与生产一致：按镜像里的 appuser 运行，docker.sock 靠补充组访问。
-    group_add:
-      - "0"
-      - "${DOCKER_SOCK_GID:-984}"
-    environment:
-      - DEPLOYMENT_ENV=docker
-      - DOCKER_POSTGRES_HOST=postgres
-      - DOCKER_REDIS_HOST=redis
-      - SECRET_KEY=${SECRET_KEY}
-      - DEBUG=True
-      - LOG_LEVEL=INFO
-      - TIMEZONE=${TIMEZONE:-Asia/Shanghai}
-      - TZ=${TIMEZONE:-Asia/Shanghai}
-      - APP_VERSION=${APP_VERSION:-1.6.0}
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_DB=${POSTGRES_DB}
-      - POSTGRES_HOST=postgres
-      - POSTGRES_PORT=5432
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
-      # PythonLab 调试会话相关
-      - PYTHONLAB_SANDBOX_IMAGE=${PYTHONLAB_SANDBOX_IMAGE:-shuhao07/pythonlab-sandbox:2.2.0}
-      - PYTHONLAB_WORKSPACE_ROOT=/tmp/pythonlab/workspaces
-      - PYTHONLAB_SESSION_TTL_SECONDS=${PYTHONLAB_SESSION_TTL_SECONDS:-3600}
-      - PYTHONLAB_UNATTACHED_TTL_SECONDS=${PYTHONLAB_UNATTACHED_TTL_SECONDS:-600}
-      - PYTHONLAB_MAX_SESSIONS_PER_USER=${PYTHONLAB_MAX_SESSIONS_PER_USER:-5}
-      - PYTHONLAB_DEBUGPY_PORT=${PYTHONLAB_DEBUGPY_PORT:-5678}
-      - PYTHONLAB_READINESS_TIMEOUT_SECONDS=${PYTHONLAB_READINESS_TIMEOUT_SECONDS:-60}
-      - PYTHONLAB_ORPHAN_CLEANUP_ENABLED=${PYTHONLAB_ORPHAN_CLEANUP_ENABLED:-true}
-      - PYTHONLAB_ORPHAN_CLEANUP_INTERVAL_SECONDS=${PYTHONLAB_ORPHAN_CLEANUP_INTERVAL_SECONDS:-300}
-      - PYTHONLAB_HEARTBEAT_TIMEOUT_SECONDS=${PYTHONLAB_HEARTBEAT_TIMEOUT_SECONDS:-180}
-      - PYTHONLAB_IDLE_TIMEOUT_SECONDS=${PYTHONLAB_IDLE_TIMEOUT_SECONDS:-3600}
-      - HOST_WORKSPACE_ROOT=${PWD}/data/dev/pythonlab/workspaces
-      - PYTHONLAB_DEFAULT_MEMORY_MB=128
-    volumes:
-      - ./backend:/app
-      # ⚠️ 安全提醒：docker.sock 赋予容器 root 级别的主机控制权，仅因 PythonLab 沙箱需要动态创建容器
-      # 缓解措施见 docker-compose.yml 中 backend 服务的注释
-      - /var/run/docker.sock:/var/run/docker.sock
-      - ./data/dev/pythonlab/workspaces:/tmp/pythonlab/workspaces
-    ulimits:
-      nproc: 65535
-      nofile:
-        soft: 65535
-        hard: 65535
-    depends_on:
-      redis:
-        condition: service_healthy
-      backend:
-        condition: service_healthy
-    networks:
-      - wangsh-network
-    command: >
-      sh -c "sleep 10 && celery -A app.celery_app:celery worker -l INFO -Q celery -c ${PYTHONLAB_WORKER_CONCURRENCY:-3} --include app.tasks.pythonlab -B"
+      sh -c "sleep 10 && celery -A app.celery_app:celery worker -l INFO -Q typst,celery -c ${TYPST_WORKER_CONCURRENCY:-2} -B -s /tmp/celerybeat-schedule"
 
   # 前端服务 (Vite dev server，热加载)
   frontend:

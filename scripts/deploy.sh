@@ -32,8 +32,6 @@ cd "${repo_root}"
 release_image_names=(
   wangsh-backend
   wangsh-typst-worker
-  wangsh-pythonlab-worker
-  pythonlab-sandbox
   wangsh-frontend
   wangsh-gateway
 )
@@ -41,8 +39,6 @@ release_image_names=(
 release_services=(
   backend
   typst-worker
-  pythonlab-worker
-  pythonlab-sandbox
   frontend
   gateway
 )
@@ -280,7 +276,7 @@ verify_release_set() {
     return 2
   fi
   if [ "${row_count}" -ne "${#release_image_names[@]}" ]; then
-    echo "release-set must contain exactly six images" >&2
+    echo "release-set must contain exactly four images" >&2
     return 2
   fi
   for index in "${!release_image_names[@]}"; do
@@ -404,7 +400,7 @@ verify_local_release_set_images() {
   done < "${release_set_file}"
 
   if [ "${row_count}" -ne "${#release_image_names[@]}" ]; then
-    echo "local release-set verification requires exactly six images" >&2
+    echo "local release-set verification requires exactly four images" >&2
     return 2
   fi
   echo "local release images verified: ${row_count}"
@@ -412,7 +408,6 @@ verify_local_release_set_images() {
 
 verify_local_images() {
   local compose_output
-  local sandbox_image
   local image_ref
   local image_count=0
   local missing=0
@@ -422,7 +417,6 @@ verify_local_images() {
     echo "failed to render compose image references" >&2
     return 1
   }
-  sandbox_image="$(env_value PYTHONLAB_SANDBOX_IMAGE)"
 
   while IFS= read -r image_ref; do
     [ -z "${image_ref}" ] && continue
@@ -434,10 +428,9 @@ verify_local_images() {
     fi
     # 项目镜像必须是 linux/amd64——服务器是 x86_64。
     # arm64 镜像在本机（Apple Silicon）能正常 docker run，不会报错，
-    # 只有推到服务器才暴露。2026-10-29 的 pythonlab-sandbox 就踩过这个坑：
-    # 手工 docker build 漏了 --platform，产出 arm64。
+    # 只有推到服务器才暴露。
     case "${image_ref}" in
-      *pythonlab-sandbox*|*/wangsh-*)
+      */wangsh-*)
         local arch
         arch="$(docker image inspect "${image_ref}" --format '{{.Os}}/{{.Architecture}}' 2>/dev/null || true)"
         if [ "${arch}" != "linux/amd64" ]; then
@@ -448,12 +441,7 @@ verify_local_images() {
         fi
         ;;
     esac
-  done < <(
-    {
-      printf '%s\n' "${compose_output}"
-      [ -n "${sandbox_image}" ] && printf '%s\n' "${sandbox_image}"
-    } | sort -u
-  )
+  done < <(printf '%s\n' "${compose_output}" | sort -u)
 
   if [ "${image_count}" -eq 0 ]; then
     echo "no local image references found" >&2
@@ -585,15 +573,11 @@ case "${cmd}" in
     name_backend="$(env_value IMAGE_NAME_BACKEND)"
     name_frontend="$(env_value IMAGE_NAME_FRONTEND)"
     name_worker="$(env_value IMAGE_NAME_WORKER)"
-    name_pythonlab_worker="$(env_value IMAGE_NAME_PYTHONLAB_WORKER)"
     name_gateway="$(env_value IMAGE_NAME_GATEWAY)"
     name_backend="${name_backend:-wangsh-backend}"
     name_frontend="${name_frontend:-wangsh-frontend}"
     name_worker="${name_worker:-wangsh-typst-worker}"
-    name_pythonlab_worker="${name_pythonlab_worker:-wangsh-pythonlab-worker}"
     name_gateway="${name_gateway:-wangsh-gateway}"
-    sandbox_image="$(env_value PYTHONLAB_SANDBOX_IMAGE)"
-    sandbox_image="${sandbox_image:-${prefix}/pythonlab-sandbox:${tag}}"
 
     if [ -z "${prefix}" ] || [ -z "${tag}" ]; then
       echo "missing IMAGE_REPOSITORY_PREFIX/IMAGE_TAG in ${env_file}" >&2
@@ -603,15 +587,12 @@ case "${cmd}" in
     img_backend="${prefix}/${name_backend}:${tag}"
     img_frontend="${prefix}/${name_frontend}:${tag}"
     img_worker="${prefix}/${name_worker}:${tag}"
-    img_pythonlab_worker="${prefix}/${name_pythonlab_worker}:${tag}"
     img_gateway="${prefix}/${name_gateway}:${tag}"
 
     retry 5 docker push "${img_backend}"
     retry 5 docker push "${img_frontend}"
     retry 5 docker push "${img_worker}"
-    retry 5 docker push "${img_pythonlab_worker}"
     retry 5 docker push "${img_gateway}"
-    retry 5 docker push "${sandbox_image}"
     ;;
   down)
     require_env_file
@@ -642,13 +623,10 @@ case "${cmd}" in
     sim_version="${SIM_VERSION:-2.4.2}"
     sim_image_prefix="${SIM_IMAGE_REPOSITORY_PREFIX:-shuhao07}"
     sim_project="wangsh_sim"
-    sim_namespace="wangsh_sim"
-    simulation_root="${repo_root}/data/pythonlab/simulations"
     sim_lock_dir="${TMPDIR:-/tmp}/wangsh-production-simulate.lock"
     sim_lock_acquired=false
     tmp_env=""
     tmp_compose=""
-    sim_workspace_dir=""
     simulation_started=false
 
     # The normalized simulation joins only its private network, so the service DNS name is unambiguous.
@@ -660,12 +638,7 @@ case "${cmd}" in
         IMAGE_TAG="${sim_version}" \
         REACT_APP_VERSION="${sim_version}" \
         IMAGE_REPOSITORY_PREFIX="${sim_image_prefix}" \
-        PYTHONLAB_SANDBOX_IMAGE="${sim_image_prefix}/pythonlab-sandbox:${sim_version}" \
         WEB_PORT="${sim_web_port}" \
-        PYTHONLAB_CONTAINER_NAMESPACE="${sim_namespace}" \
-        PYTHONLAB_WORKSPACE_ROOT="/tmp/pythonlab/workspaces" \
-        HOST_WORKSPACE_ROOT="${sim_workspace_dir}" \
-        PYTHONLAB_HOST_WORKSPACE_ROOT="${sim_workspace_dir}" \
         SECRET_KEY="${secret_key}" \
         AGENT_API_KEY_ENCRYPTION_KEY="${fernet}" \
         POSTGRES_DB="wangsh_db" \
@@ -686,12 +659,7 @@ case "${cmd}" in
         IMAGE_TAG="${sim_version}" \
         REACT_APP_VERSION="${sim_version}" \
         IMAGE_REPOSITORY_PREFIX="${sim_image_prefix}" \
-        PYTHONLAB_SANDBOX_IMAGE="${sim_image_prefix}/pythonlab-sandbox:${sim_version}" \
         WEB_PORT="${sim_web_port}" \
-        PYTHONLAB_CONTAINER_NAMESPACE="${sim_namespace}" \
-        PYTHONLAB_WORKSPACE_ROOT="/tmp/pythonlab/workspaces" \
-        HOST_WORKSPACE_ROOT="${sim_workspace_dir}" \
-        PYTHONLAB_HOST_WORKSPACE_ROOT="${sim_workspace_dir}" \
         SECRET_KEY="${secret_key}" \
         AGENT_API_KEY_ENCRYPTION_KEY="${fernet}" \
         POSTGRES_DB="wangsh_db" \
@@ -700,19 +668,6 @@ case "${cmd}" in
         SUPER_ADMIN_USERNAME="admin" \
         SUPER_ADMIN_PASSWORD="${admin_password}" \
         docker compose --env-file "${tmp_env}" -f "${compose_file}" "$@"
-    }
-
-    cleanup_sim_sandboxes() {
-      local container_ids
-      container_ids="$(docker ps -aq --filter "name=^/${sim_namespace}_")"
-      if [ -z "${container_ids}" ]; then
-        return 0
-      fi
-      docker rm -f ${container_ids}
-      if [ -n "$(docker ps -aq --filter "name=^/${sim_namespace}_")" ]; then
-        echo "failed to remove all simulation PythonLab containers" >&2
-        return 1
-      fi
     }
 
     cleanup_simulation() {
@@ -735,23 +690,6 @@ case "${cmd}" in
         command_rc=$?
         if [ "${command_rc}" -ne 0 ]; then
           cleanup_rc="${command_rc}"
-        fi
-        cleanup_sim_sandboxes
-        command_rc=$?
-        if [ "${command_rc}" -ne 0 ] && [ "${cleanup_rc}" -eq 0 ]; then
-          cleanup_rc="${command_rc}"
-        fi
-      fi
-
-      if [ "${simulation_started}" != "true" ] \
-        || [ "${SIM_CLEANUP:-false}" = "true" ] \
-        || [ "${rc}" -ne 0 ]; then
-        if [ -n "${sim_workspace_dir}" ]; then
-          rm -rf -- "${sim_workspace_dir}"
-          command_rc=$?
-          if [ "${command_rc}" -ne 0 ] && [ "${cleanup_rc}" -eq 0 ]; then
-            cleanup_rc="${command_rc}"
-          fi
         fi
       fi
 
@@ -805,8 +743,6 @@ case "${cmd}" in
     printf '%s\n' "$$" > "${sim_lock_dir}/pid"
 
     tmp_env="$(mktemp -t wangsh_env_XXXXXX)"
-    mkdir -p "${simulation_root}"
-    sim_workspace_dir="$(mktemp -d "${simulation_root}/run.XXXXXX")"
     secret_key="$(rand)"
     fernet="$(fernet_key)"
     pg_password="$(rand)"
@@ -825,13 +761,7 @@ IMAGE_REPOSITORY_PREFIX=${sim_image_prefix}
 IMAGE_NAME_BACKEND=wangsh-backend
 IMAGE_NAME_FRONTEND=wangsh-frontend
 IMAGE_NAME_WORKER=wangsh-typst-worker
-IMAGE_NAME_PYTHONLAB_WORKER=wangsh-pythonlab-worker
 IMAGE_NAME_GATEWAY=wangsh-gateway
-PYTHONLAB_SANDBOX_IMAGE=${sim_image_prefix}/pythonlab-sandbox:${sim_version}
-PYTHONLAB_CONTAINER_NAMESPACE=${sim_namespace}
-PYTHONLAB_WORKSPACE_ROOT=/tmp/pythonlab/workspaces
-HOST_WORKSPACE_ROOT=${sim_workspace_dir}
-PYTHONLAB_HOST_WORKSPACE_ROOT=${sim_workspace_dir}
 
 TIMEZONE=Asia/Shanghai
 LOG_LEVEL=INFO
@@ -856,19 +786,12 @@ EOF
     chmod 600 "${tmp_compose}"
     run_sim_compose config --format json \
       | python3 scripts/prepare-production-simulation.py \
-          --workspace "${sim_workspace_dir}" --port "${sim_web_port}" \
+          --port "${sim_web_port}" \
           > "${tmp_compose}"
     compose_file="${tmp_compose}"
 
     run_sim_deploy verify-local-images
     run_sim_deploy down-v
-    cleanup_sim_sandboxes
-
-    for stale_workspace in "${simulation_root}"/run.*; do
-      [ -d "${stale_workspace}" ] || continue
-      [ "${stale_workspace}" = "${sim_workspace_dir}" ] && continue
-      rm -rf -- "${stale_workspace}"
-    done
 
     simulation_started=true
     run_sim_compose up -d --no-build

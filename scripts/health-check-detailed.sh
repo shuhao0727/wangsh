@@ -114,7 +114,6 @@ redis_status=$(check_container "redis")
 frontend_status=$(check_container "frontend")
 gateway_status=$(check_container "gateway")
 typst_status=$(check_container "typst-worker")
-pythonlab_status=$(check_container "pythonlab-worker")
 disk_usage=$(check_disk)
 memory_usage=$(check_memory)
 
@@ -123,8 +122,7 @@ if [[ "$api_status" != "ok" ]] ||
   [[ "$redis_status" != "ok" ]] ||
   [[ "$frontend_status" != "ok" ]] ||
   [[ "$gateway_status" != "ok" ]] ||
-  [[ "$typst_status" != "ok" ]] ||
-  [[ "$pythonlab_status" != "ok" ]]; then
+  [[ "$typst_status" != "ok" ]]; then
   status="unhealthy"
 fi
 
@@ -140,7 +138,6 @@ if [[ "$format" == "json" ]]; then
     "frontend": "$frontend_status",
     "gateway": "$gateway_status",
     "typst_worker": "$typst_status",
-    "pythonlab_worker": "$pythonlab_status",
     "disk_usage": "${disk_usage}%",
     "memory_usage": "${memory_usage}%"
   }
@@ -159,7 +156,6 @@ Services:
   Frontend: $frontend_status
   Gateway: $gateway_status
   Typst Worker: $typst_status
-  PythonLab Worker: $pythonlab_status
 
 Resources:
   Disk Usage: ${disk_usage}%

@@ -101,10 +101,9 @@ def test_get_failure_does_not_recreate_family(isolated):
     asyncio.run(run())
 
 
-def test_family_revocation_checks_stream_and_ws(isolated, monkeypatch):
+def test_family_revocation_checks_stream(isolated, monkeypatch):
     from app.db import database
     from app.core.stream_session import _session_is_live
-    from app.api.pythonlab.ws.session_auth import verify_ws_session
     from starlette.requests import Request
 
     async def run():
@@ -114,12 +113,10 @@ def test_family_revocation_checks_stream_and_ws(isolated, monkeypatch):
             request = Request({'type': 'http', 'headers': [], 'client': ('192.0.2.10', 1234)})
             request.state.accepted_stream_session = (1, pair['access_token'])
             assert await _session_is_live(request)
-            assert await verify_ws_session(pair['access_token'], 1, request)
             h.cache.fail_write = 'false'
             await h.logout(pair, expected_status=200)
             h.cache.fail_write = None
             assert not await _session_is_live(request)
-            assert not await verify_ws_session(pair['access_token'], 1, request)
     asyncio.run(run())
 
 

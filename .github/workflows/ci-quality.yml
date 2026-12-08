@@ -106,7 +106,7 @@ jobs:
           expected_tag="$(node scripts/check-version-consistency.mjs --print-image-tag)"
           images="$(docker compose --env-file .env.example -f docker-compose.yml config --images)"
           echo "$images"
-          wangsh_images="$(echo "$images" | grep -E '/(wangsh-[^:]+|pythonlab-sandbox):' || true)"
+          wangsh_images="$(echo "$images" | grep -E '/wangsh-[^:]+:' || true)"
           if [ -z "$wangsh_images" ]; then
             echo "No wangsh images found in production compose config."
             exit 1
@@ -298,19 +298,14 @@ jobs:
             --coverage coverage.json --base-ref "$BASE_REF"
 
       # ── 核心业务 smoke 入 CI（评估落地，起步阶段）────────────────────
-      # 10 个核心 smoke 全部是「需完整栈」型（真实 HTTP 打后端/前端），
+      # 7 个核心 smoke 全部是「需完整栈」型（真实 HTTP 打后端/前端），
       # 无纯静态或契约型可直接挂接；此处先挂最小「import 级契约门禁」：
       # 只校验脚本可导入（捕获语法/导入路径破坏），不启动任何服务，
       # 用 continue-on-error 起步，跑绿后再考虑收紧。
       # 全栈运行评估（需栈，暂缓 → TODO）：
       #   - smoke_openapi_sweep / smoke_feature_suite / smoke_assessment_flow
       #     / smoke_xxjs_dianming / smoke_full_deploy / smoke_group_discussion
-      #     / smoke_typst_pipeline：需完整后端栈（DB+Redis，部分还依赖
-      #     Celery/agent 与 typst 编译），落地参照 pythonlab-pr-runtime.yml
-      #     的全栈模式（postgres/redis service + uvicorn + worker）。
-      #   - smoke_pythonlab_dap_step_watch_soak：需 pythonlab 沙箱 docker
-      #     镜像 + 长时 soak；aiohttp 已由 requirements-dev 统一声明，但完整
-      #     运行栈仍归入 pythonlab 专项 workflow 系列，暂缓。
+      #     / smoke_typst_pipeline：需完整后端栈（DB+Redis，部分还依赖 Celery/agent 与 typst 编译）。
       #   - frontend auth-replaced-login-smoke / prod-smoke-ui：Playwright +
       #     前端+后端栈；其纯函数库 prod-smoke-ui-lib.test.mjs 已随
       #     frontend-quality 的 test:scripts 覆盖，浏览器全流程暂缓。

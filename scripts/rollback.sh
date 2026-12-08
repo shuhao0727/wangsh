@@ -18,7 +18,7 @@ compose_file="$(absolute_input_path "${COMPOSE_FILE:-${repo_root}/docker-compose
 compose_dir="$(cd "$(dirname "${compose_file}")" && pwd -P)"
 export ENV_FILE="${env_file}" COMPOSE_FILE="${compose_file}"
 export BACKUP_DIR="$(absolute_input_path "${BACKUP_DIR:-${repo_root}/backups}")"
-application_write_services=(backend typst-worker pythonlab-worker)
+application_write_services=(backend typst-worker)
 original_running_write_services=()
 rollback_image_tag=""   # --image-tag <tag> 指定执行 downgrade 的旧版本镜像 tag
 backend_image=""        # 解析后的 backend 镜像（旧版本）

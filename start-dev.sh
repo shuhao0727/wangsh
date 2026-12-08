@@ -469,32 +469,8 @@ start_docker_infrastructure() {
         else
             print_info "Typst Worker容器已在运行"
         fi
-
-        if ! docker ps --format "{{.Names}}" | grep -qx "wangsh-pythonlab-worker"; then
-            # Ensure arm64 sandbox image exists for Apple Silicon dev machines
-            local sandbox_image="${PYTHONLAB_SANDBOX_IMAGE:-pythonlab-sandbox:py311-arm64}"
-            if ! docker image inspect "${sandbox_image}" > /dev/null 2>&1; then
-                print_info "构建 PythonLab sandbox 镜像 (${sandbox_image})..."
-                local sandbox_dir="${PROJECT_ROOT}/backend/docker/pythonlab-sandbox"
-                if [ -d "${sandbox_dir}" ]; then
-                    docker build --platform linux/arm64 \
-                        -t "${sandbox_image}" \
-                        --build-arg PIP_INDEX_URL="${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple}" \
-                        "${sandbox_dir}"
-                    print_success "Sandbox 镜像构建完成: ${sandbox_image}"
-                else
-                    print_warning "未找到 sandbox Dockerfile: ${sandbox_dir}，跳过构建"
-                fi
-            fi
-            print_info "启动PythonLab Worker容器..."
-            cd "${PROJECT_ROOT}"
-            dev_compose up -d pythonlab-worker
-            print_success "PythonLab Worker已启动"
-        else
-            print_info "PythonLab Worker容器已在运行"
-        fi
     else
-        print_info "本地模式跳过 Docker Typst/PythonLab Worker，避免自动拉起 backend 容器占用 8000 端口"
+        print_info "本地模式跳过 Docker Typst Worker，避免自动拉起 backend 容器占用 8000 端口"
     fi
     
     print_success "Docker基础设施启动完成"
@@ -503,7 +479,7 @@ start_docker_infrastructure() {
 start_docker_stack() {
     print_info "启动Docker开发环境服务栈..."
     cd "${PROJECT_ROOT}"
-    dev_compose up -d postgres redis adminer backend typst-worker pythonlab-worker frontend
+    dev_compose up -d postgres redis adminer backend typst-worker frontend
 
     print_info "等待前端服务就绪..."
     local max_attempts=60
@@ -613,7 +589,7 @@ select_backend_python() {
     fi
 }
 
-# 函数：启动本地 Celery Worker（用于 PythonLab debug 会话等异步任务）
+# 函数：启动本地 Celery Worker（用于 Typst、课堂分析等异步任务）
 start_local_celery_worker() {
     print_info "启动本地Celery Worker..."
     
@@ -770,12 +746,6 @@ show_service_status() {
         else
             echo -e "  ${RED}❌ Typst Worker: 未运行${NC}"
         fi
-
-        if docker ps --format "{{.Names}}" | grep -qx "wangsh-pythonlab-worker"; then
-            echo -e "  ${GREEN}✅ PythonLab:    运行中${NC}"
-        else
-            echo -e "  ${RED}❌ PythonLab:    未运行${NC}"
-        fi
     else
         local worker_pids
         worker_pids="$(dev_processes list --kind worker 2>/dev/null)" || worker_pids=""
@@ -784,7 +754,7 @@ show_service_status() {
         else
             echo -e "  ${YELLOW}⚠️  Celery Worker: 未运行（部分异步功能可能不可用）${NC}"
         fi
-        echo -e "  ${BLUE}ℹ️  Docker Worker: 本地模式默认跳过 Typst/PythonLab 容器${NC}"
+        echo -e "  ${BLUE}ℹ️  Docker Worker: 本地模式默认跳过 Typst 容器${NC}"
     fi
     
     echo ""

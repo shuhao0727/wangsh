@@ -37,8 +37,6 @@ function canonicalFixture(root = ROOT) {
           bind(`${root}/backend`, "/app"),
           bind(`${root}/data/dev/uploads`, "/app/uploads"),
           bind(`${root}/data/dev/typst_pdfs`, "/app/data/typst_pdfs"),
-          bind(`${root}/data/dev/pythonlab/workspaces`, "/tmp/pythonlab/workspaces"),
-          bind("/synthetic/docker.sock", "/var/run/docker.sock"),
         ],
       },
       "typst-worker": {
@@ -46,14 +44,6 @@ function canonicalFixture(root = ROOT) {
         volumes: [
           bind(`${root}/backend`, "/app"),
           bind(`${root}/data/dev/typst_pdfs`, "/app/data/typst_pdfs"),
-        ],
-      },
-      "pythonlab-worker": {
-        container_name: "wangsh-pythonlab-worker",
-        volumes: [
-          bind(`${root}/backend`, "/app"),
-          bind(`${root}/data/dev/pythonlab/workspaces`, "/tmp/pythonlab/workspaces"),
-          bind("/synthetic/docker.sock", "/var/run/docker.sock"),
         ],
       },
       frontend: {
@@ -114,7 +104,7 @@ test("canonical project and explicit container names define every expected servi
   assert.equal(plan.composeFile, path.join(ROOT, COMPOSE));
   assert.equal(plan.containers.size, Object.keys(canonical.services).length);
   assert.equal(plan.containers.get("wangsh-backend").service, "backend");
-  assert.equal(plan.containers.get("wangsh-backend").binds.length, 5);
+  assert.equal(plan.containers.get("wangsh-backend").binds.length, 3);
   assert.equal(plan.containers.get("wangsh-adminer").binds.length, 0);
 });
 
@@ -138,9 +128,10 @@ test("candidate selection uses exact names and full immutable IDs, including leg
     { Id: idFor(31), Name: "/other-wangsh-backend" },
     { Id: idFor(32), Name: "/wangsh-caddy" },
     { Id: idFor(33), Name: "/wangsh-pythonlab-sandbox" },
+    { Id: idFor(34), Name: "/wangsh-pythonlab-worker" },
   ];
   assert.deepEqual(guard.selectCandidates(listingFor(rows), planFor()), [
-    candidateFor(postgres), candidateFor(rows[3]), candidateFor(rows[4]),
+    candidateFor(postgres), candidateFor(rows[3]), candidateFor(rows[4]), candidateFor(rows[5]),
   ]);
 });
 
@@ -221,7 +212,7 @@ test("read-only canonical binds are accepted only as read-only inspect mounts", 
 });
 
 test("unmapped legacy names are denied rather than being assumed safe to remove", () => {
-  for (const name of ["wangsh-caddy", "wangsh-pythonlab-sandbox"]) {
+  for (const name of ["wangsh-caddy", "wangsh-pythonlab-sandbox", "wangsh-pythonlab-worker"]) {
     const container = containerFixture("adminer");
     container.Name = `/${name}`;
     denied(() => guard.validateContainer(container, candidateFor(container), planFor()));
@@ -350,13 +341,13 @@ test("CLI performs a complete read-only check and canonical render with ordered 
   });
   assert.equal(await fixture.run(), 0);
   assert.equal(fixture.output().stderr, "");
-  assert.match(fixture.output().stdout, /passed \(7 containers\)/);
+  assert.match(fixture.output().stdout, /passed \(6 containers\)/);
   assert.deepEqual(fixture.renders, [{
     root: ROOT, envFile: [`${ROOT}/.env.dev`, `${ROOT}/.env.local`],
     composeFile: `${ROOT}/${COMPOSE}`, environment,
   }]);
   const inspect = fixture.calls.find(({ args }) => args[0] === "inspect");
-  assert.equal(inspect.args.length - 3, 7);
+  assert.equal(inspect.args.length - 3, 6);
   for (const { options } of fixture.calls) {
     assert.equal(options.env.COMPOSE_FILE, undefined);
     assert.equal(options.env.SECRET_KEY, undefined);
@@ -577,7 +568,7 @@ require("node:module").syncBuiltinESMExports();
   ], { cwd: root, env: { PATH: "/synthetic/no-docker-binary" }, encoding: "utf8" });
   const success = run();
   assert.equal(success.status, 0, success.stderr);
-  assert.match(success.stdout, /passed \(7 containers\)/);
+  assert.match(success.stdout, /passed \(6 containers\)/);
   assert.equal(success.stderr, "");
   fixtureData.failInspect = true;
   writeFileSync(fixturePath, JSON.stringify(fixtureData));
@@ -635,7 +626,7 @@ test("shared render, sanitized local Docker environment and physicalPath integra
       return { status: 0, stdout: JSON.stringify(canonical), stderr: "SYNTHETIC_COMPOSE_STDERR_SECRET" };
     };
     syncBuiltinESMExports();
-    assert.deepEqual(await guard.checkContainers({ root: alias, environment, helpers: shared }), { checked: 7 });
+    assert.deepEqual(await guard.checkContainers({ root: alias, environment, helpers: shared }), { checked: 6 });
     assert.equal(composeCalls.length, 1);
     onlyReadOperations(fake.calls);
     for (const { options } of fake.calls) {

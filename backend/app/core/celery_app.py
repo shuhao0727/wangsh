@@ -49,7 +49,6 @@ celery_app.conf.update(
     task_time_limit=600,        # 10 分钟硬超时
     include=[
         "app.tasks.typst_compile",
-        "app.tasks.pythonlab",
         "app.tasks.informatics_sync",
         "app.tasks.classroom",
         "app.tasks.data_archiving",
@@ -61,16 +60,6 @@ celery_app.conf.update(
         "app.tasks.classroom.analyze_ended_classroom_activity": {"queue": "celery"},
     },
     beat_schedule={
-        # 每 5 分钟清理孤儿容器（无对应 Redis 会话的 Docker 容器）
-        "pythonlab-cleanup-orphans": {
-            "task": "app.tasks.pythonlab.cleanup_orphans",
-            "schedule": int(getattr(settings, "PYTHONLAB_ORPHAN_CLEANUP_INTERVAL_SECONDS", 300) or 300),
-        },
-        # 每 2 分钟清理过期/僵尸会话
-        "pythonlab-cleanup-stale-sessions": {
-            "task": "app.tasks.pythonlab.cleanup_stale_sessions",
-            "schedule": 120.0,
-        },
         # 每小时检查一次 GitHub 同步开关与间隔，并回收超期软删除笔记
         "informatics-github-sync-hourly": {
             "task": "app.tasks.informatics_sync.sync_informatics_from_github",

@@ -63,93 +63,14 @@
   "backend/app/api/endpoints/xbk/selections.py::list_course_results": {
    "ceiling": 14
   },
-  "backend/app/api/pythonlab/cfg.py::_build_stmt": {
-   "ceiling": 14
-  },
   "backend/app/api/pythonlab/flow/ai_service.py::_ensure_conservative_code_optimization": {
    "ceiling": 14
-  },
-  "backend/app/api/pythonlab/flow/ast_transformer.py::_lower_block": {
-   "ceiling": 15
-  },
-  "backend/app/api/pythonlab/flow/ast_transformer.py::_lower_stmt": {
-   "ceiling": 124
-  },
-  "backend/app/api/pythonlab/flow/builder.py::_build_flow": {
-   "ceiling": 43
-  },
-  "backend/app/api/pythonlab/flow/builder.py::parse_flow_internal": {
-   "ceiling": 14
-  },
-  "backend/app/api/pythonlab/flow/utils.py::_expr_complexity_score": {
-   "ceiling": 13
-  },
-  "backend/app/api/pythonlab/flow/utils.py::_header_title": {
-   "ceiling": 36
-  },
-  "backend/app/api/pythonlab/flow/utils.py::_teaching_action_title": {
-   "ceiling": 19
-  },
-  "backend/app/api/pythonlab/sessions.py::cleanup_sessions": {
-   "ceiling": 16
-  },
-  "backend/app/api/pythonlab/sessions.py::list_sessions": {
-   "ceiling": 13
-  },
-  "backend/app/api/pythonlab/structured_ir.py::_build_stmt": {
-   "ceiling": 52
-  },
-  "backend/app/api/pythonlab/structured_ir.py::_format_sig": {
-   "ceiling": 20
-  },
-  "backend/app/api/pythonlab/structured_ir.py::_range_parts": {
-   "ceiling": 13
-  },
-  "backend/app/api/pythonlab/utils.py::kind_of": {
-   "ceiling": 26
-  },
-  "backend/app/api/pythonlab/ws/bridge.py::DapSessionBridge._ensure_conn": {
-   "ceiling": 16
-  },
-  "backend/app/api/pythonlab/ws/bridge.py::DapSessionBridge._pump_tcp_to_client": {
-   "ceiling": 50
-  },
-  "backend/app/api/pythonlab/ws/bridge.py::DapSessionBridge.handle_client_text": {
-   "ceiling": 16
-  },
-  "backend/app/api/pythonlab/ws/handlers.py::_allow_bridge_progress": {
-   "ceiling": 14
-  },
-  "backend/app/api/pythonlab/ws/handlers.py::dap_ws": {
-   "ceiling": 75
-  },
-  "backend/app/api/pythonlab/ws/handlers.py::terminal_ws": {
-   "ceiling": 19
-  },
-  "backend/app/api/pythonlab/ws/handlers.py::terminal_ws.pump_tty_to_ws": {
-   "ceiling": 17
-  },
-  "backend/app/api/pythonlab/ws/validation.py::_validate_dap_request_payload": {
-   "ceiling": 13
   },
   "backend/app/core/config/__init__.py::Settings.validate_security_settings": {
    "ceiling": 31
   },
   "backend/app/core/deps.py::get_current_user": {
    "ceiling": 18
-  },
-  "backend/app/core/sandbox/docker.py::DockerProvider._debugpy_dap_ready": {
-   "ceiling": 14
-  },
-  "backend/app/core/sandbox/docker.py::DockerProvider._get_current_container_bind_mounts": {
-   "ceiling": 16
-  },
-  "backend/app/core/sandbox/docker.py::DockerProvider.start_session": {
-   "ceiling": 27
-  },
-  "backend/app/core/sandbox/docker_paths.py::DockerMountMixin._resolve_host_mount_path_from_mountinfo": {
-   "ceiling": 21,
-   "moved_from": "backend/app/core/sandbox/docker.py::DockerProvider._resolve_host_mount_path_from_mountinfo"
   },
   "backend/app/core/session_guard.py::extract_client_ip": {
    "ceiling": 14
@@ -283,12 +204,6 @@
   "backend/app/services/xbk/exports/teacher_distribution.py::build_teacher_distribution_xlsx": {
    "ceiling": 14
   },
-  "backend/app/tasks/pythonlab.py::cleanup_stale_sessions.run": {
-   "ceiling": 27
-  },
-  "backend/app/tasks/pythonlab.py::stop_session.run": {
-   "ceiling": 14
-  },
   "backend/app/utils/metrics.py::collect_typst_metrics": {
    "ceiling": 22
   },
@@ -302,15 +217,6 @@
   },
   "backend/app/api/endpoints/content/articles/articles.py": {
    "ceiling": 563
-  },
-  "backend/app/api/pythonlab/ws/bridge.py": {
-   "ceiling": 793
-  },
-  "backend/app/api/pythonlab/ws/handlers.py": {
-   "ceiling": 589
-  },
-  "backend/app/core/sandbox/docker.py": {
-   "ceiling": 658
   },
   "backend/app/services/agents/agent_analysis.py": {
    "ceiling": 522
