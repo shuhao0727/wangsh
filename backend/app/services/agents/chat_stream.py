@@ -31,6 +31,7 @@ from app.services.agents.chat_stream_helpers import (
     _provider_error_frame,
     _sse_error,
     _stream_completion_error,
+    dify_stream_headers,
 )
 from app.services.agents.chat_stream_dify_helpers import (
     _build_dify_payloads,
@@ -298,7 +299,7 @@ async def _stream_dify(
     circuit_key: Optional[str] = None,
 ) -> AsyncGenerator[bytes, None]:
     """Dify stream with strict answer validation and bounded fallback."""
-    headers = provider.build_headers()
+    headers = dify_stream_headers(provider)
     payload_primary, payload_fallback = _build_dify_payloads(provider, messages, model, user, inputs)
     candidates = provider.candidate_urls()
     client = get_http_client()

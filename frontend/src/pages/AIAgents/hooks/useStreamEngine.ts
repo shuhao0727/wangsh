@@ -145,6 +145,7 @@ export function useStreamEngine() {
     let fullText = "";
     let finished = false;
     let sawTerminalEvent = false;
+    let sawAgentMessage = false;
     let deltaTimer: ReturnType<typeof setTimeout> | null = null;
     let lastNotifiedText = "";
     let reasoningFilterFinished = false;
@@ -185,6 +186,25 @@ export function useStreamEngine() {
         fullText += visibleDelta;
         scheduleDelta();
       }
+    };
+
+    const appendDedupedTrailingMessage = (value: unknown) => {
+      if (reasoningFilterFinished || typeof value !== "string" || !value)
+        return;
+      const candidate = sanitizeReasoningContent(value);
+      if (!candidate) return;
+      if (
+        candidate === fullText ||
+        (fullText.trim() && candidate.trim() === fullText.trim())
+      ) {
+        return;
+      }
+      if (fullText && candidate.startsWith(fullText)) {
+        fullText = candidate;
+        scheduleDelta();
+        return;
+      }
+      appendAnswerDelta(value);
     };
 
     const finalizeReasoningFilter = () => {
@@ -301,10 +321,16 @@ export function useStreamEngine() {
 
     const handleParsedEvent = (eventType: string, payload: any) => {
       if (finished) return;
-      if (
-        ["message_delta", "message", "agent_message", "text_chunk"].includes(
-          eventType,
-        )
+      if (eventType === "agent_message") {
+        const delta = getDeltaText(eventType, payload);
+        if (delta) {
+          sawAgentMessage = true;
+          appendAnswerDelta(delta);
+        }
+      } else if (eventType === "message" && sawAgentMessage) {
+        appendDedupedTrailingMessage(getDeltaText(eventType, payload));
+      } else if (
+        ["message_delta", "message", "text_chunk"].includes(eventType)
       ) {
         appendAnswerDelta(getDeltaText(eventType, payload));
       } else if (eventType === "message_end") {

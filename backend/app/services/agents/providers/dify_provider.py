@@ -129,6 +129,13 @@ class DifyProvider(LLMProvider):
     def build_headers(self) -> Dict[str, str]:
         return {"Authorization": f"Bearer {self.api_key}"}
 
+    def build_stream_headers(self) -> Dict[str, str]:
+        return {
+            "Authorization": f"Bearer {self.api_key}",
+            "Accept": "text/event-stream",
+            "Accept-Encoding": "identity",
+        }
+
     def chat_url(self) -> str:
         base = self.api_endpoint
         if base.endswith("/chat-messages") or "/chat/" in base:

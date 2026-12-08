@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.database import AsyncSessionLocal
 from app.models.agents import ZntConversation, ZntConversationSession
 from app.services.agents.assistant_answer_sanitizer import sanitize_assistant_answer
+from app.services.agents.chat_stream_helpers import append_stream_delta_part
 from app.utils.cache import cache
 
 USAGE_STATS_VERSION_KEY = "agent_usage_stats:ver"
@@ -537,7 +538,7 @@ async def wrap_stream_with_persistence(
     """包装上游 SSE 生成器，在正常结束、截断错误或取消中断时由后端原子落库。"""
     parts: list[str] = []
     meta: Dict[str, Any] = {"dify_conv_id": None, "model": None, "prompt_tokens": None, "completion_tokens": None}
-    state = {"done": False}
+    state = {"done": False, "saw_agent_message": False}
 
     def _schedule_truncated_persist() -> None:
         text_so_far = "".join(parts)
@@ -564,8 +565,7 @@ async def wrap_stream_with_persistence(
 
             if event_type in _DELTA_EVENTS:
                 delta = _extract_delta_text(event_type, payload)
-                if delta:
-                    parts.append(delta)
+                append_stream_delta_part(event_type, delta, parts, state)
                 yield chunk
                 continue
 

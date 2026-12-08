@@ -129,6 +129,54 @@ def _stream_completion_error(circuit_key, stream_completed, finish_reason, final
     return None
 
 
+def dedupe_agent_summary_delta(accumulated: str, candidate: str) -> str:
+    """Resolve a trailing Dify `message` event after `agent_message` deltas.
+
+    Dify Agent apps may emit incremental `agent_message` frames followed by a
+    consolidated full-text `message` frame before `message_end`. Return only
+    the non-overlapping suffix ("" when fully duplicated).
+    """
+    if not candidate:
+        return ""
+    if not accumulated:
+        return candidate
+    if candidate == accumulated or (
+        accumulated.strip() and candidate.strip() == accumulated.strip()
+    ):
+        return ""
+    if candidate.startswith(accumulated):
+        return candidate[len(accumulated):]
+    return candidate
+
+
+def append_stream_delta_part(
+    event_type: Optional[str],
+    delta: str,
+    parts: list[str],
+    state: Dict[str, bool],
+) -> None:
+    """Append an SSE answer delta while deduplicating trailing Dify Agent summaries."""
+    if not delta:
+        return
+    if event_type == "agent_message":
+        state["saw_agent_message"] = True
+        parts.append(delta)
+        return
+    if event_type == "message" and state.get("saw_agent_message"):
+        remaining = dedupe_agent_summary_delta("".join(parts), delta)
+        if remaining:
+            parts.append(remaining)
+        return
+    parts.append(delta)
+
+
+def dify_stream_headers(provider) -> Dict[str, str]:
+    """Return SSE-safe headers for Dify streaming requests."""
+    if hasattr(provider, "build_stream_headers"):
+        return provider.build_stream_headers()
+    return provider.build_headers()
+
+
 def _message_end_frame(final_text: str, candidate_model, model) -> bytes:
     end_payload = {"answer": final_text}
     if candidate_model != model:

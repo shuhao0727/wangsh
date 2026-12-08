@@ -923,3 +923,118 @@ def test_dify_reasoning_only_message_end_is_not_success(monkeypatch):
     assert '"error": "dify_empty_answer"' in output
     assert "private" not in output
     assert "hidden" not in output
+
+
+def test_dify_agent_message_followed_by_duplicate_message_is_not_duplicated(monkeypatch):
+    class _DifyAgentDuplicateResponse:
+        status_code = 200
+
+        async def aiter_bytes(self):
+            yield b'data: {"event":"agent_thought","thought":"","tool":"","tool_input":"","observation":""}\n\n'
+            yield 'data: {"event":"agent_message","answer":"你好！今天"}\n\n'.encode("utf-8")
+            yield b'data: {"event":"agent_thought","thought":"","tool":"","tool_input":"","observation":""}\n\n'
+            yield 'data: {"event":"agent_message","answer":"做图形打印。"}\n\n'.encode("utf-8")
+            yield 'data: {"event":"message","answer":"你好！今天做图形打印。"}\n\n'.encode("utf-8")
+            yield b'data: {"event":"message_end"}\n\n'
+
+    class _DifyClient:
+        def stream(self, method, url, headers=None, json=None, follow_redirects=None):
+            return _FakeStreamContext(_DifyAgentDuplicateResponse())
+
+    calls = {"success": [], "failure": []}
+    monkeypatch.setattr(chat_stream, "get_http_client", lambda: _DifyClient())
+    monkeypatch.setattr(chat_stream, "DifyConcurrencyLease", _FakeDifyConcurrencyLease)
+    monkeypatch.setattr(chat_stream.breaker, "record_success", lambda key: calls["success"].append(key))
+    monkeypatch.setattr(chat_stream.breaker, "record_failure", lambda key: calls["failure"].append(key))
+    provider = DifyProvider("https://dify.example/v1", "app-key")
+
+    async def collect_events():
+        chunks = []
+        async for chunk in chat_stream._stream_dify(
+            provider, [{"role": "user", "content": "你好"}], "", "tester", {}, circuit_key="DifyProvider:agent:26"
+        ):
+            chunks.append(chunk)
+        return b"".join(chunks).decode("utf-8")
+
+    output = asyncio.run(collect_events())
+
+    assert output.count("你好！今天") == 1
+    assert output.count("做图形打印。") == 1
+    assert '"event":"agent_message"' in output
+    assert '"event":"message"' not in output
+    assert '"event":"message_end"' in output
+    assert calls == {"success": ["DifyProvider:agent:26"], "failure": []}
+
+
+def test_dify_agent_message_followed_by_extended_message_emits_only_suffix(monkeypatch):
+    class _DifyAgentExtendedResponse:
+        status_code = 200
+
+        async def aiter_bytes(self):
+            yield 'data: {"event":"agent_message","answer":"前半句"}\n\n'.encode("utf-8")
+            yield 'data: {"event":"message","answer":"前半句后半句"}\n\n'.encode("utf-8")
+            yield b'data: {"event":"message_end"}\n\n'
+
+    class _DifyClient:
+        def stream(self, method, url, headers=None, json=None, follow_redirects=None):
+            return _FakeStreamContext(_DifyAgentExtendedResponse())
+
+    monkeypatch.setattr(chat_stream, "get_http_client", lambda: _DifyClient())
+    monkeypatch.setattr(chat_stream, "DifyConcurrencyLease", _FakeDifyConcurrencyLease)
+    provider = DifyProvider("https://dify.example/v1", "app-key")
+
+    async def collect_events():
+        chunks = []
+        async for chunk in chat_stream._stream_dify(
+            provider, [{"role": "user", "content": "你好"}], "", "tester", {}
+        ):
+            chunks.append(chunk)
+        return b"".join(chunks).decode("utf-8")
+
+    output = asyncio.run(collect_events())
+
+    assert output.count("前半句") == 1
+    assert output.count("后半句") == 1
+    assert '"event":"message"' in output
+    assert '"answer":"后半句"' in output
+
+
+def test_dify_stream_uses_sse_no_compression_headers(monkeypatch):
+    captured = {}
+
+    class _DifyOkResponse:
+        status_code = 200
+
+        async def aiter_bytes(self):
+            yield 'data: {"event":"message","answer":"ok"}\n\n'.encode("utf-8")
+            yield b'data: {"event":"message_end"}\n\n'
+
+    class _DifyClient:
+        def stream(self, method, url, headers=None, json=None, follow_redirects=None):
+            captured["headers"] = dict(headers or {})
+            return _FakeStreamContext(_DifyOkResponse())
+
+    monkeypatch.setattr(chat_stream, "get_http_client", lambda: _DifyClient())
+    monkeypatch.setattr(chat_stream, "DifyConcurrencyLease", _FakeDifyConcurrencyLease)
+    provider = DifyProvider("https://dify.example/v1", "app-key")
+
+    assert provider.build_headers() == {"Authorization": "Bearer app-key"}
+    assert provider.build_stream_headers() == {
+        "Authorization": "Bearer app-key",
+        "Accept": "text/event-stream",
+        "Accept-Encoding": "identity",
+    }
+
+    async def collect_events():
+        return [
+            chunk
+            async for chunk in chat_stream._stream_dify(
+                provider, [{"role": "user", "content": "hello"}], "", "tester", {}
+            )
+        ]
+
+    asyncio.run(collect_events())
+
+    assert captured["headers"]["Authorization"] == "Bearer app-key"
+    assert captured["headers"]["Accept"] == "text/event-stream"
+    assert captured["headers"]["Accept-Encoding"] == "identity"

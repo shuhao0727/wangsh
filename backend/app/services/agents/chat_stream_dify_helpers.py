@@ -19,7 +19,7 @@ from app.services.agents.dify_concurrency import (
     DifyConcurrencyBusy,
     DifyConcurrencyUnavailable,
 )
-from app.services.agents.chat_stream_helpers import _sse_error
+from app.services.agents.chat_stream_helpers import _sse_error, dedupe_agent_summary_delta
 
 
 def _dify_event_type(event_block: str) -> Optional[str]:
@@ -372,7 +372,35 @@ def _new_dify_candidate_state() -> Dict[str, Any]:
         "provider_error": None,
         "saw_event": False,
         "saw_transport_bytes": False,
+        "saw_agent_message": False,
+        "agent_message_text": "",
     }
+
+
+def _dedupe_dify_agent_message_block(
+    event_type: Optional[str], safe_block: str, state: Dict[str, Any]
+) -> Optional[str]:
+    if event_type not in {"agent_message", "message"}:
+        return safe_block
+    if event_type == "message" and not state.get("saw_agent_message"):
+        return safe_block
+    payload = _dify_event_payload(safe_block)
+    delta = _get_dify_text_delta(payload, event_type) if payload else None
+    if event_type == "agent_message":
+        state["saw_agent_message"] = True
+        if delta:
+            state["agent_message_text"] += delta
+        return safe_block
+    if delta is None:
+        return safe_block
+    remaining = dedupe_agent_summary_delta(state["agent_message_text"], delta)
+    if not remaining:
+        return None
+    state["agent_message_text"] += remaining
+    if remaining == delta or payload is None:
+        return safe_block
+    _set_dify_text_delta(payload, event_type, remaining)
+    return _replace_dify_event_payload(safe_block, payload)
 
 
 def _candidate_has_content(state: Dict[str, Any]) -> bool:
@@ -394,6 +422,8 @@ def _process_dify_event_blocks(
         if event_type == "error":
             _record_dify_result("error", circuit_key)
             return frames, _sse_error(_dify_error_from_payload(_dify_event_payload(event_block)))
+        if safe_block is not None:
+            safe_block = _dedupe_dify_agent_message_block(event_type, safe_block, state)
         if safe_block is not None:
             _update_dify_answer_state(safe_block, state)
             frames.append((safe_block + "\n\n").encode("utf-8"))

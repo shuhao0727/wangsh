@@ -264,3 +264,47 @@ def test_ownership_enforcement_and_usage_deduplication(monkeypatch):
                 assert len(total_rows) == 2
 
     asyncio.run(scenario())
+
+
+def test_stream_persistence_dedupes_dify_agent_message_and_trailing_message(monkeypatch):
+    async def scenario():
+        async with persistence_env() as factory:
+            import app.services.agents.chat_persistence as cp
+
+            monkeypatch.setattr(cp, "AsyncSessionLocal", factory)
+
+            async def dify_agent_stream():
+                yield 'data: {"event": "agent_message", "answer": "你好！今天"}\n\n'.encode("utf-8")
+                yield 'data: {"event": "agent_message", "answer": "做图形打印。"}\n\n'.encode("utf-8")
+                yield 'data: {"event": "message", "answer": "你好！今天做图形打印。"}\n\n'.encode("utf-8")
+                yield 'data: {"event": "message_end"}\n\n'.encode("utf-8")
+
+            frames = [
+                chunk
+                async for chunk in wrap_stream_with_persistence(
+                    dify_agent_stream(), _ctx("sess-dify-agent", "怎么打印图形")
+                )
+            ]
+            end_payload = json.loads(frames[-1].decode("utf-8").split("data: ", 1)[1])
+            assert end_payload["persisted"] is True
+
+            async with factory() as db:
+                sess = (
+                    await db.execute(
+                        select(ZntConversationSession).where(
+                            ZntConversationSession.session_id == "sess-dify-agent"
+                        )
+                    )
+                ).scalar_one()
+                assert sess.last_answer == "你好！今天做图形打印。"
+                answer_row = (
+                    await db.execute(
+                        select(ZntConversation).where(
+                            ZntConversation.session_id == "sess-dify-agent",
+                            ZntConversation.message_type == "answer",
+                        )
+                    )
+                ).scalar_one()
+                assert answer_row.content == "你好！今天做图形打印。"
+
+    asyncio.run(scenario())

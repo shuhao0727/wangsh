@@ -708,4 +708,106 @@ describe("useStreamEngine long responses", () => {
     });
     expect(callbacks.onError).not.toHaveBeenCalled();
   });
+
+  it("deduplicates a trailing consolidated message event after agent_message deltas", async () => {
+    const { result } = renderHook(() => useStreamEngine());
+    const callbacks = {
+      onDelta: vi.fn(),
+      onEnd: vi.fn(),
+      onError: vi.fn(),
+    };
+
+    let streamPromise!: Promise<void>;
+    act(() => {
+      streamPromise = result.current.startStream({
+        url: "/api/v1/ai-agents/stream",
+        body: { message: "图形打印" },
+        callbacks,
+      });
+    });
+
+    const xhr = MockXMLHttpRequest.instances[0];
+    act(() => {
+      xhr.push('data: {"event":"agent_thought","thought":""}\n\n');
+      xhr.push('data: {"event":"agent_message","answer":"你好！今天"}\n\n');
+      xhr.push('data: {"event":"agent_thought","thought":""}\n\n');
+      xhr.push('data: {"event":"agent_message","answer":"做图形打印。"}\n\n');
+      xhr.push('data: {"event":"message","answer":"你好！今天做图形打印。"}\n\n');
+      xhr.push('data: {"event":"message_end"}\n\n');
+      xhr.finish();
+    });
+
+    await act(async () => {
+      await streamPromise;
+    });
+
+    expect(callbacks.onEnd).toHaveBeenCalledWith("你好！今天做图形打印。");
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  it("appends only the non-overlapping suffix when trailing message extends agent_message", async () => {
+    const { result } = renderHook(() => useStreamEngine());
+    const callbacks = {
+      onDelta: vi.fn(),
+      onEnd: vi.fn(),
+      onError: vi.fn(),
+    };
+
+    let streamPromise!: Promise<void>;
+    act(() => {
+      streamPromise = result.current.startStream({
+        url: "/api/v1/ai-agents/stream",
+        body: { message: "继续" },
+        callbacks,
+      });
+    });
+
+    const xhr = MockXMLHttpRequest.instances[0];
+    act(() => {
+      xhr.push('data: {"event":"agent_message","answer":"前半句"}\n\n');
+      xhr.push('data: {"event":"message","answer":"前半句后半句"}\n\n');
+      xhr.push('data: {"event":"message_end"}\n\n');
+      xhr.finish();
+    });
+
+    await act(async () => {
+      await streamPromise;
+    });
+
+    expect(callbacks.onEnd).toHaveBeenCalledWith("前半句后半句");
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
+
+  it("continues concatenating regular multi-chunk message events without agent_message", async () => {
+    const { result } = renderHook(() => useStreamEngine());
+    const callbacks = {
+      onDelta: vi.fn(),
+      onEnd: vi.fn(),
+      onError: vi.fn(),
+    };
+
+    let streamPromise!: Promise<void>;
+    act(() => {
+      streamPromise = result.current.startStream({
+        url: "/api/v1/ai-agents/stream",
+        body: { message: "顺序结构" },
+        callbacks,
+      });
+    });
+
+    const xhr = MockXMLHttpRequest.instances[0];
+    act(() => {
+      xhr.push('data: {"event":"message","answer":"第一部分"}\n\n');
+      xhr.push('data: {"event":"message","answer":"第二部分"}\n\n');
+      xhr.push('data: {"event":"message_end"}\n\n');
+      xhr.finish();
+    });
+
+    await act(async () => {
+      await streamPromise;
+    });
+
+    expect(callbacks.onEnd).toHaveBeenCalledWith("第一部分第二部分");
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
 });
