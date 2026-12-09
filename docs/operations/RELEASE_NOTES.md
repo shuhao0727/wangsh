@@ -11,13 +11,27 @@
 2026-10-31 及更早的未发布批次记录已删除（lucid 工作树已删除、改动未合入 main）。
 2026-10-24 及更早的正式版本记录见 发布历史（正文已清理）。
 
-近期版本：[2.5.1](#251-正式发布与生产部署)、[2.5.0](#250-正式发布与生产部署)、[2.4.2](#242-正式发布与生产部署)、[2.4.1](#241-正式发布与生产部署)、[2.4.0](#240-正式镜像发布已由-241-跳过部署)、[2.3.3](#233-正式发布与生产部署)、[2.3.2](#232-正式镜像发布已由-233-跳过部署)、[2.3.1](#231-正式发布与生产部署)、[2.3.0](#230-正式发布与生产切换)、[2.2.13](#2213-正式镜像发布)、[2.2.12](#2212-正式镜像发布)、[2.2.11](#v2211安全修复与复审修复2026-11-17-镜像已发布生产待部署)、[2.2.10](#v2210pythonlab-调试容器断网与启动恢复2026-11-06-已部署)、[2.2.9](#v229228-审查修复2026-11-06-已部署)、[2.2.8](#v228linux-docker内dap通道2026-11-04-已部署)、
+近期版本：[2.5.2](#252-正式发布与生产部署)、[2.5.1](#251-正式发布与生产部署)、[2.5.0](#250-正式发布与生产部署)、[2.4.2](#242-正式发布与生产部署)、[2.4.1](#241-正式发布与生产部署)、[2.4.0](#240-正式镜像发布已由-241-跳过部署)、[2.3.3](#233-正式发布与生产部署)、[2.3.2](#232-正式镜像发布已由-233-跳过部署)、[2.3.1](#231-正式发布与生产部署)、[2.3.0](#230-正式发布与生产切换)、[2.2.13](#2213-正式镜像发布)、[2.2.12](#2212-正式镜像发布)、[2.2.11](#v2211安全修复与复审修复2026-11-17-镜像已发布生产待部署)、[2.2.10](#v2210pythonlab-调试容器断网与启动恢复2026-11-06-已部署)、[2.2.9](#v229228-审查修复2026-11-06-已部署)、[2.2.8](#v228linux-docker内dap通道2026-11-04-已部署)、
 [2.2.2](#v222ai-伙伴评分真正可用2026-10-29-0950-已部署)、
 [2.2.1](#v221dify-连续对话与评分修复s4-缺陷性能与前端体验2026-10-28-2339-已部署)、
 [2.2.0](#v220代码审查瘦身热点归类与使用记录详情2026-10-26-2052-部署)。
 
 历史命令中的 `build_images.sh` 已删除，仅供追溯；当前构建入口为
 `scripts/deploy.sh build` 或 `scripts/deploy.sh build-amd64`。
+
+## 2.5.2 正式发布与生产部署
+
+- 2026-12-09，`main` 含日志治理提交 `9aaad6a6` 与 Pyodide 修复提交 `7708492`、构建源 `bab73334a69f082784c61d037e08e89c4a272970`。附注 tag `2.5.2`（对象 `6a1fef732c846d5b8a61427ff5f356c213c1867d`）指向构建源。本版因默认阿里云 Debian 镜像拉取 `fonts-noto-cjk` 停滞，按 `DEPLOY.md` 改用上游源执行本地 `DEBIAN_MIRROR=http://deb.debian.org/debian DEBIAN_SECURITY_MIRROR=http://deb.debian.org/debian-security ENV_FILE=.env.example bash scripts/deploy.sh build-amd64` 在 41s 内完成四张 `linux/amd64` 业务镜像构建并经 `push-amd64` 推送 Docker Hub，推送前确认 `:2.5.2` 四个标签均不存在；`verify-local-images`（6/6 `linux/amd64`）、`verify-release-set` 及远端 manifest digest 与本地 `RepoDigests` 4/4 一致。
+- `release-set-2.5.2.txt` 原文件 SHA-256 为 `61db16c94ebdafae25dca16b34c51eb2868dfa7bd1c693e0cd833fc967c9ea21`：
+  - `shuhao07/wangsh-backend:2.5.2` → `sha256:6c5f9e5f31160102ef623c2d4190c4843c73175d289d33224b302b15a9ce36eb`
+  - `shuhao07/wangsh-typst-worker:2.5.2` → `sha256:215ad56992e08625288c244f1dd1435c3f70c303c9f658ee7e15c7d9249d2289`
+  - `shuhao07/wangsh-frontend:2.5.2` → `sha256:6cf64431e632bfa14777fafc81deec5644bcfcced2e1bcb7cc51b0ba1c2e8574`
+  - `shuhao07/wangsh-gateway:2.5.2` → `sha256:6bfa6bb0e9f0f29f6d7b35d51086801c2afd2025b0d3e140939fd787177c6581`
+- 主要变更：
+  - **Pyodide 版本化路径与静态资源分级缓存（彻底消除跨版本 `IN_NODE` 混版崩溃）**：`copy-pyodide.js` 改将运行时唯一复制到 `public/pyodide/<version>/`（`0.29.5`）并清理旧平铺/历史目录；新增 `pyodideConfig.ts` 单源同步 PythonLab、IT 考试与 IT 交互实验台，并在 `pyodide.worker.ts` 补齐相对 `baseUrl` 规范化；`pdfInit.ts` 为生产 `pdf.worker.min.mjs` 附加 `?v=<pdfjs.version>`；`frontend/caddy/Caddyfile.prod` 修正为仅对带内容哈希（`/assets/*` 排除 `/assets/pdf.worker.min.mjs`、`/static/*`）和带 SemVer 版本号子目录（`/pyodide/<semver>/*`）启用 `immutable`，其余无版本固定文件（旧 `/pyodide/*`、`pdf.worker.min.mjs`、`favicon.*`、`manifest.json`、`robots.txt`）默认 `no-cache` 且缺失严格 404，同步更新 `Dockerfile.prod` 与构建合约。
+  - **日志治理与网关脱敏（`9aaad6a6`）**：后端强制落实 `LOG_LEVEL`、跳过探活日志并脱敏 SSE 查询参数 `token`，Caddy 网关与前端 Caddy 同步跳过本地探活日志并对 query token 脱敏。无新增 Alembic 迁移。
+- 发布前验证：版本与环境一致性（`2.5.2`）、工作流与部署脚本合同（`54/54`）、Caddy 安全与网关合同（`test_caddy_config.sh` PASS）、后端迁移守卫（56 文件）、Python 治理（`--base-ref b250e2b6`，`errors=0 / warnings=100`）、前端双目标 `type-check` / ESLint（`0 errors`）/ `token:check:ci`（`0 undefined / 20204 references`）/ `ui:audit:ci`（`821 files / 85 hits` 过基线）/ `test:scripts`（`41/41`）/ `test:ai-partner`（`4 files / 59 passed`）/ 全仓 Vitest（`168 files / 1,205 passed`）/ `build:check`（313 chunks，Entry JS raw `641.5 KB` / Worker JS raw `1615.3 KB` / Total JS raw `15363.6 KB`）；临时 `caddy:2.11.9-alpine` 容器实测 9 条静态缓存头与 404 全绿、Chrome 与 WebKit 对候选生产栈与 Vite 开发栈 4 组 E2E 全通；隔离生产模拟 `SIM_VERSION=2.5.2 SIM_CLEANUP=true`（退出 0，清理零残留）。
+- 生产切换与外网验收（`wangsh.cn` / `http://wangsh.cn:6608`）：2026-12-09 17:06–17:07 完成停写、成对备份 `/home/shuhao/wangsh-releases/2.5.2/backups/paired-20261209-170627`（`postgres.dump` 34M 经 `pg_restore --list` 校验 1005 行 + `redis.rdb` 110K；首轮试跑因 `pipefail` 下 `| head` 触发 SIGPIPE 自动安全拉回原写服务，清理后二轮完整落盘），4 张镜像由本机经 `docker save | gzip -1 | ssh ... docker load` 传输并在 `image-verify-252.json` 核验 `4/4` 逐层（`RootFS.Layers`、`Config`、`linux/amd64`）与本机一致，经 `docker-compose.offline-2.5.2.json`（`--no-deps --no-build --pull never`）切换 4 个应用容器全部 `healthy`（均无 `/var/run/docker.sock` 挂载）。`wangsh-postgres` 与 `wangsh-redis-1` 原容器（`StartedAt=2026-12-06T13:05:27...`）及数据集未动，Alembic 保持 `20261208_0003 (head)`，`current` 已切换指向 `2.5.2/source`；`wangsh-typst-worker` `celery inspect ping` 返回 `OK pong`，`wangsh-frontend` `/usr/share/caddy/pyodide/` 仅有 `0.29.5`，4 容器切换后日志 `0` 报错（证据 `post-switch-252.json`）。外网 `http://wangsh.cn:6608` 实测：`/api/health` 返回 `2.5.2 healthy`（`debug_mode=false`）、匿名 `/api/v1/auth/me` 与 `/api/v1/ai-agents/active` 均 `401`、`/games/ai-partner/` `200` 且 `/games/ai-partner/missing.js` `404`、`/pyodide/0.29.5/pyodide.mjs` 与 `.asm.wasm` `200` 且带 `public, max-age=31536000, immutable`、旧 `/pyodide/pyodide.mjs` `404 Not Found`、`/assets/pdf.worker.min.mjs` 与 `/favicon.svg` `200` 且带 `no-cache`、`/` 与 `/it-technology/python-lab/var_swap` `200` 且单条 `no-cache, no-store, must-revalidate`；真实 Chrome 与 WebKit 访问 `http://wangsh.cn:6608/it-technology/python-lab/var_swap` 均 5 条 `/pyodide/0.29.5/*` 请求全 200、流程图 7 节点完整渲染、点击「运行」输出 `交换前: 12 25` / `交换后: 25 12`、点击「单步调试」并步进 `1 / 7 步 -> 2 / 7 步 -> 1 / 7 步` 正常、`0 pageErrors`、`0` 非预期控制台报错、`overflowX=0`。回滚锚点保留为 `2.5.1`（`/home/shuhao/wangsh-releases/2.5.1/source/docker-compose.offline-2.5.1.json`、服务器已驻留 `:2.5.1` 镜像及本次 `paired-20261209-170627` 备份，无库表结构变更）。
 
 ## 2.5.1 正式发布与生产部署
 
