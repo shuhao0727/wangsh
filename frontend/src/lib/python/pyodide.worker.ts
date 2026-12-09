@@ -93,6 +93,7 @@ type WorkerScopeLike = {
   onmessage: ((event: MessageEvent<PyodideWorkerInMessage>) => unknown) | null;
   importScripts?: (...urls: string[]) => void;
   loadPyodide?: (opts: { indexURL: string }) => Promise<PyodideRuntime>;
+  location?: { origin?: string };
 };
 
 declare const self: WorkerScopeLike;
@@ -134,7 +135,14 @@ function waitForInput(prompt: string, runId?: number): string {
 }
 
 async function loadPyodideFrom(baseUrl: string) {
-  const normalizedBase = `${baseUrl.replace(/\/+$/, "")}/`;
+  let resolvedBaseUrl = baseUrl;
+  if (!/^https?:\/\//i.test(resolvedBaseUrl)) {
+    const workerOrigin = self.location?.origin;
+    if (workerOrigin) {
+      resolvedBaseUrl = new URL(resolvedBaseUrl, workerOrigin).toString();
+    }
+  }
+  const normalizedBase = `${resolvedBaseUrl.replace(/\/+$/, "")}/`;
 
   const importScriptsShim = (...urls: string[]) => {
     for (const rawUrl of urls) {

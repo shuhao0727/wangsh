@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PYODIDE_VERSION } from "@/lib/python/pyodideConfig";
 import { splitPresetStdin, usePythonEngine } from "./usePythonEngine";
 
 type Listener = (ev: MessageEvent) => void;
@@ -68,6 +69,9 @@ describe("usePythonEngine 调度与三层输入契约", () => {
 
     const w = workers[0];
     expect(w.posted[0]).toMatchObject({ type: "init" });
+    expect((w.posted[0] as { pyodideBaseUrl: string }).pyodideBaseUrl).toContain(
+      `/pyodide/${PYODIDE_VERSION}/`,
+    );
     await act(async () => {
       w.emit({ type: "ready", ok: true });
     });

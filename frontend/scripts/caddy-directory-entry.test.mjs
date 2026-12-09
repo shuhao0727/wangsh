@@ -108,3 +108,27 @@ test("网关与前端生产 Caddyfile 跳过本地探活日志，网关全局与
   assert.match(frontendConfig, /@healthcheck\s*\{[\s\S]*?host localhost[\s\S]*?path \/\s*\}/);
   assert.match(frontendConfig, /\blog_skip\s+@healthcheck\b/);
 });
+
+test("静态资源仅对带哈希或版本号目录启用 immutable，无版本固定文件一律走 no-cache", () => {
+  assert.match(staticAssets, /header\s+Cache-Control\s+"no-cache"/);
+  assert.match(
+    staticAssets,
+    /@immutable_hashed_assets\s*\{[\s\S]*?path\s+\/assets\/\*\s+\/static\/\*[\s\S]*?not\s+path\s+\/assets\/pdf\.worker\.min\.mjs[\s\S]*?\}/,
+  );
+  assert.match(
+    staticAssets,
+    /@immutable_versioned_pyodide\s+path_regexp\s+\^\/pyodide\/\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]\+\(\?:-\[0-9A-Za-z\.-\]\+\)\?\/\.\+\$/,
+  );
+  const routeBlock = staticAssets.match(/route\s*\{([\s\S]*?)\n\t\t\}/)?.[1] ?? "";
+  assert.ok(routeBlock, "找不到 @static_assets 内的 route 块");
+  const noCacheIdx = routeBlock.indexOf('header Cache-Control "no-cache"');
+  const hashedImmutableIdx = routeBlock.indexOf(
+    'header @immutable_hashed_assets Cache-Control "public, max-age=31536000, immutable"',
+  );
+  const pyodideImmutableIdx = routeBlock.indexOf(
+    'header @immutable_versioned_pyodide Cache-Control "public, max-age=31536000, immutable"',
+  );
+  assert.ok(noCacheIdx >= 0, "route 中必须声明默认 Cache-Control no-cache");
+  assert.ok(hashedImmutableIdx > noCacheIdx, "@immutable_hashed_assets 必须在默认 no-cache 之后覆盖");
+  assert.ok(pyodideImmutableIdx > noCacheIdx, "@immutable_versioned_pyodide 必须在默认 no-cache 之后覆盖");
+});

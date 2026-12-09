@@ -56,12 +56,14 @@ RUN --mount=type=cache,target=/root/.npm \
 
 COPY . .
 RUN npm run build \
-    && test -s build/pyodide/pyodide.js \
-    && test -s build/pyodide/pyodide.mjs \
-    && test -s build/pyodide/pyodide.asm.js \
-    && test -s build/pyodide/pyodide.asm.wasm \
-    && test -s build/pyodide/python_stdlib.zip \
-    && test -s build/pyodide/pyodide-lock.json \
+    && PYODIDE_VER="$(node -p "require('./node_modules/pyodide/package.json').version")" \
+    && test -n "$PYODIDE_VER" \
+    && test -s "build/pyodide/${PYODIDE_VER}/pyodide.js" \
+    && test -s "build/pyodide/${PYODIDE_VER}/pyodide.mjs" \
+    && test -s "build/pyodide/${PYODIDE_VER}/pyodide.asm.js" \
+    && test -s "build/pyodide/${PYODIDE_VER}/pyodide.asm.wasm" \
+    && test -s "build/pyodide/${PYODIDE_VER}/python_stdlib.zip" \
+    && test -s "build/pyodide/${PYODIDE_VER}/pyodide-lock.json" \
     && test -s build/assets/pdf.worker.min.mjs
 
 FROM ${CADDY_IMAGE} AS production

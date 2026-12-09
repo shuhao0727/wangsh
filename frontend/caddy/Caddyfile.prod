@@ -55,11 +55,23 @@
 
 	# 构建产物与运行时静态文件必须命中真实文件；缺失时返回 404，
 	# 不能回退到 index.html，否则浏览器会把 HTML 当成模块脚本加载。
+	# 仅对带内容哈希（/assets/* 排除未哈希的 pdf.worker.min.mjs、/static/*）
+	# 以及带明确 SemVer 版本号的 /pyodide/<semver>/* 启用一年 immutable 强缓存；
+	# 固定文件名入口统一使用 no-cache，避免依赖升级后浏览器混用旧缓存。
 	@static_assets path /assets/* /static/* /pyodide/* /favicon.ico /favicon.svg /robots.txt /manifest.json
 	handle @static_assets {
-		try_files {path} =404
-		header Cache-Control "public, max-age=31536000, immutable"
-		file_server
+		@immutable_hashed_assets {
+			path /assets/* /static/*
+			not path /assets/pdf.worker.min.mjs
+		}
+		@immutable_versioned_pyodide path_regexp ^/pyodide/[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?/.+$
+		route {
+			try_files {path} =404
+			header Cache-Control "no-cache"
+			header @immutable_hashed_assets Cache-Control "public, max-age=31536000, immutable"
+			header @immutable_versioned_pyodide Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
 	}
 
 	# 纯静态 SPA 路由回退

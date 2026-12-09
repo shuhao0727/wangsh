@@ -25,9 +25,10 @@ export async function configurePdfJs(): Promise<void> {
     // 在构建时，我们将其复制到 assets 目录
 
     if (import.meta.env.PROD) {
-      // 生产环境：使用构建后的 worker 文件
+      // 生产环境：使用构建后的 worker 文件并附带版本查询参数，防止升级后命中旧缓存
       // 文件位于 /assets/pdf.worker.min.mjs（相对于网站根目录）
-      pdfjs.GlobalWorkerOptions.workerSrc = '/assets/pdf.worker.min.mjs';
+      const versionQuery = pdfjs.version ? `?v=${encodeURIComponent(pdfjs.version)}` : '';
+      pdfjs.GlobalWorkerOptions.workerSrc = `/assets/pdf.worker.min.mjs${versionQuery}`;
     } else {
       // 开发环境：直接引用 node_modules 中的 worker 文件
       // 在开发服务器中，Vite 会处理 node_modules 的路径

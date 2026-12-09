@@ -1,9 +1,9 @@
 import { ML_LAB_PYTHON_SOURCE } from "./pythonLibs/mlLabPy";
 import { DL_LAB_PYTHON_SOURCE } from "./pythonLibs/dlLabPy";
 import { AGENT_LAB_PYTHON_SOURCE } from "./pythonLibs/agentLabPy";
+import { resolvePyodideBaseUrl } from "../../../lib/python/pyodideConfig";
 import type { LabRunPayload, LabRunResult } from "./types";
 
-const PYODIDE_BASE_URL = "/pyodide/";
 const LAB_JSON_MARKER = "__WANGSH_LAB_JSON__:";
 const RUN_TIMEOUT_MS = 10_000;
 const BOOT_TIMEOUT_MS = 35_000;
@@ -178,7 +178,7 @@ export class PyodideLabEngine {
 
         worker.addEventListener("message", onInitMessage);
         worker.addEventListener("error", onInitError);
-        worker.postMessage({ type: "init", pyodideBaseUrl: PYODIDE_BASE_URL });
+        worker.postMessage({ type: "init", pyodideBaseUrl: resolvePyodideBaseUrl() });
       } catch (err) {
         clearBootTimer();
         this.terminate();

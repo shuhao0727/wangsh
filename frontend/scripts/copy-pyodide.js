@@ -65,6 +65,37 @@ function hasCompleteRuntime(directory, expectedVersion) {
   );
 }
 
+function hasCompleteVersionedRuntime(rootDir, expectedVersion) {
+  if (!expectedVersion || !fs.existsSync(rootDir)) {
+    return false;
+  }
+
+  try {
+    if (!fs.statSync(rootDir).isDirectory()) {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+
+  // 要求 public/pyodide 下仅存在唯一当前版本目录，清除旧平铺或历史版本文件
+  const entries = fs.readdirSync(rootDir);
+  if (entries.length !== 1 || entries[0] !== expectedVersion) {
+    return false;
+  }
+
+  const versionDir = path.join(rootDir, expectedVersion);
+  try {
+    if (!fs.statSync(versionDir).isDirectory()) {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+
+  return hasCompleteRuntime(versionDir, expectedVersion);
+}
+
 function replaceRuntime(tempDst, dst, operations = fs) {
   const backupDst = `${dst}.backup-${process.pid}`;
   operations.rmSync(backupDst, { recursive: true, force: true });
@@ -96,27 +127,28 @@ function main() {
   }
 
   const src = pkgRoot;
-  const dst = path.join(projectRoot, "public", "pyodide");
+  const dstRoot = path.join(projectRoot, "public", "pyodide");
   const packageVersion = JSON.parse(
     fs.readFileSync(path.join(pkgRoot, "package.json"), "utf8"),
   ).version;
 
-  if (hasCompleteRuntime(dst, packageVersion)) {
-    console.log("pyodide already copied, skipping...");
+  if (hasCompleteVersionedRuntime(dstRoot, packageVersion)) {
+    console.log(`pyodide ${packageVersion} already copied, skipping...`);
     return;
   }
 
-  const tempDst = `${dst}.tmp-${process.pid}`;
-  fs.rmSync(tempDst, { recursive: true, force: true });
+  const tempRoot = `${dstRoot}.tmp-${process.pid}`;
+  const tempVersionDir = path.join(tempRoot, packageVersion);
+  fs.rmSync(tempRoot, { recursive: true, force: true });
   try {
-    copyDir(src, tempDst);
-    fs.writeFileSync(path.join(tempDst, VERSION_MARKER), `${packageVersion}\n`);
-    if (!hasCompleteRuntime(tempDst, packageVersion)) {
-      throw new Error(`pyodide runtime is incomplete after copy at ${tempDst}`);
+    copyDir(src, tempVersionDir);
+    fs.writeFileSync(path.join(tempVersionDir, VERSION_MARKER), `${packageVersion}\n`);
+    if (!hasCompleteVersionedRuntime(tempRoot, packageVersion)) {
+      throw new Error(`pyodide runtime is incomplete after copy at ${tempVersionDir}`);
     }
-    replaceRuntime(tempDst, dst);
+    replaceRuntime(tempRoot, dstRoot);
   } catch (error) {
-    fs.rmSync(tempDst, { recursive: true, force: true });
+    fs.rmSync(tempRoot, { recursive: true, force: true });
     console.error(error instanceof Error ? error.message : String(error));
     process.exit(1);
   }
@@ -126,4 +158,8 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { hasCompleteRuntime, replaceRuntime };
+module.exports = {
+  hasCompleteRuntime,
+  hasCompleteVersionedRuntime,
+  replaceRuntime,
+};

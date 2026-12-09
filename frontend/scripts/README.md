@@ -52,10 +52,12 @@ npm test -- src/layouts/AdminLayout.test.tsx src/pages/Admin/Dashboard/index.per
 - 包体预算会单独报告 Entry、Deferred 和 Worker JS；Pyodide 静态运行时按
   Deferred 计入总量。manifest 缺失、`build/assets/` 没有 JS、移动 Worker/Pyodide
   输出目录、漏扫子目录或超过现有阈值都会使门禁失败，不得通过提高阈值绕过失败。
-- `copy-pyodide.js` 从 `node_modules/pyodide/package.json` 读取版本，并在目标目录写入
-  `.wangsh-pyodide-version`。版本不匹配、marker 缺失或任一核心文件缺失/为空时，
-  先复制到 `public/pyodide.tmp-<pid>`，完整校验后再替换正式目录；替换时先将旧运行时
-  原子改名为进程级备份，激活新目录失败会恢复旧运行时，成功后才删除备份。
+- `copy-pyodide.js` 从 `node_modules/pyodide/package.json` 读取版本，并将运行时复制到
+  `public/pyodide/<version>/` 并写入 `.wangsh-pyodide-version`（同时确保 `public/pyodide/`
+  仅保留当前这一个版本目录，清除旧平铺或历史版本文件，避免浏览器强缓存混版）。版本不匹配、
+  多余文件残留、marker 缺失或任一核心文件缺失/为空时，先复制到 `public/pyodide.tmp-<pid>/<version>/`，
+  完整校验后再原子替换 `public/pyodide/`；替换时先将旧目录改名为进程级备份，激活失败会恢复，
+  成功后才删除备份。
 - Vite 开发服务器仍可读取本机 `public/mindmap-demo`，但生产构建完成后会删除
   `build/mindmap-demo`；正式 KaTeX 字体和 `favicon.svg` 不受该目录级规则影响。
 - `test:scripts` 使用 Node test runner 执行 `scripts/*.test.mjs`，新增脚本测试后会自动纳入，

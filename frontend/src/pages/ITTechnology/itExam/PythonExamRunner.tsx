@@ -7,6 +7,7 @@ import { showMessage } from "@/lib/toast";
 import { copyTextSafe } from "@/lib/clipboard";
 import type { ExamQuestionPublic, QuestionGradeResult } from "@/services/it/exam";
 import { itExamApi } from "@/services/it/exam";
+import { resolvePyodideBaseUrl } from "@/lib/python/pyodideConfig";
 import { assemblePythonCode, BLANK_MARKERS } from "./utils";
 
 interface PythonExamRunnerProps {
@@ -19,8 +20,6 @@ interface PythonExamRunnerProps {
 }
 
 type RunState = "idle" | "booting" | "running";
-
-const PYODIDE_BASE_URL = "/pyodide/";
 
 function buildRunnableScript(code: string, stdinText: string): string {
   const lines = stdinText.length > 0 ? stdinText.split(/\r?\n/) : [];
@@ -157,8 +156,7 @@ const PythonExamRunner: React.FC<PythonExamRunnerProps> = ({
         setRunState("idle");
         setStderr("运行引擎异常：" + (err.message || "无法加载 Pyodide"));
       };
-      const resolvedBaseUrl = new URL(PYODIDE_BASE_URL, window.location.origin).toString();
-      worker.postMessage({ type: "init", pyodideBaseUrl: resolvedBaseUrl, sharedBuffer: null });
+      worker.postMessage({ type: "init", pyodideBaseUrl: resolvePyodideBaseUrl(), sharedBuffer: null });
     }
   }, [assembledCode, blankLabels, stdinText, value]);
 

@@ -494,7 +494,7 @@ Dify 若被攻破，攻击面可达 backend 的该网络接口。当前不改变
 ### 2. PythonLab 运行中断或 AI 助教异常
 
 PythonLab 代码运行与时间旅行调试完全在浏览器本地 Pyodide Web Worker 中执行（单次运行上限 `15s`，Trace 采样上限 `2000` 步 / `8s`）：
-- 若界面提示运行时加载失败，优先检查 `/pyodide/*` 静态资源是否正常返回且未被误回退为 HTML；
+- 若界面提示运行时加载失败，优先检查 `/pyodide/<version>/*` 静态资源是否正常返回且未被误回退为 HTML；
 - 若课堂 AI 分析或 AI 助教调用失败，检查 `backend` 与统一消费 `typst,celery` 队列的 `typst-worker`（原 `pythonlab-worker` 已退役）：
 
 ```bash
@@ -523,8 +523,8 @@ docker compose ps backend typst-worker
 
 | 依赖文件 | 最终位置 |
 |---|---|
-| `node_modules/pyodide/` 下的 `pyodide.js`、`pyodide.mjs`、`pyodide.asm.js`、`pyodide.asm.wasm`、`python_stdlib.zip`、`pyodide-lock.json` | `build/pyodide/` 同名文件 |
-| `node_modules/pdfjs-dist/build/pdf.worker.js` | `build/assets/pdf.worker.js` |
+| `node_modules/pyodide/` 下的 `pyodide.js`、`pyodide.mjs`、`pyodide.asm.js`、`pyodide.asm.wasm`、`python_stdlib.zip`、`pyodide-lock.json` | `build/pyodide/<version>/` 同名文件 |
+| `node_modules/pdfjs-dist/build/pdf.worker.min.mjs` | `build/assets/pdf.worker.min.mjs` |
 
 任一缺失或空文件应中止构建；Vite 复制 PDF worker 失败也必须抛错。
 

@@ -14,7 +14,7 @@ PythonLab 是面向高中信息技术（教科版必修 1《数据与计算》+ 
 
 | 能力域 | 实现位置 | 核心机制 |
 |---|---|---|
-| 运行与调试引擎 | [usePythonEngine.ts](../../frontend/src/features/python-lab/engine/usePythonEngine.ts)、[pyodide.worker.ts](../../frontend/src/lib/python/pyodide.worker.ts) | 浏览器 Web Worker 加载 `/pyodide/` 运行时；`sys.settrace` 记录执行轨迹支持时间旅行回放，并支持浏览器本地多用例自测验证（`runSelfChecks` / `__py_run_check_cases`） |
+| 运行与调试引擎 | [usePythonEngine.ts](../../frontend/src/features/python-lab/engine/usePythonEngine.ts)、[pyodide.worker.ts](../../frontend/src/lib/python/pyodide.worker.ts)、[pyodideConfig.ts](../../frontend/src/lib/python/pyodideConfig.ts) | 浏览器 Web Worker 加载带版本号的 `/pyodide/<version>/` 运行时；`sys.settrace` 记录执行轨迹支持时间旅行回放，并支持浏览器本地多用例自测验证（`runSelfChecks` / `__py_run_check_cases`） |
 | 执行防护与交互输入 | [pyodideStdIo.ts](../../frontend/src/lib/python/pyodideStdIo.ts)、[pythonTracerSource.ts](../../frontend/src/lib/python/pythonTracerSource.ts) | 单次运行超时 `15s`（`RUN_TIMEOUT_MS`）、Trace 轨迹采样上限 `5000` 步 / `8s`（`DEFAULT_MAX_STEPS` / `TRACE_TIMEOUT_MS`）、本地自测上限 `30000` 步 / `6s`（`SELF_CHECK_TIMEOUT_MS`）；`SharedArrayBuffer` / `Atomics` 优先交互输入，降级支持预设 stdin |
 | 报错翻译与终端 | [errorTranslator.ts](../../frontend/src/lib/python/errorTranslator.ts)、[PythonTerminalPanel.tsx](../../frontend/src/features/python-lab/terminal/PythonTerminalPanel.tsx) | 中文报错解释与定位提示；交互输入、输出检索 |
 | 代码编辑器 | [MonacoPythonEditor.tsx](../../frontend/src/components/python/MonacoPythonEditor.tsx)、[LazyMonacoPythonEditor.tsx](../../frontend/src/components/python/LazyMonacoPythonEditor.tsx) | Monaco Python 编辑器、行断点高亮、行内变量注解、光标行同步与键盘焦点保护（[monacoKeyboardGuards.ts](../../frontend/src/components/python/monacoKeyboardGuards.ts)） |

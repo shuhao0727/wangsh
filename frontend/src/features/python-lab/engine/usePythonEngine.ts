@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  PYODIDE_BASE_URL,
+  PYODIDE_VERSION,
+  resolvePyodideBaseUrl,
+} from "@/lib/python/pyodideConfig";
 import { translatePythonError, type FriendlyPythonError } from "@/lib/python/errorTranslator";
 import type {
   AnalyzeResult,
@@ -12,7 +17,7 @@ import type {
   TraceResult,
 } from "../types";
 
-export const PYODIDE_BASE_URL = "/pyodide/";
+export { PYODIDE_BASE_URL, PYODIDE_VERSION, resolvePyodideBaseUrl };
 export const RUN_TIMEOUT_MS = 15_000;
 export const TRACE_TIMEOUT_MS = 8_000;
 export const SELF_CHECK_TIMEOUT_MS = 6_000;
@@ -453,10 +458,7 @@ export function usePythonEngine(options: UsePythonEngineOptions = {}) {
 
         worker.addEventListener("message", onBootMsg);
         worker.addEventListener("error", onBootErr);
-        const resolvedBase =
-          typeof window !== "undefined"
-            ? new URL(PYODIDE_BASE_URL, window.location.origin).toString()
-            : PYODIDE_BASE_URL;
+        const resolvedBase = resolvePyodideBaseUrl();
         worker.postMessage({
           type: "init",
           pyodideBaseUrl: resolvedBase,

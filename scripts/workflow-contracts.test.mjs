@@ -1203,17 +1203,25 @@ test("frontend production install validates required browser runtime files", () 
     assert.match(installLayer, new RegExp(`test -s ${file.replaceAll(".", "\\.")}`));
   }
   assert.match(buildLayer, /npm run build/);
+  assert.match(
+    buildLayer,
+    /PYODIDE_VER="\$\(node -p "require\('\.\/node_modules\/pyodide\/package\.json'\)\.version"\)"/,
+  );
+  assert.match(buildLayer, /test -n "\$PYODIDE_VER"/);
   for (const file of [
-    "build/pyodide/pyodide.js",
-    "build/pyodide/pyodide.mjs",
-    "build/pyodide/pyodide.asm.js",
-    "build/pyodide/pyodide.asm.wasm",
-    "build/pyodide/python_stdlib.zip",
-    "build/pyodide/pyodide-lock.json",
-    "build/assets/pdf.worker.min.mjs",
+    "pyodide.js",
+    "pyodide.mjs",
+    "pyodide.asm.js",
+    "pyodide.asm.wasm",
+    "python_stdlib.zip",
+    "pyodide-lock.json",
   ]) {
-    assert.match(buildLayer, new RegExp(`test -s ${file.replaceAll(".", "\\.")}`));
+    assert.match(
+      buildLayer,
+      new RegExp(`test -s "build/pyodide/\\$\\{PYODIDE_VER\\}/${file.replaceAll(".", "\\.")}"`),
+    );
   }
+  assert.match(buildLayer, /test -s build\/assets\/pdf\.worker\.min\.mjs/);
   assert.match(dockerignore, /^public\/pyodide\/?$/m);
   assert.match(
     viteConfig,
