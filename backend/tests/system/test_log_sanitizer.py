@@ -678,3 +678,63 @@ assert task_output.count('x-api-key=<redacted>') == 1
     result = _run_backend_python(code)
 
     assert result.returncode == 0, result.stderr
+
+
+def test_install_log_sanitization_respects_log_level_and_suppresses_debug_noise():
+    info_code = """
+import logging
+from loguru import logger
+from app.core.log_sanitizer import install_log_sanitization
+
+install_log_sanitization(log_level="INFO")
+logger.debug("suppressed loguru debug message")
+logging.getLogger("httpcore.http11").debug("suppressed third-party debug message")
+logger.info("visible loguru info message")
+logging.getLogger("uvicorn.error").warning("visible stdlib warning message")
+"""
+    debug_code = """
+import logging
+from loguru import logger
+from app.core.log_sanitizer import install_log_sanitization
+
+install_log_sanitization(log_level="DEBUG")
+logger.debug("visible loguru debug message")
+logging.getLogger("httpcore.http11").debug("visible third-party debug message")
+"""
+
+    info_result = _run_backend_python(info_code)
+    assert info_result.returncode == 0, info_result.stderr
+    assert "suppressed loguru debug message" not in info_result.stderr
+    assert "suppressed third-party debug message" not in info_result.stderr
+    assert "visible loguru info message" in info_result.stderr
+    assert "visible stdlib warning message" in info_result.stderr
+
+    debug_result = _run_backend_python(debug_code)
+    assert debug_result.returncode == 0, debug_result.stderr
+    assert "visible loguru debug message" in debug_result.stderr
+    assert "visible third-party debug message" in debug_result.stderr
+
+
+def test_install_log_sanitization_skips_only_loopback_200_healthcheck_access_logs():
+    code = """
+import logging
+from app.core.log_sanitizer import install_log_sanitization
+
+install_log_sanitization(log_level="INFO")
+access_logger = logging.getLogger("uvicorn.access")
+
+access_logger.info('%s - "%s %s HTTP/%s" %d', "127.0.0.1:49808", "GET", "/health", "1.1", 200)
+access_logger.info('%s - "%s %s HTTP/%s" %d', "[::1]:49809", "GET", "/ping", "1.1", 200)
+access_logger.info('%s - "%s %s HTTP/%s" %d', "127.0.0.1:49810", "GET", "/health", "1.1", 503)
+access_logger.info('%s - "%s %s HTTP/%s" %d', "172.20.0.5:35078", "GET", "/health", "1.1", 200)
+access_logger.info('%s - "%s %s HTTP/%s" %d', "127.0.0.1:49811", "GET", "/api/v1/auth/me", "1.1", 200)
+"""
+
+    result = _run_backend_python(code)
+
+    assert result.returncode == 0, result.stderr
+    assert "127.0.0.1:49808" not in result.stderr
+    assert "[::1]:49809" not in result.stderr
+    assert '127.0.0.1:49810 - "GET /health HTTP/1.1" 503' in result.stderr
+    assert '172.20.0.5:35078 - "GET /health HTTP/1.1" 200' in result.stderr
+    assert '127.0.0.1:49811 - "GET /api/v1/auth/me HTTP/1.1" 200' in result.stderr

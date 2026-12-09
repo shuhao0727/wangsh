@@ -86,3 +86,25 @@ test("网关生产 Caddyfile 前端反代不重复设置 Cache-Control，由 fro
   assert.doesNotMatch(frontendProxyBlock, /@static\b|@spa\b/);
   assert.doesNotMatch(frontendProxyBlock, /\bCache-Control\b|\bPragma\b|\bExpires\b/);
 });
+
+test("网关与前端生产 Caddyfile 跳过本地探活日志，网关全局与站点日志均脱敏 token 查询参数", () => {
+  const gatewayConfig = readFileSync(new URL("../../gateway/Caddyfile", import.meta.url), "utf8");
+  const frontendConfig = readFileSync(new URL("../caddy/Caddyfile.prod", import.meta.url), "utf8");
+
+  assert.match(gatewayConfig, /@healthcheck\s*\{[\s\S]*?path \/\s*\}/);
+  assert.match(gatewayConfig, /\blog_skip\s+@healthcheck\b/);
+
+  const globalLogBlock = gatewayConfig.match(/log default\s*\{([\s\S]*?)\n\t\}/)?.[1] ?? "";
+  const siteLogBlock = gatewayConfig.match(/\n\tlog\s*\{([\s\S]*?)\n\t\}/)?.[1] ?? "";
+  assert.ok(globalLogBlock, "找不到 gateway 全局 log default 块");
+  assert.ok(siteLogBlock, "找不到 gateway 站点 log 块");
+  for (const blockText of [globalLogBlock, siteLogBlock]) {
+    assert.match(blockText, /request>uri\s+query\s*\{/);
+    assert.match(blockText, /replace\s+token\s+REDACTED/);
+    assert.match(blockText, /replace\s+access_token\s+REDACTED/);
+    assert.match(blockText, /replace\s+refresh_token\s+REDACTED/);
+  }
+
+  assert.match(frontendConfig, /@healthcheck\s*\{[\s\S]*?host localhost[\s\S]*?path \/\s*\}/);
+  assert.match(frontendConfig, /\blog_skip\s+@healthcheck\b/);
+});

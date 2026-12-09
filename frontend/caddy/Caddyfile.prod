@@ -1,4 +1,12 @@
 :80 {
+	@healthcheck {
+		remote_ip private_ranges
+		host localhost
+		header User-Agent Wget*
+		path /
+	}
+	log_skip @healthcheck
+
 	log {
 		level INFO
 	}

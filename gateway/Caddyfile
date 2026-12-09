@@ -23,6 +23,19 @@
 		}
 		max_header_size 64KB
 	}
+
+	log default {
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					replace token REDACTED
+					replace access_token REDACTED
+					replace refresh_token REDACTED
+				}
+			}
+		}
+	}
 }
 
 :80 {
@@ -42,8 +55,25 @@
 		max_size 16MB
 	}
 
+	@healthcheck {
+		remote_ip 127.0.0.1 ::1
+		header User-Agent Wget*
+		path /
+	}
+	log_skip @healthcheck
+
 	log {
 		level INFO
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					replace token REDACTED
+					replace access_token REDACTED
+					replace refresh_token REDACTED
+				}
+			}
+		}
 	}
 
 	# 启用 Zstd 与 Gzip 压缩，显著减少传输体积

@@ -18,7 +18,6 @@ import { classroomApi } from "@services/classroom";
 import type { Plan } from "@services/classroomPlan";
 import { planApi } from "@services/classroomPlan";
 import { config as appConfig } from "@services";
-import { getStoredAccessToken } from "@services/api";
 import { cn } from "@/lib/utils";
 import { formatBlankAnswers, parseBlankAnswers } from "@/lib/classroomAnswers";
 import { ClassroomDockPane } from "./ClassroomDock";
@@ -382,10 +381,8 @@ const ClassroomPanel: React.FC<Props> = ({ isAuthenticated, isStudent, isAdmin, 
     };
     function connect() {
       if (disposed || terminal) return;
-      const token = getStoredAccessToken();
-      const query = token ? `?token=${encodeURIComponent(token)}` : "";
       try {
-        const source = new EventSource(`${appConfig.apiUrl}/classroom/stream${query}`, { withCredentials: true });
+        const source = new EventSource(`${appConfig.apiUrl}/classroom/stream`, { withCredentials: true });
         stream = source;
         source.onmessage = (event) => {
           if (disposed || terminal || stream !== source) return;

@@ -16,7 +16,6 @@ vi.mock("@services/agents", () => ({ groupDiscussionApi: {
   adminListMembers: vi.fn().mockResolvedValue({ success: true, message: "", data: { items: [] } }),
 } }));
 vi.mock("@services", () => ({ config: { apiUrl: "/synthetic-api" }, userApi: {} }));
-vi.mock("@services/api", () => ({ getStoredAccessToken: () => null }));
 vi.mock("@/lib/toast", () => ({ showMessage: { error: vi.fn(), warning: vi.fn(), success: vi.fn() } }));
 
 class TestEventSource extends EventTarget {
@@ -25,7 +24,7 @@ class TestEventSource extends EventTarget {
   onerror: (() => void) | null = null;
   close = vi.fn();
 
-  constructor(readonly url: string) {
+  constructor(readonly url: string, readonly init?: EventSourceInit) {
     super();
     TestEventSource.latest = this;
   }
@@ -81,6 +80,8 @@ it("reopens a quiet group at the last SSE cursor and merges overlapping REST and
 
   await click("小组讨论");
   expect(TestEventSource.latest.url).toContain("after_id=20");
+  expect(TestEventSource.latest.url).not.toContain("token=");
+  expect(TestEventSource.latest.init).toEqual({ withCredentials: true });
   expect(listMessages).not.toHaveBeenCalled();
   await click("刷新");
   expect(displayedMessages()).toHaveLength(237);

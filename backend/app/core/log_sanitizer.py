@@ -1,6 +1,8 @@
 """Public log sanitization facade and logging framework integrations."""
 
 import logging
+import os
+import sys
 import threading
 import traceback
 from types import TracebackType
@@ -18,6 +20,16 @@ _INTERCEPTED_LOGGERS = (
     "sqlalchemy",
     "celery",
 )
+_HEALTHCHECK_PATHS = frozenset({"/health", "/ping"})
+_HEALTHCHECK_METHODS = frozenset({"GET", "HEAD"})
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1"})
+_VALID_LOG_LEVELS: dict[str, int] = {
+    "DEBUG": logging.DEBUG,
+    "INFO": logging.INFO,
+    "WARNING": logging.WARNING,
+    "ERROR": logging.ERROR,
+    "CRITICAL": logging.CRITICAL,
+}
 _INTERCEPT_GUARD = threading.local()
 _INSTALL_LOCK = threading.RLock()
 _STANDARD_LOGGING_INSTALLED = False
@@ -112,8 +124,53 @@ def _restore_standard_logging_source(
     target["file"].path = source.pathname
 
 
+def _resolve_log_level(log_level: str | None = None) -> tuple[str, int]:
+    """Resolve effective Loguru/stdlib log level from argument or LOG_LEVEL env."""
+    raw = log_level if log_level is not None else os.getenv("LOG_LEVEL", "INFO")
+    normalized = str(raw).strip().upper()
+    level_no = _VALID_LOG_LEVELS.get(normalized)
+    if level_no is None:
+        return ("INFO", logging.INFO)
+    return (normalized, level_no)
+
+
+def _extract_client_host(client_addr: object) -> str:
+    """Extract client IP without port from uvicorn client_addr strings."""
+    raw = str(client_addr or "").strip()
+    if not raw:
+        return ""
+    if raw.startswith("["):
+        end = raw.find("]")
+        return raw[1:end] if end > 1 else ""
+    if raw.count(":") == 1:
+        return raw.split(":", 1)[0]
+    return raw
+
+
+def _is_loopback_healthcheck_access(record: logging.LogRecord) -> bool:
+    """Return True only for successful loopback GET/HEAD /health or /ping access logs."""
+    if record.name != "uvicorn.access":
+        return False
+    args = record.args
+    if not isinstance(args, tuple) or len(args) < 5:
+        return False
+    if _extract_client_host(args[0]) not in _LOOPBACK_HOSTS:
+        return False
+    if str(args[1]).upper() not in _HEALTHCHECK_METHODS:
+        return False
+    path = str(args[2]).split("?", 1)[0]
+    if path not in _HEALTHCHECK_PATHS:
+        return False
+    try:
+        return int(args[4]) == 200
+    except (TypeError, ValueError):
+        return False
+
+
 class _InterceptHandler(logging.Handler):
     def emit(self, record: logging.LogRecord) -> None:
+        if _is_loopback_healthcheck_access(record):
+            return
         if getattr(_INTERCEPT_GUARD, "active", False):
             return
 
@@ -144,7 +201,7 @@ def install_loguru_sanitization() -> None:
         logger.configure(patcher=sanitize_loguru_record)
 
 
-def install_log_sanitization() -> None:
+def install_log_sanitization(log_level: str | None = None) -> None:
     """Refresh Loguru sanitization and install the logging bridge once."""
     global _STANDARD_LOGGING_INSTALLED
 
@@ -153,10 +210,14 @@ def install_log_sanitization() -> None:
         if _STANDARD_LOGGING_INSTALLED:
             return
 
+        level_name, stdlib_level = _resolve_log_level(log_level)
+        logger.remove()
+        logger.add(sys.stderr, level=level_name)
+
         intercept_handler = _InterceptHandler()
         root_logger = logging.getLogger()
         root_logger.handlers = [intercept_handler]
-        root_logger.setLevel(logging.NOTSET)
+        root_logger.setLevel(stdlib_level)
 
         for name in _INTERCEPTED_LOGGERS:
             target = logging.getLogger(name)

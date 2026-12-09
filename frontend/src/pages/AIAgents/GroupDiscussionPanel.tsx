@@ -8,7 +8,6 @@ import { Loader2, RefreshCw, Users } from "lucide-react";
 import { showMessage } from "@/lib/toast";
 import { groupDiscussionApi, type GroupDiscussionMessageListResponse } from "@services/agents";
 import { config as appConfig } from "@services";
-import { getStoredAccessToken } from "@services/api";
 import { ConfirmDialog } from "@components/Common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -252,8 +251,7 @@ const GroupDiscussionPanel: React.FC<Props> = ({
     // 面板关闭时不该继续占用 SSE/轮询：重开时会带 after_id 续传。
     if (!open || !isAuthenticated || view !== "chat" || !sessionId) return;
 
-    const token = getStoredAccessToken() || "";
-    const sseUrl = `${appConfig.apiUrl}/ai-agents/group-discussion/stream?session_id=${sessionId}&after_id=${afterIdRef.current}${token ? `&token=${encodeURIComponent(token)}` : ""}`;
+    const sseUrl = `${appConfig.apiUrl}/ai-agents/group-discussion/stream?session_id=${sessionId}&after_id=${afterIdRef.current}`;
     let eventSource: EventSource | null = null;
     let fallbackActive = false;
     let pollTimer: number | null = null;

@@ -42,7 +42,7 @@ from app.core.startup import (
 
 
 # Application entry point: install once before FastAPI starts emitting logs.
-install_log_sanitization()
+install_log_sanitization(log_level=settings.LOG_LEVEL)
 
 
 @asynccontextmanager

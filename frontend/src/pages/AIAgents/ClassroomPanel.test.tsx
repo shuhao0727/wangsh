@@ -16,7 +16,7 @@ class MockEventSource {
   onerror: ((event: Event) => void) | null = null;
   close = vi.fn();
 
-  constructor(readonly url: string) {
+  constructor(readonly url: string, readonly init?: EventSourceInit) {
     MockEventSource.created.push(this);
   }
 }
@@ -115,6 +115,7 @@ describe("ClassroomPanel role boundary", () => {
   });
 
   it("keeps polling and realtime updates enabled for a student", async () => {
+    localStorage.setItem("ws_access_token", "test-jwt-should-not-enter-url");
     render(
       <ClassroomPanel
         isAuthenticated
@@ -130,6 +131,8 @@ describe("ClassroomPanel role boundary", () => {
     });
     expect(MockEventSource.created).toHaveLength(1);
     expect(MockEventSource.created[0]?.url).toContain("/classroom/stream");
+    expect(MockEventSource.created[0]?.url).not.toContain("token=");
+    expect(MockEventSource.created[0]?.init).toEqual({ withCredentials: true });
     expect(screen.getByRole("button", { name: "课堂互动" })).toBeInTheDocument();
   });
 
