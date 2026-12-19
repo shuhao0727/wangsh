@@ -10,7 +10,13 @@ const pattern = () => board().getAllByRole("button").map(cell => cell.getAttribu
 
 describe("数字网络交互", () => {
   beforeEach(() => { vi.useFakeTimers(); });
-  afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
+  afterEach(() => {
+    cleanup();
+    // Flush jsdom's 16.67ms focus-fixup rendering interval before restoring real timers so it cannot leak across tests.
+    if (vi.isFakeTimers()) vi.advanceTimersByTime(20);
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it("8 秒回到输入层，两个完整循环都保留编辑过的图案", () => {
     render(<DigitNetwork />);
@@ -73,10 +79,11 @@ describe("数字网络交互", () => {
     expect(screen.getByText(/输入为空/)).toBeInTheDocument();
     expect(button("继续循环")).toBeDisabled();
     expect(button("输出层")).toBeDisabled();
-    tick(0); // Flush jsdom's selectionchange events queued by shifting pixel focus.
+    tick(20); // Flush jsdom's selectionchange (0ms) and focus-fixup rendering update (16.67ms).
     expect(vi.getTimerCount()).toBe(0);
     fireEvent.click(button("8"));
     expect(button("暂停循环")).toBeEnabled();
+    tick(20); // Flush focus-fixup triggered by DOM update while a pixel retains focus; 1340ms loop timer remains.
     expect(vi.getTimerCount()).toBe(1);
   });
 
@@ -104,6 +111,34 @@ describe("数字网络交互", () => {
     expect(vi.getTimerCount()).toBe(0);
     expect(remove).toHaveBeenCalledWith("visibilitychange", expect.any(Function));
     expect(unsubscribe).toHaveBeenCalledWith("change", expect.any(Function));
+  });
+
+  it("支持按住拖动连笔绘制，单次指针点击不会重复翻转", () => {
+    render(<DigitNetwork />);
+    const c1 = button("第 4 行第 2 列");
+    const c2 = button("第 4 行第 3 列");
+    const c3 = button("第 4 行第 4 列");
+    expect(c1).toHaveAttribute("aria-pressed", "false");
+    expect(c2).toHaveAttribute("aria-pressed", "false");
+    expect(c3).toHaveAttribute("aria-pressed", "false");
+
+    // 模拟真实鼠标按住拖过中间横 3 格（从 0 画成 8）
+    fireEvent.pointerDown(c1, { button: 0 });
+    fireEvent.pointerEnter(c2);
+    fireEvent.pointerEnter(c3);
+    fireEvent(window, new Event("pointerup"));
+    fireEvent.click(c1);
+
+    expect(c1).toHaveAttribute("aria-pressed", "true");
+    expect(c2).toHaveAttribute("aria-pressed", "true");
+    expect(c3).toHaveAttribute("aria-pressed", "true");
+    expect(button("8")).toHaveAttribute("aria-pressed", "true");
+
+    // 松手后再滑过不会继续绘制
+    const corner = button("第 1 行第 1 列");
+    expect(corner).toHaveAttribute("aria-pressed", "false");
+    fireEvent.pointerEnter(corner);
+    expect(corner).toHaveAttribute("aria-pressed", "false");
   });
 
   it("减少动态时直接展示结果，允许手动分步和续播", () => {

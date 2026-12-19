@@ -1,6 +1,8 @@
-import { useId, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import "./DigitNetwork.css";
 import { BrainCircuit, ChevronDown, Eraser, Pause, PenLine, Play } from "lucide-react";
+import { useWoodlandPreferences } from "@/features/woodland/preferences";
+import { WoodlandSoundFX } from "@/features/woodland/soundFx";
 import {
   examples,
   hasMiddleStroke,
@@ -16,12 +18,24 @@ import { useLayerPlayback } from "./useLayerPlayback";
 export function DigitNetwork() {
   const titleId = useId();
   const [pixels, setPixels] = useState(presets[0]);
+  const { soundEnabled } = useWoodlandPreferences();
+  const soundRef = useRef<WoodlandSoundFX | null>(null);
   const result = useMemo(() => inferDigit(pixels), [pixels]);
   const empty = result.prediction === null;
   const playback = useLayerPlayback(empty);
   const layer = empty ? 0 : playback.layer;
   const litCount = pixels.filter(Boolean).length;
   const middleLit = hasMiddleStroke(pixels);
+
+  useEffect(() => {
+    const fx = new WoodlandSoundFX(soundEnabled);
+    soundRef.current = fx;
+    return () => {
+      fx.dispose();
+      soundRef.current = null;
+    };
+  }, [soundEnabled]);
+
   const messages = [
     `输入层读取 ${litCount} 个亮格与其余暗格，共 35 个输入值。`,
     "隐藏层一的 10 个神经元用不同的权重读取同一组像素。",
@@ -34,9 +48,26 @@ export function DigitNetwork() {
   else if (playback.playing) mode = playback.reduced ? "分步循环 · 减少动态" : "自动循环 · 8 秒 / 轮";
   const statusState = empty ? "idle" : playback.running ? "running" : "paused";
 
-  function edit(next: number[]) {
+  function edit(next: number[], playTone: "tick" | "milestone" | "none" = "tick") {
+    const isNextEmpty = !next.some(Boolean);
     setPixels(next);
-    playback.inputChanged(!next.some(Boolean));
+    playback.inputChanged(isNextEmpty);
+    if (!soundEnabled || playTone === "none") return;
+    if (playTone === "milestone" && !isNextEmpty) {
+      soundRef.current?.playMilestone();
+    } else {
+      soundRef.current?.playSoftTick();
+    }
+  }
+
+  function handleSelectLayer(index: number) {
+    playback.selectLayer(index);
+    if (!soundEnabled || empty) return;
+    if (index === layerNames.length - 1) {
+      soundRef.current?.playMilestone();
+    } else {
+      soundRef.current?.playSoftTick();
+    }
   }
 
   return (
@@ -65,7 +96,7 @@ export function DigitNetwork() {
                   type="button"
                   key={digit}
                   aria-pressed={pixels.every((value, i) => presets[index][i] === value)}
-                  onClick={() => edit(presets[index])}
+                  onClick={() => edit(presets[index], layer === 4 && !playback.playing ? "milestone" : "tick")}
                 >
                   {digit}
                 </button>
@@ -74,7 +105,12 @@ export function DigitNetwork() {
             <button
               className="hd-control"
               type="button"
-              onClick={() => edit(toggleMiddleStroke(pixels))}
+              onClick={() =>
+                edit(
+                  toggleMiddleStroke(pixels),
+                  layer === 4 && !playback.playing ? "milestone" : "tick",
+                )
+              }
             >
               {middleLit ? (
                 <Eraser className="hd-control-icon" aria-hidden="true" />
@@ -89,13 +125,13 @@ export function DigitNetwork() {
         <NetworkDiagram
           result={result}
           layer={layer}
-          sequence={playback.sequence}
+          running={playback.running}
+          reduced={playback.reduced}
           onToggle={index => edit(pixels.map((value, i) => (i === index ? 1 - value : value)))}
+          onPaint={(index, nextValue) =>
+            edit(pixels.map((value, i) => (i === index ? nextValue : value)))
+          }
         />
-
-        <div className="hd-rail" aria-hidden="true">
-          <i key={playback.sequence} />
-        </div>
 
         <div className="hd-foot">
           <div className="hd-controls">
@@ -106,7 +142,7 @@ export function DigitNetwork() {
                   key={name}
                   aria-pressed={layer === index}
                   disabled={empty}
-                  onClick={() => playback.selectLayer(index)}
+                  onClick={() => handleSelectLayer(index)}
                 >
                   <span className="hd-step-num" aria-hidden="true">{index + 1}</span>
                   {name}
@@ -117,6 +153,9 @@ export function DigitNetwork() {
               <span className="hd-mode" data-state={statusState}>
                 <i className="hd-mode-dot" aria-hidden="true" />
                 <small>{mode}</small>
+              </span>
+              <span className="hd-rail" aria-hidden="true">
+                <i key={playback.sequence} />
               </span>
               <button
                 type="button"
@@ -135,7 +174,11 @@ export function DigitNetwork() {
           </div>
 
           <div className="hd-summary-row">
-            <p className="hd-caption" aria-live={playback.playing && !empty ? "off" : "polite"}>
+            <p
+              key={`${layer}-${result.prediction ?? "empty"}`}
+              className="hd-caption"
+              aria-live={playback.playing && !empty ? "off" : "polite"}
+            >
               {empty ? "输入为空。点亮一个像素，或选择上方的数字样例。" : messages[layer]}
             </p>
 

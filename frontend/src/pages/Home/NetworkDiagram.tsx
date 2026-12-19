@@ -1,514 +1,391 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { type inferDigit, labels, layerNames, strongestConnections, widths } from "./digitModel";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { inferDigit, layerNames } from "./digitModel";
+import {
+  createNetworkAnimState,
+  GRID_COLS,
+  GRID_ROWS,
+  hitTestNetworkNode,
+  renderNetworkCanvas,
+  resolveNetworkPalette,
+  STAGE_H,
+  STAGE_W,
+  stepNetworkAnimation,
+  type HoverTarget,
+  type NetworkAnimState,
+  type NetworkPalette,
+  type RenderInput,
+} from "./networkCanvasRenderer";
 
-const columns = [112, 346, 526, 706, 984];
-const columnTones = ["primary", "primary", "sky", "indigo", "output"] as const;
-const columnBands = [
-  { x: 22, span: 180, tone: "primary" },
-  { x: 316, span: 60, tone: "primary" },
-  { x: 496, span: 60, tone: "sky" },
-  { x: 676, span: 60, tone: "indigo" },
-  { x: 870, span: 228, tone: "output" },
-] as const;
-const hiddenSpacing = [0, 25.5, 30, 36];
-const hiddenAccentVars = ["var(--hd-primary)", "var(--hd-sky)", "var(--hd-indigo)"] as const;
-const pixelX = (index: number) => 46.5 + (index % 5) * 27;
-const pixelY = (index: number) => 93.5 + Math.floor(index / 5) * 27;
-const hiddenY = (layer: number, index: number) =>
-  195 + (index - (widths[layer] - 1) / 2) * hiddenSpacing[layer];
-const outputY = (index: number) => 119 + index * 76;
-
-function connectionPath(layer: number, source: number, target: number) {
-  const x0 = layer === 0 ? pixelX(source) + 11.5 : columns[layer] + 12;
-  const y0 = layer === 0 ? pixelY(source) + 11.5 : hiddenY(layer, source);
-  const x1 = layer === 3 ? 882 : columns[layer + 1] - 12;
-  const y1 = layer === 3 ? outputY(target) : hiddenY(layer + 1, target);
-  const mid = (x0 + x1) / 2;
-  return `M${x0} ${y0} C${mid} ${y0} ${mid} ${y1} ${x1} ${y1}`;
-}
-
-function PixelBoard({
-  pixels,
-  id,
-  activeColumn,
-  onToggle,
-}: {
-  pixels: number[];
-  id: string;
-  activeColumn: boolean;
-  onToggle: (index: number) => void;
-}) {
-  const [active, setActive] = useState(0);
-  const cells = useRef<(SVGRectElement | null)[]>([]);
-  const litCount = pixels.filter(Boolean).length;
-
-  function onKey(event: KeyboardEvent<SVGRectElement>, index: number) {
-    let column = index % 5;
-    let row = Math.floor(index / 5);
-    switch (event.key) {
-      case "ArrowLeft": column = Math.max(0, column - 1); break;
-      case "ArrowRight": column = Math.min(4, column + 1); break;
-      case "ArrowUp": row = Math.max(0, row - 1); break;
-      case "ArrowDown": row = Math.min(6, row + 1); break;
-      case " ":
-      case "Enter":
-        event.preventDefault();
-        onToggle(index);
-        return;
-      default:
-        return;
-    }
-    event.preventDefault();
-    cells.current[row * 5 + column]?.focus();
-  }
-
-  return (
-    <g role="group" aria-label="数字画板，方向键移动，空格或回车切换像素">
-      <rect
-        className="hd-board"
-        x="34"
-        y="81"
-        width="156"
-        height="210"
-        rx="14"
-        data-active={activeColumn ? "true" : undefined}
-      />
-      {pixels.map((value, index) => (
-        <rect
-          key={index}
-          x={pixelX(index)}
-          y={pixelY(index)}
-          width="23"
-          height="23"
-          rx="4.5"
-          className="hd-pixel"
-          role="button"
-          tabIndex={index === active ? 0 : -1}
-          ref={node => { cells.current[index] = node; }}
-          aria-label={`第 ${Math.floor(index / 5) + 1} 行第 ${index % 5 + 1} 列`}
-          aria-pressed={Boolean(value)}
-          fill={value ? `url(#${id}-pixel-lit)` : undefined}
-          onFocus={() => setActive(index)}
-          onKeyDown={event => onKey(event, index)}
-          onClick={event => { event.currentTarget.focus(); onToggle(index); }}
-        />
-      ))}
-      <text x="112" y="316" className="hd-legend" textAnchor="middle">
-        点击绘制 · <tspan className="hd-svg-mono">{litCount}/35</tspan>
-      </text>
-    </g>
-  );
-}
-
-type DiagramProps = {
+type Props = {
   result: ReturnType<typeof inferDigit>;
   layer: number;
-  sequence: number;
+  running: boolean;
+  reduced: boolean;
   onToggle: (index: number) => void;
+  onPaint?: (index: number, nextValue: number) => void;
 };
 
-export function NetworkDiagram({ result, layer, sequence, onToggle }: DiagramProps) {
-  const id = useId();
-  const { activations, scores, prediction } = result;
-  const paths = useMemo(
-    () =>
-      prediction === null
-        ? []
-        : strongestConnections(activations).map((bundle, index) =>
-            bundle.map(edge => ({ ...edge, d: connectionPath(index, edge.source, edge.target) })),
-          ),
-    [activations, prediction],
-  );
-  const showOutput = prediction !== null && layer === 4;
-  const activeBand = columnBands[layer];
+export function NetworkDiagram({
+  result,
+  layer,
+  running,
+  reduced,
+  onToggle,
+  onPaint,
+}: Props) {
+  const [focus, setFocus] = useState(0);
+  const [cursorPointer, setCursorPointer] = useState(false);
+  const [hasViewport, setHasViewport] = useState(false);
+
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cellsRef = useRef<(HTMLButtonElement | null)[]>([]);
+  const dragValueRef = useRef<number | null>(null);
+  const suppressClickIndexRef = useRef<number | null>(null);
+
+  const hoveredPixelRef = useRef<number | null>(null);
+  const hoveredNodeRef = useRef<HoverTarget | null>(null);
+  const animStateRef = useRef<NetworkAnimState | null>(null);
+  const paletteRef = useRef<NetworkPalette | null>(null);
+  const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
+  const rafIdRef = useRef<number>(0);
+
+  const pixels = result.activations[0];
+  const empty = result.prediction === null;
+
+  const latestInputRef = useRef<RenderInput>({
+    activations: result.activations,
+    scores: result.scores,
+    prediction: result.prediction,
+    layer,
+    running,
+    reduced,
+    hoveredPixel: null,
+    hoveredNode: null,
+  });
+
+  latestInputRef.current = {
+    activations: result.activations,
+    scores: result.scores,
+    prediction: result.prediction,
+    layer,
+    running,
+    reduced,
+    hoveredPixel: hoveredPixelRef.current,
+    hoveredNode: hoveredNodeRef.current,
+  };
+
+  const syncCanvasSize = useCallback((): boolean => {
+    const canvas = canvasRef.current;
+    const stage = stageRef.current;
+    if (!canvas || !stage) return false;
+    const rect = stage.getBoundingClientRect();
+    const visible = rect.width > 0 && rect.height > 0;
+    setHasViewport((prev) => (prev === visible ? prev : visible));
+    if (!visible) return false;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const targetW = Math.max(1, Math.round(rect.width * dpr));
+    const targetH = Math.max(1, Math.round(rect.height * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    return true;
+  }, []);
+
+  const drawSingleFrame = useCallback((dt: number, snapInstant = false) => {
+    const canvas = canvasRef.current;
+    const ctx = ctxRef.current;
+    if (!canvas || !ctx) return;
+    if (!paletteRef.current) {
+      paletteRef.current = resolveNetworkPalette();
+    }
+    const currentInput: RenderInput = {
+      ...latestInputRef.current,
+      reduced: snapInstant ? true : latestInputRef.current.reduced,
+      hoveredPixel: hoveredPixelRef.current,
+      hoveredNode: hoveredNodeRef.current,
+    };
+    if (!animStateRef.current) {
+      animStateRef.current = createNetworkAnimState(currentInput);
+    }
+    stepNetworkAnimation(animStateRef.current, currentInput, paletteRef.current, dt);
+    const scaleX = canvas.width / STAGE_W;
+    const scaleY = canvas.height / STAGE_H;
+    ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+    renderNetworkCanvas(ctx, animStateRef.current, currentInput, paletteRef.current);
+  }, []);
+
+  // 结束画板拖拽绘制
+  useEffect(() => {
+    const finishDrag = () => {
+      dragValueRef.current = null;
+    };
+    window.addEventListener("pointerup", finishDrag);
+    window.addEventListener("pointercancel", finishDrag);
+    return () => {
+      window.removeEventListener("pointerup", finishDrag);
+      window.removeEventListener("pointercancel", finishDrag);
+    };
+  }, []);
+
+  // 初始化 Canvas 上下文与尺寸观察
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const stage = stageRef.current;
+    if (!canvas || !stage) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctxRef.current = ctx;
+    animStateRef.current = createNetworkAnimState(latestInputRef.current);
+    if (syncCanvasSize()) {
+      paletteRef.current = resolveNetworkPalette();
+      drawSingleFrame(0, latestInputRef.current.reduced || latestInputRef.current.prediction === null);
+    }
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(() => {
+        if (syncCanvasSize()) {
+          drawSingleFrame(0);
+        }
+      });
+      resizeObserver.observe(stage);
+    }
+
+    return () => {
+      resizeObserver?.disconnect();
+      ctxRef.current = null;
+    };
+  }, [drawSingleFrame, syncCanvasSize]);
+
+  // 60fps 连续光流仅在画布具可见尺寸、动态运行且非减少动态/非空画板时开启
+  useEffect(() => {
+    const stopLoop = () => {
+      if (rafIdRef.current !== 0) {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = 0;
+      }
+    };
+
+    if (!ctxRef.current || !hasViewport) {
+      stopLoop();
+      return;
+    }
+
+    if (!running || reduced || empty) {
+      stopLoop();
+      drawSingleFrame(0.016, reduced || empty);
+      return;
+    }
+
+    let disposed = false;
+    let lastTime = performance.now();
+
+    const tickFrame = (now: number) => {
+      if (disposed) return;
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+      drawSingleFrame(dt);
+      if (!document.hidden) {
+        rafIdRef.current = window.requestAnimationFrame(tickFrame);
+      } else {
+        rafIdRef.current = 0;
+      }
+    };
+
+    stopLoop();
+    rafIdRef.current = window.requestAnimationFrame(tickFrame);
+
+    return () => {
+      disposed = true;
+      stopLoop();
+    };
+  }, [hasViewport, running, reduced, empty, drawSingleFrame]);
+
+  // 暂停状态下用户修改像素或切换层时，播放约 700ms 弹性过渡后自动停帧；减少动态或空画板瞬时重绘
+  useEffect(() => {
+    if (!ctxRef.current || !hasViewport || running) return;
+    if (reduced || empty) {
+      drawSingleFrame(0.016, true);
+      return;
+    }
+
+    let disposed = false;
+    let lastTime = performance.now();
+    const stopAt = lastTime + 720;
+
+    const settleFrame = (now: number) => {
+      if (disposed) return;
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+      drawSingleFrame(dt);
+      if (now < stopAt && !document.hidden) {
+        rafIdRef.current = window.requestAnimationFrame(settleFrame);
+      } else {
+        rafIdRef.current = 0;
+      }
+    };
+
+    if (rafIdRef.current !== 0) {
+      window.cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = 0;
+    }
+    rafIdRef.current = window.requestAnimationFrame(settleFrame);
+
+    return () => {
+      disposed = true;
+      if (rafIdRef.current !== 0) {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = 0;
+      }
+    };
+  }, [hasViewport, result, layer, running, reduced, empty, drawSingleFrame]);
+
+  function moveFocus(next: number) {
+    setFocus(next);
+    cellsRef.current[next]?.focus();
+  }
+
+  function handleCellKey(index: number, event: KeyboardEvent<HTMLButtonElement>) {
+    const row = Math.floor(index / GRID_COLS);
+    const col = index % GRID_COLS;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      moveFocus(row * GRID_COLS + Math.max(0, col - 1));
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      moveFocus(row * GRID_COLS + Math.min(GRID_COLS - 1, col + 1));
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      moveFocus(Math.max(0, row - 1) * GRID_COLS + col);
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      moveFocus(Math.min(GRID_ROWS - 1, row + 1) * GRID_COLS + col);
+    } else if (event.key === " " || event.key === "Enter") {
+      event.preventDefault();
+      onToggle(index);
+    }
+  }
+
+  function handleCellPointerDown(index: number, event: PointerEvent<HTMLButtonElement>) {
+    if (event.button !== 0) return;
+    const nextValue = pixels[index] ? 0 : 1;
+    dragValueRef.current = nextValue;
+    suppressClickIndexRef.current = index;
+    if (onPaint) {
+      onPaint(index, nextValue);
+    } else {
+      onToggle(index);
+    }
+  }
+
+  function handleCellPointerEnter(index: number) {
+    hoveredPixelRef.current = index;
+    hoveredNodeRef.current = null;
+    if (!running || reduced) drawSingleFrame(0);
+    const dragVal = dragValueRef.current;
+    if (dragVal === null || pixels[index] === dragVal) return;
+    if (onPaint) {
+      onPaint(index, dragVal);
+    } else {
+      onToggle(index);
+    }
+  }
+
+  function handleCellClick(index: number) {
+    if (suppressClickIndexRef.current === index) {
+      suppressClickIndexRef.current = null;
+      return;
+    }
+    onToggle(index);
+  }
+
+  function handleStagePointerMove(event: PointerEvent<HTMLDivElement>) {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const rect = stage.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const stageX = ((event.clientX - rect.left) / rect.width) * STAGE_W;
+    const stageY = ((event.clientY - rect.top) / rect.height) * STAGE_H;
+    const hit = hitTestNetworkNode(stageX, stageY);
+    const changed =
+      hit?.layer !== hoveredNodeRef.current?.layer ||
+      hit?.index !== hoveredNodeRef.current?.index;
+    hoveredNodeRef.current = hit;
+    const nextPointer = hit !== null;
+    if (nextPointer !== cursorPointer) {
+      setCursorPointer(nextPointer);
+    }
+    if (changed && (!running || reduced)) {
+      drawSingleFrame(0);
+    }
+  }
+
+  function handleStagePointerLeave() {
+    hoveredNodeRef.current = null;
+    hoveredPixelRef.current = null;
+    if (cursorPointer) setCursorPointer(false);
+    if (!running || reduced) {
+      drawSingleFrame(0);
+    }
+  }
+
+  const litCount = pixels.filter(Boolean).length;
+  const srStatus = empty
+    ? "神经网络输入画板为空，请点亮任意像素。"
+    : `神经网络当前停留在${layerNames[layer]}，已点亮 ${litCount} 个像素，当前预测数字为 ${result.prediction}。`;
 
   return (
     <div className="hd-diagram-scroll">
-      <svg
-        className="hd-diagram"
-        viewBox="0 0 1120 338"
-        role="group"
-        aria-labelledby={`${id}-title`}
-        aria-describedby={`${id}-desc`}
+      <div
+        ref={stageRef}
+        className={`hd-stage${cursorPointer ? " hd-stage--hovering" : ""}`}
+        onPointerMove={handleStagePointerMove}
+        onPointerLeave={handleStagePointerLeave}
       >
-        <title id={`${id}-title`}>数字识别网络，35 个输入，三层隐藏层，3 个输出</title>
-        <desc id={`${id}-desc`}>
-          从左至右读取。节点越亮，激活值越大。每个节点仅画出贡献绝对值最大的几条入线。
-        </desc>
-        <defs>
-          <linearGradient id={`${id}-pixel-lit`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="var(--ws-tag-teal)" />
-            <stop offset="100%" stopColor="var(--hd-primary)" />
-          </linearGradient>
-          <linearGradient id={`${id}-edge-0`} x1="172" y1="0" x2="346" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="var(--ws-tag-teal)" />
-            <stop offset="100%" stopColor="var(--hd-primary)" />
-          </linearGradient>
-          <linearGradient id={`${id}-edge-1`} x1="346" y1="0" x2="526" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="var(--hd-primary)" />
-            <stop offset="100%" stopColor="var(--hd-sky)" />
-          </linearGradient>
-          <linearGradient id={`${id}-edge-2`} x1="526" y1="0" x2="706" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="var(--hd-sky)" />
-            <stop offset="100%" stopColor="var(--hd-indigo)" />
-          </linearGradient>
-          <linearGradient id={`${id}-edge-3`} x1="706" y1="0" x2="882" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="var(--hd-indigo)" />
-            <stop offset="100%" stopColor="var(--hd-output)" />
-          </linearGradient>
-          <linearGradient id={`${id}-win-tile`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="var(--ws-tag-teal)" />
-            <stop offset="100%" stopColor="var(--hd-primary)" />
-          </linearGradient>
-          <linearGradient id={`${id}-win-bar`} x1="938" y1="0" x2="1074" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="var(--hd-primary)" />
-            <stop offset="100%" stopColor="var(--ws-tag-teal)" />
-          </linearGradient>
-          <pattern id={`${id}-dots`} width="22" height="22" patternUnits="userSpaceOnUse">
-            <circle cx="11" cy="11" r="1" fill="var(--ws-color-border-strong)" />
-          </pattern>
-        </defs>
-
-        <rect
-          x="202"
-          y="56"
-          width="668"
-          height="274"
-          rx="18"
-          fill={`url(#${id}-dots)`}
-          opacity="0.38"
+        <canvas
+          ref={canvasRef}
+          className="hd-canvas"
           aria-hidden="true"
         />
 
-        {prediction !== null && (
-          <rect
-            x={activeBand.x}
-            y="54"
-            width={activeBand.span}
-            height="278"
-            rx="18"
-            className="hd-focus-band"
-            data-tone={activeBand.tone}
-            aria-hidden="true"
-          />
-        )}
-
-        {layerNames.map((name, index) => {
-          const isActive = prediction !== null && layer === index;
-          const tone = columnTones[index];
-          return (
-            <g key={name} textAnchor="middle">
-              {isActive && (
-                <rect
-                  x={columns[index] - 42}
-                  y="4"
-                  width="84"
-                  height="23"
-                  rx="11.5"
-                  className="hd-layer-pill"
-                  data-tone={tone}
-                />
-              )}
-              <text
-                x={columns[index]}
-                y="15.5"
-                dominantBaseline="central"
-                className="hd-layer-title"
-                data-active={isActive ? tone : undefined}
-              >
-                {name}
-              </text>
-              <text
-                x={columns[index]}
-                y="43"
-                className="hd-legend"
-                data-active={isActive ? "true" : undefined}
-              >
-                {index === 0 ? (
-                  <>
-                    <tspan className="hd-svg-mono">5 × 7</tspan> 像素
-                  </>
-                ) : index === 4 ? (
-                  <>
-                    <tspan className="hd-svg-mono">3</tspan> 候选数字
-                  </>
-                ) : (
-                  <>
-                    <tspan className="hd-svg-mono">{widths[index]}</tspan> 神经元
-                  </>
-                )}
-              </text>
-            </g>
-          );
-        })}
-
-        {paths.map((bundle, index) => {
-          const isCurrent = index === layer;
-          const isTraversed = index < layer;
-          const stageStroke = `url(#${id}-edge-${index})`;
-          return (
-            <g key={index} fill="none" aria-hidden="true">
-              {bundle.map(edge => (
-                <path
-                  key={`${edge.source}-${edge.target}`}
-                  d={edge.d}
-                  stroke={isCurrent || isTraversed ? stageStroke : "var(--hd-edge-muted)"}
-                  strokeWidth={
-                    isCurrent
-                      ? 1.35 + edge.strength * 1.45
-                      : isTraversed
-                        ? 0.95 + edge.strength * 0.65
-                        : 0.85
-                  }
-                  opacity={
-                    isCurrent
-                      ? 0.56 + edge.strength * 0.40
-                      : isTraversed
-                        ? 0.28 + edge.strength * 0.24
-                        : 0.24
-                  }
-                />
-              ))}
-            </g>
-          );
-        })}
-
-        <g
-          key={sequence}
-          className="hd-signals"
-          data-stage={String(layer)}
-          data-output={layer === 3 ? "true" : undefined}
-          aria-hidden="true"
-          fill="none"
-          strokeLinecap="round"
-          strokeWidth="3"
+        <div
+          className="hd-grid-overlay"
+          role="group"
+          aria-label="数字画板，点击或拖动绘制 5×7 像素"
+          onPointerLeave={() => {
+            hoveredPixelRef.current = null;
+            if (!running || reduced) drawSingleFrame(0);
+          }}
         >
-          {paths[layer]?.map(edge => (
-            <path key={`${edge.source}-${edge.target}`} d={edge.d} pathLength="1" />
-          ))}
-        </g>
+          {pixels.map((value, index) => {
+            const row = Math.floor(index / GRID_COLS) + 1;
+            const col = (index % GRID_COLS) + 1;
+            const lit = Boolean(value);
+            return (
+              <button
+                key={index}
+                ref={(el) => {
+                  cellsRef.current[index] = el;
+                }}
+                type="button"
+                className="hd-grid-cell"
+                tabIndex={focus === index ? 0 : -1}
+                aria-label={`第 ${row} 行第 ${col} 列`}
+                aria-pressed={lit}
+                onFocus={() => setFocus(index)}
+                onPointerDown={(event) => handleCellPointerDown(index, event)}
+                onPointerEnter={() => handleCellPointerEnter(index)}
+                onClick={() => handleCellClick(index)}
+                onKeyDown={(event) => handleCellKey(index, event)}
+              />
+            );
+          })}
+        </div>
 
-        <PixelBoard
-          pixels={activations[0]}
-          id={id}
-          activeColumn={prediction !== null && layer === 0}
-          onToggle={onToggle}
-        />
-
-        {activations.slice(1, 4).map((nodes, index) => {
-          const x = columns[index + 1];
-          const reached = prediction !== null && layer > index;
-          const isColumnActive = prediction !== null && layer === index + 1;
-          const accent = hiddenAccentVars[index];
-          return (
-            <g key={index}>
-              <line
-                x1={x}
-                y1="68"
-                x2={x}
-                y2="322"
-                className="hd-baseline"
-                data-active={isColumnActive ? "true" : undefined}
-              />
-              {nodes.map((activation, node) => {
-                const y = hiddenY(index + 1, node);
-                const value = reached ? activation : 0;
-                const lit = reached && value > 0.35;
-                const highActivation = reached && value > 0.52;
-                const highContrast = reached && value > 0.55;
-                const fillPercent = highContrast
-                  ? Math.min(100, Math.round(90 + ((value - 0.55) / 0.45) * 10))
-                  : reached
-                    ? Math.round(8 + value * 44)
-                    : 0;
-                const ringStroke = lit
-                  ? accent
-                  : reached
-                    ? `color-mix(in srgb, ${accent} 38%, var(--ws-color-border-strong))`
-                    : "var(--ws-color-border-strong)";
-                return (
-                  <g key={node}>
-                    <title>
-                      {`${layerNames[index + 1]}，节点 ${node + 1}，${
-                        reached ? `激活值 ${value.toFixed(3)}` : "等待上一层传入"
-                      }`}
-                    </title>
-                    {highActivation && (
-                      <circle
-                        cx={x}
-                        cy={y}
-                        r="15.5"
-                        fill="none"
-                        stroke={accent}
-                        strokeWidth="1.25"
-                        opacity={Math.min(0.45, 0.18 + (value - 0.52) * 0.56)}
-                      />
-                    )}
-                    <circle
-                      cx={x}
-                      cy={y}
-                      r="12"
-                      className="hd-node-ring"
-                      data-lit={lit ? "true" : undefined}
-                      stroke={ringStroke}
-                    />
-                    <circle
-                      cx={x}
-                      cy={y}
-                      r="9.6"
-                      fill={
-                        reached
-                          ? `color-mix(in srgb, ${accent} ${fillPercent}%, var(--hd-node-off))`
-                          : "var(--hd-node-off)"
-                      }
-                    />
-                    <text
-                      x={x}
-                      y={y}
-                      dominantBaseline="central"
-                      textAnchor="middle"
-                      className="hd-node-index"
-                      fill={
-                        highContrast
-                          ? "var(--hd-on-accent)"
-                          : reached
-                            ? "var(--hd-ink)"
-                            : "var(--hd-soft-ink)"
-                      }
-                    >
-                      {node + 1}
-                    </text>
-                  </g>
-                );
-              })}
-            </g>
-          );
-        })}
-
-        {labels.map((digit, index) => {
-          const y = outputY(index);
-          const winner = showOutput && digit === prediction;
-          const score = scores[index];
-          const barWidth = score >= 0.0005 ? Math.max(4, 136 * score) : 0;
-          return (
-            <g key={digit}>
-              {winner && (
-                <rect
-                  x="882"
-                  y={y - 28}
-                  width="204"
-                  height="56"
-                  rx="12"
-                  fill="var(--hd-card)"
-                  aria-hidden="true"
-                />
-              )}
-              <rect
-                x="882"
-                y={y - 28}
-                width="204"
-                height="56"
-                rx="12"
-                className="hd-output-card"
-                data-winner={winner ? "true" : undefined}
-                data-pending={!showOutput ? "true" : undefined}
-              />
-              <rect
-                x="893"
-                y={y - 17}
-                width="34"
-                height="34"
-                rx="9"
-                className="hd-output-tile"
-                data-winner={winner ? "true" : undefined}
-                fill={winner ? `url(#${id}-win-tile)` : undefined}
-              />
-              <text
-                x="910"
-                y={y}
-                dominantBaseline="central"
-                textAnchor="middle"
-                className="hd-output-digit"
-                fill={winner ? "var(--hd-on-accent)" : "var(--hd-ink)"}
-              >
-                {digit}
-              </text>
-              {showOutput ? (
-                <text
-                  x="938"
-                  y={y - 7.5}
-                  dominantBaseline="central"
-                  className="hd-output-score"
-                  data-winner={winner ? "true" : undefined}
-                  fill={winner ? "var(--hd-primary)" : "var(--hd-soft-ink)"}
-                >
-                  {`${(score * 100).toFixed(1)}%`}
-                </text>
-              ) : (
-                <text
-                  x="1074"
-                  y={y - 7.5}
-                  dominantBaseline="central"
-                  textAnchor="end"
-                  className="hd-output-pending"
-                >
-                  {prediction === null ? "待输入" : "待传导"}
-                </text>
-              )}
-              {winner && (
-                <>
-                  <rect
-                    x="1032"
-                    y={y - 17}
-                    width="42"
-                    height="19"
-                    rx="9.5"
-                    className="hd-output-badge-bg"
-                  />
-                  <text
-                    x="1053"
-                    y={y - 7.5}
-                    dominantBaseline="central"
-                    textAnchor="middle"
-                    className="hd-output-badge"
-                  >
-                    预测
-                  </text>
-                </>
-              )}
-              <rect
-                x="938"
-                y={y + 8}
-                width="136"
-                height="6.5"
-                rx="3.25"
-                className="hd-output-track"
-                data-pending={!showOutput ? "true" : undefined}
-              />
-              {!showOutput && (
-                <line
-                  x1="944"
-                  y1={y + 11.25}
-                  x2="1068"
-                  y2={y + 11.25}
-                  className="hd-output-wait-dash"
-                  aria-hidden="true"
-                />
-              )}
-              {showOutput && barWidth > 0 && (
-                <rect
-                  x="938"
-                  y={y + 8}
-                  width={barWidth}
-                  height="6.5"
-                  rx="3.25"
-                  fill={winner ? `url(#${id}-win-bar)` : "var(--hd-bar-muted)"}
-                />
-              )}
-            </g>
-          );
-        })}
-      </svg>
+        <p className="sr-only">{srStatus}</p>
+      </div>
     </div>
   );
 }
