@@ -11,13 +11,27 @@
 2026-10-31 及更早的未发布批次记录已删除（lucid 工作树已删除、改动未合入 main）。
 2026-10-24 及更早的正式版本记录见 发布历史（正文已清理）。
 
-近期版本：[2.5.2](#252-正式发布与生产部署)、[2.5.1](#251-正式发布与生产部署)、[2.5.0](#250-正式发布与生产部署)、[2.4.2](#242-正式发布与生产部署)、[2.4.1](#241-正式发布与生产部署)、[2.4.0](#240-正式镜像发布已由-241-跳过部署)、[2.3.3](#233-正式发布与生产部署)、[2.3.2](#232-正式镜像发布已由-233-跳过部署)、[2.3.1](#231-正式发布与生产部署)、[2.3.0](#230-正式发布与生产切换)、[2.2.13](#2213-正式镜像发布)、[2.2.12](#2212-正式镜像发布)、[2.2.11](#v2211安全修复与复审修复2026-11-17-镜像已发布生产待部署)、[2.2.10](#v2210pythonlab-调试容器断网与启动恢复2026-11-06-已部署)、[2.2.9](#v229228-审查修复2026-11-06-已部署)、[2.2.8](#v228linux-docker内dap通道2026-11-04-已部署)、
+近期版本：[2.5.3](#253-正式发布与生产部署)、[2.5.2](#252-正式发布与生产部署)、[2.5.1](#251-正式发布与生产部署)、[2.5.0](#250-正式发布与生产部署)、[2.4.2](#242-正式发布与生产部署)、[2.4.1](#241-正式发布与生产部署)、[2.4.0](#240-正式镜像发布已由-241-跳过部署)、[2.3.3](#233-正式发布与生产部署)、[2.3.2](#232-正式镜像发布已由-233-跳过部署)、[2.3.1](#231-正式发布与生产部署)、[2.3.0](#230-正式发布与生产切换)、[2.2.13](#2213-正式镜像发布)、[2.2.12](#2212-正式镜像发布)、[2.2.11](#v2211安全修复与复审修复2026-11-17-镜像已发布生产待部署)、[2.2.10](#v2210pythonlab-调试容器断网与启动恢复2026-11-06-已部署)、[2.2.9](#v229228-审查修复2026-11-06-已部署)、[2.2.8](#v228linux-docker内dap通道2026-11-04-已部署)、
 [2.2.2](#v222ai-伙伴评分真正可用2026-10-29-0950-已部署)、
 [2.2.1](#v221dify-连续对话与评分修复s4-缺陷性能与前端体验2026-10-28-2339-已部署)、
 [2.2.0](#v220代码审查瘦身热点归类与使用记录详情2026-10-26-2052-部署)。
 
 历史命令中的 `build_images.sh` 已删除，仅供追溯；当前构建入口为
 `scripts/deploy.sh build` 或 `scripts/deploy.sh build-amd64`。
+
+## 2.5.3 正式发布与生产部署
+
+- 2026-12-19，`main` 含首页神经网络交互图 Canvas 重构 `25b8fc80` 与全站 C1 玉露清岚视觉去重框收敛 `414ffe9d`、构建源 `4dba82cfc783fb861d5f55a66d79d8da95d983af`。附注 tag `2.5.3`（对象 `ffce1e55c19e6cedcdfb66b0e802436020bf271b`）指向构建源。本版使用上游 Debian 源执行本地 `DEBIAN_MIRROR=http://deb.debian.org/debian DEBIAN_SECURITY_MIRROR=http://deb.debian.org/debian-security ENV_FILE=.env.example bash scripts/deploy.sh build-amd64` 完成四张 `linux/amd64` 业务镜像构建并经 `push-amd64` 推送 Docker Hub，推送前确认 `:2.5.3` 四个标签均不存在；`verify-local-images`、`SIM_VERSION=2.5.3 SIM_CLEANUP=true bash scripts/deploy.sh simulate` 及远端 manifest digest 与本地 `RepoDigests` 4/4 一致。
+- `release-set-2.5.3.txt` 原文件 SHA-256 为 `5b6d582b4157472c9fdca2e3ece4dae61b2aa9d190ba5dc3b8e7911026d54720`：
+  - `shuhao07/wangsh-backend:2.5.3` → `sha256:b827d0478a25a52e3c009534c24a791eb6e9c64ae75847d4bedd37106ea60f71`
+  - `shuhao07/wangsh-typst-worker:2.5.3` → `sha256:44f7f5bfec2ca98661edf67448c4cd4109f3872f7052749ac83afa5ec3a6b94b`
+  - `shuhao07/wangsh-frontend:2.5.3` → `sha256:57bca17429bbebfa8478e6523eb0a54128f0f69e7aac03ab3a5c8bf0498df01b`
+  - `shuhao07/wangsh-gateway:2.5.3` → `sha256:6bfa6bb0e9f0f29f6d7b35d51086801c2afd2025b0d3e140939fd787177c6581`
+- 主要变更（131 个纯前端文件，`+2165 / -2628`，无后端、Caddy 或 Alembic 迁移变更）：
+  - **首页神经网络交互图 Canvas 重构（`25b8fc80`，8 文件）**：新增 `networkCanvasRenderer.ts` 与 `networkCanvasRenderer.test.ts`，将首页手写数字识别网络从 SVG 重构为物理光流 Canvas 2D 渲染（含跨层彗星光流、节点轻涟漪、减少动态瞬时收敛与神经元命中检测），并同步精简 `NetworkDiagram.tsx` / `DigitNetwork.tsx` / `DigitNetwork.css`。
+  - **全站 C1 玉露清岚去重框与阴影收敛（`414ffe9d`，123 文件）**：收敛 `--ws-color-border` / `--ws-color-border-secondary` 与非浮层阴影，前台壳宽 2K/4K 温和封顶 `1680px`，统一清理基础布局、`Admin` 公共组件及前后台页面的嵌套边框与冗余底盒。
+- 发布前验证：版本与环境一致性（`2.5.3`）、仓库与部署脚本合约（`155/155`）、前端双目标 `type-check` / ESLint（`0 errors / 377 warnings`）/ `token:check:ci`（`0 undefined / 19363 references`）/ `ui:audit:ci`（`823 files / 82 hits`，较 `2.5.2` 下降）/ `test:scripts`（`41/41`）/ `test:ai-partner`（`4 files / 59 passed`）/ 全仓 Vitest（`169 files / 1,209 passed`）/ `build:check`（313 chunks，Entry JS raw `641.5 KB` / Worker JS raw `1615.3 KB` / Total JS raw `15351.6 KB`，较 `2.5.2` 下降 12 KB）；隔离生产模拟 `SIM_VERSION=2.5.3 SIM_CLEANUP=true`（退出 0，清理零残留）。
+- 生产切换与局域网验收（`192.168.5.3` / `http://192.168.5.3:6608`；切换时外网 `wangsh.cn:6607`/`6608` 不可达）：2026-12-19 17:23–17:24 确认进行中课堂活动为 `0` 后完成停写、配对备份 `/home/shuhao/wangsh-releases/2.5.3/backups/paired-20261219-172301`（`postgres.dump` 35M 经 `pg_restore --list` 校验 1005 行 + `redis.rdb` 24K + `SHA256SUMS`），4 张镜像由本机经局域网 `docker save | gzip -1 | ssh ... docker load` 传输并在 `image-verify-253.json` 核验 4/4 `RootFS.Layers` 与 `linux/amd64` 一致，经 `docker-compose.offline-2.5.3.json`（`--no-deps --no-build --pull never`）切换 4 个应用容器全部 `healthy`。`wangsh-postgres` 与 `wangsh-redis-1` 原容器（`StartedAt=2026-12-17T10:04:34Z`）及数据集未动，Alembic 保持 `20261208_0003 (head)`，`current` 已切换指向 `2.5.3/source`；`wangsh-typst-worker` `celery inspect ping` 返回 `OK pong`，`wangsh-frontend` `/usr/share/caddy/pyodide/` 仅有 `0.29.5`，4 容器切换后日志 `0` 报错（后端仅 `uvicorn.error` 常规启动 `INFO`）。局域网 `http://192.168.5.3:6608` 实测：`/api/health` 返回 `2.5.3 healthy`（`debug_mode=false`）、匿名 `/api/v1/auth/me` 与 `/api/v1/ai-agents/active` 均 `401`、`/` 返回 `200` 且单条 `no-cache, no-store, must-revalidate`、`/assets/index-CflwtDrH.js` 与 `/pyodide/0.29.5/pyodide.mjs` 均 `200` + `immutable`、旧 `/pyodide/pyodide.mjs` `404`、`/games/ai-partner/` `200` 且缺失资源 `404`、`/favicon.svg` `200` + `no-cache`；真实 Chrome 访问 `/home`、`/`、`/login`、`/it-technology`、`/it-technology/python-lab/var_swap`、`/games/ai-partner/` 均 `0 pageErrors / 0 badHttp / overflowX=0`，`/home` 新 Canvas 神经网络图（`1000×357` CSS / `994×355` 画布）像素渲染正常。回滚锚点保留为 `2.5.2`（`/home/shuhao/wangsh-releases/2.5.2/source/docker-compose.offline-2.5.2.json`、服务器已驻留 `:2.5.2` 镜像及本次 `paired-20261219-172301` 备份，无库表结构变更）。
 
 ## 2.5.2 正式发布与生产部署
 
