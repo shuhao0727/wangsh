@@ -35,7 +35,7 @@ const AdminCard: React.FC<AdminCardProps> = ({
 }) => {
   return (
     <div
-      className={cn("bg-transparent ws-admin-card", className)}
+      className={cn("ws-admin-card border-0 bg-transparent shadow-none", className)}
       style={style}
     >
       {(title || extra) && (

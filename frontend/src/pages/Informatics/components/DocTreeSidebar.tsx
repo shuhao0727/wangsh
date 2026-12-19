@@ -254,7 +254,7 @@ const DocTreeSidebar: FC<DocTreeSidebarProps> = ({
         ) : (
           <>
             {listError ? (
-              <div className="mb-2 flex items-center justify-between gap-2 rounded-sm border border-border-secondary bg-surface-2 px-2.5 py-1.5 text-xs text-text-secondary">
+              <div className="mb-2 flex items-center justify-between gap-2 rounded-sm bg-surface-2 px-2.5 py-1.5 text-xs text-text-secondary">
                 <span>列表刷新失败</span>
                 {onRetryList ? (
                   <Button type="button" variant="outline" size="sm" onClick={onRetryList}>

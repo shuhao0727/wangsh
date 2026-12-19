@@ -87,7 +87,7 @@ export const CompareAnalysisDialog: React.FC<CompareAnalysisDialogProps> = ({
 }) => (
   <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="flex h-[90vh] w-[92vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
-      <DialogHeader className="border-b border-[var(--ws-color-border-secondary)] bg-surface-2 px-6 py-4">
+      <DialogHeader className="bg-surface-2 px-6 py-4">
         <div className="flex flex-wrap items-center gap-2.5 pr-6">
           <DialogTitle className="text-base font-medium text-text-base">深度分析</DialogTitle>
           <Badge
@@ -103,8 +103,8 @@ export const CompareAnalysisDialog: React.FC<CompareAnalysisDialogProps> = ({
       </DialogHeader>
 
       <div className="min-h-0 flex-1 overflow-y-auto bg-surface px-6 py-5">
-        <div className="divide-y divide-[var(--ws-color-border-secondary)]">
-          <div className="space-y-4 pb-5">
+        <div className="space-y-6">
+          <div className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
               <div className="space-y-1.5 sm:col-span-5">
                 <label
@@ -263,7 +263,7 @@ export const CompareAnalysisDialog: React.FC<CompareAnalysisDialogProps> = ({
             </div>
           </div>
 
-          <div className="pt-5">
+          <div>
             <div className="mb-3 flex items-center justify-between gap-2">
               <h4 className="m-0 text-sm font-medium text-text-base">分析结果</h4>
               <Button
@@ -299,7 +299,7 @@ export const CompareAnalysisDialog: React.FC<CompareAnalysisDialogProps> = ({
         </div>
       </div>
 
-      <DialogFooter className="gap-2 border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-footer-bg)] px-6 py-3.5 sm:space-x-0">
+      <DialogFooter className="gap-2 bg-[var(--ws-table-footer-bg)] px-6 py-3.5 sm:space-x-0">
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
           关闭
         </Button>
@@ -374,7 +374,7 @@ export const MuteMemberDialog: React.FC<MuteMemberDialogProps> = ({
                   "flex cursor-pointer items-start gap-2.5 rounded-[var(--ws-radius-sm)] border px-3 py-2.5 transition-colors",
                   checked
                     ? "border-primary bg-primary-soft text-primary"
-                    : "border-[var(--ws-color-border-secondary)] bg-surface text-text-base hover:border-[var(--ws-color-border)] hover:bg-surface-2",
+                    : "border-transparent bg-surface-2 text-text-base hover:bg-[var(--ws-color-hover-bg)]",
                 )}
               >
                 <input
@@ -436,7 +436,7 @@ export const MuteMemberDialog: React.FC<MuteMemberDialogProps> = ({
         ) : null}
       </div>
 
-      <DialogFooter className="gap-2 border-t border-[var(--ws-color-border-secondary)] pt-4 sm:space-x-0">
+      <DialogFooter className="gap-2 pt-2 sm:space-x-0">
         <Button
           type="button"
           variant="outline"
@@ -523,7 +523,7 @@ export const AddMemberDialog: React.FC<AddMemberDialogProps> = ({
           </div>
         </div>
 
-        <div className="max-h-72 overflow-y-auto rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-surface">
+        <div className="max-h-72 overflow-y-auto rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] p-1.5">
           {loading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-sm text-text-tertiary">
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -534,7 +534,7 @@ export const AddMemberDialog: React.FC<AddMemberDialogProps> = ({
               {keyword.trim() ? "未找到匹配用户" : "请输入姓名或学号关键词进行搜索"}
             </div>
           ) : (
-            <div className="divide-y divide-[var(--ws-color-border-secondary)]">
+            <div className="space-y-0.5">
               {users.map((user) => {
                 const selected = selectedUserId === user.id;
                 const secondaryId = user.student_id || user.username || "-";
@@ -582,7 +582,7 @@ export const AddMemberDialog: React.FC<AddMemberDialogProps> = ({
         </div>
       </div>
 
-      <DialogFooter className="gap-2 border-t border-[var(--ws-color-border-secondary)] pt-4 sm:space-x-0">
+      <DialogFooter className="gap-2 pt-2 sm:space-x-0">
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
           取消
         </Button>
@@ -623,7 +623,7 @@ export const StudentLearningProfileDialog: React.FC<StudentLearningProfileDialog
           <p className="m-0 text-sm text-text-tertiary">暂无内容</p>
         )}
       </div>
-      <DialogFooter className="gap-2 border-t border-[var(--ws-color-border-secondary)] pt-4 sm:space-x-0">
+      <DialogFooter className="gap-2 pt-2 sm:space-x-0">
         {profileDialog.content ? (
           <Button type="button" variant="outline" onClick={() => onCopyText(profileDialog.content)}>
             <Copy className="h-3.5 w-3.5" />

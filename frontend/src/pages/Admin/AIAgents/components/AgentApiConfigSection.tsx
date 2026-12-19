@@ -60,7 +60,7 @@ export const AgentApiConfigSection: React.FC<AgentApiConfigSectionProps> = ({
 }) => {
   return (
     <section
-      className="space-y-3.5 border-t border-[var(--ws-color-border-secondary)] pt-4"
+      className="space-y-3.5 pt-1"
       aria-label="接口配置"
     >
       <div className="flex items-center justify-between gap-2">

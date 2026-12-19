@@ -361,7 +361,7 @@ const TabEditorPage: React.FC = () => {
           <div
             role="group"
             aria-label="视图模式"
-            className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-0.5"
+            className="inline-flex items-center gap-0.5 rounded-lg bg-[var(--ws-color-surface-2)] p-0.5"
           >
             <Button
               size="sm"
@@ -370,7 +370,7 @@ const TabEditorPage: React.FC = () => {
               onClick={() => setViewMode("edit")}
               className={`gap-1.5 rounded-md px-2.5 text-sm ${
                 viewMode === "edit"
-                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] shadow-sm hover:bg-[var(--ws-color-surface)]"
+                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] hover:bg-[var(--ws-color-surface)]"
                   : "text-[var(--ws-color-text-secondary)] hover:bg-transparent hover:text-[var(--ws-color-text)]"
               }`}
             >
@@ -384,7 +384,7 @@ const TabEditorPage: React.FC = () => {
               onClick={() => setViewMode("preview")}
               className={`gap-1.5 rounded-md px-2.5 text-sm ${
                 viewMode === "preview"
-                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] shadow-sm hover:bg-[var(--ws-color-surface)]"
+                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] hover:bg-[var(--ws-color-surface)]"
                   : "text-[var(--ws-color-text-secondary)] hover:bg-transparent hover:text-[var(--ws-color-text)]"
               }`}
             >
@@ -453,7 +453,7 @@ const TabEditorPage: React.FC = () => {
             aria-label="条目列表"
             className="ws-editor-sidebar flex shrink-0 flex-col border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] min-[721px]:w-[17rem] lg:w-[18.5rem]"
           >
-            <div className="flex h-9 shrink-0 items-center justify-between border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3">
+            <div className="flex h-9 shrink-0 items-center justify-between bg-[var(--ws-color-surface-2)] px-3">
               <span className="text-xs font-medium text-[var(--ws-color-text-secondary)]">
                 条目列表
               </span>
@@ -558,7 +558,7 @@ const TabEditorPage: React.FC = () => {
           >
             {!selectedItem ? (
               <>
-                <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-4 text-xs text-[var(--ws-color-text-secondary)]">
+                <div className="flex h-9 shrink-0 items-center justify-between gap-3 bg-[var(--ws-color-surface-2)] px-4 text-xs text-[var(--ws-color-text-secondary)]">
                   <span className="font-medium text-[var(--ws-color-text-secondary)]">
                     {sectionLabel} · 配置详情
                   </span>
@@ -592,10 +592,10 @@ const TabEditorPage: React.FC = () => {
             ) : (
               <>
                 {/* Item meta bar */}
-                <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-4 text-xs">
+                <div className="flex h-9 shrink-0 items-center justify-between gap-3 bg-[var(--ws-color-surface-2)] px-4 text-xs">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="shrink-0 text-[var(--ws-color-text-tertiary)]">item_key</span>
-                    <code className="truncate rounded bg-[var(--ws-color-surface)] px-1.5 py-0.5 font-mono text-xs text-[var(--ws-color-text)] border border-[var(--ws-color-border-secondary)]">
+                    <code className="truncate rounded bg-[var(--ws-color-surface)] px-1.5 py-0.5 font-mono text-xs text-[var(--ws-color-text)]">
                       {selectedItem.item_key || "—"}
                     </code>
                     <span
@@ -629,7 +629,7 @@ const TabEditorPage: React.FC = () => {
                 {jsonError && (
                   <div
                     role="alert"
-                    className="flex shrink-0 items-center gap-2 border-b border-l-[3px] border-b-[var(--ws-color-border-secondary)] border-l-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] px-4 py-2 text-xs text-[var(--ws-color-error)]"
+                    className="flex shrink-0 items-center gap-2 border-l-2 border-l-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] px-4 py-2 text-xs text-[var(--ws-color-error)]"
                   >
                     <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate font-medium">{jsonError}</span>
@@ -637,12 +637,10 @@ const TabEditorPage: React.FC = () => {
                 )}
 
                 {viewMode === "preview" ? (
-                  <div className="min-h-0 flex-1 overflow-auto bg-[var(--ws-color-surface-2)] p-5">
-                    <div className="rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-4">
-                      <pre className="whitespace-pre-wrap break-words font-mono text-sm leading-relaxed text-[var(--ws-color-text)]">
-                        {previewJson}
-                      </pre>
-                    </div>
+                  <div className="min-h-0 flex-1 overflow-auto bg-[var(--ws-color-surface)] p-5">
+                    <pre className="whitespace-pre-wrap break-words font-mono text-sm leading-relaxed text-[var(--ws-color-text)]">
+                      {previewJson}
+                    </pre>
                   </div>
                 ) : (
                   <textarea

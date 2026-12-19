@@ -38,12 +38,16 @@ export const DiscussionChatView: React.FC<DiscussionChatViewProps> = ({
   onOpenMembers,
 }) => {
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3.5 py-2.5">
+    <div className="flex h-full flex-col bg-[var(--ws-color-surface)]">
+      <div className="mx-3 mt-1 flex items-center justify-between rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] px-3 py-2">
         <div>
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-[var(--ws-color-text)]">{currentGroup.no}组</span>
-            {currentGroup.name ? <Badge variant="info">{currentGroup.name}</Badge> : null}
+            {currentGroup.name ? (
+              <Badge variant="info" className="border-0 ring-0">
+                {currentGroup.name}
+              </Badge>
+            ) : null}
           </div>
           <div className="mt-0.5 text-xs text-[var(--ws-color-text-tertiary)]">
             <Users className="mr-1 inline h-3.5 w-3.5" />
@@ -52,12 +56,24 @@ export const DiscussionChatView: React.FC<DiscussionChatViewProps> = ({
         </div>
         <div className="flex items-center gap-1.5">
           {isAdmin ? (
-            <Button type="button" variant="outline" size="sm" onClick={onOpenMembers}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="bg-[var(--ws-color-surface)] hover:bg-[var(--ws-color-hover-bg)]"
+              onClick={onOpenMembers}
+            >
               <Users className="h-3.5 w-3.5" />
               成员
             </Button>
           ) : null}
-          <Button type="button" variant="outline" size="sm" onClick={onExit}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="bg-[var(--ws-color-surface)] hover:bg-[var(--ws-color-hover-bg)]"
+            onClick={onExit}
+          >
             <LogOut className="h-3.5 w-3.5" />
             切换小组
           </Button>
@@ -66,7 +82,7 @@ export const DiscussionChatView: React.FC<DiscussionChatViewProps> = ({
 
       <div
         ref={listRef}
-        className="flex flex-1 flex-col gap-[var(--ws-space-2)] overflow-y-auto bg-[var(--ws-color-bg)] p-3.5"
+        className="flex flex-1 flex-col gap-[var(--ws-space-2)] overflow-y-auto bg-[var(--ws-color-surface)] p-3.5"
       >
         {messages.map((msg) => (
           <div
@@ -85,7 +101,7 @@ export const DiscussionChatView: React.FC<DiscussionChatViewProps> = ({
               className={
                 msg.is_mine
                   ? "ai-discussion-mine break-words whitespace-pre-wrap px-3 py-2 text-sm leading-relaxed"
-                  : "break-words whitespace-pre-wrap rounded-[var(--ws-radius-md)] rounded-bl-[0.3125rem] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 py-2 text-sm leading-relaxed text-[var(--ws-color-text)]"
+                  : "break-words whitespace-pre-wrap rounded-[var(--ws-radius-md)] rounded-bl-[0.3125rem] bg-[var(--ws-color-surface-2)] px-3 py-2 text-sm leading-relaxed text-[var(--ws-color-text)]"
               }
             >
               {msg.content}
@@ -94,7 +110,7 @@ export const DiscussionChatView: React.FC<DiscussionChatViewProps> = ({
         ))}
       </div>
 
-      <div className="border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3">
+      <div className="bg-[var(--ws-color-surface)] p-3 pt-2">
         <div className="flex w-full items-center gap-2">
           <Input
             value={draft}

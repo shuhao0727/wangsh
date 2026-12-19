@@ -43,7 +43,7 @@ export const AgentStatusAndTestSection: React.FC<AgentStatusAndTestSectionProps>
 }) => {
   return (
     <section
-      className="space-y-3 border-t border-[var(--ws-color-border-secondary)] pt-4"
+      className="space-y-3 pt-1"
       aria-label="开关与状态"
     >
       <FormField
@@ -141,8 +141,8 @@ export const AgentStatusAndTestSection: React.FC<AgentStatusAndTestSectionProps>
           variant={testResult.success ? "default" : "destructive"}
           className={
             testResult.success
-              ? "rounded-[var(--ws-radius-sm)] bg-success-soft text-text-base [&>svg]:text-success"
-              : "rounded-[var(--ws-radius-sm)] bg-error-soft"
+              ? "rounded-[var(--ws-radius-sm)] border-0 bg-success-soft text-text-base [&>svg]:text-success"
+              : "rounded-[var(--ws-radius-sm)] border-0 bg-error-soft"
           }
         >
           {testResult.success ? (

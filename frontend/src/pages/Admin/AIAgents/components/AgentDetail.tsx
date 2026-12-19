@@ -48,11 +48,7 @@ const InfoWell: React.FC<{
   value: React.ReactNode;
   fullWidth?: boolean;
 }> = ({ label, value, fullWidth = false }) => (
-  <div
-    className={`rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3.5 py-2.5 ${
-      fullWidth ? "sm:col-span-2" : ""
-    }`}
-  >
+  <div className={fullWidth ? "min-w-0 sm:col-span-2" : "min-w-0"}>
     <dt className="text-xs font-medium text-text-tertiary">{label}</dt>
     <dd className="m-0 mt-1 min-w-0 text-sm text-text-base">{value}</dd>
   </div>
@@ -187,8 +183,8 @@ const AgentDetail: React.FC<AgentDetailProps> = ({
           </div>
         ) : null}
 
-        {/* C1 柔玉键值对信息井 */}
-        <dl className="m-0 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        {/* C1 一体化键值对信息井（去分散小卡片框） */}
+        <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-4 rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] p-4 sm:grid-cols-2">
           <InfoWell
             label="智能体 ID"
             value={
@@ -323,7 +319,7 @@ const AgentDetail: React.FC<AgentDetailProps> = ({
           ) : null}
         </dl>
 
-        <DialogFooter className="gap-2 border-t border-[var(--ws-color-border-secondary)] pt-3.5 sm:justify-between sm:space-x-0">
+        <DialogFooter className="gap-2 pt-2 sm:justify-between sm:space-x-0">
           <div className="flex flex-wrap items-center gap-2">
             {onTestAgent ? (
               <Button

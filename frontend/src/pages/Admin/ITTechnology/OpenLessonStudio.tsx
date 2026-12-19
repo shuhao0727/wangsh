@@ -474,7 +474,7 @@ const OpenLessonStudio: React.FC = () => {
       </header>
 
       {/* 快捷配置条：入口文件 + 绑定课堂 AI 助教 + 场次 */}
-      <section className="mb-3 grid grid-cols-1 gap-2.5 rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3 lg:grid-cols-4">
+      <section className="mb-4 grid grid-cols-1 gap-2.5 rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] p-3 lg:grid-cols-4">
         <div className="space-y-1">
           <div className="text-xs text-[var(--ws-color-text-tertiary)]">学生端入口 HTML</div>
           <Select
@@ -635,10 +635,10 @@ const OpenLessonStudio: React.FC = () => {
       </section>
 
       {/* 主工作区：左侧双窗实时联调 + 右侧 AI 局部排错 / 源码微调 */}
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         {/* 左：双窗预览与实时中转日志 */}
-        <div className="flex flex-col gap-3 xl:col-span-8">
-          <div className="rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3">
+        <div className="flex flex-col gap-4 xl:col-span-8">
+          <div className="flex flex-col">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-xs font-medium text-[var(--ws-color-text-secondary)]">
                 学生端 / 教师端实时双窗联调
@@ -707,7 +707,7 @@ const OpenLessonStudio: React.FC = () => {
           </div>
 
           {/* 中转实时日志条 */}
-          <div className="rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3">
+          <div className="rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] p-3">
             <div className="mb-1.5 flex items-center justify-between text-xs">
               <span className="font-medium text-[var(--ws-color-text-secondary)]">
                 实时中转动态（最近提交 {submissions.length} 条）
@@ -736,8 +736,8 @@ const OpenLessonStudio: React.FC = () => {
         </div>
 
         {/* 右：AI 适配排错助手 & 源码编辑器 */}
-        <div className="flex flex-col rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3 xl:col-span-4">
-          <div className="mb-3 flex items-center justify-between border-b border-[var(--ws-color-border-secondary)] pb-2">
+        <div className="flex flex-col border-t border-[var(--ws-color-border-secondary)] pt-4 xl:col-span-4 xl:border-l xl:border-t-0 xl:pl-4 xl:pt-0">
+          <div className="mb-3 flex items-center justify-between pb-1">
             <div className="flex items-center gap-1">
               <Button
                 type="button"
@@ -874,7 +874,7 @@ const OpenLessonStudio: React.FC = () => {
               </Button>
 
               {debugResult && (
-                <div className="mt-1 space-y-2 rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2.5">
+                <div className="mt-1 space-y-2 rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] p-2.5">
                   <div className="text-xs font-medium text-[var(--ws-color-text)]">
                     诊断结论：{debugResult.summary}
                   </div>
@@ -884,7 +884,7 @@ const OpenLessonStudio: React.FC = () => {
                         {debugResult.patches.map((p, idx) => (
                           <div
                             key={idx}
-                            className="rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-2 text-xs"
+                            className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface)] p-2 text-xs"
                           >
                             <div className="mb-1 flex items-center justify-between gap-2">
                               <span className="font-mono font-medium">{p.file}</span>

@@ -897,7 +897,7 @@ const QuestionsPage: React.FC = () => {
         <div className="mx-auto w-full max-w-2xl py-16">
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--ws-radius-sm)] border border-border-secondary border-l-2 border-l-destructive bg-[var(--ws-color-surface-2)] px-4 py-3 text-sm text-text-secondary"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--ws-radius-sm)] border-l-2 border-l-destructive bg-error-soft px-4 py-3 text-sm text-text-secondary"
           >
             <span className="inline-flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0 text-destructive" />
@@ -955,7 +955,7 @@ const QuestionsPage: React.FC = () => {
         </div>
 
         <div
-          className="flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-border-secondary py-2.5 text-sm"
+          className="ws-c1-stat-inline mb-0! text-sm"
           role="region"
           aria-label="测评配置概览"
         >
@@ -1294,7 +1294,7 @@ const QuestionsPage: React.FC = () => {
         </FloatingBulkBar>
 
         {generating ? (
-          <div className="mb-3 rounded-[var(--ws-radius-sm)] border border-border-secondary bg-primary-soft px-4 py-3">
+          <div className="mb-3 rounded-[var(--ws-radius-sm)] bg-primary-soft px-4 py-3">
             <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-primary">
               <span className="inline-flex items-center gap-1.5">
                 <Sparkles className="h-3.5 w-3.5" />
@@ -1311,7 +1311,7 @@ const QuestionsPage: React.FC = () => {
           </div>
         ) : null}
 
-        <div className="border-t border-border-secondary">
+        <div>
           <DataTable
             table={fixedQuestionTable}
             className="border-0"
@@ -1400,7 +1400,7 @@ const QuestionsPage: React.FC = () => {
         </div>
 
         {adaptiveKPs.length === 0 ? (
-          <div className="border-t border-border-secondary py-12 text-center">
+          <div className="py-12 text-center">
             <p className="mb-3 text-sm text-text-tertiary">暂未配置自适应知识点</p>
             <Button type="button" size="sm" variant="outline" onClick={handleAddAdaptive}>
               <Plus className="h-3.5 w-3.5" />
@@ -1408,9 +1408,9 @@ const QuestionsPage: React.FC = () => {
             </Button>
           </div>
         ) : (
-          <div className="overflow-x-auto border-t border-border-secondary">
+          <div className="overflow-x-auto">
             <div className="min-w-[56rem]">
-              <div className="grid grid-cols-[2rem_minmax(9rem,1fr)_minmax(14rem,2fr)_7.5rem_5.5rem_5.5rem_5.5rem_2.5rem] gap-2 border-b border-border-secondary bg-[var(--ws-color-surface-2)] px-3 py-2.5 text-xs font-medium text-text-secondary">
+              <div className="grid grid-cols-[2rem_minmax(9rem,1fr)_minmax(14rem,2fr)_7.5rem_5.5rem_5.5rem_5.5rem_2.5rem] gap-2 border-b border-border-secondary bg-[var(--ws-table-header-bg)] px-3 py-2.5 text-xs font-medium text-text-secondary">
                 <span>#</span>
                 <span>知识点</span>
                 <span>考察内容</span>
@@ -1574,7 +1574,7 @@ const QuestionsPage: React.FC = () => {
             </div>
 
             {questionDraft.question_type === "choice" ? (
-              <div className="rounded-[var(--ws-radius-sm)] border border-border-secondary bg-[color-mix(in_srgb,var(--ws-color-surface-2)_60%,transparent)] p-3.5">
+              <div className="rounded-[var(--ws-radius-sm)] bg-[color-mix(in_srgb,var(--ws-color-surface-2)_60%,transparent)] p-3.5">
                 <div className="mb-2.5 flex items-center justify-between">
                   <span className="text-xs font-medium text-text-secondary">
                     选项设置 <span className="text-destructive" aria-hidden="true">*</span>
@@ -1774,7 +1774,7 @@ const QuestionsPage: React.FC = () => {
                       {options.map((item, index) => (
                         <div
                           key={index}
-                          className="rounded-[var(--ws-radius-sm)] border border-border-secondary bg-[color-mix(in_srgb,var(--ws-color-surface-2)_40%,transparent)] px-3.5 py-2.5 text-text-base"
+                          className="rounded-[var(--ws-radius-sm)] bg-[color-mix(in_srgb,var(--ws-color-surface-2)_50%,transparent)] px-3.5 py-2.5 text-text-base"
                         >
                           {item}
                         </div>
@@ -1790,10 +1790,10 @@ const QuestionsPage: React.FC = () => {
                         <div
                           key={key}
                           className={cn(
-                            "flex items-start gap-2.5 rounded-[var(--ws-radius-sm)] border px-3.5 py-2.5",
+                            "flex items-start gap-2.5 rounded-[var(--ws-radius-sm)] px-3.5 py-2.5",
                             isCorrect
-                              ? "border-[color-mix(in_srgb,var(--ws-color-success)_40%,transparent)] bg-success-soft text-text-base"
-                              : "border-border-secondary bg-[color-mix(in_srgb,var(--ws-color-surface-2)_40%,transparent)] text-text-base",
+                              ? "bg-success-soft text-text-base"
+                              : "bg-[color-mix(in_srgb,var(--ws-color-surface-2)_50%,transparent)] text-text-base",
                           )}
                         >
                           <span
@@ -1801,7 +1801,7 @@ const QuestionsPage: React.FC = () => {
                               "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-xs font-medium",
                               isCorrect
                                 ? "bg-success text-white"
-                                : "border border-border-secondary bg-surface text-text-secondary",
+                                : "bg-surface text-text-secondary",
                             )}
                           >
                             {key}
@@ -1817,7 +1817,7 @@ const QuestionsPage: React.FC = () => {
                 );
               })()}
 
-              <div className="space-y-2 rounded-[var(--ws-radius-sm)] border border-border-secondary border-l-2 border-l-success bg-[color-mix(in_srgb,var(--ws-color-surface-2)_50%,transparent)] px-4 py-3">
+              <div className="space-y-2 rounded-[var(--ws-radius-sm)] border-l-2 border-l-success bg-[color-mix(in_srgb,var(--ws-color-surface-2)_50%,transparent)] px-4 py-3">
                 <div className="text-sm font-medium text-success">
                   正确答案：{previewQ.correct_answer}
                 </div>

@@ -30,16 +30,23 @@ export const AdminFilterBar: React.FC<AdminFilterBarProps> = ({
 
   return (
     <div
-      className={cn("ws-admin-filter-bar mb-3.5 flex flex-wrap items-center gap-2.5 text-sm", className)}
+      className={cn("ws-admin-filter-bar mb-3 flex flex-wrap items-center justify-between gap-2.5 text-sm", className)}
       {...(hasSlots ? { role: "toolbar", "aria-label": "操作工具栏" } : {})}
     >
       {hasSlots ? (
         <>
-          {searchSlot && <div className="shrink-0">{searchSlot}</div>}
-          {filterSlot && <div className="flex flex-wrap items-center gap-2">{filterSlot}</div>}
-          <div className="flex-1" />
-          {bulkSlot && <div className="flex flex-wrap items-center gap-2">{bulkSlot}</div>}
-          {actionSlot && <div className="flex flex-wrap items-center gap-2">{actionSlot}</div>}
+          {(searchSlot || filterSlot) && (
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+              {searchSlot && <div className="shrink-0">{searchSlot}</div>}
+              {filterSlot && <div className="flex flex-wrap items-center gap-2">{filterSlot}</div>}
+            </div>
+          )}
+          {(bulkSlot || actionSlot) && (
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+              {bulkSlot && <div className="flex flex-wrap items-center gap-2">{bulkSlot}</div>}
+              {actionSlot && <div className="flex flex-wrap items-center gap-2">{actionSlot}</div>}
+            </div>
+          )}
         </>
       ) : (
         children

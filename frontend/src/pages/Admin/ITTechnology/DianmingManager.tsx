@@ -320,7 +320,7 @@ const DianmingManager: React.FC = () => {
         }
       >
         <table className="w-full min-w-[42rem] table-fixed border-collapse text-left text-sm">
-          <thead className="sticky top-0 z-10 border-y border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-xs font-medium text-text-secondary">
+          <thead className="sticky top-0 z-10 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-xs font-medium text-text-secondary">
             <tr>
               <th scope="col" className="w-36 px-3.5 py-2.5">年份/届别</th>
               <th scope="col" className="w-56 px-3.5 py-2.5">班级名称</th>
@@ -328,7 +328,7 @@ const DianmingManager: React.FC = () => {
               <th scope="col" className="w-44 px-3.5 py-2.5 text-right">操作</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--ws-color-border-secondary)] border-b border-[var(--ws-color-border-secondary)]">
+          <tbody className="divide-y divide-[var(--ws-color-border-secondary)]">
             {pageRows.map((row) => (
               <tr
                 key={`${row.year}-${row.class_name}`}

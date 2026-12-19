@@ -324,7 +324,7 @@ const UsageRecordPanel: React.FC<{
           disabled={exportLoading}
           aria-label={exportLoading ? "正在导出选中会话" : "导出选中会话"}
           title={exportLoading ? "正在导出选中会话" : "导出选中会话"}
-          className="h-7 gap-1 border-[var(--ws-color-primary-light)] bg-surface px-2.5 font-mono text-xs tabular-nums text-primary hover:border-primary hover:bg-surface hover:text-primary-hover"
+          className="h-7 gap-1 border-transparent bg-primary-soft px-2.5 font-mono text-xs tabular-nums text-primary hover:bg-primary hover:text-primary-foreground"
         >
           {exportLoading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -106,50 +106,48 @@ export const StudentAnswerDetailDialog: React.FC<StudentAnswerDetailDialogProps>
           </div>
         ) : data ? (
           <div className="space-y-4">
-            <div className="overflow-hidden rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
-              <dl className="grid grid-cols-2 gap-px bg-[var(--ws-color-border-secondary)] sm:grid-cols-4">
-                <div className="bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
-                  <dt className="text-xs text-text-tertiary">作答得分</dt>
-                  <dd className="mt-1 font-mono text-base font-medium tabular-nums text-text-base">
-                    {data.earned_score ?? "—"}
-                    <span className="text-xs font-normal text-text-tertiary">
-                      {" "}
-                      / {data.total_score} 分
-                    </span>
-                  </dd>
-                </div>
-                <div className="bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
-                  <dt className="text-xs text-text-tertiary">对错统计</dt>
-                  <dd className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 font-mono text-xs tabular-nums">
-                    <span className="whitespace-nowrap font-medium text-success">
-                      对 {detailCorrectCount}
-                    </span>
-                    <span className="text-text-tertiary">/</span>
-                    <span className="whitespace-nowrap font-medium text-destructive">
-                      错 {detailWrongCount}
-                    </span>
-                    <span className="whitespace-nowrap text-text-tertiary">
-                      共 {detailAnswers.length} 题
-                    </span>
-                  </dd>
-                </div>
-                <div className="bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
-                  <dt className="flex items-center gap-1 text-xs text-text-tertiary">
-                    <Clock className="h-3 w-3" />
-                    作答用时
-                  </dt>
-                  <dd className="mt-1 font-mono text-sm font-medium tabular-nums text-text-base">
-                    {formatDuration(data.started_at, data.submitted_at)}
-                  </dd>
-                </div>
-                <div className="bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
-                  <dt className="text-xs text-text-tertiary">提交时间</dt>
-                  <dd className="mt-1 whitespace-nowrap font-mono text-xs font-medium tabular-nums text-text-secondary">
-                    {formatDateTime(data.submitted_at)}
-                  </dd>
-                </div>
-              </dl>
-            </div>
+            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
+                <dt className="text-xs text-text-tertiary">作答得分</dt>
+                <dd className="mt-1 font-mono text-base font-medium tabular-nums text-text-base">
+                  {data.earned_score ?? "—"}
+                  <span className="text-xs font-normal text-text-tertiary">
+                    {" "}
+                    / {data.total_score} 分
+                  </span>
+                </dd>
+              </div>
+              <div className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
+                <dt className="text-xs text-text-tertiary">对错统计</dt>
+                <dd className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 font-mono text-xs tabular-nums">
+                  <span className="whitespace-nowrap font-medium text-success">
+                    对 {detailCorrectCount}
+                  </span>
+                  <span className="text-text-tertiary">/</span>
+                  <span className="whitespace-nowrap font-medium text-destructive">
+                    错 {detailWrongCount}
+                  </span>
+                  <span className="whitespace-nowrap text-text-tertiary">
+                    共 {detailAnswers.length} 题
+                  </span>
+                </dd>
+              </div>
+              <div className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
+                <dt className="flex items-center gap-1 text-xs text-text-tertiary">
+                  <Clock className="h-3 w-3" />
+                  作答用时
+                </dt>
+                <dd className="mt-1 font-mono text-sm font-medium tabular-nums text-text-base">
+                  {formatDuration(data.started_at, data.submitted_at)}
+                </dd>
+              </div>
+              <div className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
+                <dt className="text-xs text-text-tertiary">提交时间</dt>
+                <dd className="mt-1 whitespace-nowrap font-mono text-xs font-medium tabular-nums text-text-secondary">
+                  {formatDateTime(data.submitted_at)}
+                </dd>
+              </div>
+            </dl>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -160,10 +158,10 @@ export const StudentAnswerDetailDialog: React.FC<StudentAnswerDetailDialogProps>
                   <button
                     type="button"
                     onClick={onToggleOnlyWrong}
-                    className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
                       detailOnlyWrong
-                        ? "border-destructive bg-error-soft text-destructive"
-                        : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-text-secondary hover:text-text-base"
+                        ? "bg-error-soft text-destructive"
+                        : "bg-[var(--ws-color-surface-2)] text-text-secondary hover:text-text-base"
                     }`}
                   >
                     仅看错题（{detailWrongCount}）
@@ -272,7 +270,7 @@ export const StudentAnswerDetailDialog: React.FC<StudentAnswerDetailDialogProps>
                                   {parsedOptions.map((opt, optIdx) => (
                                     <li
                                       key={opt.key ?? String(optIdx)}
-                                      className="flex items-start gap-2 rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 py-1.5 text-xs leading-relaxed text-text-secondary"
+                                      className="flex items-start gap-2 rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-2.5 py-1.5 text-xs leading-relaxed text-text-secondary"
                                     >
                                       {opt.key ? (
                                         <span className="shrink-0 font-mono font-medium text-text-base">
@@ -295,12 +293,12 @@ export const StudentAnswerDetailDialog: React.FC<StudentAnswerDetailDialogProps>
 
                           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                             <div
-                              className={`rounded-[var(--ws-radius-sm)] border px-3 py-2 ${
+                              className={`rounded-[var(--ws-radius-sm)] px-3 py-2 ${
                                 answer.is_correct === false
-                                  ? "border-[color-mix(in_srgb,var(--ws-color-error)_24%,transparent)] bg-error-soft"
+                                  ? "bg-error-soft"
                                   : answer.is_correct === true
-                                    ? "border-[color-mix(in_srgb,var(--ws-color-success)_24%,transparent)] bg-success-soft"
-                                    : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]"
+                                    ? "bg-success-soft"
+                                    : "bg-[var(--ws-color-surface-2)]"
                               }`}
                             >
                               <div className="mb-1 text-xs font-medium text-text-tertiary">
@@ -311,7 +309,7 @@ export const StudentAnswerDetailDialog: React.FC<StudentAnswerDetailDialogProps>
                               </div>
                             </div>
 
-                            <div className="rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2">
+                            <div className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3 py-2">
                               <div className="mb-1 text-xs font-medium text-text-tertiary">
                                 正确答案
                               </div>

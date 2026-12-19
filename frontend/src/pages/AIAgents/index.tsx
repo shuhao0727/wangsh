@@ -756,7 +756,7 @@ const AIAgentsPage: React.FC = () => {
     historyStatus !== "idle" ? (
       <div
         role="status"
-        className="border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-4 py-2 text-xs text-[var(--ws-color-text-secondary)]"
+        className="bg-[var(--ws-color-surface-2)] px-4 py-2 text-xs text-[var(--ws-color-text-secondary)]"
       >
         {historyStatusMessage}
       </div>
@@ -769,7 +769,7 @@ const AIAgentsPage: React.FC = () => {
           {historyVisible && (
             <aside
               aria-label="智能体与会话"
-              className="ai-agents-sidebar flex h-full w-64 shrink-0 flex-col border-r border-[var(--ws-color-border-secondary)]"
+              className="ai-agents-sidebar flex h-full shrink-0 flex-col border-r border-[var(--ws-color-border-secondary)]"
             >
               <AgentSidebar
                 agents={agents}
@@ -778,7 +778,6 @@ const AIAgentsPage: React.FC = () => {
                 currentSessionId={currentSessionId}
                 historyVisible={historyVisible}
                 onAgentChange={handleAgentChange}
-                onToggleSidebar={handleToggleSidebar}
                 onStartNewConversation={handleStartNewConversation}
                 onSelectSession={handleSelectSession}
               />

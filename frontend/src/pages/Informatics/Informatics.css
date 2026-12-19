@@ -1,6 +1,6 @@
 /* ============================================
  * C1 · 玉露清岚（Dew Mist）信息学竞赛阅读工作区
- * 桌面端居中留白三栏结构：左侧柔玉目录栏 + 中间 PDF 纸面画布 + 右侧章节大纲
+ * 与顶栏 .top-header-inner 0px 对齐：左侧 248px 柔玉目录栏 + 中间 PDF 纸面画布 + 右侧章节大纲
  * ============================================ */
 
 .informatics-reader,
@@ -9,11 +9,10 @@
   flex: 1;
   height: 100%;
   min-height: 0;
-  width: min(calc(100% - 4rem), clamp(82rem, 84vw, 108rem));
+  width: calc(min(100%, var(--ws-shell-max-width)) - 2 * var(--ws-space-3));
   margin-inline: auto;
   background: var(--ws-color-surface);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  border-bottom: 0;
+  border: 0;
   border-radius: var(--ws-radius-lg) var(--ws-radius-lg) 0 0;
   color: var(--ws-color-text);
   overflow: hidden;
@@ -24,10 +23,10 @@
   flex-direction: column;
 }
 
-/* ---------- 左侧柔玉讲义目录栏 ---------- */
+/* ---------- 左侧柔玉讲义目录栏（248px，与 /articles、/it-technology、/ai-agents 齐平） ---------- */
 
 .informatics-sidebar {
-  width: clamp(17.5rem, 17vw, 20.5rem);
+  width: calc(var(--ws-space-unit) * 62);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -51,7 +50,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  width: clamp(17.5rem, 17vw, 20.5rem);
+  width: calc(var(--ws-space-unit) * 62);
 }
 
 .informatics-sidebar-head {
@@ -64,8 +63,8 @@
   align-items: center;
   justify-content: space-between;
   gap: calc(var(--ws-space-unit) * 2);
-  background: var(--ws-dawn-header-glow);
-  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  background: transparent;
+  border-bottom: 0;
 }
 
 .informatics-sidebar-brand {
@@ -76,15 +75,14 @@
 }
 
 .informatics-sidebar-icon {
-  width: calc(var(--ws-space-unit) * 6.5);
-  height: calc(var(--ws-space-unit) * 6.5);
+  width: 1.25rem;
+  height: 1.25rem;
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: var(--ws-radius-sm);
-  border: var(--ws-border-width) solid
-    color-mix(in srgb, var(--ws-color-primary) 18%, transparent);
-  background: var(--ws-color-primary-soft);
+  border-radius: 0;
+  border: 0;
+  background: transparent;
   color: var(--ws-color-primary);
 }
 
@@ -121,7 +119,7 @@
 
 .informatics-sidebar-search {
   flex: none;
-  padding-block: calc(var(--ws-space-unit) * 3) calc(var(--ws-space-unit) * 2.25);
+  padding-block: calc(var(--ws-space-unit) * 1) calc(var(--ws-space-unit) * 2.5);
   padding-inline: calc(var(--ws-space-unit) * 3.5);
   display: flex;
   align-items: center;
@@ -153,8 +151,8 @@
 .informatics-sidebar .informatics-search-input {
   height: var(--ws-control-height);
   border-radius: var(--ws-radius-sm);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  background: rgba(255, 255, 255, 0.78);
+  border: var(--ws-border-width) solid transparent;
+  background: color-mix(in srgb, var(--ws-color-surface) 84%, transparent);
   box-shadow: none;
   padding-inline-start: var(--ws-search-input-padding-start);
   padding-inline-end: calc(var(--ws-space-unit) * 3);
@@ -174,7 +172,7 @@
 }
 
 .informatics-sidebar .informatics-search-input:hover {
-  border-color: var(--ws-color-border);
+  border-color: var(--ws-color-border-secondary);
   background: var(--ws-color-surface);
 }
 
@@ -191,19 +189,17 @@
   width: var(--ws-control-height);
   flex: none;
   border-radius: var(--ws-radius-sm);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  background: rgba(255, 255, 255, 0.78);
+  border: 0;
+  background: transparent;
   box-shadow: none;
   color: var(--ws-color-text-secondary);
   transition:
     background-color 0.16s ease,
-    border-color 0.16s ease,
     color 0.16s ease;
 }
 
 .informatics-sidebar .informatics-refresh-btn:hover:not(:disabled) {
-  background: var(--ws-color-surface);
-  border-color: color-mix(in srgb, var(--ws-color-primary) 28%, var(--ws-color-border-secondary));
+  background: color-mix(in srgb, var(--ws-color-surface) 84%, transparent);
   color: var(--ws-color-primary);
   box-shadow: none;
 }
@@ -289,16 +285,16 @@
   margin-inline-start: 0.8125rem;
   padding-inline-start: 0.5rem;
   border-inline-start: var(--ws-border-width) solid
-    color-mix(in srgb, var(--ws-color-primary) 18%, transparent);
+    color-mix(in srgb, var(--ws-color-primary) 11%, transparent);
   transition: border-color 0.16s ease;
 }
 
 .informatics-tree-branch:hover > .informatics-tree-children {
-  border-inline-start-color: color-mix(in srgb, var(--ws-color-primary) 28%, transparent);
+  border-inline-start-color: color-mix(in srgb, var(--ws-color-primary) 20%, transparent);
 }
 
 .informatics-tree-children:has(.informatics-tree-row-selected) {
-  border-inline-start-color: color-mix(in srgb, var(--ws-color-primary) 42%, transparent);
+  border-inline-start-color: color-mix(in srgb, var(--ws-color-primary) 30%, transparent);
 }
 
 .informatics-tree-row {
@@ -369,7 +365,7 @@
   border: 0;
   border-color: transparent;
   color: var(--ws-color-primary);
-  box-shadow: var(--ws-dawn-pill-shadow);
+  box-shadow: none;
   font-weight: 500;
   transform: translateX(0);
 }
@@ -648,16 +644,16 @@
   display: inline-flex;
   align-items: center;
   height: var(--ws-control-height);
-  border: var(--ws-border-width) solid var(--ws-control-action-border);
+  border: 0;
   border-radius: var(--ws-radius-sm);
-  background: var(--ws-control-action-bg);
+  background: var(--ws-color-surface-2);
   box-shadow: none;
   overflow: hidden;
-  transition: border-color 0.16s ease;
+  transition: background-color 0.16s ease;
 }
 
 .informatics-zoom-group:hover {
-  border-color: color-mix(in srgb, var(--ws-color-primary) 28%, var(--ws-color-border));
+  background: color-mix(in srgb, var(--ws-color-primary-soft) 36%, var(--ws-color-surface-2));
 }
 
 .informatics-zoom-pct {
@@ -695,9 +691,9 @@
   margin: 4rem auto;
   padding: 2rem 1.5rem;
   border-radius: var(--ws-radius-lg);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  background: var(--ws-color-surface);
-  box-shadow: var(--ws-shadow-sm);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -841,7 +837,7 @@
 .informatics-toc-item.is-active:hover {
   background: var(--ws-color-surface);
   color: var(--ws-color-primary);
-  box-shadow: var(--ws-dawn-pill-shadow);
+  box-shadow: none;
   font-weight: 500;
 }
 

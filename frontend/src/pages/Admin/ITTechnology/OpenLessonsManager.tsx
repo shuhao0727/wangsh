@@ -448,7 +448,7 @@ const OpenLessonsManager: React.FC = () => {
   return (
     <AdminPage scrollable>
       {/* 统一子视图返回头条，与 GamesManager / KnnManager 保持一致 */}
-      <header className="mb-3.5 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-3">
+      <header className="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-3 pb-0.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <Button
             type="button"
@@ -512,7 +512,7 @@ const OpenLessonsManager: React.FC = () => {
       <AdminFilterBar className="mb-3 w-full justify-between">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
           <div
-            className="inline-flex h-[var(--ws-control-height)] items-center rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-0.5"
+            className="inline-flex h-[var(--ws-control-height)] items-center rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] p-0.5"
             role="tablist"
             aria-label="管理视图切换"
           >
@@ -521,9 +521,9 @@ const OpenLessonsManager: React.FC = () => {
               role="tab"
               aria-selected={activeTab === "lessons"}
               onClick={() => setActiveTab("lessons")}
-              className={`h-full rounded-[calc(var(--ws-radius-sm)-2px)] px-3 text-sm font-medium transition-colors ${
+              className={`h-full rounded-[calc(var(--ws-radius-sm)-0.125rem)] px-3 text-sm font-medium transition-colors ${
                 activeTab === "lessons"
-                  ? "bg-[var(--ws-color-surface)] text-text-base shadow-xs"
+                  ? "bg-[var(--ws-color-surface)] text-primary"
                   : "text-text-secondary hover:text-text-base"
               }`}
             >
@@ -534,9 +534,9 @@ const OpenLessonsManager: React.FC = () => {
               role="tab"
               aria-selected={activeTab === "categories"}
               onClick={() => setActiveTab("categories")}
-              className={`h-full rounded-[calc(var(--ws-radius-sm)-2px)] px-3 text-sm font-medium transition-colors ${
+              className={`h-full rounded-[calc(var(--ws-radius-sm)-0.125rem)] px-3 text-sm font-medium transition-colors ${
                 activeTab === "categories"
-                  ? "bg-[var(--ws-color-surface)] text-text-base shadow-xs"
+                  ? "bg-[var(--ws-color-surface)] text-primary"
                   : "text-text-secondary hover:text-text-base"
               }`}
             >
@@ -612,7 +612,7 @@ const OpenLessonsManager: React.FC = () => {
         <div className="space-y-2.5">
           {/* 二级分类胶囊栏（克制多色圆点） */}
           <div
-            className="flex flex-wrap items-center gap-1.5 border-b border-[var(--ws-color-border-secondary)] pb-3"
+            className="flex flex-wrap items-center gap-1.5 pb-1.5"
             role="group"
             aria-label="按分类筛选公开课"
           >
@@ -620,10 +620,10 @@ const OpenLessonsManager: React.FC = () => {
               type="button"
               aria-pressed={filterCatId === "all"}
               onClick={() => setFilterCatId("all")}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
                 filterCatId === "all"
-                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-primary"
-                  : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
+                  ? "bg-[var(--ws-color-primary-soft)] text-primary"
+                  : "bg-[var(--ws-color-surface-2)] text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
               }`}
             >
               <span>全部</span>
@@ -638,10 +638,10 @@ const OpenLessonsManager: React.FC = () => {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setFilterCatId(String(cat.id))}
-                  className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors ${
+                  className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
                     active
-                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-primary"
-                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
+                      ? "bg-[var(--ws-color-primary-soft)] text-primary"
+                      : "bg-[var(--ws-color-surface-2)] text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
                   }`}
                 >
                   <span
@@ -660,10 +660,10 @@ const OpenLessonsManager: React.FC = () => {
                 type="button"
                 aria-pressed={filterCatId === "uncategorized"}
                 onClick={() => setFilterCatId("uncategorized")}
-                className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors ${
+                className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
                   filterCatId === "uncategorized"
-                    ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-primary"
-                    : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
+                    ? "bg-[var(--ws-color-primary-soft)] text-primary"
+                    : "bg-[var(--ws-color-surface-2)] text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
                 }`}
               >
                 <span>未分类</span>
@@ -706,7 +706,7 @@ const OpenLessonsManager: React.FC = () => {
           ) : (
             <div className="divide-y divide-[var(--ws-color-border-secondary)]">
               {/* 轻表头行 */}
-              <div className="hidden items-center justify-between gap-3 bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs font-medium text-text-secondary md:flex">
+              <div className="hidden items-center justify-between gap-3 rounded-[var(--ws-radius-sm)] bg-[var(--ws-table-header-bg)] px-3 py-2 text-xs font-medium text-text-secondary md:flex">
                 <span className="flex-1">公开课与访问路径</span>
                 <span className="w-28 text-left">所属分类</span>
                 <span className="w-24 text-center">排序</span>
@@ -727,7 +727,7 @@ const OpenLessonsManager: React.FC = () => {
                     {/* 图标 + 标题 + 路径 */}
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                       <span
-                        className="grid h-9 w-9 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] shadow-[inset_0_0_0_1px_var(--ws-color-border-secondary)]"
+                        className="grid h-9 w-9 shrink-0 place-content-center rounded-[var(--ws-radius-sm)]"
                         style={{ color: tone.fg, background: tone.bg }}
                         aria-hidden="true"
                       >
@@ -755,7 +755,7 @@ const OpenLessonsManager: React.FC = () => {
                             </span>
                           )}
                           {(lesson.open_in_new_tab || isExternal) && (
-                            <span className="rounded-sm border border-[var(--ws-color-border-secondary)] px-1.5 py-0.5 text-xs text-text-tertiary">
+                            <span className="rounded-sm bg-[var(--ws-color-surface-2)] px-1.5 py-0.5 text-xs text-text-tertiary">
                               {isExternal ? "外链" : "新窗口"}
                             </span>
                           )}
@@ -855,7 +855,7 @@ const OpenLessonsManager: React.FC = () => {
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       )}
-                      <div className="ml-1 flex shrink-0 items-center gap-1.5 border-l border-[var(--ws-color-border-secondary)] pl-2.5">
+                      <div className="ml-2 flex shrink-0 items-center gap-1.5 pl-1">
                         <Switch
                           className="ws-it-entry-switch"
                           aria-label={`启用${lesson.title}`}
@@ -881,7 +881,7 @@ const OpenLessonsManager: React.FC = () => {
       ) : (
         /* 分类管理视图 */
         <div className="divide-y divide-[var(--ws-color-border-secondary)]">
-          <div className="hidden items-center justify-between bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs font-medium text-text-secondary md:flex">
+          <div className="hidden items-center justify-between rounded-[var(--ws-radius-sm)] bg-[var(--ws-table-header-bg)] px-3 py-2 text-xs font-medium text-text-secondary md:flex">
             <span className="flex-1">分类名称与简介</span>
             <span className="w-24 text-center">课程数</span>
             <span className="w-24 text-center">排序</span>
@@ -978,7 +978,7 @@ const OpenLessonsManager: React.FC = () => {
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
-                    <div className="ml-1 flex shrink-0 items-center gap-1.5 border-l border-[var(--ws-color-border-secondary)] pl-2.5">
+                    <div className="ml-2 flex shrink-0 items-center gap-1.5 pl-1">
                       <Switch
                         className="ws-it-entry-switch"
                         aria-label={`启用分类${cat.name}`}
@@ -1093,7 +1093,7 @@ const OpenLessonsManager: React.FC = () => {
                   className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--ws-radius-sm)] border px-3 py-2 text-xs font-medium transition-colors ${
                     lessonForm.lesson_type === "package"
                       ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-primary"
-                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary"
+                      : "border-transparent bg-[var(--ws-color-surface-2)] text-text-secondary hover:bg-[var(--ws-color-hover-bg)]"
                   }`}
                 >
                   <Upload className="h-3.5 w-3.5 shrink-0" />
@@ -1105,7 +1105,7 @@ const OpenLessonsManager: React.FC = () => {
                   className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--ws-radius-sm)] border px-3 py-2 text-xs font-medium transition-colors ${
                     lessonForm.lesson_type === "link"
                       ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-primary"
-                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary"
+                      : "border-transparent bg-[var(--ws-color-surface-2)] text-text-secondary hover:bg-[var(--ws-color-hover-bg)]"
                   }`}
                 >
                   <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -1252,7 +1252,7 @@ const OpenLessonsManager: React.FC = () => {
                       className={`flex flex-col items-center gap-1 rounded-[var(--ws-radius-sm)] border px-2 py-2 text-xs transition-colors ${
                         selected
                           ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-primary"
-                          : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary hover:bg-[var(--ws-color-hover-bg)]"
+                          : "border-transparent bg-[var(--ws-color-surface-2)] text-text-secondary hover:bg-[var(--ws-color-hover-bg)]"
                       }`}
                     >
                       <Icon className="h-4 w-4" aria-hidden="true" />

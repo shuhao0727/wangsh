@@ -403,7 +403,7 @@ const QuestionBankTab: React.FC = () => {
       >
         <table className="w-full min-w-[54rem] border-collapse text-left text-sm">
           <thead className="sticky top-0 z-10 bg-[var(--ws-table-header-bg)]">
-            <tr className="border-y border-[var(--ws-color-border-secondary)] text-xs font-medium text-text-secondary">
+            <tr className="border-b border-[var(--ws-color-border-secondary)] text-xs font-medium text-text-secondary">
               <th className="w-[4.5rem] px-3 py-2.5 font-medium">ID</th>
               <th className="w-[8.5rem] px-3 py-2.5 font-medium">题型 / 分值</th>
               <th className="px-3 py-2.5 font-medium">标题与出处</th>

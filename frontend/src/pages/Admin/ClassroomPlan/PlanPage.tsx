@@ -86,23 +86,23 @@ const STATUS_MAP: Record<string, { label: string; dot: string; pillClass: string
   draft: {
     label: "草稿",
     dot: "bg-[var(--ws-color-warning)]",
-    pillClass: "border-transparent bg-warning-soft text-[var(--ws-color-warning)]",
+    pillClass: "bg-warning-soft text-[var(--ws-color-warning)]",
   },
   pending: {
     label: "待开始",
     dot: "bg-[var(--ws-color-info)]",
-    pillClass: "border-transparent bg-[var(--ws-color-info-soft)] text-[var(--ws-color-info)]",
+    pillClass: "bg-[var(--ws-color-info-soft)] text-[var(--ws-color-info)]",
   },
   active: {
     label: "进行中",
     dot: "bg-[var(--ws-color-success)]",
-    pillClass: "border-transparent bg-success-soft text-success font-medium",
+    pillClass: "bg-success-soft text-success font-medium",
     live: true,
   },
   ended: {
     label: "已结束",
     dot: "bg-[var(--ws-color-text-tertiary)] opacity-65",
-    pillClass: "border-[var(--ws-color-border-secondary)] bg-surface-2 text-text-secondary",
+    pillClass: "bg-surface-2 text-text-secondary",
   },
 };
 
@@ -152,11 +152,11 @@ const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
   const item = STATUS_MAP[status] || {
     label: status,
     dot: "bg-[var(--ws-color-text-tertiary)]",
-    pillClass: "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-text-secondary",
+    pillClass: "bg-[var(--ws-color-surface-2)] text-text-secondary",
     live: false,
   };
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs", item.pillClass)}>
+    <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs", item.pillClass)}>
       {item.live ? (
         <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
@@ -860,7 +860,7 @@ const PlanConsolePanel: React.FC<ConsolePanelProps> = ({
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] px-5 py-2.5 text-sm">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-5 py-2.5 text-sm">
         <dl className="m-0 flex flex-wrap items-center gap-x-5 gap-y-1.5" aria-label="计划进度摘要">
           <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
             <dt className="text-xs text-text-tertiary">编号</dt>
@@ -1512,7 +1512,7 @@ const ClassroomPlanPage: React.FC = () => {
           aria-label="计划列表面板"
           className="flex min-h-0 w-[22.5rem] flex-none flex-col overflow-hidden border-r border-[var(--ws-color-border-secondary)] bg-[image:var(--ws-chat-side-bg)] xl:w-[25rem]"
         >
-          <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] px-4">
+          <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
             <div className="flex min-w-0 items-center gap-2">
               <h2 className="truncate text-sm font-medium text-text-base">计划列表</h2>
               {total > 0 ? (
@@ -1598,9 +1598,9 @@ const ClassroomPlanPage: React.FC = () => {
                     <div
                       key={plan.id}
                       className={cn(
-                        "group relative flex items-center gap-1 rounded-[var(--ws-radius-sm)] transition-all duration-150",
+                        "group relative flex items-center gap-1 rounded-[var(--ws-radius-sm)] transition-colors duration-150",
                         selected
-                          ? "bg-surface shadow-[shadow:var(--ws-nav-active-shadow)] before:absolute before:inset-y-2 before:left-1 before:w-[0.1875rem] before:rounded-full before:bg-[var(--ws-color-primary)]"
+                          ? "bg-primary-soft before:absolute before:inset-y-2 before:left-1 before:w-[0.1875rem] before:rounded-full before:bg-[var(--ws-color-primary)]"
                           : "bg-transparent hover:bg-[var(--ws-color-hover-bg)]",
                       )}
                     >

@@ -43,7 +43,7 @@ export default function ArticleMarkdownPreviewCard({
             <div
               role="group"
               aria-label="编辑视图模式"
-              className="inline-flex shrink-0 items-center rounded-md border border-border-secondary bg-surface p-0.5"
+              className="inline-flex shrink-0 items-center rounded-md bg-surface p-0.5"
             >
               {modeOptions
                 .filter((item) => item.visible)

@@ -242,14 +242,14 @@ export default function MarkdownStyleManagerModal({
 
           <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[15.5rem_1fr]">
             <aside className="flex min-h-0 flex-col border-b border-border-secondary bg-surface md:border-r md:border-b-0">
-              <div className="flex h-9 shrink-0 items-center justify-between border-b border-border-secondary bg-[var(--ws-color-workspace-muted)] px-4">
+              <div className="flex h-9 shrink-0 items-center justify-between bg-[var(--ws-color-workspace-muted)] px-4">
                 <span className="text-xs font-medium text-text-secondary">样式列表</span>
                 <span className="text-xs tabular-nums text-text-tertiary">
                   {styleOptions.length} 项
                 </span>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-border-secondary">
+              <div className="min-h-0 flex-1 overflow-y-auto space-y-0.5 p-1.5">
                 {styleOptions.length === 0 ? (
                   <div className="px-4 py-8 text-center text-xs text-text-tertiary">
                     暂无自定义样式方案，可在上方新建
@@ -267,7 +267,7 @@ export default function MarkdownStyleManagerModal({
                           onActiveStyleKeyChange(item.key);
                         }}
                         className={cn(
-                          "flex w-full items-start justify-between gap-2 px-4 py-2.5 text-left transition-colors",
+                          "flex w-full items-start justify-between gap-2 rounded-sm px-3 py-2 text-left transition-colors",
                           isSelected
                             ? "bg-primary-soft text-primary"
                             : "bg-surface text-text-base hover:bg-[var(--ws-color-workspace-muted)]",
@@ -390,7 +390,7 @@ export default function MarkdownStyleManagerModal({
 
                   <div className="grid min-h-[22rem] flex-1 grid-cols-1 divide-y divide-border-secondary overflow-hidden md:grid-cols-2 md:divide-x md:divide-y-0">
                     <div className="flex min-h-0 flex-col">
-                      <div className="flex h-8 shrink-0 items-center border-b border-border-secondary bg-[var(--ws-color-workspace-muted)] px-3 text-xs font-medium text-text-secondary">
+                      <div className="flex h-8 shrink-0 items-center bg-[var(--ws-color-workspace-muted)] px-3 text-xs font-medium text-text-secondary">
                         CSS 源码
                       </div>
                       <Textarea
@@ -407,7 +407,7 @@ export default function MarkdownStyleManagerModal({
                     </div>
 
                     <div className="flex min-h-0 flex-col">
-                      <div className="flex h-8 shrink-0 items-center border-b border-border-secondary bg-[var(--ws-color-workspace-muted)] px-3 text-xs font-medium text-text-secondary">
+                      <div className="flex h-8 shrink-0 items-center bg-[var(--ws-color-workspace-muted)] px-3 text-xs font-medium text-text-secondary">
                         实时效果预览
                       </div>
                       <div className="min-h-0 flex-1 overflow-auto bg-surface p-4">

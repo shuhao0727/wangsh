@@ -133,7 +133,7 @@ const HotDeepInsightSection: React.FC<{ resultData: TaskAnalysisResult }> = ({ r
   return (
     <section
       aria-label="AI 深度洞察摘要"
-      className="overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-surface"
+      className="overflow-hidden rounded-[var(--ws-radius-md)] bg-surface"
     >
       <button
         type="button"
@@ -167,16 +167,16 @@ const HotDeepInsightSection: React.FC<{ resultData: TaskAnalysisResult }> = ({ r
       </button>
 
       {open && (
-        <div className="space-y-4 border-t border-[var(--ws-color-border-secondary)] px-4 py-4 sm:px-5">
+        <div className="space-y-4 px-4 pb-5 pt-1 sm:px-5">
           {executiveSummary && (
-            <div className="rounded-r-[var(--ws-radius-sm)] border-l-2 border-primary bg-[var(--ws-color-workspace-muted)] px-3.5 py-2.5">
+            <div className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3.5 py-2.5">
               <div className="mb-1 text-xs font-medium text-primary">核心结论</div>
               <p className="whitespace-pre-line text-sm leading-relaxed text-text-base">{executiveSummary}</p>
             </div>
           )}
 
           {hasTaskSheetInsights && (
-            <div className={executiveSummary ? "border-t border-[var(--ws-color-border-secondary)] pt-4" : ""}>
+            <div>
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 className="text-xs font-medium text-text-secondary">任务单盲区洞察</h3>
                 {blindSpots.length + underperformed.length > 0 && (
@@ -186,9 +186,9 @@ const HotDeepInsightSection: React.FC<{ resultData: TaskAnalysisResult }> = ({ r
                 )}
               </div>
               {(blindSpots.length > 0 || underperformed.length > 0) && (
-                <ul className="divide-y divide-[var(--ws-color-border-secondary)] rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)]">
+                <ul className="space-y-1.5">
                   {blindSpots.map((spot, index) => (
-                    <li key={`blind-${spot.topic || index}`} className="px-3.5 py-2.5">
+                    <li key={`blind-${spot.topic || index}`} className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3.5 py-2.5">
                       <div className="flex flex-wrap items-center gap-2">
                         {spot.topic && <span className="text-sm font-medium text-text-base">{spot.topic}</span>}
                         <span className="inline-flex items-center rounded-full bg-warning-soft px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-warning">
@@ -201,10 +201,10 @@ const HotDeepInsightSection: React.FC<{ resultData: TaskAnalysisResult }> = ({ r
                     </li>
                   ))}
                   {underperformed.map((item, index) => (
-                    <li key={`under-${item.topic || index}`} className="px-3.5 py-2.5">
+                    <li key={`under-${item.topic || index}`} className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3.5 py-2.5">
                       <div className="flex flex-wrap items-center gap-2">
                         {item.topic && <span className="text-sm font-medium text-text-base">{item.topic}</span>}
-                        <span className="inline-flex items-center rounded-full bg-[var(--ws-color-surface-2)] px-2 py-0.5 text-xs font-medium text-text-secondary">
+                        <span className="inline-flex items-center rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-text-secondary">
                           薄弱主题
                         </span>
                       </div>
@@ -216,7 +216,7 @@ const HotDeepInsightSection: React.FC<{ resultData: TaskAnalysisResult }> = ({ r
                 </ul>
               )}
               {bloomGap && (
-                <p className="mt-2.5 rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] px-3.5 py-2 text-xs leading-relaxed text-text-secondary">
+                <p className="mt-2.5 rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3.5 py-2 text-xs leading-relaxed text-text-secondary">
                   认知层级差距：{bloomGap}
                 </p>
               )}
@@ -224,14 +224,14 @@ const HotDeepInsightSection: React.FC<{ resultData: TaskAnalysisResult }> = ({ r
           )}
 
           {themes.length > 0 && (
-            <div className={executiveSummary || hasTaskSheetInsights ? "border-t border-[var(--ws-color-border-secondary)] pt-4" : ""}>
+            <div>
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 className="text-xs font-medium text-text-secondary">主题诊断</h3>
                 <span className="font-mono text-xs tabular-nums text-text-tertiary">共 {themes.length} 个主题</span>
               </div>
-              <ul className="divide-y divide-[var(--ws-color-border-secondary)] rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)]">
+              <ul className="space-y-1.5">
                 {themes.map((item, index) => (
-                  <li key={`theme-${item.theme || index}`} className="px-3.5 py-2.5">
+                  <li key={`theme-${item.theme || index}`} className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3.5 py-2.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-medium text-text-base">{item.theme}</span>
                       {item.overall_bloom_level && (
@@ -264,14 +264,14 @@ const HotDeepInsightSection: React.FC<{ resultData: TaskAnalysisResult }> = ({ r
           )}
 
           {suggestions.length > 0 && (
-            <div className={executiveSummary || hasTaskSheetInsights || themes.length > 0 ? "border-t border-[var(--ws-color-border-secondary)] pt-4" : ""}>
+            <div>
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 className="text-xs font-medium text-text-secondary">教学建议</h3>
                 <span className="font-mono text-xs tabular-nums text-text-tertiary">共 {suggestions.length} 条</span>
               </div>
-              <ul className="divide-y divide-[var(--ws-color-border-secondary)] rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)]">
+              <ul className="space-y-1.5">
                 {suggestions.map((item, index) => (
-                  <li key={`sug-${index}`} className="px-3.5 py-2.5">
+                  <li key={`sug-${index}`} className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3.5 py-2.5">
                     <div className="flex flex-wrap items-center gap-2">
                       {item.priority && (
                         <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${priorityBadgeClass(item.priority)}`}>
@@ -435,9 +435,9 @@ export const HotAnalysisResult: React.FC<{ detail: TaskAnalysisDetail }> = ({ de
       <div className="space-y-4">
         <section
           aria-label="分析基础信息"
-          className="overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-surface"
+          className="overflow-hidden rounded-[var(--ws-radius-md)] bg-surface"
         >
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] px-4 py-2.5 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-[var(--ws-color-surface-2)] px-4 py-2.5 sm:px-5">
             <dl className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs">
               {contextItems.map(({ key, label, value, icon: Icon, mono }) => (
                 <div key={key} className="inline-flex min-w-0 items-center gap-1.5">
@@ -458,11 +458,11 @@ export const HotAnalysisResult: React.FC<{ detail: TaskAnalysisDetail }> = ({ de
               </span>
             )}
           </div>
-          <dl className={`grid gap-px bg-[var(--ws-color-border-secondary)] ${totals ? "grid-cols-5" : "grid-cols-3"}`}>
+          <dl className={`grid gap-2.5 p-3.5 sm:p-4 ${totals ? "grid-cols-2 sm:grid-cols-5" : "grid-cols-1 sm:grid-cols-3"}`}>
             {metrics.map((metric) => (
               <div
                 key={metric.label}
-                className="bg-surface px-5 py-3.5"
+                className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-4 py-3"
               >
                 <dt className="flex items-center gap-1.5 text-xs font-medium text-text-tertiary">
                   <span className={`h-2 w-2 shrink-0 rounded-full ${metric.dotClass}`} aria-hidden="true" />
@@ -495,7 +495,7 @@ export const HotAnalysisResult: React.FC<{ detail: TaskAnalysisDetail }> = ({ de
         {auditNeedsReview && (
           <p
             role="status"
-            className="flex items-start gap-2.5 rounded-md border border-[var(--ws-color-border-secondary)] border-l-2 border-l-warning bg-warning-soft px-4 py-2.5 text-xs leading-relaxed text-text-base"
+            className="flex items-start gap-2.5 rounded-[var(--ws-radius-sm)] bg-warning-soft px-4 py-2.5 text-xs leading-relaxed text-text-base"
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
             <span>本次统计存在待复核项，可在下方“统计说明与任务单”查看。</span>
@@ -504,7 +504,7 @@ export const HotAnalysisResult: React.FC<{ detail: TaskAnalysisDetail }> = ({ de
         {classifyState?.status && classifyState.status !== "completed" && (
           <p
             role="status"
-            className="flex items-start gap-2.5 rounded-md border border-[var(--ws-color-border-secondary)] border-l-2 border-l-info bg-[var(--ws-color-info-soft)] px-4 py-2.5 text-xs leading-relaxed text-text-secondary"
+            className="flex items-start gap-2.5 rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-info-soft)] px-4 py-2.5 text-xs leading-relaxed text-text-secondary"
           >
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-info" aria-hidden="true" />
             <span>
@@ -521,7 +521,7 @@ export const HotAnalysisResult: React.FC<{ detail: TaskAnalysisDetail }> = ({ de
         <HotPhaseList phases={phases} model={model} />
         <HotDeepInsightSection resultData={resultData} />
 
-        <details className="group overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-surface text-xs text-text-secondary">
+        <details className="group overflow-hidden rounded-[var(--ws-radius-md)] bg-surface text-xs text-text-secondary">
           <summary className="flex cursor-pointer list-none items-center gap-2.5 px-4 py-3.5 transition-colors hover:bg-[var(--ws-color-hover-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden sm:px-5">
             <ChevronRight
               className="h-4 w-4 shrink-0 text-text-tertiary transition-transform duration-150 group-open:rotate-90"
@@ -536,7 +536,7 @@ export const HotAnalysisResult: React.FC<{ detail: TaskAnalysisDetail }> = ({ de
             <span className="ml-auto shrink-0 text-xs text-text-tertiary group-open:hidden">展开</span>
             <span className="ml-auto hidden shrink-0 text-xs text-text-tertiary group-open:inline">收起</span>
           </summary>
-          <div className="space-y-2.5 border-t border-[var(--ws-color-border-secondary)] px-4 py-3.5 leading-relaxed sm:px-5">
+          <div className="space-y-2.5 px-4 pb-4 pt-1 leading-relaxed sm:px-5">
             <p>{totals
               ? "仅统计通过质量筛选的学生提问。回应 / 生成性 / 无关由分析智能体结合教学设计和教师提问逐条判断，计数由程序统计；生成性指与本课有关但不在回应任何教师提问的问题。归类不等同于学习效果评价。"
               : "仅统计通过质量筛选的学生提问，生成性问题按已保存的“迁移＋延伸”分类自动识别；该分类不等同于学习效果评价。"}</p>
@@ -554,7 +554,7 @@ export const HotAnalysisResult: React.FC<{ detail: TaskAnalysisDetail }> = ({ de
               {!audit && "本记录未保存统计审计信息，不视为审计通过。"}
             </p>
             {auditNeedsReview && (
-              <div className="space-y-1 rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] border-l-2 border-l-warning bg-warning-soft px-3 py-2 text-text-base">
+              <div className="space-y-1 rounded-[var(--ws-radius-sm)] bg-warning-soft px-3 py-2 text-text-base">
                 {audit?.warnings?.map((warning) => (
                   <p key={warning} className="text-warning">{auditLabels[warning] || `待复核：${warning}`}</p>
                 ))}
@@ -564,7 +564,7 @@ export const HotAnalysisResult: React.FC<{ detail: TaskAnalysisDetail }> = ({ de
               </div>
             )}
             {hasTaskSheet && (
-              <p className="border-t border-[var(--ws-color-border-secondary)] pt-2.5 text-text-tertiary">
+              <p className="pt-1 text-text-tertiary">
                 任务单原文已在页面顶部「任务单」折叠栏展示，可随时展开对照查看。
               </p>
             )}

@@ -76,7 +76,7 @@ export function RosterPanel({ batch, busy, onRefill, onHistory }: {
     </AdminFilterBar>
     <div className="min-h-0 flex-1 overflow-auto">
       <table className="w-full min-w-[43.75rem] border-collapse text-left text-sm">
-        <thead className="sticky top-0 z-10 border-y border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-xs text-text-secondary">
+        <thead className="sticky top-0 z-10 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-xs text-text-secondary">
           <tr>
             <th className="w-10 px-3.5 py-2.5">
               <Checkbox

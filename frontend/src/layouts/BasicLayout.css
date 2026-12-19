@@ -77,8 +77,8 @@
 }
 
 .logo:hover .logo-icon {
-  transform: scale(1.08) rotate(-5deg);
-  box-shadow: 0 0.35rem 1rem -0.2rem color-mix(in srgb, var(--ws-color-primary) 42%, transparent);
+  transform: scale(1.06) rotate(-4deg);
+  box-shadow: 0 0.25rem 0.75rem -0.2rem color-mix(in srgb, var(--ws-color-primary) 26%, transparent);
 }
 
 .logo:active .logo-icon {
@@ -177,15 +177,14 @@
   width: var(--ws-control-height);
   height: var(--ws-control-height);
   padding: 0rem;
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   border-radius: var(--ws-radius-pill);
-  background: rgba(255, 255, 255, 0.72);
+  background: transparent;
   color: var(--ws-color-text-tertiary);
   cursor: pointer;
   transition:
     transform 0.26s var(--ws-ease-spring),
     background-color 0.18s ease,
-    border-color 0.18s ease,
     color 0.18s ease;
 }
 
@@ -197,8 +196,7 @@
 .header-ambience-btn:hover {
   transform: translateY(-0.0625rem) scale(1.05);
   color: var(--ws-color-primary);
-  border-color: color-mix(in srgb, var(--ws-color-primary) 26%, transparent);
-  background: var(--ws-color-surface);
+  background: var(--ws-color-hover-bg);
 }
 
 .header-ambience-btn:active {
@@ -207,8 +205,7 @@
 
 .header-ambience-btn.is-active {
   color: var(--ws-color-primary);
-  background: var(--ws-color-dawn-soft);
-  border-color: color-mix(in srgb, var(--ws-color-primary) 20%, transparent);
+  background: var(--ws-color-primary-soft);
 }
 
 .user-info {
@@ -272,7 +269,7 @@
   flex-direction: column;
   gap: var(--ws-space-2);
   padding: var(--ws-space-4) var(--ws-space-4) var(--ws-space-3);
-  background: var(--ws-dawn-header-glow);
+  background: var(--ws-color-surface);
   border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
 }
 
@@ -297,7 +294,7 @@
   padding-block: 0.125rem;
   padding-inline: 0.5rem;
   border-radius: 999rem;
-  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 22%, transparent);
+  border: 0;
   background: var(--ws-color-primary-soft);
   color: var(--ws-color-primary);
   font-size: var(--ws-text-xs);
@@ -382,7 +379,7 @@
   justify-content: space-between;
   gap: var(--ws-space-2);
   width: 100%;
-  border: var(--ws-border-width) solid transparent;
+  border: 0;
   background: transparent;
   text-align: left;
   color: var(--ws-color-text);
@@ -392,15 +389,14 @@
   border-radius: var(--ws-radius-sm);
   cursor: pointer;
   text-decoration: none;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 
 .entry-results a:hover,
 .entry-results a[data-active="true"],
 .entry-action-row:hover,
 .entry-action-row[data-active="true"] {
-  background: color-mix(in srgb, var(--ws-color-primary-soft) 68%, var(--ws-color-surface));
-  border-color: color-mix(in srgb, var(--ws-color-primary) 22%, transparent);
+  background: var(--ws-color-primary-soft);
   color: var(--ws-color-primary);
 }
 
@@ -458,7 +454,7 @@
   justify-content: center;
   gap: 0.125rem;
   padding: 0.45rem 0.65rem;
-  border-color: var(--ws-color-border-secondary);
+  border: 0;
   background: var(--ws-color-surface-2);
 }
 
@@ -478,14 +474,13 @@
   padding-block: 0.125rem;
   padding-inline: 0.5rem;
   border-radius: 999rem;
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   background: var(--ws-color-surface-2);
   color: var(--ws-color-text-secondary);
   font-size: var(--ws-text-xs);
 }
 
 .entry-action-badge--on {
-  border-color: color-mix(in srgb, var(--ws-color-primary) 26%, transparent);
   background: var(--ws-color-primary-soft);
   color: var(--ws-color-primary);
 }
@@ -498,7 +493,7 @@
   gap: var(--ws-space-2);
   padding: var(--ws-space-2) var(--ws-space-4);
   border-top: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  background: var(--ws-color-surface-2);
+  background: transparent;
 }
 
 .entry-command-keys {
@@ -518,8 +513,8 @@
   padding-block: 0.0625rem;
   padding-inline: 0.25rem;
   border-radius: 0.25rem;
-  border: var(--ws-border-width) solid var(--ws-color-border);
-  background: var(--ws-color-surface);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  background: var(--ws-color-surface-2);
   font-family: var(--ws-font-mono);
   font-size: var(--ws-text-xs);
   color: var(--ws-color-text-secondary);

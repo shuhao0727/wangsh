@@ -270,7 +270,7 @@ const AdminSystem: React.FC = () => {
             {!loading && failedSections.length > 0 && (
               <div
                 role="alert"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[var(--ws-color-border)] bg-warning-soft px-3.5 py-2 text-xs text-text-base"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-sm bg-warning-soft px-3.5 py-2 text-xs text-text-base"
               >
                 <span>
                   部分系统信息加载失败（{failedSections.join("、")}），当前仅展示已获取数据。
@@ -288,13 +288,11 @@ const AdminSystem: React.FC = () => {
               </div>
             )}
 
-            {/* 1. 前端导航可见性（去外框发丝线分区） */}
+            {/* 1. 前端导航可见性（无框浅底色差分组） */}
             <section className="min-w-0" aria-label="前端导航可见性">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="grid h-6 w-6 place-content-center rounded-sm bg-primary-soft text-primary" aria-hidden="true">
-                    <Compass className="h-3.5 w-3.5" />
-                  </span>
+                  <Compass className="h-4 w-4 text-primary" aria-hidden="true" />
                   <h2 className="text-sm font-medium text-text-base">前端导航可见性</h2>
                 </div>
                 <span className="font-mono text-xs text-text-tertiary tabular-nums">
@@ -306,7 +304,7 @@ const AdminSystem: React.FC = () => {
                 </span>
               </div>
 
-              <div className="ws-stagger-grid grid grid-cols-1 divide-y divide-[var(--ws-color-border-secondary)] border-b border-[var(--ws-color-border-secondary)] sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0 sm:border-b-0 md:grid-cols-3 xl:grid-cols-5 xl:gap-x-0 xl:divide-x xl:divide-y-0 xl:border-b">
+              <div className="ws-stagger-grid grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
                 {NAV_VISIBILITY_ITEMS.map((item) => {
                   const known = navVisibleMap !== null;
                   const visible = known ? Boolean(navVisibleMap[item.path]) : false;
@@ -321,7 +319,7 @@ const AdminSystem: React.FC = () => {
                   return (
                     <div
                       key={item.path}
-                      className="flex min-w-0 items-center justify-between gap-3 px-2 py-3 transition-colors hover:bg-[var(--ws-color-hover-bg)] sm:border-b sm:border-[var(--ws-color-border-secondary)] xl:border-b-0 xl:px-3.5 xl:first:pl-2 xl:last:pr-2"
+                      className="flex min-w-0 items-center justify-between gap-3 rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] px-3.5 py-3 transition-colors hover:bg-[var(--ws-color-hover-bg)]"
                     >
                       <div className="min-w-0">
                         <div className="truncate text-sm font-medium text-text-base">{item.label}</div>
@@ -357,16 +355,14 @@ const AdminSystem: React.FC = () => {
               </div>
             </section>
 
-            {/* 2. 基本设置 & 安全设置（双栏直落无外框） */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
+            {/* 2. 基本设置 & 安全设置（柔和浅底色差双栏，零多余横线） */}
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6">
               <section className="min-w-0" aria-label="基本设置">
-                <div className="flex items-center gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
-                  <span className="grid h-6 w-6 place-content-center rounded-sm bg-[var(--ws-color-info-soft)] text-[var(--ws-color-info)]" aria-hidden="true">
-                    <Server className="h-3.5 w-3.5" />
-                  </span>
+                <div className="mb-2.5 flex items-center gap-2">
+                  <Server className="h-4 w-4 text-[var(--ws-color-info)]" aria-hidden="true" />
                   <h2 className="text-sm font-medium text-text-base">基本设置</h2>
                 </div>
-                <div className="divide-y divide-[var(--ws-color-border-secondary)]">
+                <div className="rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] px-4 py-1.5">
                   <InfoRow
                     label="服务状态"
                     value={
@@ -419,13 +415,11 @@ const AdminSystem: React.FC = () => {
               </section>
 
               <section className="min-w-0" aria-label="安全设置">
-                <div className="flex items-center gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
-                  <span className="grid h-6 w-6 place-content-center rounded-sm bg-[var(--ws-color-violet-soft)] text-[var(--ws-color-violet)]" aria-hidden="true">
-                    <Shield className="h-3.5 w-3.5" />
-                  </span>
+                <div className="mb-2.5 flex items-center gap-2">
+                  <Shield className="h-4 w-4 text-[var(--ws-color-violet)]" aria-hidden="true" />
                   <h2 className="text-sm font-medium text-text-base">安全设置</h2>
                 </div>
-                <div className="divide-y divide-[var(--ws-color-border-secondary)]">
+                <div className="rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] px-4 py-1.5">
                   <InfoRow
                     label="JWT 过期时间"
                     value={
@@ -439,7 +433,7 @@ const AdminSystem: React.FC = () => {
                     label="算法"
                     value={
                       settings?.security?.algorithm ? (
-                        <code className="rounded-sm bg-[var(--ws-color-surface-2)] px-1.5 py-0.5 font-mono text-xs text-text-base">
+                        <code className="rounded-sm bg-[var(--ws-color-surface)] px-1.5 py-0.5 font-mono text-xs text-text-base">
                           {settings.security.algorithm}
                         </code>
                       ) : (
@@ -463,35 +457,33 @@ const AdminSystem: React.FC = () => {
               </section>
             </div>
 
-            {/* 3. 运行观测指标（平铺双列 + 发丝线，取消多层套框） */}
+            {/* 3. 运行观测指标（柔和浅底双栏，去冗余横竖分割线） */}
             <section className="min-w-0" aria-label="观测指标">
-              <div className="mb-3.5 flex items-center gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
-                <span className="grid h-6 w-6 place-content-center rounded-sm bg-primary-soft text-primary" aria-hidden="true">
-                  <Activity className="h-3.5 w-3.5" />
-                </span>
+              <div className="mb-3 flex items-center gap-2">
+                <Activity className="h-4 w-4 text-primary" aria-hidden="true" />
                 <h2 className="text-sm font-medium text-text-base">观测指标</h2>
               </div>
 
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
-                <div className="flex min-w-0 flex-col gap-3">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6">
+                <div className="flex min-w-0 flex-col gap-3 rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] p-4">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Globe className="h-4 w-4 text-[var(--ws-color-info)]" aria-hidden="true" />
                       <h3 className="text-sm font-medium text-text-base">HTTP 请求与延迟</h3>
                     </div>
-                    <Badge variant="neutral" className="font-mono font-normal tabular-nums">
+                    <Badge variant="neutral" className="bg-surface font-mono font-normal tabular-nums">
                       In-flight {fmtMetric(httpObs?.inflight)}
                     </Badge>
                   </div>
 
-                  <div className="grid min-h-[4.375rem] grid-cols-2 items-center divide-x divide-[var(--ws-color-border-secondary)] border-y border-[var(--ws-color-border-secondary)] py-2.5">
-                    <div className="pr-4">
+                  <div className="grid min-h-[4.375rem] grid-cols-2 items-center gap-4 rounded-[var(--ws-radius-sm)] bg-surface px-3.5 py-2.5">
+                    <div>
                       <div className="text-xs text-text-tertiary">累计请求</div>
                       <div className="mt-0.5 font-mono text-xl font-medium tabular-nums text-text-base">
                         {fmtMetric(httpObs?.total)}
                       </div>
                     </div>
-                    <div className="pl-4">
+                    <div>
                       <div className="text-xs text-text-tertiary">P95 延迟 (ms)</div>
                       <div className="mt-0.5 font-mono text-xl font-medium tabular-nums text-primary">
                         {fmtMetric(httpObs?.dur_ms?.p95)}
@@ -499,7 +491,7 @@ const AdminSystem: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="divide-y divide-[var(--ws-color-border-secondary)]">
+                  <div>
                     <MetricRow
                       label="4xx 客户端错误"
                       value={fmtMetric(http4xx)}
@@ -514,7 +506,7 @@ const AdminSystem: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex min-w-0 flex-col gap-3">
+                <div className="flex min-w-0 flex-col gap-3 rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] p-4">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Database className="h-4 w-4 text-[var(--ws-color-indigo)]" aria-hidden="true" />
@@ -536,7 +528,7 @@ const AdminSystem: React.FC = () => {
                     </Badge>
                   </div>
 
-                  <div className="flex min-h-[4.375rem] flex-col justify-center border-y border-[var(--ws-color-border-secondary)] py-2.5">
+                  <div className="flex min-h-[4.375rem] flex-col justify-center rounded-[var(--ws-radius-sm)] bg-surface px-3.5 py-2.5">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-xs text-text-tertiary">已借出 / 总容量</span>
                       <span className="font-mono text-base font-medium tabular-nums text-text-base">
@@ -560,7 +552,7 @@ const AdminSystem: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="divide-y divide-[var(--ws-color-border-secondary)]">
+                  <div>
                     <MetricRow label="基础池大小 (pool_size)" value={fmtMetric(dbObs?.pool_size)} />
                     <MetricRow label="空闲连接 (checked_in)" value={fmtMetric(dbObs?.checked_in)} />
                     <MetricRow

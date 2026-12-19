@@ -89,9 +89,9 @@ const ArticleEditorPage: React.FC = () => {
     const canRetry = !isCreateMode && Number.isFinite(parseInt(String(id), 10));
     return (
       <div className="flex flex-1 min-h-0 w-full items-center justify-center bg-[var(--ws-color-workspace-muted)] p-6">
-        <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6">
+        <div className="w-full max-w-md rounded-lg bg-surface p-6">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[color-mix(in_srgb,var(--ws-color-error)_20%,transparent)] bg-error-soft text-destructive">
+            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-error-soft text-destructive">
               <AlertCircle className="h-4 w-4" />
             </div>
             <div className="min-w-0 flex-1">

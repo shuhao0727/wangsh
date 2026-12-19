@@ -60,7 +60,7 @@
   color: var(--ws-color-text);
 }
 
-/* ── 单层纯白 C1 主工作区壳层（与 /it-technology、/articles 同源底部贴边） ── */
+/* ── 单层纯白 C1 主工作区壳层（与 /it-technology、/articles 同源底部贴边，无重外框） ── */
 .it-games-shell {
   display: flex;
   flex-direction: column;
@@ -68,8 +68,7 @@
   min-height: 0;
   overflow: hidden;
   border-radius: var(--ws-radius-lg) var(--ws-radius-lg) 0 0;
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  border-bottom: 0;
+  border: 0;
   background: var(--ws-color-surface);
   box-shadow: none;
 }
@@ -84,7 +83,7 @@
   gap: calc(var(--ws-space-unit) * 3);
   padding-block: calc(var(--ws-space-unit) * 2.5);
   padding-inline: calc(var(--ws-space-unit) * 5);
-  background: var(--ws-dawn-header-glow);
+  background: var(--ws-color-surface);
   border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
 }
 
@@ -126,15 +125,14 @@
 }
 
 .it-games-brand-mark {
-  width: calc(var(--ws-space-unit) * 7);
-  height: calc(var(--ws-space-unit) * 7);
+  width: 1.25rem;
+  height: 1.25rem;
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: var(--ws-radius-sm);
-  border: var(--ws-border-width) solid
-    color-mix(in srgb, var(--ws-color-primary) 18%, transparent);
-  background: var(--ws-color-primary-soft);
+  border-radius: 0;
+  border: 0;
+  background: transparent;
   color: var(--ws-color-primary);
 }
 
@@ -163,7 +161,7 @@
   padding-block: calc(var(--ws-space-unit) * 0.5);
   padding-inline: calc(var(--ws-space-unit) * 2.25);
   border-radius: var(--ws-radius-pill);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   background: var(--ws-color-surface-2);
   color: var(--ws-color-text-secondary);
   font-family: var(--ws-font-mono);
@@ -261,7 +259,7 @@
   flex: none;
 }
 
-/* ── 发丝分隔分类筛选胶囊条（唯一分类入口 + 数量提示） ── */
+/* ── 分类筛选胶囊条（柔和底色分层，去多余边线） ── */
 .it-games-category-bar {
   flex: none;
   display: flex;
@@ -270,8 +268,8 @@
   gap: calc(var(--ws-space-unit) * 3);
   padding-block: calc(var(--ws-space-unit) * 2.25);
   padding-inline: calc(var(--ws-space-unit) * 5);
-  background: var(--ws-table-footer-bg);
-  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  background: transparent;
+  border-bottom: 0;
 }
 
 .it-games-category-pills {
@@ -312,8 +310,8 @@
 }
 
 .it-game-cat-pill:hover {
-  background: var(--ws-color-surface);
-  border-color: var(--ws-color-border-secondary);
+  background: var(--ws-color-surface-2);
+  border-color: transparent;
   color: var(--ws-color-text);
 }
 
@@ -324,14 +322,14 @@
 
 .it-game-cat-pill--all.it-game-cat-pill--active {
   background: var(--ws-color-primary-soft);
-  border-color: color-mix(in srgb, var(--ws-color-primary) 28%, var(--ws-color-border-secondary));
+  border-color: transparent;
   color: var(--ws-color-primary);
   font-weight: 500;
 }
 
 .it-game-cat-pill.it-game-tone.it-game-cat-pill--active {
   background: var(--game-soft);
-  border-color: color-mix(in srgb, var(--game-accent) 30%, var(--ws-color-border-secondary));
+  border-color: transparent;
   color: var(--game-ink);
   font-weight: 500;
 }
@@ -452,8 +450,8 @@
   height: 100%;
   padding: calc(var(--ws-space-unit) * 4.5);
   border-radius: var(--ws-radius-md);
-  border: var(--ws-border-width) solid var(--ws-color-border);
-  background: var(--ws-color-surface);
+  border: 0;
+  background: color-mix(in srgb, var(--ws-color-surface-2) 66%, var(--ws-color-surface));
 }
 
 .it-game-card-skeleton-head {
@@ -472,8 +470,8 @@
 
 .it-game-card-skeleton-foot {
   margin-top: auto;
-  padding-top: calc(var(--ws-space-unit) * 3);
-  border-top: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  padding-top: calc(var(--ws-space-unit) * 2.5);
+  border-top: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -486,7 +484,7 @@
   gap: calc(var(--ws-space-unit) * 3);
 }
 
-/* ── 游戏资源等高弹簧卡片（晨光浮影 + 图标微弹） ── */
+/* ── 游戏资源等高纯平卡片（柔和底色 + 轻盈 hover，去外框与阴影） ── */
 .it-game-card {
   display: flex;
   flex-direction: column;
@@ -494,34 +492,29 @@
   height: 100%;
   padding: calc(var(--ws-space-unit) * 4.5);
   border-radius: var(--ws-radius-md);
-  border: var(--ws-border-width) solid var(--ws-color-border);
-  background: var(--ws-color-surface);
+  border: 0;
+  background: color-mix(in srgb, var(--ws-color-surface-2) 68%, var(--ws-color-surface));
   box-shadow: none;
   text-align: left;
   cursor: pointer;
   transition:
-    border-color 0.2s ease,
     background-color 0.2s ease,
-    transform 0.28s var(--ws-ease-spring),
-    box-shadow 0.26s var(--ws-ease-gentle);
+    transform 0.24s var(--ws-ease-spring);
 }
 
 .it-game-card:hover {
-  border-color: color-mix(in srgb, var(--ws-color-primary) 42%, var(--ws-color-border));
-  background: color-mix(in srgb, var(--ws-color-primary-soft) 26%, var(--ws-color-surface));
-  box-shadow: var(--ws-dawn-card-hover-shadow);
-  transform: translateY(-0.22rem);
+  background: color-mix(in srgb, var(--ws-color-primary-soft) 48%, var(--ws-color-surface-2));
+  box-shadow: none;
+  transform: translateY(-0.0625rem);
 }
 
 .it-game-card:active {
-  border-color: color-mix(in srgb, var(--ws-color-primary) 58%, var(--ws-color-border));
-  background: color-mix(in srgb, var(--ws-color-primary-soft) 45%, var(--ws-color-surface));
-  transform: translateY(-0.04rem) scale(0.99);
+  background: color-mix(in srgb, var(--ws-color-primary-soft) 64%, var(--ws-color-surface-2));
+  transform: scale(0.99);
 }
 
 .it-game-card:focus-visible {
-  border-color: var(--ws-color-primary);
-  background: color-mix(in srgb, var(--ws-color-primary-soft) 30%, var(--ws-color-surface));
+  background: color-mix(in srgb, var(--ws-color-primary-soft) 45%, var(--ws-color-surface-2));
   outline: var(--ws-border-accent-width) solid var(--ws-color-focus-ring);
   outline-offset: calc(var(--ws-space-unit) * 0.5);
 }
@@ -540,17 +533,15 @@
   display: grid;
   place-items: center;
   border-radius: var(--ws-radius-sm);
-  border: var(--ws-border-width) solid
-    color-mix(in srgb, var(--game-accent) 20%, transparent);
+  border: 0;
   background: var(--game-soft);
   color: var(--game-ink);
-  transition: border-color 0.18s ease, transform 0.32s var(--ws-ease-spring);
+  transition: transform 0.32s var(--ws-ease-spring);
 }
 
 .it-game-card:hover .it-game-card-icon,
 .it-game-card:focus-visible .it-game-card-icon {
-  border-color: color-mix(in srgb, var(--game-accent) 36%, transparent);
-  transform: scale(1.1) rotate(-4deg);
+  transform: scale(1.08) rotate(-4deg);
 }
 
 .it-game-card-icon-glyph {
@@ -588,8 +579,7 @@
   padding-block: calc(var(--ws-space-unit) * 0.5);
   padding-inline: calc(var(--ws-space-unit) * 2);
   border-radius: var(--ws-radius-pill);
-  border: var(--ws-border-width) solid
-    color-mix(in srgb, var(--game-accent) 18%, transparent);
+  border: 0;
   background: var(--game-soft);
   color: var(--game-ink);
   font-size: var(--ws-text-xs);
@@ -618,8 +608,8 @@
 
 .it-game-card-foot {
   margin-top: auto;
-  padding-top: calc(var(--ws-space-unit) * 3);
-  border-top: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  padding-top: calc(var(--ws-space-unit) * 2.5);
+  border-top: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -757,8 +747,7 @@
   display: grid;
   place-items: center;
   border-radius: var(--ws-radius-md);
-  border: var(--ws-border-width) solid
-    color-mix(in srgb, var(--game-accent) 20%, transparent);
+  border: 0;
   background: var(--game-soft);
   color: var(--game-ink);
 }
@@ -800,7 +789,7 @@
   padding-block: calc(var(--ws-space-unit) * 0.5);
   padding-inline: calc(var(--ws-space-unit) * 2);
   border-radius: var(--ws-radius-pill);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   background: var(--ws-color-surface-2);
   color: var(--ws-color-text-secondary);
   font-family: var(--ws-font-mono);
@@ -840,10 +829,10 @@
   color: var(--ws-color-text-tertiary);
 }
 
-/* 结构化文件元信息网格（统一单层发丝面板，零嵌套卡片） */
+/* 结构化文件元信息网格（纯平浅底面板，无内格重线） */
 .it-game-meta-panel {
   border-radius: var(--ws-radius-md);
-  border: var(--ws-border-width) solid var(--ws-color-border);
+  border: 0;
   background: var(--ws-color-surface-2);
   overflow: hidden;
 }
@@ -855,8 +844,8 @@
 .it-game-meta-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ws-border-width);
-  background: var(--ws-color-border-secondary);
+  gap: 0;
+  background: transparent;
 }
 
 .it-game-meta-cell {
@@ -943,7 +932,7 @@
   padding-block: calc(var(--ws-space-unit) * 1.25);
   padding-inline: calc(var(--ws-space-unit) * 2.25);
   border-radius: var(--ws-radius-sm);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   background: var(--ws-color-surface);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -980,8 +969,7 @@
   gap: calc(var(--ws-space-unit) * 2.5);
   padding: calc(var(--ws-space-unit) * 3) calc(var(--ws-space-unit) * 3.5);
   border-radius: var(--ws-radius-md);
-  border: var(--ws-border-width) solid
-    color-mix(in srgb, var(--ws-color-warning) 26%, var(--ws-color-border-secondary));
+  border: 0;
   background: var(--ws-color-warning-soft);
 }
 

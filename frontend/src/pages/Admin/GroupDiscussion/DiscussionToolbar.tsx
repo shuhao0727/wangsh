@@ -186,7 +186,7 @@ const DiscussionToolbar: React.FC<DiscussionToolbarProps> = ({
       ) : null}
 
       <label
-        className="inline-flex h-[var(--ws-control-height)] shrink-0 cursor-pointer items-center gap-2 rounded-sm border border-[var(--ws-color-border-secondary)] bg-surface px-3 text-xs font-medium text-text-secondary transition-colors hover:border-[var(--ws-color-border)]"
+        className="inline-flex h-[var(--ws-control-height)] shrink-0 cursor-pointer items-center gap-2 rounded-sm bg-[var(--ws-color-surface-2)] px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-[var(--ws-color-hover-bg)]"
         title="控制学生在 AI 智能体页是否可见小组讨论入口"
       >
         <span

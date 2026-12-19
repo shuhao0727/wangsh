@@ -259,9 +259,9 @@ const TypstMetricsPanel: React.FC<TypstMetricsPanelProps> = ({
           )
         ) : (
           <div className="mt-2 flex min-w-0 flex-col gap-5">
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
-              <section className="flex min-w-0 flex-col gap-3" aria-label="计数与命中率">
-                <div className="flex items-center justify-between border-b border-[var(--ws-color-border-secondary)] pb-2.5">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6">
+              <section className="flex min-w-0 flex-col gap-3 rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] p-4" aria-label="计数与命中率">
+                <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Activity className="h-4 w-4 text-primary" aria-hidden="true" />
                     <h2 className="text-sm font-medium text-text-base">计数与命中率</h2>
@@ -269,14 +269,14 @@ const TypstMetricsPanel: React.FC<TypstMetricsPanelProps> = ({
                   <span className="text-xs text-text-tertiary">累计统计</span>
                 </div>
 
-                <div className="grid min-h-[4.375rem] grid-cols-1 gap-4 border-b border-[var(--ws-color-border-secondary)] pb-3.5 sm:grid-cols-2 sm:gap-0 sm:divide-x sm:divide-[var(--ws-color-border-secondary)]">
-                  <div className="sm:pr-4">
+                <div className="grid min-h-[4.375rem] grid-cols-1 gap-4 rounded-[var(--ws-radius-sm)] bg-surface px-3.5 py-2.5 sm:grid-cols-2">
+                  <div>
                     <div className="text-xs text-text-tertiary">总编译次数</div>
                     <div className="mt-1 font-mono text-xl font-medium tabular-nums text-text-base">
                       {fmtCount(counts?.total)}
                     </div>
                   </div>
-                  <div className="sm:pl-4">
+                  <div>
                     <div className="text-xs text-text-tertiary">近期命中率</div>
                     <div className="mt-1 flex items-center gap-3">
                       <span className="font-mono text-xl font-medium tabular-nums text-primary">
@@ -299,7 +299,7 @@ const TypstMetricsPanel: React.FC<TypstMetricsPanelProps> = ({
                   </div>
                 </div>
 
-                <div className="divide-y divide-[var(--ws-color-border-secondary)]">
+                <div>
                   <MetricLine label="缓存命中" value={fmtCount(counts?.hit)} tone="primary" />
                   <MetricLine label="缓存未命中" value={fmtCount(counts?.miss)} />
                   <MetricLine
@@ -325,8 +325,8 @@ const TypstMetricsPanel: React.FC<TypstMetricsPanelProps> = ({
                 </div>
               </section>
 
-              <section className="flex min-w-0 flex-col gap-3" aria-label="耗时分布">
-                <div className="flex items-center justify-between border-b border-[var(--ws-color-border-secondary)] pb-2.5">
+              <section className="flex min-w-0 flex-col gap-3 rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] p-4" aria-label="耗时分布">
+                <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Timer className="h-4 w-4 text-[var(--ws-color-info)]" aria-hidden="true" />
                     <h2 className="text-sm font-medium text-text-base">耗时分布</h2>
@@ -336,14 +336,14 @@ const TypstMetricsPanel: React.FC<TypstMetricsPanelProps> = ({
                   </span>
                 </div>
 
-                <div className="grid min-h-[4.375rem] grid-cols-2 divide-x divide-[var(--ws-color-border-secondary)] border-b border-[var(--ws-color-border-secondary)] pb-3.5">
-                  <div className="pr-4">
+                <div className="grid min-h-[4.375rem] grid-cols-2 gap-4 rounded-[var(--ws-radius-sm)] bg-surface px-3.5 py-2.5">
+                  <div>
                     <div className="text-xs text-text-tertiary">编译 P95 (ms)</div>
                     <div className="mt-1 font-mono text-xl font-medium tabular-nums text-primary">
                       {fmtMs(dur?.p95)}
                     </div>
                   </div>
-                  <div className="pl-4">
+                  <div>
                     <div className="text-xs text-text-tertiary">等待 P95 (ms)</div>
                     <div className="mt-1 font-mono text-xl font-medium tabular-nums text-text-base">
                       {fmtMs(waited?.p95)}
@@ -351,7 +351,7 @@ const TypstMetricsPanel: React.FC<TypstMetricsPanelProps> = ({
                   </div>
                 </div>
 
-                <div className="divide-y divide-[var(--ws-color-border-secondary)]">
+                <div>
                   <MetricLine label="编译 P50 (ms)" value={fmtMs(dur?.p50)} />
                   <MetricLine label="编译 P90 (ms)" value={fmtMs(dur?.p90)} />
                   <MetricLine label="编译最大耗时 (ms)" value={fmtMs(dur?.max)} />
@@ -362,7 +362,7 @@ const TypstMetricsPanel: React.FC<TypstMetricsPanelProps> = ({
               </section>
             </div>
 
-            <p className="border-t border-[var(--ws-color-border-secondary)] pt-3 text-xs leading-relaxed text-text-tertiary">
+            <p className="text-xs leading-relaxed text-text-tertiary">
               提示：等待时间高通常意味着并发受限或队列积压；命中率低且耗时高意味着需要优化缓存或资源引用。
             </p>
           </div>

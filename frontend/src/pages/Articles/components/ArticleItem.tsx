@@ -35,35 +35,35 @@ const CATEGORY_VISUALS: Record<CategoryToneKey, CategoryVisual> = {
     badgeVariant: "indigo",
     dotClassName: "bg-[var(--ws-color-indigo)]",
     iconBoxClassName:
-      "bg-[var(--ws-color-indigo-soft)] text-[var(--ws-color-indigo)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-indigo)_20%,transparent)]",
+      "bg-[var(--ws-color-indigo-soft)] text-[var(--ws-color-indigo)]",
   },
   info: {
     tone: "info",
     badgeVariant: "info",
     dotClassName: "bg-[var(--ws-color-info)]",
     iconBoxClassName:
-      "bg-[var(--ws-color-info-soft)] text-[var(--ws-color-info)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-info)_20%,transparent)]",
+      "bg-[var(--ws-color-info-soft)] text-[var(--ws-color-info)]",
   },
   violet: {
     tone: "violet",
     badgeVariant: "violet",
     dotClassName: "bg-[var(--ws-color-violet)]",
     iconBoxClassName:
-      "bg-[var(--ws-color-violet-soft)] text-[var(--ws-color-violet)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-violet)_20%,transparent)]",
+      "bg-[var(--ws-color-violet-soft)] text-[var(--ws-color-violet)]",
   },
   warning: {
     tone: "warning",
     badgeVariant: "warning",
     dotClassName: "bg-[var(--ws-color-warning)]",
     iconBoxClassName:
-      "bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-warning)_22%,transparent)]",
+      "bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)]",
   },
   success: {
     tone: "success",
     badgeVariant: "success",
     dotClassName: "bg-[var(--ws-color-success)]",
     iconBoxClassName:
-      "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--ws-color-success)_20%,transparent)]",
+      "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)]",
   },
 };
 
@@ -343,7 +343,7 @@ const ArticleItem: React.FC<{ article: ArticleWithRelations }> = ({ article }) =
             <Badge
               variant={categoryVisual.badgeVariant}
               data-tone={categoryVisual.tone}
-              className="article-card-category"
+              className="article-card-category ring-0"
             >
               <span
                 className={`article-card-category-dot ${categoryVisual.dotClassName}`}

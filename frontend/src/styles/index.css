@@ -142,7 +142,8 @@
   --ws-density-scale: clamp(0.9, calc(0.2vw + 0.86), 1.05);
   --ws-page-max-width: clamp(1040px, 90vw, 1620px);
   --ws-page-max-width-wide: clamp(1240px, 92vw, 1920px);
-  --ws-shell-max-width: var(--ws-page-max-width-wide);
+  /* 前台导航与工作区统一壳宽（2K/4K 温和封顶 1680px，宽表工作区继续使用 --ws-page-max-width-wide） */
+  --ws-shell-max-width: clamp(1240px, 92vw, 1680px);
   --ws-header-height: clamp(60px, 3.2vw, 72px);
 
   /* C1 · 玉露清岚（Dew Mist）精修：清透中性白面 + 玉露深青主色 + 克制多色语义体系 */
@@ -154,9 +155,9 @@
   --ws-color-workspace-muted: color-mix(in srgb, var(--ws-color-text) 3%, var(--ws-color-surface));
   --ws-color-overlay: rgba(17, 36, 31, 0.36);
 
-  /* 边框 — 清晰轻盈发丝线，兼顾层次与扫描节奏 */
-  --ws-color-border: rgba(15, 23, 42, 0.11);
-  --ws-color-border-secondary: rgba(15, 23, 42, 0.068);
+  /* 边框 — 轻盈克制发丝线，去重框同时保留控件与结构主轴可读性 */
+  --ws-color-border: rgba(15, 23, 42, 0.09);
+  --ws-color-border-secondary: rgba(15, 23, 42, 0.052);
   --ws-color-border-strong: rgba(15, 23, 42, 0.22);
 
   /* 文字 */
@@ -245,12 +246,8 @@
     var(--ws-color-surface) 60%,
     color-mix(in srgb, var(--ws-color-primary-soft) 28%, var(--ws-color-surface)) 100%
   );
-  --ws-dawn-card-hover-shadow:
-    0 0.625rem 1.75rem -0.55rem rgba(8, 111, 96, 0.12),
-    0 0.25rem 0.75rem -0.25rem rgba(201, 142, 91, 0.08);
-  --ws-dawn-pill-shadow:
-    0 0.25rem 0.85rem -0.25rem rgba(8, 111, 96, 0.16),
-    inset 0 0.0625rem 0 rgba(255, 255, 255, 0.9);
+  --ws-dawn-card-hover-shadow: 0 0.25rem 0.875rem -0.35rem rgba(8, 111, 96, 0.07);
+  --ws-dawn-pill-shadow: 0 0.0625rem 0.25rem rgba(8, 111, 96, 0.08);
   --ws-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ws-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ws-ease-gentle: cubic-bezier(0.22, 1, 0.36, 1);
@@ -273,21 +270,21 @@
   --ws-table-footer-bg: #FAFBFB;
   --ws-table-row-hover: rgba(8, 111, 96, 0.036);
   --ws-table-row-selected: rgba(8, 111, 96, 0.068);
-  --ws-table-shadow: 0 1px 3px rgba(15, 23, 42, 0.035), 0 4px 16px -6px rgba(15, 23, 42, 0.04);
+  --ws-table-shadow: none;
   --ws-btn-primary-bg: linear-gradient(180deg, #097A69 0%, #076658 100%);
-  --ws-btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 3px rgba(8, 111, 96, 0.22);
+  --ws-btn-primary-shadow: 0 0.0625rem 0.125rem rgba(8, 111, 96, 0.12);
   --ws-brand-mark-bg: linear-gradient(145deg, #0A7B6B 0%, #07594D 100%);
-  --ws-brand-mark-shadow: 0 3px 8px -2px rgba(8, 111, 96, 0.34);
-  --ws-pub-nav-wrap-bg: rgba(235, 243, 240, 0.84);
-  --ws-nav-active-shadow: 0 3px 12px -3px rgba(8, 111, 96, 0.12);
-  --ws-pub-nav-active-shadow: 0 2px 8px -2px rgba(8, 111, 96, 0.13);
-  --ws-main-shadow: 0 6px 28px -10px rgba(15, 23, 42, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --ws-kpi-hover-shadow: 0 8px 22px -8px rgba(15, 23, 42, 0.11), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+  --ws-brand-mark-shadow: 0 0.125rem 0.375rem -0.125rem rgba(8, 111, 96, 0.2);
+  --ws-pub-nav-wrap-bg: rgba(235, 243, 240, 0.72);
+  --ws-nav-active-shadow: 0 0.0625rem 0.25rem rgba(8, 111, 96, 0.07);
+  --ws-pub-nav-active-shadow: 0 0.0625rem 0.25rem rgba(8, 111, 96, 0.08);
+  --ws-main-shadow: 0 0.0625rem 0.25rem rgba(15, 23, 42, 0.03), inset 0 0.0625rem 0 rgba(255, 255, 255, 0.85);
+  --ws-kpi-hover-shadow: none;
   --ws-kpi-bar-grad: linear-gradient(90deg, #086F60, #34D399);
-  --ws-chat-shell-shadow: 0 8px 28px -10px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --ws-chat-shell-shadow: none;
   --ws-chat-side-bg: linear-gradient(180deg, #F2F7F5 0%, #F7F9FA 100%);
   --ws-bubble-user-bg: linear-gradient(135deg, #E2F3EC 0%, #EAF4F7 100%);
-  --ws-card-hover-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.11);
+  --ws-card-hover-shadow: 0 0.125rem 0.5rem -0.125rem rgba(15, 23, 42, 0.06);
 
   /* 数据标签 Palette */
   --ws-tag-blue: #2563EB;
@@ -313,11 +310,11 @@
   --ws-radius-xl: 1.375rem;
   --ws-radius-pill: 9999px;
 
-  /* 阴影 — C1 青岚柔影 */
-  --ws-shadow-sm: 0 2px 10px -3px rgba(8, 72, 60, 0.07);
-  --ws-shadow-lg: 0 10px 30px -10px rgba(8, 72, 60, 0.12), 0 2px 8px -2px rgba(8, 72, 60, 0.05);
-  --ws-shadow-xl: 0 20px 48px -14px rgba(8, 52, 44, 0.18), 0 4px 14px -4px rgba(8, 52, 44, 0.08);
-  --ws-shadow-floating: 0 8px 24px -6px rgba(8, 62, 52, 0.18);
+  /* 阴影 — C1 青岚柔影（仅真正浮起的菜单/弹窗保留清晰抬升） */
+  --ws-shadow-sm: 0 0.0625rem 0.25rem rgba(8, 72, 60, 0.04);
+  --ws-shadow-lg: 0 0.5rem 1.5rem -0.5rem rgba(8, 72, 60, 0.1), 0 0.125rem 0.375rem -0.125rem rgba(8, 72, 60, 0.04);
+  --ws-shadow-xl: 0 1rem 2.5rem -0.75rem rgba(8, 52, 44, 0.14), 0 0.25rem 0.75rem -0.25rem rgba(8, 52, 44, 0.06);
+  --ws-shadow-floating: 0 0.5rem 1.25rem -0.375rem rgba(8, 62, 52, 0.13);
 
   /* 侧边栏 */
   --ws-sidebar-width: 14.125rem;

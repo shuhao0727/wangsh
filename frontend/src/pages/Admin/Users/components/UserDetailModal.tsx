@@ -200,7 +200,7 @@ const UserDetailModal: React.FC<UserDetailModalProps> = ({
           </section>
         </div>
 
-        <DialogFooter className="gap-2 border-t border-[var(--ws-color-border-secondary)] pt-4 sm:space-x-0">
+        <DialogFooter className="gap-2 pt-2 sm:space-x-0">
           <Button type="button" variant="outline" onClick={onCancel}>
             关闭
           </Button>

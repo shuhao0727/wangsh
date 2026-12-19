@@ -533,7 +533,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
 
   // ─── 渲染列表视图 ───
   const renderList = () => (
-    <div className="flex-1 overflow-auto bg-[var(--ws-color-bg)] p-3.5">
+    <div className="flex-1 overflow-auto bg-[var(--ws-color-surface)] p-3.5">
       {loading ? (
         <div className="py-10 text-center">
           <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--ws-color-text-tertiary)]" />
@@ -548,22 +548,22 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
             return (
               <div
                 key={item.id}
-                className="rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3.5 transition-all hover:border-[var(--ws-color-primary)] hover:shadow-sm"
+                className="rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] p-3.5 transition-colors hover:bg-[var(--ws-color-hover-bg)]"
               >
                 <div className="mb-1.5 flex items-start justify-between gap-2">
                   <div className="min-w-0 text-sm font-medium leading-snug text-text-base">{item.title}</div>
                   {isCompleted ? (
                     item.earned_score !== null ? (
-                      <Badge variant="success" className="shrink-0 tabular-nums">
+                      <Badge variant="success" className="shrink-0 border-0 tabular-nums ring-0">
                         {item.earned_score}/{item.total_score} 分
                       </Badge>
                     ) : (
-                      <Badge variant="success" className="shrink-0">已完成</Badge>
+                      <Badge variant="success" className="shrink-0 border-0 ring-0">已完成</Badge>
                     )
                   ) : isInProgress ? (
-                    <Badge variant="warning" className="shrink-0">进行中</Badge>
+                    <Badge variant="warning" className="shrink-0 border-0 ring-0">进行中</Badge>
                   ) : (
-                    <Badge variant="neutral" className="shrink-0">未开始</Badge>
+                    <Badge variant="neutral" className="shrink-0 border-0 ring-0">未开始</Badge>
                   )}
                 </div>
 
@@ -580,7 +580,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
                   )}
                 </div>
 
-                <div className="flex items-center justify-end border-t border-[var(--ws-color-border-secondary)] pt-2.5">
+                <div className="flex items-center justify-end pt-1">
                   {!item.session_status && (
                     startingConfigId === item.id ? (
                       <div className="flex items-center gap-2 py-1">
@@ -601,7 +601,14 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
                     <Button size="sm" onClick={() => handleContinue(item.session_id)}>继续答题</Button>
                   )}
                   {isCompleted && item.session_id !== null && (
-                    <Button variant="outline" size="sm" onClick={() => handleViewResult(item.session_id!)}>查看结果</Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="bg-[var(--ws-color-surface)] text-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)] hover:text-[var(--ws-color-primary)]"
+                      onClick={() => handleViewResult(item.session_id!)}
+                    >
+                      查看结果
+                    </Button>
                   )}
                 </div>
               </div>
@@ -636,10 +643,10 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
           : "neutral";
   const countdownBadgeClass =
     countdownTone === "danger"
-      ? "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]"
+      ? "bg-[var(--ws-color-error-soft)] text-[var(--ws-color-error)]"
       : countdownTone === "warning"
-        ? "border-[color-mix(in_srgb,var(--ws-color-warning)_36%,transparent)] bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)]"
-        : "border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] text-text-base";
+        ? "bg-[var(--ws-color-warning-soft)] text-[var(--ws-color-warning)]"
+        : "bg-[var(--ws-color-surface-2)] text-text-base";
 
   // ─── 渲染答题视图 ───
   const renderQuiz = () => {
@@ -653,13 +660,12 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
     return (
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--ws-color-surface)]">
         {/* 统一题号导航与进度条 */}
-        <div className="relative border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-5 py-2.5">
+        <div className="relative bg-[var(--ws-color-surface-2)] px-5 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               <span className="text-xs font-medium text-text-secondary tabular-nums">
                 第 {currentIdx + 1} / {questions.length} 题
               </span>
-              <span className="h-3.5 w-px bg-[var(--ws-color-border)]" aria-hidden="true" />
               <div className="flex flex-wrap items-center gap-1.5" role="navigation" aria-label="题目跳转">
                 {questions.map((qq, i) => {
                   const done = answerResults.has(qq.answer_id) || qq.is_answered;
@@ -671,12 +677,12 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
                       onClick={() => goToQuestion(i)}
                       aria-current={isCurrent ? "step" : undefined}
                       className={cn(
-                        "flex h-7 min-w-7 items-center justify-center rounded-[var(--ws-radius-sm)] border px-2 text-xs font-medium tabular-nums transition-all",
+                        "flex h-7 min-w-7 items-center justify-center rounded-[var(--ws-radius-sm)] border-0 px-2 text-xs font-medium tabular-nums transition-colors",
                         isCurrent
-                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary)] text-primary-foreground shadow-xs"
+                          ? "bg-[var(--ws-color-primary)] text-primary-foreground"
                           : done
-                            ? "border-[color-mix(in_srgb,var(--ws-color-success)_35%,transparent)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)] hover:border-[var(--ws-color-success)]"
-                            : "border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] text-text-secondary hover:border-[var(--ws-color-primary)] hover:text-text-base",
+                            ? "bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)] hover:bg-[var(--ws-color-primary-soft)]"
+                            : "bg-[var(--ws-color-surface)] text-text-secondary hover:bg-[var(--ws-color-primary-soft)] hover:text-text-base",
                         qq.is_adaptive && !isCurrent && "ring-1 ring-[var(--ws-color-purple)]",
                       )}
                     >
@@ -706,15 +712,15 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <Badge
               variant={q.question_type === "choice" ? "info" : q.question_type === "fill" ? "success" : "warning"}
-              className="border-none"
+              className="border-0 ring-0"
             >
               {q.question_type === "choice" ? "选择题" : q.question_type === "fill" ? "填空题" : "简答题"}
             </Badge>
-            <span className="rounded-full border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 py-0.5 text-xs font-medium text-text-secondary tabular-nums">
+            <span className="rounded-full bg-[var(--ws-color-surface-2)] px-2.5 py-0.5 text-xs font-medium text-text-secondary tabular-nums">
               {q.score} 分
             </span>
             {q.is_adaptive && (
-              <Badge variant="purple">
+              <Badge variant="purple" className="border-0 ring-0">
                 自适应练习{q.attempt_seq && q.attempt_seq > 1 ? ` · 第${q.attempt_seq}次` : ""}
               </Badge>
             )}
@@ -739,15 +745,15 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
                   <label
                     key={i}
                     className={cn(
-                      "assessment-radio-option group flex items-center gap-3 rounded-[var(--ws-radius-md)] border px-4 py-3 text-sm transition-all",
+                      "assessment-radio-option group flex items-center gap-3 rounded-[var(--ws-radius-md)] border px-4 py-3 text-sm transition-colors",
                       answerDisabled ? "cursor-default" : "cursor-pointer",
                       isCorrectOption
-                        ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)] text-text-base"
+                        ? "border-transparent bg-[var(--ws-color-success-soft)] text-text-base"
                         : isWrongSelection
-                          ? "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)] text-text-base"
+                          ? "border-transparent bg-[var(--ws-color-error-soft)] text-text-base"
                           : isSelected
-                            ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-text-base shadow-xs"
-                            : "border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] text-[var(--ws-color-text)] hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-surface-2)]",
+                            ? "border-[color-mix(in_srgb,var(--ws-color-primary)_35%,transparent)] bg-[var(--ws-color-primary-soft)] text-text-base"
+                            : "border-transparent bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text)] hover:bg-[var(--ws-color-primary-soft)]",
                     )}
                   >
                     <input
@@ -871,7 +877,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
 
           {/* 判题进度 */}
           {submittingAnswerId === q.answer_id && answerProgress && (
-            <div className="mt-4 flex items-center gap-2 rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-primary-soft px-3.5 py-2.5">
+            <div className="mt-4 flex items-center gap-2 rounded-[var(--ws-radius-md)] bg-primary-soft px-3.5 py-2.5">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
               <span className="text-sm text-primary">{answerProgress}</span>
             </div>
@@ -879,7 +885,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
 
           {/* 反馈 */}
           {result && (
-            <div className={`mt-4 rounded-[var(--ws-radius-md)] border p-3.5 ${result.is_correct ? "border-[var(--ws-color-success)] bg-[var(--ws-color-success-soft)]" : "border-[var(--ws-color-error-light)] bg-[var(--ws-color-error-soft)]"}`}>
+            <div className={`mt-4 rounded-[var(--ws-radius-md)] p-3.5 ${result.is_correct ? "bg-[var(--ws-color-success-soft)]" : "bg-[var(--ws-color-error-soft)]"}`}>
               {result.is_correct !== null && (
                 <div className="mb-1 text-sm font-medium">
                   {result.is_correct
@@ -904,7 +910,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
         </div>
 
         {/* 底部导航 */}
-        <div className="flex items-center justify-between gap-3 border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] px-6 py-3">
+        <div className="flex items-center justify-between gap-3 bg-[var(--ws-color-surface-2)] px-6 py-3">
           <Button
             variant="outline"
             size="sm"
@@ -963,9 +969,9 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
     const pct = r.total_score > 0 ? Math.round(((r.earned_score || 0) / r.total_score) * 100) : 0;
 
     return (
-      <div className="flex flex-1 flex-col overflow-y-auto bg-bg">
+      <div className="flex flex-1 flex-col overflow-y-auto bg-[var(--ws-color-surface)]">
         {/* 顶部得分条 */}
-        <div className="flex items-center gap-3.5 border-b border-[var(--ws-color-border-secondary)] bg-surface px-4 py-3.5">
+        <div className="flex items-center gap-3.5 bg-surface px-4 py-3.5">
           <CircleProgress
             percent={pct}
             size={56}
@@ -985,7 +991,7 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
 
         {/* 画像生成进度条 */}
         {profileProgress > 0 && profileProgress < 100 && (
-          <div className="border-b border-[var(--ws-color-border-secondary)] bg-surface px-4 py-2">
+          <div className="bg-surface px-4 py-2">
             <LineProgress percent={profileProgress} color="var(--ws-color-primary)" />
             <div className="mt-1 text-xs text-text-tertiary">
               {profileProgress < 60 ? "生成初级画像..." : "生成三维画像..."}
@@ -1006,18 +1012,18 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
               <EmptyState description="暂无逐题作答明细" className="py-10" />
             ) : (
               r.answers.map((a, i) => (
-                <details key={a.id} className="mb-2 overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-surface">
-                  <summary className="flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-sm text-text-base hover:bg-[var(--ws-color-workspace-muted)]">
+                <details key={a.id} className="mb-2 overflow-hidden rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)]">
+                  <summary className="flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-sm text-text-base hover:bg-[var(--ws-color-hover-bg)]">
                     <span className="flex items-center gap-1.5">
                       <span className="font-medium tabular-nums">第{i + 1}题</span>
                       {a.is_correct === true && <CircleCheck className="h-4 w-4 text-[var(--ws-color-success)]" />}
                       {a.is_correct === false && <CircleX className="h-4 w-4 text-[var(--ws-color-error)]" />}
                     </span>
-                    <Badge variant={a.is_correct === true ? "success" : a.is_correct === false ? "danger" : "neutral"} className="tabular-nums">
+                    <Badge variant={a.is_correct === true ? "success" : a.is_correct === false ? "danger" : "neutral"} className="border-0 tabular-nums ring-0">
                       +{a.earned_score || 0}/{a.max_score}
                     </Badge>
                   </summary>
-                  <div className="space-y-1.5 border-t border-[var(--ws-color-border-secondary)] px-3.5 py-3 text-sm text-text-base">
+                  <div className="space-y-1.5 px-3.5 pt-1 pb-3 text-sm text-text-base">
                     <div className="font-medium leading-relaxed">{a.content}</div>
                     {a.question_type === "choice" && parseQuestionOptions(a.options).map((option, index) => (
                       <div key={index} className="text-text-secondary">{option}</div>
@@ -1080,15 +1086,15 @@ const AssessmentPanel: React.FC<Props> = ({ isAuthenticated, userId }) => {
         headerActions={
           view === "quiz" ? (
             <div className="flex items-center gap-2">
-              <span className="hidden items-center gap-1 rounded-full bg-[var(--ws-color-surface)] px-2.5 py-1 text-xs font-medium text-text-secondary sm:inline-flex">
+              <span className="hidden items-center gap-1 rounded-full bg-[var(--ws-color-surface-2)] px-2.5 py-1 text-xs font-medium text-text-secondary sm:inline-flex">
                 <Lock className="h-3 w-3" aria-hidden="true" />
                 专注答题
               </span>
-              <span className="rounded-full border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-2.5 py-1 text-xs font-medium text-text-secondary tabular-nums">
+              <span className="rounded-full bg-[var(--ws-color-surface-2)] px-2.5 py-1 text-xs font-medium text-text-secondary tabular-nums">
                 已答 {answeredCount}/{questions.length}
               </span>
               {countdown && (
-                <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums", countdownBadgeClass)}>
+                <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium tabular-nums", countdownBadgeClass)}>
                   <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{countdown}</span>
                 </span>

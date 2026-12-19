@@ -585,7 +585,7 @@ function DashboardStatus({ role }: { role: string }) {
                               cy="22"
                               r="17"
                               fill="none"
-                              stroke="var(--ws-color-surface-2)"
+                              stroke="var(--ws-color-surface-3)"
                               strokeWidth="4.5"
                             />
                             <circle

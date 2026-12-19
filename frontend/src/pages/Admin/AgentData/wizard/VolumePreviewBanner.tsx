@@ -37,7 +37,7 @@ export const VolumePreviewBanner: React.FC<VolumePreviewBannerProps> = ({
       <div
         role="status"
         aria-live="polite"
-        className={`flex items-center gap-2.5 rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] ${paddingClass} text-xs text-text-secondary`}
+        className={`flex items-center gap-2.5 rounded-sm bg-[var(--ws-color-surface-2)] ${paddingClass} text-xs text-text-secondary`}
       >
         <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-primary" aria-hidden="true" />
         <span>正在核对所选时段内的实时对话数据量...</span>
@@ -49,7 +49,7 @@ export const VolumePreviewBanner: React.FC<VolumePreviewBannerProps> = ({
     return (
       <div
         role="status"
-        className={`flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] ${paddingClass} text-xs text-text-secondary`}
+        className={`flex flex-wrap items-center justify-between gap-2 rounded-sm bg-[var(--ws-color-surface-2)] ${paddingClass} text-xs text-text-secondary`}
       >
         <div className="flex items-center gap-2">
           <Info className="h-3.5 w-3.5 shrink-0 text-text-tertiary" aria-hidden="true" />
@@ -73,7 +73,7 @@ export const VolumePreviewBanner: React.FC<VolumePreviewBannerProps> = ({
     return (
       <div
         role="status"
-        className={`flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--ws-color-border-secondary)] bg-warning-soft ${paddingClass} text-xs text-warning`}
+        className={`flex flex-wrap items-center justify-between gap-2 rounded-sm bg-warning-soft ${paddingClass} text-xs text-warning`}
       >
         <div className="flex items-start gap-2">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -109,7 +109,7 @@ export const VolumePreviewBanner: React.FC<VolumePreviewBannerProps> = ({
   return (
     <div
       role="status"
-      className={`flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--ws-color-border-secondary)] bg-primary-soft ${paddingClass} text-xs text-text-base`}
+      className={`flex flex-wrap items-center justify-between gap-2 rounded-sm bg-primary-soft ${paddingClass} text-xs text-text-base`}
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Database className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />

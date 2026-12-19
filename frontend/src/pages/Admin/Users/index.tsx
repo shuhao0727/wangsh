@@ -233,11 +233,7 @@ const AdminUsers: React.FC = () => {
           </div>
 
           {roleStatEntries.length > 0 ? (
-            <>
-              <span
-                className="hidden h-3.5 w-px bg-[var(--ws-color-border)] sm:inline-block"
-                aria-hidden="true"
-              />
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:ml-2">
               {roleStatEntries.map(({ role, label, count }) => (
                 <div key={role} className="ws-c1-stat-chip items-center!">
                   <span
@@ -250,7 +246,7 @@ const AdminUsers: React.FC = () => {
                   </dd>
                 </div>
               ))}
-            </>
+            </div>
           ) : null}
         </dl>
       ) : null}

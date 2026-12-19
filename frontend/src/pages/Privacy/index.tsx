@@ -15,14 +15,14 @@ const PrivacyPage: React.FC = () => {
     <div className="mx-auto w-full max-w-[59rem] py-[var(--ws-space-1)] sm:pt-[var(--ws-space-4)] sm:pb-[var(--ws-space-5)] lg:pt-[var(--ws-space-5)]">
       <article
         aria-labelledby="privacy-page-title"
-        className="overflow-hidden rounded-[var(--ws-radius-lg)] border border-[var(--ws-color-border)] bg-surface shadow-none"
+        className="overflow-hidden rounded-[var(--ws-radius-lg)] bg-surface shadow-none"
       >
-        <header className="ws-dawn-band border-b border-[var(--ws-color-border-secondary)] px-[var(--ws-space-4)] py-[var(--ws-space-4)] sm:px-7 sm:py-6">
+        <header className="border-b border-[var(--ws-color-border-secondary)] bg-surface px-[var(--ws-space-4)] py-[var(--ws-space-4)] sm:px-7 sm:py-6">
           <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
             <div className="flex min-w-0 items-start gap-3.5">
               <span
                 aria-hidden="true"
-                className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[color-mix(in_srgb,var(--ws-color-primary)_18%,transparent)] bg-primary-soft text-primary"
+                className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary"
               >
                 <ShieldCheck className="h-5 w-5" strokeWidth={1.85} />
               </span>
@@ -42,7 +42,7 @@ const PrivacyPage: React.FC = () => {
             <div className="flex shrink-0 items-center sm:pt-0.5">
               <Badge
                 variant="neutral"
-                className="max-w-full gap-1.5 border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] px-3 py-1 font-normal text-text-secondary"
+                className="max-w-full gap-1.5 border-transparent bg-[var(--ws-color-surface-2)] px-3 py-1 font-normal text-text-secondary"
               >
                 {displayName ? (
                   <>
@@ -64,7 +64,7 @@ const PrivacyPage: React.FC = () => {
         </header>
 
         <section aria-labelledby="privacy-consent-section-title" className="bg-surface">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] px-[var(--ws-space-4)] py-2.5 sm:px-7">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-[var(--ws-table-header-bg)] px-[var(--ws-space-4)] py-2.5 sm:px-7">
             <h2
               id="privacy-consent-section-title"
               className="m-0 text-xs font-medium tracking-wide text-text-secondary"

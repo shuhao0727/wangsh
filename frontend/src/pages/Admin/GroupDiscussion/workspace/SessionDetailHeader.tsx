@@ -25,7 +25,7 @@ export const SessionDetailHeader: React.FC<SessionDetailHeaderProps> = ({
   onRequestDelete,
 }) => {
   return (
-    <header className="flex flex-none flex-wrap items-start justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] px-5 py-3.5">
+    <header className="flex flex-none flex-wrap items-start justify-between gap-3 px-5 pb-2 pt-3.5">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="m-0 truncate text-base font-medium tracking-tight text-text-base">

@@ -330,7 +330,7 @@ const TaskAnalysisListPanel: React.FC = () => {
       {loadError ? (
         <div
           role="alert"
-          className="flex flex-1 flex-col items-center justify-center gap-3 border-t border-[var(--ws-color-border-secondary)] bg-transparent p-6 text-sm text-destructive"
+          className="flex flex-1 flex-col items-center justify-center gap-3 bg-transparent p-6 text-sm text-destructive"
         >
           <AlertCircle className="h-5 w-5 text-destructive" aria-hidden="true" />
           <p className="m-0 text-center">{loadError}</p>

@@ -64,7 +64,7 @@ export const JoinOrCreateGroupView: React.FC<JoinOrCreateGroupViewProps> = ({
     void handleCreateSubmit();
   };
   return (
-    <div className="flex h-full flex-col bg-[var(--ws-color-bg)] p-3.5">
+    <div className="flex h-full flex-col bg-[var(--ws-color-surface)] p-3.5">
       <div className="mb-3 grid grid-cols-2 gap-1 rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] p-1">
         {[
           { key: "join", label: "加入小组", icon: <Users className="h-4 w-4" /> },
@@ -74,9 +74,9 @@ export const JoinOrCreateGroupView: React.FC<JoinOrCreateGroupViewProps> = ({
             key={item.key}
             type="button"
             className={cn(
-              "flex items-center justify-center gap-1.5 rounded-[var(--ws-radius-sm)] px-3 py-1.5 text-sm transition-all",
+              "flex items-center justify-center gap-1.5 rounded-[var(--ws-radius-sm)] px-3 py-1.5 text-sm transition-colors",
               introMode === item.key
-                ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] shadow-[shadow:var(--ws-nav-active-shadow)]"
+                ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)]"
                 : "text-[var(--ws-color-text-secondary)] hover:text-[var(--ws-color-text)]",
             )}
             onClick={() => onIntroModeChange(item.key as "join" | "create")}
@@ -88,7 +88,7 @@ export const JoinOrCreateGroupView: React.FC<JoinOrCreateGroupViewProps> = ({
       </div>
 
       {joinLockHint && joinLockRemaining > 0 ? (
-        <Alert className="mb-3 border-[var(--ws-color-border-secondary)] bg-warning-soft text-warning [&>svg]:text-warning">
+        <Alert className="mb-3 border-0 bg-warning-soft text-warning [&>svg]:text-warning">
           <AlertTitle>
             {joinLockHint.lockedGroupNo
               ? `组号已锁定为 ${joinLockHint.lockedGroupNo} 组`
@@ -175,30 +175,35 @@ export const JoinOrCreateGroupView: React.FC<JoinOrCreateGroupViewProps> = ({
                   return (
                     <div
                       key={`${item.session_date}-${item.class_name || ""}-${item.group_no}`}
-                      className="rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3 transition-all hover:border-[var(--ws-color-primary)] hover:shadow-sm"
+                      className="rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] p-3 transition-colors hover:bg-[var(--ws-color-hover-bg)]"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-medium text-text-base">{item.group_no}组</span>
-                            {item.group_name ? <Badge variant="outline">{item.group_name}</Badge> : null}
+                            {item.group_name ? (
+                              <Badge variant="info" className="border-0 ring-0">
+                                {item.group_name}
+                              </Badge>
+                            ) : null}
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-text-tertiary tabular-nums">
                             <span className="inline-flex items-center gap-1">
                               <UserIcon className="h-3.5 w-3.5" />
                               {item.member_count}人
                             </span>
-                            <span className="text-[color:color-mix(in_srgb,var(--ws-color-text-tertiary)_40%,transparent)]">|</span>
+                            <span aria-hidden="true">·</span>
                             <span>{item.message_count}条消息</span>
-                            <span className="text-[color:color-mix(in_srgb,var(--ws-color-text-tertiary)_40%,transparent)]">|</span>
+                            <span aria-hidden="true">·</span>
                             <span>{dayjs(item.session_date).format("MM-DD")}</span>
                           </div>
                         </div>
                         <div className="shrink-0">
                           <Button
                             type="button"
-                            variant="outline"
+                            variant="ghost"
                             size="sm"
+                            className="bg-[var(--ws-color-surface)] text-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)] hover:text-[var(--ws-color-primary)]"
                             disabled={isJoining || isLockedOtherGroup}
                             onClick={() =>
                               onJoinGroup({

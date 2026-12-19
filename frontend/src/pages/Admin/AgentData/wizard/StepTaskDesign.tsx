@@ -37,7 +37,7 @@ export const StepTaskDesign: React.FC<StepTaskDesignProps> = ({
 
   return (
     <section aria-labelledby="wizard-step-2-title" className="space-y-6">
-      <div className="border-b border-[var(--ws-color-border-secondary)] pb-4">
+      <div className="pb-1">
         <h2 id="wizard-step-2-title" className="text-base font-medium text-text-base">
           教学设计与课堂锚点
         </h2>
@@ -60,7 +60,7 @@ export const StepTaskDesign: React.FC<StepTaskDesignProps> = ({
                 key={preset.key}
                 type="button"
                 onClick={() => onApplyPreset(preset.content)}
-                className={`rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] px-2.5 py-1 text-xs font-medium text-text-secondary transition-colors hover:border-[var(--ws-color-border)] hover:text-primary ${FOCUS_RING_CLASS}`}
+                className={`rounded-sm bg-[var(--ws-color-surface-2)] px-2.5 py-1 text-xs font-medium text-text-secondary transition-colors hover:bg-[var(--ws-color-hover-bg)] hover:text-primary ${FOCUS_RING_CLASS}`}
               >
                 + {preset.label}
               </button>
@@ -95,7 +95,7 @@ export const StepTaskDesign: React.FC<StepTaskDesignProps> = ({
         </div>
       </div>
 
-      <div className="border-t border-[var(--ws-color-border-secondary)] pt-6">
+      <div className="pt-2">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
@@ -120,15 +120,15 @@ export const StepTaskDesign: React.FC<StepTaskDesignProps> = ({
         </div>
 
         {teacherMarks.length === 0 ? (
-          <div className="rounded-sm border border-dashed border-[var(--ws-color-border)] bg-[var(--ws-color-workspace-muted)] px-4 py-5 text-center text-xs text-text-tertiary">
+          <div className="rounded-sm bg-[var(--ws-color-surface-2)] px-4 py-5 text-center text-xs text-text-tertiary">
             暂未添加教师提问标记。系统将根据对话时序自动识别教师主问题。
           </div>
         ) : (
-          <div className="divide-y divide-[var(--ws-color-border-secondary)] overflow-hidden rounded-sm border border-[var(--ws-color-border-secondary)] bg-surface">
+          <div className="space-y-2 rounded-sm bg-[var(--ws-color-surface-2)] p-2.5">
             {teacherMarks.map((mark, idx) => (
               <div
                 key={`teacher-mark-${idx}`}
-                className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center"
+                className="flex flex-col gap-2 px-1.5 py-1 sm:flex-row sm:items-center"
               >
                 <span className="w-6 shrink-0 text-center font-mono text-xs font-medium tabular-nums text-text-tertiary">
                   {idx + 1}

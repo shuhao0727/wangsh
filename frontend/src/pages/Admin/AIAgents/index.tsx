@@ -355,7 +355,7 @@ const AdminAIAgents: React.FC = () => {
       >
         <DataTable
           table={table}
-          tableClassName="min-w-[56rem]"
+          tableClassName="w-full min-w-[56rem]"
           getRowClassName={() => "group"}
         />
       </AdminTablePanel>
@@ -369,7 +369,7 @@ const AdminAIAgents: React.FC = () => {
           type="button"
           variant="outline"
           size="sm"
-          className="h-7 gap-1 border-[color-mix(in_srgb,var(--ws-color-error)_35%,transparent)] px-2.5 text-xs text-destructive hover:bg-error-soft hover:text-destructive"
+          className="h-7 gap-1 border-transparent bg-error-soft px-2.5 text-xs text-destructive hover:bg-destructive hover:text-destructive-foreground"
           onClick={handleBatchDelete}
         >
           <Trash2 className="h-3.5 w-3.5" />

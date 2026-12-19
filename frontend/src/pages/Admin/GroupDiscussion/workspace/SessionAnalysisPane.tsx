@@ -60,9 +60,9 @@ export const SessionAnalysisPane: React.FC<SessionAnalysisPaneProps> = ({
 }) => {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-      <div className="divide-y divide-[var(--ws-color-border-secondary)]">
+      <div className="space-y-6">
         {/* 分析参数配置区 */}
-        <section aria-label="分析参数配置" className="pb-5">
+        <section aria-label="分析参数配置">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label
@@ -190,7 +190,7 @@ export const SessionAnalysisPane: React.FC<SessionAnalysisPaneProps> = ({
         </section>
 
         {/* 分析结果展示区 */}
-        <section aria-label="分析结果" className="py-5">
+        <section aria-label="分析结果">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h3 className="m-0 text-sm font-medium text-text-base">分析结果</h3>
             <Button
@@ -222,7 +222,7 @@ export const SessionAnalysisPane: React.FC<SessionAnalysisPaneProps> = ({
         </section>
 
         {/* 历史分析记录 */}
-        <section aria-label="历史分析记录" className="pt-5">
+        <section aria-label="历史分析记录">
           <div className="mb-2.5 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <h3 className="m-0 text-sm font-medium text-text-base">历史分析</h3>
@@ -251,7 +251,7 @@ export const SessionAnalysisPane: React.FC<SessionAnalysisPaneProps> = ({
           ) : analyses.length === 0 ? (
             <p className="m-0 text-sm text-text-tertiary">暂无历史分析记录</p>
           ) : (
-            <div className="divide-y divide-[var(--ws-color-border-secondary)]">
+            <div className="space-y-1">
               {analyses.map((analysis) => {
                 const typeMeta = ANALYSIS_TYPE_META[analysis.analysis_type];
                 const isViewing = selectedHistoryId === analysis.id;

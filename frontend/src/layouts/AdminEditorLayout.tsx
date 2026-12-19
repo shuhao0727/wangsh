@@ -39,7 +39,7 @@ const AdminEditorLayout: FC = () => {
             <ArrowLeft className="h-4 w-4" />
             返回列表
           </Button>
-          <span aria-hidden="true" className="h-4 w-px shrink-0 bg-[var(--ws-color-border-secondary)]" />
+          <span aria-hidden="true" className="text-xs text-text-tertiary">/</span>
           <h1>
             {title}
           </h1>

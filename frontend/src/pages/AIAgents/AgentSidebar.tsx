@@ -10,14 +10,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
-  Bot,
-  PanelLeftClose,
   Plus,
   History,
   ChevronDown,
@@ -33,9 +25,7 @@ const AgentSidebar: React.FC<AgentSidebarProps> = ({
   sessions,
   currentSessionId,
   historyVisible,
-  showHeader = true,
   onAgentChange,
-  onToggleSidebar,
   onStartNewConversation,
   onSelectSession,
 }) => {
@@ -103,63 +93,27 @@ const AgentSidebar: React.FC<AgentSidebarProps> = ({
   if (!currentAgent) {
     return (
       <div className="flex h-full flex-col">
-        {showHeader && (
-          <div className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--ws-color-border-secondary)] px-3.5">
-            <Skeleton className="h-4 w-20 rounded-sm" />
-            <Skeleton className="h-7 w-7 rounded-sm" />
-          </div>
-        )}
-        <div className="space-y-3 p-3">
-          <Skeleton className="h-10 w-full rounded-[var(--ws-radius-sm)]" />
-          <div className="space-y-2 pt-2">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="h-12 w-full rounded-[var(--ws-radius-sm)]" />
-            ))}
-          </div>
+        <div className="flex h-12 shrink-0 items-center px-3">
+          <Skeleton className="h-9 w-full rounded-[var(--ws-radius-sm)]" />
+        </div>
+        <div className="space-y-2 px-3 pt-2 pb-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full rounded-[var(--ws-radius-sm)]" />
+          ))}
         </div>
       </div>
     );
   }
 
   return (
-    <TooltipProvider delayDuration={120}>
-      <div className="flex h-full min-h-0 flex-col">
-        {/* 顶部栏：与右侧对话顶栏保持严格一致的 h-12 (3rem) 基线 */}
-        {showHeader && (
-          <div className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--ws-color-border-secondary)] px-3.5">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]">
-                <Bot className="h-4 w-4" />
-              </span>
-              <span className="text-sm font-medium tracking-tight text-[var(--ws-color-text)]">
-                智能体
-              </span>
-            </div>
-            {onToggleSidebar && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-[var(--ws-control-height-sm)] w-[var(--ws-control-height-sm)] rounded-[var(--ws-radius-sm)] text-[var(--ws-color-text-secondary)] hover:bg-[var(--ws-color-surface)] hover:text-[var(--ws-color-text)]"
-                    aria-label="隐藏侧边栏"
-                    onClick={onToggleSidebar}
-                  >
-                    <PanelLeftClose className="h-4 w-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>隐藏侧边栏</TooltipContent>
-              </Tooltip>
-            )}
-          </div>
-        )}
-
-        {/* 智能体选择器 + 紧凑副标题（去除冗余信息卡重复展示） */}
-        <div className="shrink-0 px-3 pt-3 pb-2.5">
+    <div className="flex h-full min-h-0 flex-col">
+      {/* 智能体选择器：置于顶部 h-12 行，与右侧对话顶栏垂直齐平 */}
+      <div className="shrink-0">
+        <div className="flex h-12 items-center px-3">
           <Select value={currentAgent.id} onValueChange={onAgentChange}>
             <SelectTrigger
               aria-label="选择智能体"
-              className="h-9 rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] px-2.5 shadow-[shadow:var(--ws-table-shadow)] transition-all hover:border-[var(--ws-color-border-strong)]"
+              className="h-9 rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-2.5 shadow-none transition-colors hover:border-[var(--ws-color-border)]"
             >
               <SelectValue placeholder="请选择智能体" />
             </SelectTrigger>
@@ -183,25 +137,26 @@ const AgentSidebar: React.FC<AgentSidebarProps> = ({
               ))}
             </SelectContent>
           </Select>
-          {currentAgent.description ? (
-            <p className="mt-2 mb-0 line-clamp-2 px-1 text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
-              {currentAgent.description}
-            </p>
-          ) : null}
         </div>
+        {currentAgent.description ? (
+          <p className="mt-0.5 mb-0 line-clamp-2 px-4 pb-2.5 text-xs leading-relaxed text-[var(--ws-color-text-tertiary)]">
+            {currentAgent.description}
+          </p>
+        ) : null}
+      </div>
 
         {/* 历史会话列表 */}
         {historyVisible && (
-          <div className="flex min-h-0 flex-1 flex-col border-t border-[var(--ws-color-border-secondary)] px-3 pt-2.5 pb-3">
+          <div className="flex min-h-0 flex-1 flex-col px-3 pt-2.5 pb-3">
             <div className="mb-2 flex items-center justify-between px-1">
               <span className="text-xs font-medium text-[var(--ws-color-text-tertiary)]">
                 历史会话
               </span>
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 onClick={onStartNewConversation}
-                className="h-[var(--ws-control-height-sm)] rounded-full border-[var(--ws-color-border)] bg-[var(--ws-color-surface)] px-2.5 text-xs font-medium text-[var(--ws-color-primary)] hover:border-primary hover:bg-[var(--ws-color-primary-soft)] hover:text-[var(--ws-color-primary)]"
+                className="h-[var(--ws-control-height-sm)] rounded-full border-0 bg-[var(--ws-color-primary-soft)] px-2.5 text-xs font-medium text-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-light)] hover:text-[var(--ws-color-primary)]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 新对话
@@ -251,9 +206,9 @@ const AgentSidebar: React.FC<AgentSidebarProps> = ({
                                     type="button"
                                     key={s.session_id}
                                     onClick={() => onSelectSession(s.session_id)}
-                                    className={`ai-session-item w-full rounded-[var(--ws-radius-sm)] py-2 pr-2.5 text-left transition-all duration-150 ${
+                                    className={`ai-session-item w-full rounded-[var(--ws-radius-sm)] py-2 pr-2.5 text-left transition-colors duration-150 ${
                                       isActive
-                                        ? "ai-session-item--active bg-[var(--ws-color-surface)] pl-3.5 shadow-[shadow:var(--ws-nav-active-shadow)]"
+                                        ? "ai-session-item--active bg-[var(--ws-color-surface)] pl-3.5"
                                         : "bg-transparent pl-2.5 hover:bg-[var(--ws-color-hover-bg)]"
                                     }`}
                                   >
@@ -284,7 +239,6 @@ const AgentSidebar: React.FC<AgentSidebarProps> = ({
           </div>
         )}
       </div>
-    </TooltipProvider>
   );
 };
 

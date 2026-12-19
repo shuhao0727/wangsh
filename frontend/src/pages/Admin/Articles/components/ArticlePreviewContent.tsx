@@ -15,7 +15,7 @@ export default function ArticlePreviewContent({ content, scopeId, styleCss, cust
   if (!content || content.trim() === "") {
     return (
       <div className="flex h-full min-h-[14rem] flex-col items-center justify-center px-6 text-center">
-        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg border border-border-secondary bg-[var(--ws-color-workspace-muted)] text-text-tertiary">
+        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg bg-[var(--ws-color-workspace-muted)] text-text-tertiary">
           <FileText className="h-5 w-5" />
         </div>
         <span className="text-sm font-medium text-text-secondary">

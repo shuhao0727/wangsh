@@ -22,9 +22,9 @@ export default function HotPhaseList({ phases, model }: { phases: HotPhase[]; mo
   return (
     <section
       aria-label="按教师提问分阶段"
-      className="overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-surface"
+      className="overflow-hidden rounded-[var(--ws-radius-md)] bg-surface p-4 sm:p-5"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-[var(--ws-color-border-secondary)] px-4 py-3.5 sm:px-5">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <div className="space-y-0.5">
           <h2 className="text-base font-medium text-text-base">按教师提问分阶段</h2>
           <p className="text-xs text-text-tertiary">
@@ -34,15 +34,15 @@ export default function HotPhaseList({ phases, model }: { phases: HotPhase[]; mo
         <span className="shrink-0 font-mono text-xs tabular-nums text-text-tertiary">共 {phases.length} 个阶段</span>
       </div>
 
-      <ol className="divide-y divide-[var(--ws-color-border-secondary)]">
+      <ol className="space-y-3">
         {phases.map((phase) => {
           if (isEmptyLeadPhase(phase)) {
             return (
               <li
                 key={`lead-${phase.start}`}
-                className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-[var(--ws-color-workspace-muted)] px-4 py-2.5 text-xs text-text-tertiary sm:px-5"
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-4 py-2.5 text-xs text-text-tertiary"
               >
-                <span className="inline-flex items-center rounded-full bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-medium text-text-secondary">
+                <span className="inline-flex items-center rounded-full bg-surface px-2 py-0.5 font-medium text-text-secondary">
                   课前提问
                 </span>
                 <span aria-hidden="true">·</span>
@@ -58,7 +58,7 @@ export default function HotPhaseList({ phases, model }: { phases: HotPhase[]; mo
           const subtypeKeys = orderedResponseKeys(phase.responses);
 
           return (
-            <li key={`${phase.ref ?? "lead"}-${phase.start}`} className="px-4 py-4 sm:px-5 sm:py-5">
+            <li key={`${phase.ref ?? "lead"}-${phase.start}`} className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-4 py-4 sm:px-5">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                 {phase.ref ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums text-warning">
@@ -66,17 +66,17 @@ export default function HotPhaseList({ phases, model }: { phases: HotPhase[]; mo
                     {phase.ref}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center rounded-full bg-[var(--ws-color-surface-2)] px-2.5 py-0.5 text-xs font-medium text-text-secondary">
+                  <span className="inline-flex items-center rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-text-secondary">
                     课前提问
                   </span>
                 )}
-                <time className="inline-flex items-center rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono text-xs tabular-nums text-text-secondary">
+                <time className="inline-flex items-center rounded-[var(--ws-radius-sm)] bg-surface px-2 py-0.5 font-mono text-xs tabular-nums text-text-secondary">
                   {timeLabel(phase.start)} – {timeLabel(phase.end)}
                 </time>
               </div>
 
               {phase.question && (
-                <blockquote className="mt-2.5 rounded-r-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] border-l-2 border-l-warning bg-[color-mix(in_srgb,var(--ws-color-warning-soft)_45%,var(--ws-color-surface))] px-3.5 py-2.5 break-words text-sm font-medium leading-relaxed text-text-base">
+                <blockquote className="mt-2.5 rounded-[var(--ws-radius-sm)] bg-[color-mix(in_srgb,var(--ws-color-warning-soft)_55%,var(--ws-color-surface))] px-3.5 py-2.5 break-words text-sm font-medium leading-relaxed text-text-base">
                   {phase.question}
                 </blockquote>
               )}
@@ -88,38 +88,34 @@ export default function HotPhaseList({ phases, model }: { phases: HotPhase[]; mo
                     <div className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-0.5">
                       <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
                       <dt className="font-medium text-primary">回应 {phase.ref}</dt>
-                      <span className="h-2.5 w-px bg-[color-mix(in_srgb,var(--ws-color-primary)_24%,transparent)]" aria-hidden="true" />
                       <dd className="font-mono font-medium tabular-nums text-primary">{phase.responseTotal} 条</dd>
                     </div>
                   )}
                   {subtypeKeys.map((key) => (
                     <div
                       key={key}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] px-2.5 py-0.5"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-0.5"
                     >
                       <dt className="text-text-secondary">{model.subtypeLabels[key] || key}</dt>
-                      <span className="h-2.5 w-px bg-[var(--ws-color-border)]" aria-hidden="true" />
                       <dd className="font-mono font-medium tabular-nums text-text-base">{phase.responses[key]}</dd>
                     </div>
                   ))}
                   {phase.earlierResponses > 0 && (
-                    <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ws-color-border-secondary)] bg-surface px-2.5 py-0.5">
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-0.5">
                       <dt className="text-text-tertiary">仍在回应更早的提问</dt>
-                      <span className="h-2.5 w-px bg-[var(--ws-color-border)]" aria-hidden="true" />
                       <dd className="font-mono font-medium tabular-nums text-text-secondary">{phase.earlierResponses}</dd>
                     </div>
                   )}
                   {phase.unrelated > 0 && (
-                    <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ws-color-border-secondary)] bg-surface px-2.5 py-0.5">
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-0.5">
                       <dt className="text-text-tertiary">无关</dt>
-                      <span className="h-2.5 w-px bg-[var(--ws-color-border)]" aria-hidden="true" />
                       <dd className="font-mono tabular-nums text-text-tertiary">{phase.unrelated}</dd>
                     </div>
                   )}
                 </dl>
               )}
 
-              <div className="mt-3.5 border-t border-[var(--ws-color-border-secondary)] pt-3">
+              <div className="mt-3.5 pt-1">
                 <div className="flex items-center gap-2">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--ws-color-accent)]" aria-hidden="true" />
                   <h3 className="text-xs font-medium text-text-base">
@@ -131,11 +127,11 @@ export default function HotPhaseList({ phases, model }: { phases: HotPhase[]; mo
                 </div>
 
                 {phase.generative.length ? (
-                  <ol className="mt-3 divide-y divide-[var(--ws-color-border-secondary)] border-l-2 border-[color-mix(in_srgb,var(--ws-color-accent)_28%,transparent)] pl-4">
+                  <ol className="mt-2.5 space-y-2">
                     {phase.generative.map((event, index) => (
                       <li
                         key={`${event.message_id ?? event.time}-${index}`}
-                        className="py-3 first:pt-1 last:pb-1"
+                        className="rounded-[var(--ws-radius-sm)] bg-surface px-3.5 py-3"
                       >
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                           <time className="font-mono tabular-nums text-text-tertiary">{timeLabel(event.time)}</time>
@@ -151,7 +147,7 @@ export default function HotPhaseList({ phases, model }: { phases: HotPhase[]; mo
                           {event.content || event.question}
                         </p>
                         {event.label?.reason && (
-                          <p className="mt-2 rounded-r-[var(--ws-radius-sm)] border-l-2 border-[var(--ws-color-border)] bg-[var(--ws-color-workspace-muted)] px-2.5 py-1.5 text-xs leading-relaxed text-text-secondary">
+                          <p className="mt-2 rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-2.5 py-1.5 text-xs leading-relaxed text-text-secondary">
                             判断依据：{event.label.reason}
                           </p>
                         )}

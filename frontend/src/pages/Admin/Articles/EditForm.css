@@ -48,7 +48,7 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  border-right: var(--ws-border-width) solid var(--ws-color-border);
+  border-right: var(--ws-border-width) solid var(--ws-color-border-secondary);
   background: var(--ws-color-surface);
 }
 
@@ -63,7 +63,7 @@
   align-items: center;
   justify-content: space-between;
   padding-inline: var(--ws-space-3);
-  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-bottom: 0;
   background: var(--ws-color-workspace-muted);
 }
 
@@ -126,12 +126,12 @@
 
 .article-edit-actions-bar {
   flex: 0 0 auto;
-  border-top: var(--ws-border-width) solid var(--ws-color-border);
+  border-top: var(--ws-border-width) solid var(--ws-color-border-secondary);
   background: var(--ws-color-surface);
 }
 
 .article-edit-card {
-  border: var(--ws-border-width) solid var(--ws-color-border);
+  border: 0;
   background: var(--ws-color-surface);
   border-radius: var(--ws-radius-md);
   box-shadow: none;
@@ -162,7 +162,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  border: var(--ws-border-width) solid var(--ws-color-border);
+  border: 0;
   border-radius: var(--ws-radius-md);
   box-shadow: none;
   background: var(--ws-color-surface);
@@ -243,7 +243,7 @@
   gap: var(--ws-space-2);
   padding-inline: var(--ws-space-3);
   padding-block: 0;
-  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-bottom: 0;
   background: var(--ws-color-workspace-muted);
 }
 
@@ -256,7 +256,7 @@
   gap: var(--ws-space-3);
   padding-inline: var(--ws-space-3);
   padding-block: 0;
-  border-top: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-top: 0;
   background: var(--ws-color-workspace-muted);
 }
 
@@ -285,7 +285,7 @@
   gap: var(--ws-space-2);
   padding-inline: var(--ws-space-3);
   padding-block: 0;
-  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-bottom: 0;
   background: var(--ws-color-workspace-muted);
 }
 
@@ -301,8 +301,9 @@
   position: sticky;
   bottom: 0;
   z-index: 10;
-  border: var(--ws-border-width) solid var(--ws-color-border);
-  border-radius: var(--ws-radius-md);
+  border: 0;
+  border-top: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-radius: 0;
   box-shadow: none;
   background: var(--ws-color-surface);
 }
@@ -326,7 +327,7 @@
     height: auto;
     overflow: visible;
     border-right: 0;
-    border-bottom: var(--ws-border-width) solid var(--ws-color-border);
+    border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
   }
 
   .article-edit-side-scroll {

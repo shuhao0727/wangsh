@@ -26,9 +26,9 @@ export const AnalysisProgressPanel: React.FC<AnalysisProgressPanelProps> = ({
     <main className="flex flex-1 items-center justify-center overflow-y-auto px-5 py-8 sm:px-6">
       <section
         aria-label="分析执行进度"
-        className="w-full max-w-2xl overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-surface"
+        className="w-full max-w-2xl overflow-hidden rounded-[var(--ws-radius-md)] bg-surface"
       >
-        <div className="border-b border-[var(--ws-color-border-secondary)] px-6 py-6">
+        <div className="px-6 py-6">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
@@ -69,7 +69,7 @@ export const AnalysisProgressPanel: React.FC<AnalysisProgressPanelProps> = ({
             <div
               role="log"
               aria-live="polite"
-              className="max-h-48 space-y-1.5 overflow-y-auto rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] px-3.5 py-3"
+              className="max-h-48 space-y-1.5 overflow-y-auto rounded-sm bg-[var(--ws-color-surface-2)] px-3.5 py-3"
             >
               {progressSteps.map((s, idx) => {
                 const isLatest = idx === progressSteps.length - 1;
@@ -94,9 +94,9 @@ export const AnalysisProgressPanel: React.FC<AnalysisProgressPanelProps> = ({
           {partialResults.length > 0 && (
             <div>
               <div className="mb-2 text-xs font-medium text-text-tertiary">阶段产出</div>
-              <ul className="divide-y divide-[var(--ws-color-border-secondary)] rounded-sm border border-[var(--ws-color-border-secondary)] bg-surface">
+              <ul className="space-y-1 rounded-sm bg-[var(--ws-color-surface-2)] p-2">
                 {partialResults.map((r, idx) => (
-                  <li key={`partial-${idx}`} className="px-3.5 py-2.5 text-sm text-text-secondary">
+                  <li key={`partial-${idx}`} className="rounded-sm bg-surface px-3 py-2 text-sm text-text-secondary">
                     {r}
                   </li>
                 ))}
@@ -105,7 +105,7 @@ export const AnalysisProgressPanel: React.FC<AnalysisProgressPanelProps> = ({
           )}
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] px-6 py-3.5">
+        <footer className="flex flex-wrap items-center justify-between gap-3 bg-[var(--ws-color-surface-2)] px-6 py-3.5">
           <span className="text-xs text-text-tertiary">
             完成后将自动跳转至分析结果报告页
           </span>

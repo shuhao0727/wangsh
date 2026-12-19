@@ -525,7 +525,7 @@ const AdminITTechnology: React.FC = () => {
   };
 
   const renderSubViewHeader = (title: string, actions?: React.ReactNode) => (
-    <header className="mb-3.5 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-3">
+    <header className="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-3 pb-0.5">
       <div className="flex min-w-0 items-center gap-2.5">
         <Button
           variant="ghost"
@@ -661,16 +661,16 @@ const AdminITTechnology: React.FC = () => {
           </>,
         )}
         <section aria-label={`${label}内容入口`}>
-          <ul className="divide-y divide-[var(--ws-color-border-secondary)] border-b border-[var(--ws-color-border-secondary)]">
+          <ul className="divide-y divide-[var(--ws-color-border-secondary)]">
             {links.map((l) => (
               <li key={l.href}>
                 <button
                   type="button"
                   onClick={() => navigate(l.href)}
-                  className="flex w-full items-center justify-between gap-3 px-2 py-3.5 text-left transition-colors hover:bg-[var(--ws-color-hover-bg)]"
+                  className="flex w-full items-center justify-between gap-3 rounded-sm px-2 py-3.5 text-left transition-colors hover:bg-[var(--ws-color-hover-bg)]"
                 >
                   <span className="flex min-w-0 items-center gap-3">
-                    <span className="grid h-8 w-8 shrink-0 place-content-center rounded-sm bg-primary-soft text-primary ring-1 ring-inset ring-[var(--ws-color-border-secondary)]">
+                    <span className="grid h-8 w-8 shrink-0 place-content-center rounded-sm bg-primary-soft text-primary">
                       {l.icon}
                     </span>
                     <span className="truncate text-sm font-medium text-text-base">{l.label}</span>
@@ -817,7 +817,7 @@ const AdminITTechnology: React.FC = () => {
         {flagLoadError && (
           <div
             role="alert"
-            className="rounded-sm border border-[var(--ws-color-error-light)] bg-error-soft px-4 py-2.5 text-sm text-destructive"
+            className="rounded-sm bg-error-soft px-4 py-2.5 text-sm text-destructive"
           >
             {flagLoadError}
           </div>

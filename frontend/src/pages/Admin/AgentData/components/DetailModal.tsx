@@ -115,7 +115,7 @@ const ConversationRow: React.FC<{ message: UsageConversationMessage }> = ({
               <User className="h-3 w-3" />
             </span>
           </div>
-          <div className="rounded-[var(--ws-radius-md)] rounded-tr-[0.3125rem] border border-[var(--ws-color-primary-light)] bg-[image:var(--ws-bubble-user-bg)] px-4 py-3">
+          <div className="rounded-[var(--ws-radius-md)] rounded-tr-[0.3125rem] bg-[image:var(--ws-bubble-user-bg)] px-4 py-3">
             <p className="m-0 whitespace-pre-wrap break-words text-base leading-7 text-text-base">
               {content}
             </p>
@@ -141,7 +141,7 @@ const ConversationRow: React.FC<{ message: UsageConversationMessage }> = ({
             {formatDateTime(message.created_at)}
           </span>
         </div>
-        <div className="w-full rounded-[var(--ws-radius-md)] rounded-tl-[0.3125rem] border border-[var(--ws-color-border-secondary)] bg-surface-2 px-4 py-3.5">
+        <div className="w-full rounded-[var(--ws-radius-md)] rounded-tl-[0.3125rem] bg-surface-2 px-4 py-3.5">
           <LazyMarkdownContent content={content} />
         </div>
       </div>
@@ -199,7 +199,7 @@ const DetailModal: React.FC<DetailModalProps> = ({
   return (
     <Dialog open={visible} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="flex max-h-[88vh] min-h-[26rem] w-[calc(100%-1.5rem)] flex-col gap-0 overflow-hidden p-0 sm:w-full sm:max-w-4xl">
-        <DialogHeader className="shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-surface px-6 py-4 pr-12 text-left">
+        <DialogHeader className="shrink-0 bg-surface px-6 py-4 pr-12 text-left">
           <div className="flex flex-wrap items-center gap-2">
             <DialogTitle className="flex items-center gap-2 text-base font-medium leading-snug text-text-base">
               <Zap className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
@@ -221,9 +221,9 @@ const DetailModal: React.FC<DetailModalProps> = ({
           </DialogDescription>
         </DialogHeader>
 
-        {/* 扁平发丝线分隔的顶部元信息带（无嵌套卡片） */}
+        {/* 柔和浅底元信息带（无嵌套边框与重复分隔线） */}
         <section
-          className="shrink-0 space-y-3 border-b border-[var(--ws-color-border-secondary)] bg-surface-2 px-6 py-3.5"
+          className="shrink-0 space-y-3 bg-surface-2 px-6 py-3.5"
           aria-label="记录元信息"
         >
           <div className="grid gap-x-6 gap-y-3 md:grid-cols-2">
@@ -264,7 +264,7 @@ const DetailModal: React.FC<DetailModalProps> = ({
               )}
             </div>
 
-            <div className="min-w-0 border-t border-[var(--ws-color-border-secondary)] pt-3 md:border-l md:border-t-0 md:pl-6 md:pt-0">
+            <div className="min-w-0 pt-2 md:pl-4 md:pt-0">
               <div className="flex items-center gap-1.5 text-xs font-medium text-text-secondary">
                 <Bot
                   className="h-3.5 w-3.5 text-[var(--ws-color-indigo)]"
@@ -305,7 +305,7 @@ const DetailModal: React.FC<DetailModalProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-[var(--ws-color-border-secondary)] pt-2.5 text-xs text-text-secondary">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-xs text-text-secondary">
             <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
               <Calendar className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               {formatDateTime(record.used_at)}
@@ -377,7 +377,7 @@ const DetailModal: React.FC<DetailModalProps> = ({
           </section>
         </div>
 
-        <DialogFooter className="shrink-0 items-center justify-between gap-3 border-t border-[var(--ws-color-border-secondary)] bg-surface px-6 py-3 sm:justify-between sm:space-x-0">
+        <DialogFooter className="shrink-0 items-center justify-between gap-3 bg-surface px-6 py-3 sm:justify-between sm:space-x-0">
           {record.session_id ? (
             <span
               className="min-w-0 truncate font-mono text-xs tabular-nums text-text-tertiary"

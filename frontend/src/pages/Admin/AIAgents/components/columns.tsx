@@ -88,8 +88,8 @@ export const getAgentColumns = (
     accessorFn: (row) => row.agent_name || row.name,
     size: 216,
     meta: {
-      headerClassName: "w-52 min-w-48",
-      cellClassName: "w-52 min-w-48 max-w-56 align-middle",
+      headerClassName: "w-52 min-w-44",
+      cellClassName: "w-52 min-w-44 max-w-52 align-middle",
     },
     cell: ({ row }) => {
       const record = row.original;
@@ -108,7 +108,7 @@ export const getAgentColumns = (
       return (
         <div className="flex items-center gap-3">
           <div
-            className={`grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] ring-1 ring-inset ring-[var(--ws-color-border-secondary)] ${typeMeta.avatarClassName}`}
+            className={`grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] ${typeMeta.avatarClassName}`}
             aria-hidden="true"
           >
             {typeMeta.avatarIcon}
@@ -162,8 +162,8 @@ export const getAgentColumns = (
     accessorKey: "description",
     size: 260,
     meta: {
-      headerClassName: "min-w-44",
-      cellClassName: "min-w-44 max-w-[16rem] xl:max-w-[24rem] 2xl:max-w-[30rem] align-middle",
+      headerClassName: "min-w-36",
+      cellClassName: "min-w-36 max-w-[16rem] xl:max-w-[20rem] 2xl:max-w-[28rem] align-middle",
     },
     cell: ({ row }) => {
       const value = (row.original.description || "").trim();
@@ -312,7 +312,7 @@ export const getAgentColumns = (
   {
     id: "action",
     header: () => <div className="text-right">操作</div>,
-    size: 136,
+    size: 140,
     meta: {
       headerClassName: "w-36 text-right whitespace-nowrap",
       cellClassName: "w-36 text-right align-middle whitespace-nowrap",

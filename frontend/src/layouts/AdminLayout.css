@@ -217,7 +217,7 @@
   gap: 0.85rem;
   height: 3.625rem;
   padding-inline: clamp(1.25rem, 2.5vw, 2.125rem);
-  background: var(--ws-dawn-header-glow);
+  background: transparent;
   border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
 }
 
@@ -277,23 +277,21 @@
   min-height: var(--ws-control-height-sm);
   padding-inline: 0.65rem;
   padding-block: 0rem;
-  border: var(--ws-border-width) solid var(--ws-color-border);
+  border: 0;
   border-radius: var(--ws-radius-pill);
-  background: var(--ws-color-surface);
+  background: transparent;
   white-space: nowrap;
   color: var(--ws-color-text-secondary);
   font-size: var(--ws-text-xs);
   font-weight: 500;
   transition:
     background-color 0.18s ease,
-    border-color 0.18s ease,
     color 0.18s ease,
     transform 0.26s var(--ws-ease-spring);
 }
 
 .admin-topbar__home:hover {
   background: var(--ws-color-primary-soft);
-  border-color: color-mix(in srgb, var(--ws-color-primary) 28%, transparent);
   color: var(--ws-color-primary);
   transform: translateY(-0.0625rem);
 }

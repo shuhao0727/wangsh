@@ -70,7 +70,7 @@ export const AgentRevealKeyDialogs: React.FC<AgentRevealKeyDialogsProps> = ({
               placeholder="请输入管理员密码"
             />
           </div>
-          <DialogFooter className="border-t border-[var(--ws-color-border-secondary)] pt-3.5">
+          <DialogFooter className="pt-2">
             <Button
               type="button"
               variant="outline"
@@ -104,7 +104,7 @@ export const AgentRevealKeyDialogs: React.FC<AgentRevealKeyDialogsProps> = ({
               {revealedApiKey}
             </pre>
           </div>
-          <DialogFooter className="border-t border-[var(--ws-color-border-secondary)] pt-3.5">
+          <DialogFooter className="pt-2">
             <Button
               type="button"
               variant="outline"

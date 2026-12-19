@@ -34,7 +34,7 @@ const displayCount = (value: number | null) => value === null ? "未记录" : `$
 const questionText = (event: HotTimelineModel["points"][number]["events"][number]) => event.content || event.question || "（本条未保存原问文本）";
 
 const classifiedBadgeClass = (label?: HotTimelineModel["events"][number]["label"]) => {
-  if (!label) return "border border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] text-text-tertiary";
+  if (!label) return "bg-[var(--ws-color-surface-2)] text-text-tertiary";
   if (label.ambiguous) return "bg-warning-soft font-medium text-warning";
   if (label.category === "generative") return "bg-[var(--ws-color-violet-soft)] font-medium text-[var(--ws-color-accent)]";
   if (label.category === "response") return "bg-primary-soft font-medium text-primary";
@@ -43,20 +43,20 @@ const classifiedBadgeClass = (label?: HotTimelineModel["events"][number]["label"
 
 const filterCapsuleClass = (filter: Filter, active: boolean, classified: boolean) => {
   if (!active) {
-    return "h-7 rounded-full border border-transparent px-2.5 text-xs text-text-secondary transition-colors hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base";
+    return "h-7 rounded-full border-0 px-2.5 text-xs text-text-secondary transition-colors hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base";
   }
   if (filter === "response") {
-    return "h-7 rounded-full border border-[color-mix(in_srgb,var(--ws-color-primary)_22%,transparent)] bg-primary-soft px-2.5 text-xs font-medium text-primary hover:bg-primary-soft hover:text-primary";
+    return "h-7 rounded-full border-0 bg-primary-soft px-2.5 text-xs font-medium text-primary hover:bg-primary-soft hover:text-primary";
   }
   if (filter === "generative") {
     return classified
-      ? "h-7 rounded-full border border-[color-mix(in_srgb,var(--ws-color-accent)_22%,transparent)] bg-[var(--ws-color-violet-soft)] px-2.5 text-xs font-medium text-[var(--ws-color-accent)] hover:bg-[var(--ws-color-violet-soft)] hover:text-[var(--ws-color-accent)]"
-      : "h-7 rounded-full border border-[color-mix(in_srgb,var(--ws-color-info)_22%,transparent)] bg-[var(--ws-color-info-soft)] px-2.5 text-xs font-medium text-info hover:bg-[var(--ws-color-info-soft)] hover:text-info";
+      ? "h-7 rounded-full border-0 bg-[var(--ws-color-violet-soft)] px-2.5 text-xs font-medium text-[var(--ws-color-accent)] hover:bg-[var(--ws-color-violet-soft)] hover:text-[var(--ws-color-accent)]"
+      : "h-7 rounded-full border-0 bg-[var(--ws-color-info-soft)] px-2.5 text-xs font-medium text-info hover:bg-[var(--ws-color-info-soft)] hover:text-info";
   }
   if (filter === "unclassified") {
-    return "h-7 rounded-full border border-[color-mix(in_srgb,var(--ws-color-warning)_22%,transparent)] bg-warning-soft px-2.5 text-xs font-medium text-warning hover:bg-warning-soft hover:text-warning";
+    return "h-7 rounded-full border-0 bg-warning-soft px-2.5 text-xs font-medium text-warning hover:bg-warning-soft hover:text-warning";
   }
-  return "h-7 rounded-full border border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] px-2.5 text-xs font-medium text-text-base hover:bg-[var(--ws-color-surface-2)] hover:text-text-base";
+  return "h-7 rounded-full border-0 bg-[var(--ws-color-surface-2)] px-2.5 text-xs font-medium text-text-base hover:bg-[var(--ws-color-surface-2)] hover:text-text-base";
 };
 
 export default function HotQuestionTimeline({ model }: { model: HotTimelineModel }) {
@@ -299,9 +299,9 @@ export default function HotQuestionTimeline({ model }: { model: HotTimelineModel
   return (
     <section
       aria-label="课堂提问时间图"
-      className="space-y-3.5 rounded-md border border-[var(--ws-color-border-secondary)] bg-surface p-4 sm:p-5"
+      className="space-y-3.5 rounded-[var(--ws-radius-md)] bg-surface p-4 sm:p-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 border-b border-[var(--ws-color-border-secondary)] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 pb-1">
         <div>
           <h2 className="text-base font-medium text-text-base">课堂提问变化</h2>
           <p className="mt-0.5 text-xs text-text-tertiary">
@@ -355,20 +355,20 @@ export default function HotQuestionTimeline({ model }: { model: HotTimelineModel
       ) : (
         <div
           role="status"
-          className="flex h-48 items-center justify-center rounded-md border border-dashed border-[var(--ws-color-border)] bg-[var(--ws-color-workspace-muted)] text-sm text-text-tertiary"
+          className="flex h-48 items-center justify-center rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] text-sm text-text-tertiary"
         >
           本记录没有可绘制的时间统计
         </div>
       )}
 
       {model.notices.length > 0 && (
-        <div className="space-y-1 rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] px-3 py-2 text-xs leading-relaxed text-text-secondary">
+        <div className="space-y-1 rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3 py-2 text-xs leading-relaxed text-text-secondary">
           {model.notices.map((notice) => <p key={notice}>{notice}</p>)}
         </div>
       )}
 
       {model.points.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ws-color-border-secondary)] pt-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <label htmlFor={selectId} className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary">
               <Clock className="h-3.5 w-3.5 text-text-tertiary" aria-hidden="true" />
@@ -404,7 +404,7 @@ export default function HotQuestionTimeline({ model }: { model: HotTimelineModel
       {point && (
         <section
           aria-label="时段原问"
-          className="space-y-3 rounded-md border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] p-4"
+          className="space-y-3 rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] p-4"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
@@ -417,7 +417,7 @@ export default function HotQuestionTimeline({ model }: { model: HotTimelineModel
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--ws-color-border-secondary)] bg-surface p-0.5">
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-full bg-surface p-0.5">
                 {filters.map((filter) => {
                   const active = selection!.filter === filter;
                   const text = filter === "all" ? FILTER_LABELS.all : model.classified ? FILTER_LABELS[filter] : "仅生成性";
@@ -450,7 +450,7 @@ export default function HotQuestionTimeline({ model }: { model: HotTimelineModel
           </div>
 
           {point.total === 0 && !point.events.length ? (
-            <p className="rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-surface px-3.5 py-2.5 text-xs text-text-tertiary">
+            <p className="rounded-[var(--ws-radius-sm)] bg-surface px-3.5 py-2.5 text-xs text-text-tertiary">
               本时段没有有效学生提问。
             </p>
           ) : (
@@ -467,9 +467,9 @@ export default function HotQuestionTimeline({ model }: { model: HotTimelineModel
               )}
 
               {selectedEvents.length > 0 ? (
-                <ol className="divide-y divide-[var(--ws-color-border-secondary)] rounded-md border border-[var(--ws-color-border-secondary)] bg-surface">
+                <ol className="space-y-2">
                   {selectedEvents.map((event, index) => (
-                    <li key={`${event.message_id ?? event.time}-${index}`} className="px-4 py-3.5">
+                    <li key={`${event.message_id ?? event.time}-${index}`} className="rounded-[var(--ws-radius-sm)] bg-surface px-4 py-3.5">
                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                         <time className="font-mono tabular-nums text-text-tertiary">{timeLabel(event.time)}</time>
                         <span className="font-medium text-text-secondary">
@@ -489,12 +489,12 @@ export default function HotQuestionTimeline({ model }: { model: HotTimelineModel
                         {questionText(event)}
                       </p>
                       {event.label?.reason && (
-                        <p className="mt-2 border-l-2 border-[var(--ws-color-border)] pl-2.5 text-xs leading-relaxed text-text-secondary">
+                        <p className="mt-2 rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-2.5 py-1.5 text-xs leading-relaxed text-text-secondary">
                           判断依据：{event.label.reason}
                         </p>
                       )}
                       {event.label?.ambiguous && (
-                        <p className="mt-2 flex items-start gap-1.5 rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] border-l-2 border-l-warning bg-warning-soft px-3 py-1.5 text-xs leading-relaxed text-text-base">
+                        <p className="mt-2 flex items-start gap-1.5 rounded-[var(--ws-radius-sm)] bg-warning-soft px-3 py-1.5 text-xs leading-relaxed text-text-base">
                           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden="true" />
                           <span>
                             多次判定未取得多数（{event.label.votes ?? "?"} 次中同意 {Math.round((event.label.agreement ?? 0) * 100)}%），请以原话为准
@@ -505,7 +505,7 @@ export default function HotQuestionTimeline({ model }: { model: HotTimelineModel
                   ))}
                 </ol>
               ) : selection?.filter !== "all" ? (
-                <p className="rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-surface px-3.5 py-2.5 text-xs text-text-tertiary">
+                <p className="rounded-[var(--ws-radius-sm)] bg-surface px-3.5 py-2.5 text-xs text-text-tertiary">
                   {model.classified
                     ? `本时段没有“${FILTER_LABELS[selection!.filter]}”的问题。`
                     : point.generative === 0
@@ -513,18 +513,18 @@ export default function HotQuestionTimeline({ model }: { model: HotTimelineModel
                       : "未保存可筛选的生成性原问；切换“全部”可查看已保存内容。"}
                 </p>
               ) : point.examples.length > 0 ? (
-                <div className="space-y-2 rounded-md border border-[var(--ws-color-border-secondary)] bg-surface p-3.5">
+                <div className="space-y-2 rounded-[var(--ws-radius-sm)] bg-surface p-3.5">
                   <p className="text-xs text-text-tertiary">典型原问摘要：本记录仅保存了摘要，不能还原全部原问或逐条分类。</p>
-                  <ol className="divide-y divide-[var(--ws-color-border-secondary)] text-sm leading-relaxed text-text-base">
+                  <ol className="space-y-1.5 text-sm leading-relaxed text-text-base">
                     {point.examples.map((text, index) => (
-                      <li key={index} className="whitespace-pre-wrap break-words py-2 first:pt-0 last:pb-0">
+                      <li key={index} className="whitespace-pre-wrap break-words py-1">
                         {text}
                       </li>
                     ))}
                   </ol>
                 </div>
               ) : (
-                <p className="rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-surface px-3.5 py-2.5 text-xs text-text-tertiary">
+                <p className="rounded-[var(--ws-radius-sm)] bg-surface px-3.5 py-2.5 text-xs text-text-tertiary">
                   本记录未保存该时段的原问明细。
                 </p>
               )}

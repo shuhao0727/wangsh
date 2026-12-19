@@ -30,8 +30,8 @@ export const COLOR_TOKEN_FALLBACKS = Object.freeze({
   "--ws-color-overlay": "rgba(17, 36, 31, 0.36)",
 
   /* 边框 */
-  "--ws-color-border": "rgba(15, 23, 42, 0.11)",
-  "--ws-color-border-secondary": "rgba(15, 23, 42, 0.068)",
+  "--ws-color-border": "rgba(15, 23, 42, 0.09)",
+  "--ws-color-border-secondary": "rgba(15, 23, 42, 0.052)",
   "--ws-color-border-strong": "rgba(15, 23, 42, 0.22)",
 
   /* 文字 */

@@ -157,7 +157,7 @@ const SharedResultLayout: React.FC<SharedResultLayoutProps> = ({
             (detail.task_sheet?.trim() ? (
               <TaskSheetAccordion taskSheet={detail.task_sheet} />
             ) : (
-              <div className="ws-task-result-task-sheet rounded-md border border-dashed border-[var(--ws-color-border)] bg-surface px-4 py-2.5 text-center text-xs text-text-tertiary">
+              <div className="ws-task-result-task-sheet rounded-[var(--ws-radius-md)] bg-surface px-4 py-2.5 text-center text-xs text-text-tertiary">
                 未提供任务单内容
               </div>
             ))}
@@ -174,7 +174,7 @@ const TaskSheetAccordion: React.FC<{ taskSheet: string }> = ({ taskSheet }) => {
   const preview = normalized.replace(/\s+/g, " ");
 
   return (
-    <details className="ws-task-result-task-sheet group overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-surface transition-colors hover:border-[var(--ws-color-border)]">
+    <details className="ws-task-result-task-sheet group overflow-hidden rounded-[var(--ws-radius-md)] bg-surface transition-colors">
       <summary className="flex cursor-pointer list-none items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-text-secondary transition-colors hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base focus-visible:bg-[var(--ws-color-hover-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5 [&::-webkit-details-marker]:hidden">
         <ChevronRight
           className="h-3.5 w-3.5 shrink-0 text-text-tertiary transition-transform duration-150 group-hover:text-text-secondary group-open:rotate-90"
@@ -194,7 +194,7 @@ const TaskSheetAccordion: React.FC<{ taskSheet: string }> = ({ taskSheet }) => {
           收起
         </span>
       </summary>
-      <div className="border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] px-4 py-3.5 sm:px-5">
+      <div className="bg-[var(--ws-color-surface-2)] px-4 py-3.5 sm:px-5">
         <div className="whitespace-pre-line break-words text-sm leading-relaxed text-text-base">
           {normalized}
         </div>

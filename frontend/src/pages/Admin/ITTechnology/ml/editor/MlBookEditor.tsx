@@ -349,7 +349,7 @@ const MlBookEditor: React.FC<Props> = ({ onBack }) => {
 
   return (
     <AdminPage padding="var(--ws-panel-padding)" scrollable={false}>
-      <div className="ws-fullscreen-editor-root ws-ml-book-editor-root flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-[var(--ws-color-border-secondary)] bg-surface">
+      <div className="ws-fullscreen-editor-root ws-ml-book-editor-root flex h-full min-h-0 flex-col overflow-hidden bg-surface">
         {/* Topbar: one C1 workspace bar, 56px tall */}
         <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-[var(--ws-color-border-secondary)] bg-surface px-4">
           <Button
@@ -384,7 +384,7 @@ const MlBookEditor: React.FC<Props> = ({ onBack }) => {
             <div
               role="group"
               aria-label="编辑视图模式"
-              className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-0.5"
+              className="inline-flex items-center gap-0.5 rounded-lg bg-[var(--ws-color-surface-2)] p-0.5"
             >
               {VIEW_MODES.map(({ key, label, icon: ModeIcon }) => {
                 const active = editMode === key;
@@ -398,7 +398,7 @@ const MlBookEditor: React.FC<Props> = ({ onBack }) => {
                     onClick={() => setEditMode(key)}
                     className={`gap-1.5 rounded-md px-2.5 text-sm ${
                       active
-                        ? "bg-surface font-medium text-primary shadow-sm hover:bg-surface"
+                        ? "bg-surface font-medium text-primary hover:bg-surface"
                         : "text-text-secondary hover:bg-transparent hover:text-text-base"
                     }`}
                   >
@@ -449,7 +449,7 @@ const MlBookEditor: React.FC<Props> = ({ onBack }) => {
             {/* Center: Markdown Editor */}
             <div className="ws-editor-panel flex min-h-0 min-w-0 flex-col">
               {/* Formatting toolbar */}
-              <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-1.5">
+              <div className="flex shrink-0 flex-wrap items-center gap-2 bg-[var(--ws-color-surface-2)] px-3 py-1.5">
                 <span className="text-xs font-medium text-text-tertiary">快捷插入</span>
                 <div className="flex items-center gap-0.5" role="group" aria-label="Markdown 快捷格式">
                   {FORMAT_ACTIONS.map(({ icon: FormatIcon, action, title }) => (
@@ -472,7 +472,7 @@ const MlBookEditor: React.FC<Props> = ({ onBack }) => {
               </div>
 
               {isNewChapter && (
-                <div className="flex shrink-0 items-center gap-1.5 border-b border-[var(--ws-color-border-secondary)] bg-primary-soft px-3 py-1.5 text-xs font-medium text-primary">
+                <div className="flex shrink-0 items-center gap-1.5 bg-primary-soft px-3 py-1.5 text-xs font-medium text-primary">
                   <Plus className="h-3 w-3" aria-hidden="true" />
                   新建章节草稿 · 填写右侧「章节设置」后点击保存
                 </div>
@@ -490,7 +490,7 @@ const MlBookEditor: React.FC<Props> = ({ onBack }) => {
                         placeholder="输入章节 Markdown 内容，支持 GFM、LaTeX 公式、代码块..."
                       />
                     </div>
-                    <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-1.5 text-xs text-text-tertiary tabular-nums">
+                    <div className="flex shrink-0 items-center justify-between gap-3 bg-[var(--ws-color-surface-2)] px-3 py-1.5 text-xs text-text-tertiary tabular-nums">
                       <div className="flex items-center gap-3">
                         <span>{markdownLength} 字</span>
                         <span>预计 {readingMinutes} 分钟阅读</span>
@@ -514,7 +514,7 @@ const MlBookEditor: React.FC<Props> = ({ onBack }) => {
                           </ReactMarkdown>
                         </div>
                       ) : (
-                        <div className="flex h-full min-h-52 items-center justify-center rounded-md border border-dashed border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-6 text-center text-sm text-text-tertiary">
+                        <div className="flex h-full min-h-52 items-center justify-center rounded-md bg-[var(--ws-color-surface-2)] p-6 text-center text-sm text-text-tertiary">
                           {isNewChapter
                             ? "新章节还没有正文，在左侧编辑器中输入内容后此处将实时预览"
                             : "在编辑器中输入内容后，此处将实时预览"}

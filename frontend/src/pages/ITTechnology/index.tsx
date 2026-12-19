@@ -311,7 +311,7 @@ export default function ITTechnologyPage() {
                     <Skeleton className="h-4 w-20" />
                     <div className="it-directory-courses">
                       {[1, 2, 3].map(i => (
-                        <div key={i} className="overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)]">
+                        <div key={i} className="overflow-hidden rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)]">
                           <Skeleton className="h-[calc(var(--ws-space-unit)*29)] w-full rounded-none" />
                           <div className="space-y-2 p-3">
                             <Skeleton className="h-3.5 w-3/4" />

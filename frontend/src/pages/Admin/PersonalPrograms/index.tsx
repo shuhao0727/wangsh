@@ -194,7 +194,7 @@ const AdminPersonalPrograms: FC = () => {
         {navHidden && (
           <div
             role="status"
-            className="mb-3.5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[var(--ws-color-border)] bg-warning-soft px-4 py-2.5 text-sm text-text-base"
+            className="mb-3.5 flex flex-wrap items-center justify-between gap-3 rounded-sm bg-warning-soft px-4 py-2.5 text-sm text-text-base"
           >
             <span className="inline-flex items-center gap-2">
               <EyeOff className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
@@ -209,7 +209,7 @@ const AdminPersonalPrograms: FC = () => {
         {!isPending && errorCount > 0 && (
           <div
             role="alert"
-            className="mb-3.5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[var(--ws-color-border)] bg-warning-soft px-4 py-2.5 text-sm text-text-base"
+            className="mb-3.5 flex flex-wrap items-center justify-between gap-3 rounded-sm bg-warning-soft px-4 py-2.5 text-sm text-text-base"
           >
             <span>无法读取部分或全部个人程序开放状态，受影响条目暂不可切换。</span>
             <Button
@@ -232,12 +232,12 @@ const AdminPersonalPrograms: FC = () => {
           <ul
             aria-label="正在加载个人程序配置"
             aria-busy="true"
-            className="divide-y divide-[var(--ws-color-border-secondary)] border-b border-[var(--ws-color-border-secondary)]"
+            className="space-y-2"
           >
             {PERSONAL_PROGRAMS.map((program) => (
               <li
                 key={program.id}
-                className="flex items-center justify-between gap-4 px-2 py-4"
+                className="flex items-center justify-between gap-4 rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] px-4 py-4"
               >
                 <div className="flex min-w-0 items-start gap-3.5">
                   <Skeleton className="h-9 w-9 shrink-0 rounded-[var(--ws-radius-sm)]" />
@@ -255,7 +255,7 @@ const AdminPersonalPrograms: FC = () => {
             ))}
           </ul>
         ) : (
-          <ul className="divide-y divide-[var(--ws-color-border-secondary)] border-b border-[var(--ws-color-border-secondary)]">
+          <ul className="space-y-2">
             {PERSONAL_PROGRAMS.map((program) => {
               const Icon = program.icon;
               const status = statuses[program.id];
@@ -279,11 +279,11 @@ const AdminPersonalPrograms: FC = () => {
               return (
                 <li
                   key={program.id}
-                  className="flex items-center justify-between gap-4 px-2 py-4 transition-colors duration-150 hover:bg-[var(--ws-color-hover-bg)]"
+                  className="flex items-center justify-between gap-4 rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] px-4 py-4 transition-colors duration-150 hover:bg-[var(--ws-color-hover-bg)]"
                 >
                   <div className="flex min-w-0 items-start gap-3.5">
                     <div
-                      className="mt-0.5 grid h-9 w-9 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] bg-primary-soft text-primary ring-1 ring-inset ring-[var(--ws-color-border-secondary)]"
+                      className="mt-0.5 grid h-9 w-9 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] bg-primary-soft text-primary"
                       aria-hidden="true"
                     >
                       <Icon className="h-4 w-4" />
@@ -293,7 +293,7 @@ const AdminPersonalPrograms: FC = () => {
                         <h2 className="text-sm font-medium text-text-base">
                           {program.shortName}
                         </h2>
-                        <code className="rounded-sm bg-[var(--ws-color-surface-2)] px-1.5 py-0.5 font-mono text-xs text-text-tertiary">
+                        <code className="rounded-sm bg-[var(--ws-color-surface)] px-1.5 py-0.5 font-mono text-xs text-text-tertiary">
                           {program.route}
                         </code>
                         <span className="font-mono text-xs text-text-tertiary">
@@ -307,7 +307,7 @@ const AdminPersonalPrograms: FC = () => {
                         {program.capabilities.map((cap) => (
                           <span
                             key={cap}
-                            className="inline-flex h-6 items-center rounded-sm bg-[var(--ws-color-surface-2)] px-2 text-xs text-text-secondary"
+                            className="inline-flex h-6 items-center rounded-sm bg-[var(--ws-color-surface)] px-2 text-xs text-text-secondary"
                           >
                             {cap}
                           </span>
@@ -340,12 +340,12 @@ const AdminPersonalPrograms: FC = () => {
                                       }
                                     }
                                   }}
-                                  className={`inline-flex h-7 items-center rounded-sm border px-2.5 text-xs transition-colors ${
+                                  className={`inline-flex h-7 items-center rounded-sm px-2.5 text-xs transition-colors ${
                                     selected
                                       ? option.warning
-                                        ? "border-[color-mix(in_srgb,var(--ws-color-warning)_45%,transparent)] bg-warning-soft font-medium text-warning"
-                                        : "border-[color-mix(in_srgb,var(--ws-color-primary)_45%,transparent)] bg-primary-soft font-medium text-primary"
-                                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary hover:bg-[var(--ws-color-surface-2)]"
+                                        ? "bg-warning-soft font-medium text-warning"
+                                        : "bg-primary-soft font-medium text-primary"
+                                      : "bg-[var(--ws-color-surface)] text-text-secondary hover:bg-[var(--ws-color-hover-bg)]"
                                   }`}
                                 >
                                   {option.label}
@@ -405,10 +405,6 @@ const AdminPersonalPrograms: FC = () => {
                             : disabledStatusLabel}
                       </span>
                     </div>
-                    <span
-                      className="h-4 w-px bg-[var(--ws-color-border-secondary)]"
-                      aria-hidden="true"
-                    />
                     <Button
                       variant="outline"
                       size="sm"

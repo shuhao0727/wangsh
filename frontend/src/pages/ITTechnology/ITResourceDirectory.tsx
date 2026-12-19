@@ -221,7 +221,7 @@ function ResourceEntry({ item, progress, groupLabel, asResult, onRollCall }: Ent
         target="_blank"
         rel="noopener noreferrer"
         title="在新标签页打开教师端"
-        className="flex shrink-0 items-center justify-center rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 text-xs font-medium text-[var(--ws-color-text-secondary)] transition-colors hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)] hover:text-[var(--ws-color-primary)]"
+        className="flex shrink-0 items-center justify-center rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] px-3 text-xs font-medium text-[var(--ws-color-text-secondary)] transition-colors hover:bg-[var(--ws-color-primary-soft)] hover:text-[var(--ws-color-primary)]"
         aria-label={`${item.title} 教师端`}
       >
         教师端
@@ -326,7 +326,7 @@ function LessonCard({ item, showCategory }: { item: DirectoryResource; showCateg
         target="_blank"
         rel="noopener noreferrer"
         title="在新标签页打开教师端"
-        className="flex shrink-0 items-center justify-center rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 text-xs font-medium text-[var(--ws-color-text-secondary)] transition-colors hover:border-[var(--ws-color-primary)] hover:bg-[var(--ws-color-primary-soft)] hover:text-[var(--ws-color-primary)]"
+        className="flex shrink-0 items-center justify-center rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] px-3 text-xs font-medium text-[var(--ws-color-text-secondary)] transition-colors hover:bg-[var(--ws-color-primary-soft)] hover:text-[var(--ws-color-primary)]"
         aria-label={`${item.title} 教师端`}
       >
         教师端

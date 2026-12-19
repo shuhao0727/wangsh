@@ -32,14 +32,6 @@ function authHeaders(): Record<string,string> {
   const t = getToken(); return t ? { Authorization: `Bearer ${t}` } : {};
 }
 
-const MINDMAP_ACCENT_BARS = [
-  "bg-[var(--ws-color-primary)]",
-  "bg-[var(--ws-color-indigo)]",
-  "bg-[var(--ws-color-info)]",
-  "bg-[var(--ws-color-violet)]",
-  "bg-[var(--ws-color-warning)]",
-] as const;
-
 const MINDMAP_ACCENT_COLORS = [
   "var(--ws-color-primary)",
   "var(--ws-color-indigo)",
@@ -412,27 +404,25 @@ const MindmapGallery: React.FC = () => {
   );
 
   const renderCard = (item: MindmapItem, isMine: boolean) => {
-    const colorIdx = Math.abs(item.id) % MINDMAP_ACCENT_BARS.length;
-    const accentBarClass = MINDMAP_ACCENT_BARS[colorIdx];
+    const colorIdx = Math.abs(item.id) % MINDMAP_ACCENT_COLORS.length;
     const accentColor = MINDMAP_ACCENT_COLORS[colorIdx];
     const previewData = parseMiniMindmap(item.content?.markdown, item.title);
     const nodeCount = previewData.nodeCount;
     return (
       <div
         key={item.id}
-        className="ws-spring-card group relative flex min-w-0 flex-col overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] focus-within:border-[var(--ws-color-primary)]"
+        className="ws-spring-card group relative flex min-w-0 flex-col overflow-hidden rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface)]"
       >
-        <div className={`h-[0.1875rem] w-full shrink-0 opacity-85 ${accentBarClass}`} aria-hidden="true" />
         <div className="relative">
           <button
             type="button"
             aria-label={`预览 ${item.title}`}
-            className="ws-dot-grid relative block h-44 w-full overflow-hidden border-b border-[var(--ws-color-border-secondary)] p-2.5 text-left transition-colors hover:bg-[var(--ws-color-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ws-color-primary)]"
+            className="ws-dot-grid relative block h-44 w-full overflow-hidden p-2.5 text-left transition-colors hover:bg-[var(--ws-color-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ws-color-primary)]"
             onClick={() => handlePreview(item)}
           >
             <MiniMindmapSvg data={previewData} accentColor={accentColor} />
           </button>
-          <span className="pointer-events-none absolute bottom-2 left-2.5 inline-flex items-center rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[color-mix(in_srgb,var(--ws-color-surface)_92%,transparent)] px-2 py-0.5 font-mono text-xs text-text-secondary tabular-nums backdrop-blur-sm">
+          <span className="pointer-events-none absolute bottom-2 left-2.5 inline-flex items-center rounded-[var(--ws-radius-sm)] bg-[color-mix(in_srgb,var(--ws-color-surface)_92%,transparent)] px-2 py-0.5 font-mono text-xs text-text-secondary tabular-nums backdrop-blur-sm">
             {nodeCount} 个节点
           </span>
         </div>
@@ -442,10 +432,10 @@ const MindmapGallery: React.FC = () => {
           <p className="m-0 truncate text-sm font-medium text-text-base">{item.title}</p>
           <div className="mt-1 flex items-center gap-2">
             <span
-              className={`inline-flex items-center rounded-[var(--ws-radius-sm)] border px-1.5 py-0 text-xs font-medium ${
+              className={`inline-flex items-center rounded-[var(--ws-radius-sm)] px-1.5 py-0 text-xs font-medium ${
                 isMine
-                  ? "border-[color-mix(in_srgb,var(--ws-color-primary)_20%,transparent)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                  : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]"
+                  ? "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                  : "bg-[var(--ws-color-surface-2)] text-[var(--ws-color-text-secondary)]"
               }`}
             >
               {isMine ? "我的导图" : "公共导图"}
@@ -496,7 +486,7 @@ const MindmapGallery: React.FC = () => {
 
   return (
     <div className="flex h-dvh flex-col overflow-y-auto bg-[var(--ws-color-bg)]">
-      <header className="ws-dawn-band sticky top-0 z-[var(--ws-z-sticky)] border-b border-[var(--ws-color-border-secondary)]">
+      <header className="sticky top-0 z-[var(--ws-z-sticky)] border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
         <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <Button
@@ -514,13 +504,13 @@ const MindmapGallery: React.FC = () => {
               <span className="text-text-tertiary" aria-hidden="true">/</span>
               <span className="truncate font-medium text-text-base">思维导图</span>
             </nav>
-            <span className="hidden rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2 py-0.5 text-xs font-medium text-text-secondary sm:inline-flex">
+            <span className="hidden rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-2 py-0.5 text-xs font-medium text-text-secondary sm:inline-flex">
               知识结构工作区
             </span>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2.5 py-1 font-mono text-xs text-text-secondary tabular-nums">
+            <span className="inline-flex items-center gap-1.5 rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-2.5 py-1 font-mono text-xs text-text-secondary tabular-nums">
               <span>导图广场 {pubMaps.length}</span>
               <span className="text-text-tertiary" aria-hidden="true">·</span>
               <span>我的导图 {myMaps.length}</span>
@@ -578,7 +568,7 @@ const MindmapGallery: React.FC = () => {
 
           <TabsContent value="pub" className="mt-0 min-h-0 flex-1 overflow-auto pt-4 outline-none">
             {loading ? (
-              <div className="flex min-h-60 items-center justify-center rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-8">
+              <div className="flex min-h-60 items-center justify-center rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface)] p-8">
                 <Loader2 className="h-6 w-6 animate-spin text-text-tertiary" />
               </div>
             ) : pubError ? (
@@ -594,7 +584,7 @@ const MindmapGallery: React.FC = () => {
 
           <TabsContent value="my" className="mt-0 min-h-0 flex-1 overflow-auto pt-4 outline-none">
             {loading ? (
-              <div className="flex min-h-60 items-center justify-center rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-8">
+              <div className="flex min-h-60 items-center justify-center rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface)] p-8">
                 <Loader2 className="h-6 w-6 animate-spin text-text-tertiary" />
               </div>
             ) : myError ? (
@@ -644,7 +634,7 @@ const Grid: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 const LoadError: React.FC<{ message: string; onRetry: () => void }> = ({ message, onRetry }) => (
   <div
     role="alert"
-    className="flex min-h-60 flex-col items-center justify-center gap-3 rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-8 text-destructive"
+    className="flex min-h-60 flex-col items-center justify-center gap-3 rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface)] p-8 text-destructive"
   >
     <p className="m-0 text-sm">{message}</p>
     <Button variant="outline" size="sm" onClick={onRetry}>重新加载</Button>
@@ -652,7 +642,7 @@ const LoadError: React.FC<{ message: string; onRetry: () => void }> = ({ message
 );
 
 const Empty: React.FC<{ icon: React.ReactNode; text: string; action?: string; onAction?: () => void }> = ({ icon, text, action, onAction }) => (
-  <div className="flex min-h-60 flex-col items-center justify-center rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-8 text-text-tertiary">
+  <div className="flex min-h-60 flex-col items-center justify-center rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface)] p-8 text-text-tertiary">
     <span className="[&>svg]:h-8 [&>svg]:w-8">{icon}</span>
     <p className="mt-3 mb-0 text-sm text-text-secondary">{text}</p>
     {action && <Button variant="outline" size="sm" className="mt-3" onClick={onAction}>{action}</Button>}

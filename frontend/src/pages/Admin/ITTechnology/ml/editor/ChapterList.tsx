@@ -65,7 +65,7 @@ export const ChapterList: React.FC<ChapterListProps> = ({
   return (
     <div className="ws-book-chapters flex h-full min-h-0 flex-col bg-surface">
       {/* Header */}
-      <div className="shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2.5">
+      <div className="shrink-0 bg-[var(--ws-color-surface-2)] px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-text-base">章节目录</span>
           <span className="shrink-0 text-xs text-text-tertiary tabular-nums">{enabledCount}/{chapters.length} 启用</span>
@@ -81,7 +81,7 @@ export const ChapterList: React.FC<ChapterListProps> = ({
       {/* Chapter Items */}
       <nav aria-label="书籍章节" className="min-h-0 flex-1 overflow-auto p-1.5">
         {chapters.length === 0 && (
-          <div className="mx-0.5 mt-1 flex flex-col items-center gap-1.5 rounded-md border border-dashed border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-6 text-center">
+          <div className="mx-0.5 mt-1 flex flex-col items-center gap-1.5 rounded-md bg-[var(--ws-color-surface-2)] px-3 py-6 text-center">
             <BookOpen className="h-5 w-5 text-text-tertiary" aria-hidden="true" />
             <span className="text-xs font-medium text-text-secondary">暂无章节</span>
             <span className="text-xs leading-5 text-text-tertiary">
@@ -99,10 +99,10 @@ export const ChapterList: React.FC<ChapterListProps> = ({
               onDragStart={(event) => handleDragStart(event, chapter.slug)}
               onDragOver={handleDragOver}
               onDrop={(event) => handleDrop(event, chapter.slug)}
-              className={`group mb-0.5 flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md border-l-2 px-2 py-1.5 text-xs transition-colors ${
+              className={`group mb-0.5 flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs transition-colors ${
                 active
-                  ? "border-primary bg-primary-soft font-medium text-primary"
-                  : "border-transparent text-text-secondary hover:bg-[var(--ws-color-surface-2)] hover:text-text-base"
+                  ? "bg-primary-soft font-medium text-primary"
+                  : "text-text-secondary hover:bg-[var(--ws-color-surface-2)] hover:text-text-base"
               } ${chapter.enabled ? "" : "opacity-60"}`}
               role="button"
               tabIndex={0}
@@ -154,7 +154,7 @@ export const ChapterList: React.FC<ChapterListProps> = ({
       </nav>
 
       {/* Add Chapter Button */}
-      <div className="shrink-0 border-t border-[var(--ws-color-border-secondary)] p-2">
+      <div className="shrink-0 p-2">
         <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={onNewChapter}>
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           新增章节

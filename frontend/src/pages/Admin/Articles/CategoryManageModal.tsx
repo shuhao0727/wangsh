@@ -204,7 +204,7 @@ const CategoryEditDialog: React.FC<{
           </DialogDescription>
         </DialogHeader>
 
-        <div className="ws-dawn-band space-y-2.5 rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] px-3.5 py-2.5">
+        <div className="ws-dawn-band space-y-2.5 rounded-[var(--ws-radius-md)] px-3.5 py-2.5">
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-medium text-text-secondary">前台与列表色标预览</span>
             <Badge
@@ -226,10 +226,10 @@ const CategoryEditDialog: React.FC<{
               role="radio"
               aria-checked={selectedTone === "auto"}
               onClick={() => setSelectedTone("auto")}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors ${
+              className={`inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors ${
                 selectedTone === "auto"
-                  ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                  : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary hover:border-[var(--ws-color-border-strong)]"
+                  ? "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                  : "bg-[var(--ws-color-surface)] text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
               }`}
             >
               <Sparkles className="h-3 w-3" aria-hidden="true" />
@@ -244,10 +244,10 @@ const CategoryEditDialog: React.FC<{
                   role="radio"
                   aria-checked={active}
                   onClick={() => setSelectedTone(opt.key)}
-                  className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors ${
+                  className={`inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors ${
                     active
-                      ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
-                      : "border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] text-text-secondary hover:border-[var(--ws-color-border-strong)]"
+                      ? "bg-[var(--ws-color-primary-soft)] text-[var(--ws-color-primary)]"
+                      : "bg-[var(--ws-color-surface)] text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
                   }`}
                 >
                   <span
@@ -778,7 +778,7 @@ const CategoryManageModal: React.FC<CategoryManageModalProps> = ({
           <DialogHeader className="ws-dawn-band border-b border-[var(--ws-color-border-secondary)] px-6 py-4 pr-12">
             <DialogTitle className="flex items-center gap-2.5 text-base font-medium leading-6 text-text-base">
               <span
-                className="grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] bg-primary-soft text-primary ring-1 ring-inset ring-[var(--ws-color-border-secondary)]"
+                className="grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] bg-primary-soft text-primary"
                 aria-hidden="true"
               >
                 <FolderOpen className="h-4 w-4" />

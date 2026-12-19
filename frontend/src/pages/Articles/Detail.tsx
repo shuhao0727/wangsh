@@ -884,7 +884,7 @@ const ArticleDetailPage: React.FC = () => {
               <div className="article-error-card">
                 <Alert
                   variant="destructive"
-                  className="border border-[color-mix(in_srgb,var(--ws-color-error)_20%,transparent)] bg-error-soft"
+                  className="border-0 bg-error-soft"
                 >
                   <TriangleAlert className="h-4 w-4" aria-hidden="true" />
                   <AlertTitle>文章加载失败</AlertTitle>
@@ -1133,7 +1133,7 @@ const ArticleDetailPage: React.FC = () => {
                   {adjacentArticles.prev ? (
                     <Link
                       to={`/articles/${adjacentArticles.prev.slug}`}
-                      className="article-adjacent-card ws-spring-card"
+                      className="article-adjacent-card"
                     >
                       <span className="article-adjacent-kicker">
                         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1149,7 +1149,7 @@ const ArticleDetailPage: React.FC = () => {
                   {adjacentArticles.next ? (
                     <Link
                       to={`/articles/${adjacentArticles.next.slug}`}
-                      className="article-adjacent-card article-adjacent-card--next ws-spring-card"
+                      className="article-adjacent-card article-adjacent-card--next"
                     >
                       <span className="article-adjacent-kicker">
                         下一篇

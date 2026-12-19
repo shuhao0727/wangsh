@@ -313,7 +313,7 @@ const AgentConfigModal: React.FC<AgentConfigModalProps> = ({ visible, onClose })
                     variant={testResult.success ? "default" : "destructive"}
                     className={
                       testResult.success
-                        ? "border border-[var(--ws-color-border)] bg-[var(--ws-color-success-soft)]"
+                        ? "border-0 bg-[var(--ws-color-success-soft)]"
                         : undefined
                     }
                   >

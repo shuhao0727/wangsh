@@ -83,7 +83,7 @@ const getArticleColumns = (
       return (
         <div className="flex min-w-0 max-w-md items-center gap-3 xl:max-w-xl 2xl:max-w-2xl">
           <span
-            className={`grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] ring-1 ring-inset ring-[var(--ws-color-border-secondary)] ${
+            className={`grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] ${
               record.published
                 ? "bg-primary-soft text-primary"
                 : "bg-warning-soft text-warning"

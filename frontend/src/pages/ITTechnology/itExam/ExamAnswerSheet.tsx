@@ -84,7 +84,7 @@ const ExamAnswerSheet: React.FC<ExamAnswerSheetProps> = ({
       <div
         role="tablist"
         aria-label="答题卡筛选"
-        className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] gap-0.5 rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-0.5 text-xs"
+        className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] gap-0.5 rounded-sm bg-[var(--ws-color-surface-2)] p-0.5 text-xs"
       >
         {(
           [
@@ -102,10 +102,10 @@ const ExamAnswerSheet: React.FC<ExamAnswerSheetProps> = ({
               aria-selected={active}
               onClick={() => setFilter(tab.key)}
               className={
-                "flex h-[var(--ws-control-height-sm)] items-center justify-center whitespace-nowrap rounded-sm border px-1.5 font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-color-focus-ring)] " +
+                "flex h-[var(--ws-control-height-sm)] items-center justify-center whitespace-nowrap rounded-sm px-1.5 font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-color-focus-ring)] " +
                 (active
-                  ? "border-[var(--ws-color-border-secondary)] bg-surface font-medium text-primary"
-                  : "border-transparent bg-transparent text-text-secondary hover:text-text-base")
+                  ? "bg-surface font-medium text-primary"
+                  : "bg-transparent text-text-secondary hover:text-text-base")
               }
             >
               {tab.label}
@@ -130,14 +130,14 @@ const ExamAnswerSheet: React.FC<ExamAnswerSheetProps> = ({
                 const isFlagged = flaggedIds.has(q.id);
 
                 let cls =
-                  "border-[var(--ws-color-border)] bg-surface text-text-secondary hover:border-[var(--ws-color-border-strong)] hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base";
+                  "border-transparent bg-[var(--ws-color-surface-2)] text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base";
                 if (grade && !isMockMode) {
                   cls = grade.is_correct
-                    ? "border-[color-mix(in_srgb,var(--ws-color-success)_36%,transparent)] bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)] font-medium"
-                    : "border-[color-mix(in_srgb,var(--ws-color-error)_36%,transparent)] bg-[var(--ws-color-error-soft)] text-destructive font-medium";
+                    ? "border-transparent bg-[var(--ws-color-success-soft)] text-[var(--ws-color-success)] font-medium"
+                    : "border-transparent bg-[var(--ws-color-error-soft)] text-destructive font-medium";
                 } else if (answered) {
                   cls =
-                    "border-[color-mix(in_srgb,var(--ws-color-primary)_32%,transparent)] bg-[var(--ws-color-primary-soft)] text-primary font-medium";
+                    "border-transparent bg-[var(--ws-color-primary-soft)] text-primary font-medium";
                 }
                 if (isCurrent) {
                   cls += " ring-2 ring-primary ring-offset-1 ring-offset-surface";
@@ -177,17 +177,17 @@ const ExamAnswerSheet: React.FC<ExamAnswerSheetProps> = ({
           当前
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="it-exam-legend-swatch border border-[color-mix(in_srgb,var(--ws-color-primary)_32%,transparent)] bg-[var(--ws-color-primary-soft)]" />
+          <span className="it-exam-legend-swatch bg-[var(--ws-color-primary-soft)]" />
           已答
         </span>
         {!isMockMode && (
           <>
             <span className="inline-flex items-center gap-1.5">
-              <span className="it-exam-legend-swatch border border-[color-mix(in_srgb,var(--ws-color-success)_36%,transparent)] bg-[var(--ws-color-success-soft)]" />
+              <span className="it-exam-legend-swatch bg-[var(--ws-color-success-soft)]" />
               正确
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="it-exam-legend-swatch border border-[color-mix(in_srgb,var(--ws-color-error)_36%,transparent)] bg-[var(--ws-color-error-soft)]" />
+              <span className="it-exam-legend-swatch bg-[var(--ws-color-error-soft)]" />
               错题
             </span>
           </>

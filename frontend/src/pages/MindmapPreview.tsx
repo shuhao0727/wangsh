@@ -136,32 +136,32 @@ const MindmapPreview: React.FC = () => {
       ref={pageRef}
       className="flex h-[100dvh] min-h-[100dvh] flex-col bg-surface-2 text-text-base"
     >
-      <header className="h-14 shrink-0 border-b border-border bg-surface px-4 md:px-6 flex items-center justify-between gap-4">
+      <header className="h-14 shrink-0 border-b border-[var(--ws-color-border-secondary)] bg-surface px-4 md:px-6 flex items-center justify-between gap-4">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="sm"
-            className="h-8 shrink-0 gap-1.5 px-3 text-xs font-medium"
+            className="h-8 shrink-0 gap-1.5 px-2.5 text-xs font-medium text-text-secondary hover:text-text-base"
             onClick={handleBack}
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>返回导图广场</span>
           </Button>
 
-          <div className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
+          <div className="h-4 w-px shrink-0 bg-[var(--ws-color-border-secondary)]" aria-hidden="true" />
 
           <div className="flex min-w-0 items-center gap-2.5">
             <div
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-primary"
+              className="flex h-6 w-6 shrink-0 items-center justify-center text-primary"
               aria-hidden="true"
             >
-              <GitBranch className="h-3.5 w-3.5" />
+              <GitBranch className="h-4 w-4" />
             </div>
             <h1 className="text-sm font-medium text-text-base truncate">
               {title || "思维导图预览"}
             </h1>
-            <span className="shrink-0 text-xs text-text-secondary bg-surface-2 border border-border rounded-full px-2.5 py-0.5">
+            <span className="shrink-0 text-xs text-text-secondary bg-surface-2 rounded-full px-2.5 py-0.5">
               只读预览
             </span>
           </div>
@@ -170,7 +170,7 @@ const MindmapPreview: React.FC = () => {
         {hasPreview && (
           <div className="flex shrink-0 items-center gap-2.5">
             <div
-              className="inline-flex items-center rounded-lg border border-border bg-surface-2 p-0.5"
+              className="inline-flex items-center rounded-lg bg-surface-2 p-0.5"
               role="group"
               aria-label="画布缩放控制"
             >
@@ -256,21 +256,21 @@ const MindmapPreview: React.FC = () => {
 
       <main className="flex min-h-0 flex-1 flex-col p-3 md:p-4">
         {hasPreview ? (
-          <div className="flex-1 h-full rounded-xl border border-border bg-surface overflow-hidden relative">
+          <div className="flex-1 h-full rounded-xl bg-surface overflow-hidden relative">
             <MindMapViewer
               markdown={markdown}
               zoomScale={zoomScale}
               fitTrigger={fitTrigger}
             />
-            <div className="pointer-events-none absolute bottom-3 right-3 rounded-full border border-border bg-[color-mix(in_srgb,var(--ws-color-surface)_90%,transparent)] px-3 py-1 text-xs text-text-tertiary backdrop-blur-sm">
+            <div className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-[color-mix(in_srgb,var(--ws-color-surface)_90%,transparent)] px-3 py-1 text-xs text-text-tertiary backdrop-blur-sm">
               支持滚轮缩放与拖拽平移画布
             </div>
           </div>
         ) : (
-          <section className="flex flex-1 items-center justify-center rounded-xl border border-border bg-surface p-6">
+          <section className="flex flex-1 items-center justify-center rounded-xl bg-surface p-6">
             <div className="flex max-w-sm flex-col items-center text-center">
               <div
-                className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface-2 text-text-tertiary"
+                className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-surface-2 text-text-tertiary"
                 aria-hidden="true"
               >
                 <GitBranch className="h-6 w-6" />

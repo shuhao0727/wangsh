@@ -117,7 +117,7 @@ export default function ImportResultDialog({ result, onClose }: {
           />
         )}
 
-        <DialogFooter className="border-t border-[var(--ws-color-border-secondary)] pt-4">
+        <DialogFooter className="pt-2">
           <DialogClose asChild>
             <Button variant="outline">关闭</Button>
           </DialogClose>

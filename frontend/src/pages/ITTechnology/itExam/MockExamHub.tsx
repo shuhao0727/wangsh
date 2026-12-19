@@ -144,11 +144,11 @@ const MockExamHub: React.FC<MockExamHubProps> = ({
           <div className="space-y-6">
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--ws-color-primary)_26%,transparent)] bg-[var(--ws-color-primary-soft)] px-2.5 py-1 text-xs font-medium text-primary">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ws-color-primary-soft)] px-2.5 py-1 text-xs font-medium text-primary">
                   <Sparkles className="h-3.5 w-3.5" />
                   推荐 · 防重动态组卷
                 </span>
-                <span className="inline-flex items-center rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono text-xs tabular-nums text-text-secondary">
+                <span className="inline-flex items-center rounded-sm bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono text-xs tabular-nums text-text-secondary">
                   标准 100 分卷
                 </span>
               </div>
@@ -184,7 +184,7 @@ const MockExamHub: React.FC<MockExamHubProps> = ({
             </div>
 
             {/* 规格汇总对齐条 */}
-            <div className="grid grid-cols-3 divide-x divide-[var(--ws-color-border-secondary)] rounded-md border border-[var(--ws-color-border-secondary)] bg-surface">
+            <div className="grid grid-cols-3 rounded-md bg-[var(--ws-color-surface-2)]">
               <div className="px-3.5 py-3">
                 <div className="text-xs text-text-tertiary">总题量</div>
                 <div className="mt-0.5 font-mono text-sm font-medium tabular-nums text-text-base">
@@ -232,7 +232,7 @@ const MockExamHub: React.FC<MockExamHubProps> = ({
                   <h2 className="text-base font-medium text-text-base">
                     历年真题与汇编套卷
                   </h2>
-                  <span className="inline-flex items-center rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono text-xs tabular-nums text-text-secondary">
+                  <span className="inline-flex items-center rounded-sm bg-[var(--ws-color-surface-2)] px-2 py-0.5 font-mono text-xs tabular-nums text-text-secondary">
                     {hasActiveFilter
                       ? filteredPapers.length + " / " + papers.length + " 套"
                       : "共 " + papers.length + " 套"}
@@ -301,17 +301,17 @@ const MockExamHub: React.FC<MockExamHubProps> = ({
                   <article
                     key={p.code}
                     className={
-                      "flex flex-col justify-between gap-4 rounded-md border p-4 transition-colors " +
+                      "flex flex-col justify-between gap-4 rounded-md p-4 transition-colors " +
                       (isActivePaper
-                        ? "border-[color-mix(in_srgb,var(--ws-color-primary)_36%,transparent)] bg-[color-mix(in_srgb,var(--ws-color-primary-soft)_42%,var(--ws-color-surface))]"
-                        : "border-[var(--ws-color-border-secondary)] bg-surface hover:border-[color-mix(in_srgb,var(--ws-color-primary)_38%,var(--ws-color-border))] hover:bg-[color-mix(in_srgb,var(--ws-color-primary-soft)_20%,var(--ws-color-surface))]")
+                        ? "bg-[color-mix(in_srgb,var(--ws-color-primary-soft)_55%,var(--ws-color-surface))]"
+                        : "bg-[color-mix(in_srgb,var(--ws-color-surface-2)_68%,var(--ws-color-surface))] hover:bg-[color-mix(in_srgb,var(--ws-color-primary-soft)_38%,var(--ws-color-surface-2))]")
                     }
                   >
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-1.5">
                           {p.year_label && (
-                            <span className="inline-flex shrink-0 items-center rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-1.5 py-0.5 font-mono text-xs tabular-nums text-text-secondary">
+                            <span className="inline-flex shrink-0 items-center rounded-sm bg-[var(--ws-color-surface)] px-1.5 py-0.5 font-mono text-xs tabular-nums text-text-secondary">
                               {p.year_label}
                             </span>
                           )}
@@ -320,7 +320,7 @@ const MockExamHub: React.FC<MockExamHubProps> = ({
                           </span>
                         </div>
                         {isActivePaper && (
-                          <span className="inline-flex shrink-0 items-center rounded-sm border border-[color-mix(in_srgb,var(--ws-color-primary)_30%,transparent)] bg-surface px-1.5 py-0.5 text-xs font-medium text-primary">
+                          <span className="inline-flex shrink-0 items-center rounded-sm bg-surface px-1.5 py-0.5 text-xs font-medium text-primary">
                             进行中
                           </span>
                         )}
@@ -337,7 +337,7 @@ const MockExamHub: React.FC<MockExamHubProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 border-t border-[var(--ws-color-border-secondary)] pt-3">
+                    <div className="flex items-center justify-between gap-3 pt-2">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs tabular-nums text-text-secondary">
                         <span>{p.question_count} 题</span>
                         <span aria-hidden="true" className="text-text-tertiary">·</span>
@@ -367,7 +367,7 @@ const MockExamHub: React.FC<MockExamHubProps> = ({
               })}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-md border border-[var(--ws-color-border-secondary)] bg-[color-mix(in_srgb,var(--ws-color-surface-2)_36%,var(--ws-color-surface))] px-6 py-12 text-center">
+            <div className="flex flex-col items-center justify-center gap-3 rounded-md bg-[color-mix(in_srgb,var(--ws-color-surface-2)_45%,var(--ws-color-surface))] px-6 py-12 text-center">
               <div className="text-xs text-text-tertiary">未匹配到符合条件的真题套卷</div>
               {hasActiveFilter && (
                 <Button

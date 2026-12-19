@@ -88,7 +88,7 @@ const AiConfigTab: React.FC = () => {
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <div className="space-y-4 lg:col-span-7 lg:border-r lg:border-[var(--ws-color-border-secondary)] lg:pr-6">
-        <div className="flex items-center gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
+        <div className="flex items-center gap-2 pb-1">
           <span className="grid h-6 w-6 place-content-center rounded-sm bg-primary-soft text-primary" aria-hidden="true">
             <Bot className="h-3.5 w-3.5" />
           </span>
@@ -96,7 +96,7 @@ const AiConfigTab: React.FC = () => {
         </div>
 
         <div className="space-y-4 text-sm">
-          <div className="flex items-center justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-3.5">
+          <div className="flex items-center justify-between gap-4 rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3.5 py-3">
             <div className="min-w-0">
               <div className="font-medium text-text-base">启用第二层 AI 等价复核与错因点评</div>
               <div className="mt-0.5 text-xs leading-relaxed text-text-tertiary">
@@ -146,11 +146,11 @@ const AiConfigTab: React.FC = () => {
       </div>
 
       <div className="space-y-3 lg:col-span-5">
-        <div className="flex min-h-6 items-center border-b border-[var(--ws-color-border-secondary)] pb-2.5">
+        <div className="flex min-h-6 items-center pb-1">
           <h3 className="text-sm font-medium text-text-base">双层混合判分流水线说明</h3>
         </div>
-        <div className="divide-y divide-[var(--ws-color-border-secondary)] text-xs text-text-secondary">
-          <div className="flex items-start gap-3 py-3 first:pt-1">
+        <div className="space-y-3.5 text-xs text-text-secondary">
+          <div className="flex items-start gap-3">
             <span className="mt-0.5 grid h-7 w-7 shrink-0 place-content-center rounded-sm bg-primary-soft text-primary" aria-hidden="true">
               <Zap className="h-3.5 w-3.5" />
             </span>
@@ -161,7 +161,7 @@ const AiConfigTab: React.FC = () => {
               </p>
             </div>
           </div>
-          <div className="flex items-start gap-3 py-3">
+          <div className="flex items-start gap-3">
             <span className="mt-0.5 grid h-7 w-7 shrink-0 place-content-center rounded-sm bg-success-soft text-success" aria-hidden="true">
               <CheckCircle2 className="h-3.5 w-3.5" />
             </span>
@@ -172,7 +172,7 @@ const AiConfigTab: React.FC = () => {
               </p>
             </div>
           </div>
-          <div className="flex items-start gap-3 py-3">
+          <div className="flex items-start gap-3">
             <span className="mt-0.5 grid h-7 w-7 shrink-0 place-content-center rounded-sm bg-[var(--ws-color-indigo-soft)] text-[var(--ws-color-indigo)]" aria-hidden="true">
               <ShieldCheck className="h-3.5 w-3.5" />
             </span>

@@ -19,7 +19,7 @@
   display: flex;
   flex-direction: column;
   background: var(--ws-color-surface);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   border-radius: var(--ws-radius-lg);
   box-shadow: none;
   overflow: hidden;
@@ -36,7 +36,7 @@
   gap: var(--ws-space-3);
   padding-block: calc(var(--ws-space-unit) * 2.5);
   padding-inline: var(--ws-space-5);
-  background: var(--ws-dawn-header-glow);
+  background: var(--ws-color-surface);
   border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
 }
 
@@ -101,7 +101,7 @@
   height: calc(var(--ws-space-unit) * 6);
   padding-inline: calc(var(--ws-space-unit) * 2.25);
   border-radius: var(--ws-radius-pill);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   background: var(--ws-color-surface-2);
   color: var(--ws-color-text-secondary);
   font-family: var(--ws-font-mono);
@@ -118,7 +118,7 @@
   padding: calc(var(--ws-space-unit) * 0.75);
   border-radius: var(--ws-radius-pill);
   background: var(--ws-pub-nav-wrap-bg);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   max-width: 100%;
   min-width: 0;
   overflow-x: auto;
@@ -171,7 +171,7 @@
 .it-exam-tab-btn-active {
   color: var(--ws-color-primary);
   background: var(--ws-color-surface);
-  box-shadow: var(--ws-dawn-pill-shadow);
+  box-shadow: none;
   font-weight: 500;
 }
 
@@ -241,39 +241,35 @@
   justify-content: center;
   height: var(--ws-control-height);
   padding-inline: calc(var(--ws-space-unit) * 2.75);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   border-radius: var(--ws-radius-sm);
-  background: var(--ws-color-surface);
+  background: var(--ws-color-surface-2);
   color: var(--ws-color-text-secondary);
   font-size: var(--ws-text-xs);
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .it-exam-filter-pill:hover {
   color: var(--ws-color-text);
-  border-color: var(--ws-color-border);
   background: var(--ws-color-hover-bg);
 }
 
 .it-exam-filter-pill:focus-visible {
-  outline: none;
-  border-color: var(--ws-color-primary);
-  box-shadow: 0 0 0 calc(var(--ws-border-width) * 2) var(--ws-color-primary-light);
+  outline: var(--ws-border-accent-width) solid var(--ws-color-focus-ring);
+  outline-offset: calc(var(--ws-border-width) * -1);
 }
 
 .it-exam-filter-pill-active {
-  border-color: color-mix(in srgb, var(--ws-color-primary) 34%, transparent);
   background: var(--ws-color-primary-soft);
   color: var(--ws-color-primary);
   font-weight: 500;
 }
 
 .it-exam-filter-pill-active:hover {
-  border-color: color-mix(in srgb, var(--ws-color-primary) 44%, transparent);
   background: var(--ws-color-primary-soft);
   color: var(--ws-color-primary);
 }
@@ -284,7 +280,7 @@
   gap: calc(var(--ws-space-unit) * 1.5);
   height: var(--ws-control-height);
   padding-inline: calc(var(--ws-space-unit) * 2.75);
-  border: var(--ws-border-width) solid var(--ws-color-border);
+  border: 0;
   border-radius: var(--ws-radius-sm);
   background: var(--ws-color-surface-2);
   font-family: var(--ws-font-mono);
@@ -396,9 +392,9 @@
 .it-exam-comp-material {
   min-width: 0;
   padding: var(--ws-space-4);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   border-radius: var(--ws-radius-md);
-  background: color-mix(in srgb, var(--ws-color-surface-2) 56%, var(--ws-color-surface));
+  background: color-mix(in srgb, var(--ws-color-surface-2) 66%, var(--ws-color-surface));
 }
 
 .it-exam-comp-subs {
@@ -424,7 +420,7 @@
   height: calc(var(--ws-space-unit) * 6);
   padding-inline: calc(var(--ws-space-unit) * 2.25);
   border-radius: var(--ws-radius-sm);
-  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 26%, transparent);
+  border: 0;
   background: var(--ws-color-primary-soft);
   color: var(--ws-color-primary);
   font-family: var(--ws-font-mono);
@@ -440,7 +436,7 @@
   height: calc(var(--ws-space-unit) * 6);
   padding-inline: calc(var(--ws-space-unit) * 2);
   border-radius: var(--ws-radius-sm);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   background: var(--ws-color-surface-2);
   color: var(--ws-color-text-secondary);
   font-size: var(--ws-text-xs);
@@ -456,7 +452,7 @@
   color: var(--ws-color-text);
 }
 
-/* 选择专项 / 操作题入口 C1 发丝卡片（零位移、清晰选中态与 focus-visible） */
+/* 选择专项 / 操作题入口 C1 纯平柔和底色卡片（零位移、清晰选中态与 focus-visible） */
 .it-exam-module-card {
   display: flex;
   flex-direction: column;
@@ -464,33 +460,29 @@
   gap: calc(var(--ws-space-unit) * 3);
   width: 100%;
   padding: calc(var(--ws-space-unit) * 3.5) var(--ws-space-4);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   border-radius: var(--ws-radius-md);
-  background: var(--ws-color-surface);
+  background: color-mix(in srgb, var(--ws-color-surface-2) 68%, var(--ws-color-surface));
   color: var(--ws-color-text);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .it-exam-module-card:hover {
-  border-color: color-mix(in srgb, var(--ws-color-primary) 36%, var(--ws-color-border));
   background: var(--ws-color-hover-bg);
 }
 
 .it-exam-module-card:focus-visible {
-  outline: none;
-  border-color: var(--ws-color-primary);
-  box-shadow: 0 0 0 calc(var(--ws-border-width) * 2) var(--ws-color-primary-light);
+  outline: var(--ws-border-accent-width) solid var(--ws-color-focus-ring);
+  outline-offset: calc(var(--ws-border-width) * -1);
 }
 
 .it-exam-module-card-active {
-  border-color: color-mix(in srgb, var(--ws-color-primary) 46%, transparent);
   background: var(--ws-color-primary-soft);
 }
 
 .it-exam-module-card-active:hover {
-  border-color: var(--ws-color-primary);
   background: var(--ws-color-primary-soft);
 }
 
@@ -547,9 +539,9 @@
 .it-exam-stem-callout {
   padding: calc(var(--ws-space-unit) * 2.5) calc(var(--ws-space-unit) * 3.5);
   border-radius: var(--ws-radius-sm);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   border-inline-start: 0.1875rem solid var(--ws-color-primary);
-  background: color-mix(in srgb, var(--ws-color-surface-2) 55%, var(--ws-color-surface));
+  background: color-mix(in srgb, var(--ws-color-surface-2) 65%, var(--ws-color-surface));
 }
 
 .it-exam-stem-callout .it-exam-rich-html {
@@ -584,9 +576,9 @@
   align-items: flex-start;
   gap: 0.65rem;
   padding: 0.6rem 0.8rem;
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   border-radius: var(--ws-radius-sm);
-  background: color-mix(in srgb, var(--ws-color-surface-2) 45%, var(--ws-color-surface));
+  background: color-mix(in srgb, var(--ws-color-surface-2) 60%, var(--ws-color-surface));
 }
 
 .it-exam-stem-step-num {
@@ -651,7 +643,7 @@
 
 .it-exam-inline-code {
   padding: 0.08rem 0.38rem;
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   border-radius: var(--ws-radius-sm);
   background: var(--ws-color-surface-2);
   color: var(--ws-color-primary-active);
@@ -706,7 +698,7 @@
   margin-top: 0.55rem;
   margin-bottom: 0.75rem;
   padding: 0.65rem 0.85rem;
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   border-radius: var(--ws-radius-md);
   background: color-mix(in srgb, var(--ws-color-primary-soft) 50%, var(--ws-color-surface));
   border-left: 0.1875rem solid var(--ws-color-primary);
@@ -812,7 +804,7 @@
   max-width: 100%;
   margin-block: calc(var(--ws-space-unit) * 4);
   padding: calc(var(--ws-space-unit) * 3.25) calc(var(--ws-space-unit) * 4.25);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   border-inline-start: 0.1875rem solid var(--ws-color-primary);
   border-radius: var(--ws-radius-md);
   background: color-mix(in srgb, var(--ws-color-primary-soft) 48%, var(--ws-color-surface));
@@ -940,7 +932,7 @@
   color: var(--ws-color-surface);
 }
 
-/* C1 发丝边框白底选择题选项行 */
+/* C1 纯平浅底选择题选项行（收缩外框线，保留清晰选中态与反馈态） */
 .it-exam-option-row {
   display: flex;
   align-items: flex-start;
@@ -948,9 +940,9 @@
   width: 100%;
   text-align: left;
   padding: calc(var(--ws-space-unit) * 3) calc(var(--ws-space-unit) * 3.75);
-  border: var(--ws-border-width) solid var(--ws-color-border);
+  border: var(--ws-border-width) solid transparent;
   border-radius: var(--ws-radius-md);
-  background: var(--ws-color-surface);
+  background: color-mix(in srgb, var(--ws-color-surface-2) 66%, var(--ws-color-surface));
   color: var(--ws-color-text);
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
@@ -961,8 +953,8 @@
 }
 
 .it-exam-option-row:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--ws-color-primary) 42%, var(--ws-color-border));
-  background: color-mix(in srgb, var(--ws-color-primary-soft) 45%, var(--ws-color-surface));
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ws-color-primary-soft) 52%, var(--ws-color-surface-2));
 }
 
 .it-exam-option-row:focus-visible {
@@ -1009,14 +1001,14 @@
   margin-top: 0.08rem;
   flex-shrink: 0;
   border-radius: var(--ws-radius-pill);
-  border: var(--ws-border-width) solid var(--ws-color-border);
-  background: var(--ws-color-surface-2);
+  border: 0;
+  background: var(--ws-color-surface);
   color: var(--ws-color-text-secondary);
   font-family: var(--ws-font-mono);
   font-size: var(--ws-text-xs);
   font-weight: 500;
   line-height: 1;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .it-exam-option-badge-square {
@@ -1061,9 +1053,9 @@
 }
 
 .it-exam-soft-block {
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   border-radius: var(--ws-radius-md);
-  background: color-mix(in srgb, var(--ws-color-surface-2) 52%, var(--ws-color-surface));
+  background: color-mix(in srgb, var(--ws-color-surface-2) 66%, var(--ws-color-surface));
 }
 
 .it-exam-flat-row {

@@ -69,7 +69,7 @@ export default function ArticleEditorSidebar({
               control={control}
               name="published"
               render={({ field }) => (
-                <div className="flex h-9 items-center justify-between rounded-md border border-border bg-[var(--ws-color-workspace-muted)] px-3">
+                <div className="flex h-9 items-center justify-between rounded-md bg-[var(--ws-color-workspace-muted)] px-3">
                   <div className="flex items-center gap-2">
                     <Badge
                       variant={field.value ? "success" : "neutral"}

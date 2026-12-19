@@ -1178,22 +1178,19 @@ const StatisticsPage: React.FC = () => {
         </header>
 
         {statsLoading ? (
-          <div className="flex flex-col items-center justify-center gap-2.5 rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] py-20 text-sm text-text-tertiary">
+          <div className="flex flex-col items-center justify-center gap-2.5 py-20 text-sm text-text-tertiary">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
             <span>正在加载测评统计数据…</span>
           </div>
         ) : stats ? (
           <>
-            {/* ─── 顶部核心 KPI 指标网格（C1 发丝线 gap-px） ─── */}
-            <section
-              aria-label="测评统计指标"
-              className="overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]"
-            >
-              <dl className="grid grid-cols-2 gap-px bg-[var(--ws-color-border-secondary)] sm:grid-cols-3 lg:grid-cols-6">
+            {/* ─── 顶部核心 KPI 指标网格（无外框浅底块） ─── */}
+            <section aria-label="测评统计指标">
+              <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
                 {statItems.map((item) => (
                   <div
                     key={item.label}
-                    className="bg-[var(--ws-color-surface)] px-4 py-3.5"
+                    className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-4 py-3"
                   >
                     <dt className="flex items-center gap-1.5 text-xs font-medium text-text-tertiary">
                       <span
@@ -1228,7 +1225,7 @@ const StatisticsPage: React.FC = () => {
             <div
               role="search"
               aria-label="统计范围筛选"
-              className="flex flex-wrap items-center justify-between gap-2.5 rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3.5 py-2.5"
+              className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--ws-color-border-secondary)] pb-3.5"
             >
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <Select value={timeField} onValueChange={setTimeField}>
@@ -1271,7 +1268,7 @@ const StatisticsPage: React.FC = () => {
                 <div
                   role="group"
                   aria-label="快捷时间范围"
-                  className="inline-flex h-[var(--ws-control-height)] items-center rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-0.5"
+                  className="inline-flex h-[var(--ws-control-height)] items-center rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] p-0.5"
                 >
                   {quickPresets.map((preset) => {
                     const isActive = activePreset === preset.label;
@@ -1280,7 +1277,7 @@ const StatisticsPage: React.FC = () => {
                         key={preset.label}
                         type="button"
                         onClick={() => applyPreset(preset)}
-                        className={`h-full rounded-[calc(var(--ws-radius-sm)-2px)] px-2.5 text-xs font-medium transition-colors ${
+                        className={`h-full rounded-[calc(var(--ws-radius-sm)-0.125rem)] px-2.5 text-xs font-medium transition-colors ${
                           isActive
                             ? "bg-[var(--ws-color-surface)] text-primary"
                             : "text-text-secondary hover:text-text-base"
@@ -1379,10 +1376,10 @@ const StatisticsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* ─── 图表卡片行：提交趋势 + 分数分布（对称双栏） ─── */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <section className="flex min-w-0 flex-col overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] px-4 py-3">
+            {/* ─── 图表行：提交趋势 + 分数分布（对称双栏，去独立卡片框） ─── */}
+            <div className="grid grid-cols-1 gap-6 border-b border-[var(--ws-color-border-secondary)] pb-4 lg:grid-cols-2">
+              <section className="flex min-w-0 flex-col">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <span
                       className="grid h-6 w-6 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] bg-primary-soft text-primary"
@@ -1405,7 +1402,7 @@ const StatisticsPage: React.FC = () => {
                     </span>
                   ) : null}
                 </div>
-                <div className="flex flex-1 items-center justify-center px-3 py-3">
+                <div className="flex flex-1 items-center justify-center py-2">
                   {trendChartOption ? (
                     <ReactECharts
                       echarts={echarts}
@@ -1422,8 +1419,8 @@ const StatisticsPage: React.FC = () => {
                 </div>
               </section>
 
-              <section className="flex min-w-0 flex-col overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] px-4 py-3">
+              <section className="flex min-w-0 flex-col">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <span
                       className="grid h-6 w-6 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-violet-soft)] text-[var(--ws-color-violet)]"
@@ -1446,7 +1443,7 @@ const StatisticsPage: React.FC = () => {
                     </span>
                   ) : null}
                 </div>
-                <div className="flex flex-1 items-center justify-center px-3 py-3">
+                <div className="flex flex-1 items-center justify-center py-2">
                   {scoreDistributionOption ? (
                     <ReactECharts
                       echarts={echarts}
@@ -1464,9 +1461,9 @@ const StatisticsPage: React.FC = () => {
               </section>
             </div>
 
-            {/* ─── 知识点掌握度 & 雷达对比卡片 ─── */}
-            <section className="overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] px-4 py-3">
+            {/* ─── 知识点掌握度 & 雷达对比 ─── */}
+            <section className="border-b border-[var(--ws-color-border-secondary)] pb-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
                 <div className="flex min-w-0 items-center gap-2">
                   <span
                     className="grid h-6 w-6 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-indigo-soft)] text-[var(--ws-color-indigo)]"
@@ -1669,9 +1666,9 @@ const StatisticsPage: React.FC = () => {
               )}
             </section>
 
-            {/* ─── 学生作答列表卡片（全宽无溢出） ─── */}
-            <section className="flex min-w-0 flex-col overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] px-4 py-3">
+            {/* ─── 学生作答列表（直落画布，去卡片外框） ─── */}
+            <section className="flex min-w-0 flex-col">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="m-0 text-sm font-medium text-text-base">
                     学生答题列表
@@ -1802,7 +1799,7 @@ const StatisticsPage: React.FC = () => {
                 }
               />
 
-              <div className="shrink-0 border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-footer-bg)] px-4 py-2.5">
+              <div className="shrink-0 border-t border-[var(--ws-color-border-secondary)] pt-3">
                 <DataTablePagination
                   currentPage={page}
                   totalPages={totalPages}
@@ -1839,7 +1836,7 @@ const StatisticsPage: React.FC = () => {
             </section>
           </>
         ) : statsQuery.isError ? (
-          <div className="rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] py-14 text-center text-sm text-text-tertiary">
+          <div className="py-14 text-center text-sm text-text-tertiary">
             <p className="m-0">加载统计数据失败</p>
             <Button
               variant="outline"

@@ -50,11 +50,6 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
           </dd>
         </div>
 
-        <span
-          className="hidden h-3.5 w-px bg-[var(--ws-color-border)] sm:inline-block"
-          aria-hidden="true"
-        />
-
         <div className="ws-c1-stat-chip items-center!">
           <span
             className="h-2 w-2 rounded-full bg-success"

@@ -83,7 +83,7 @@ export const SessionListPane: React.FC<SessionListPaneProps> = ({
       className="flex max-h-[42vh] min-h-0 w-full flex-none flex-col border-b border-[var(--ws-color-border-secondary)] bg-[image:var(--ws-chat-side-bg)] lg:max-h-none lg:w-[23rem] lg:border-b-0 lg:border-r xl:w-[25rem] 2xl:w-[27rem]"
     >
       {/* 左侧轨顶栏 */}
-      <div className="flex h-12 flex-none items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] px-3.5">
+      <div className="flex h-11 flex-none items-center justify-between gap-2 px-3.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <Checkbox
             checked={allChecked ? true : someChecked ? "indeterminate" : false}
@@ -117,7 +117,7 @@ export const SessionListPane: React.FC<SessionListPaneProps> = ({
             {Array.from({ length: 6 }).map((_, idx) => (
               <div
                 key={idx}
-                className="space-y-2 border-b border-[var(--ws-color-border-secondary)] px-2.5 py-2.5 last:border-b-0"
+                className="space-y-2 px-2.5 py-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <Skeleton className="h-4 w-36" />
@@ -170,7 +170,7 @@ export const SessionListPane: React.FC<SessionListPaneProps> = ({
             )}
           </div>
         ) : (
-          <div role="list" aria-label="讨论会话清单" className="space-y-0.5">
+          <div role="list" aria-label="讨论会话清单" className="space-y-1">
             {sessions.map((session) => {
               const isActive = currentSessionId === session.id;
               const isChecked = selectedSessionIds.includes(session.id);
@@ -185,8 +185,8 @@ export const SessionListPane: React.FC<SessionListPaneProps> = ({
                   className={cn(
                     "group relative flex items-start gap-2 rounded-[var(--ws-radius-sm)] px-2.5 py-2.5 transition-colors",
                     isActive
-                      ? "bg-surface shadow-[shadow:var(--ws-nav-active-shadow)] before:absolute before:inset-y-2 before:left-0.5 before:w-[0.1875rem] before:rounded-full before:bg-primary"
-                      : "border-b border-[var(--ws-color-border-secondary)] bg-transparent last:border-b-0 hover:border-b-transparent hover:bg-[var(--ws-color-hover-bg)]",
+                      ? "bg-surface before:absolute before:inset-y-2 before:left-0.5 before:w-[0.1875rem] before:rounded-full before:bg-primary"
+                      : "bg-transparent hover:bg-[var(--ws-color-hover-bg)]",
                   )}
                 >
                   <div className="pl-1 pt-0.5">
@@ -280,7 +280,7 @@ export const SessionListPane: React.FC<SessionListPaneProps> = ({
 
       {/* 左侧底部吸底分页条 */}
       {total > 0 ? (
-        <div className="mt-auto flex flex-none items-center justify-between gap-2 border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-footer-bg)] px-3 py-2">
+        <div className="mt-auto flex flex-none items-center justify-between gap-2 bg-transparent px-3 py-2.5">
           <Select
             value={String(pageSize)}
             onValueChange={(value) => {

@@ -21,13 +21,14 @@
   min-height: 0;
   overflow: hidden;
   border-radius: var(--ws-radius-lg) var(--ws-radius-lg) 0 0;
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  border-bottom: 0;
+  border: 0;
   background: var(--ws-color-surface);
-  box-shadow: var(--ws-table-shadow);
+  box-shadow: none;
 }
 
+/* 左侧柔玉导航栏（248px，与 /it-technology、/articles、/informatics 齐平） */
 .ai-agents-sidebar {
+  width: calc(var(--ws-space-unit) * 62);
   background: var(--ws-chat-side-bg);
 }
 
@@ -45,18 +46,18 @@
   background: var(--ws-color-primary);
 }
 
-/* 统一对话主列宽度：消息流、欢迎建议卡、底部输入区三者严格左右齐平 */
+/* 统一对话主列宽度：消息流、欢迎建议卡、底部输入区三者严格左右齐平（70rem = 980px） */
 .ai-chat-column {
-  width: min(100%, 58rem);
+  width: min(100%, 70rem);
   margin-inline: auto;
 }
 
-/* 顶栏停靠工具胶囊：三枚教研工具各具清晰语义色，避免单调同色 */
+/* 顶栏停靠工具胶囊：无描边轻底语义胶囊，避免硬边框叠压 */
 .ai-dock-chip {
   height: 2rem;
   padding-inline: 0.75rem;
   border-radius: var(--ws-radius-pill);
-  background: var(--ws-color-surface);
+  background: var(--ws-color-surface-2);
   color: var(--ws-color-text-secondary);
   font-size: var(--ws-text-xs);
   font-weight: 550;
@@ -65,21 +66,23 @@
   align-items: center;
   gap: 0.375rem;
   white-space: nowrap;
-  border: var(--ws-border-width) solid var(--ws-color-border);
+  border: 0;
   text-decoration: none;
   transition:
     background-color 0.18s ease,
-    border-color 0.18s ease,
     color 0.18s ease,
-    box-shadow 0.2s ease,
-    transform 0.26s var(--ws-ease-spring);
+    transform 0.24s var(--ws-ease-spring);
 }
 
 .ai-dock-chip:hover {
   background: var(--ws-color-primary-soft);
-  border-color: color-mix(in srgb, var(--ws-color-primary) 28%, transparent);
   color: var(--ws-color-primary);
-  transform: translateY(-0.08rem);
+  transform: translateY(-0.0625rem);
+}
+
+.ai-dock-chip:focus-visible {
+  outline: var(--ws-border-accent-width) solid var(--ws-color-focus-ring);
+  outline-offset: 0.125rem;
 }
 
 .ai-dock-chip:active {
@@ -88,7 +91,6 @@
 
 .ai-dock-chip--active {
   background: var(--ws-color-primary-soft);
-  border-color: color-mix(in srgb, var(--ws-color-primary) 34%, transparent);
   color: var(--ws-color-primary);
   font-weight: 500;
 }
@@ -100,7 +102,6 @@
 .ai-dock-chip--discussion:hover,
 .ai-dock-chip--discussion.ai-dock-chip--active {
   background: var(--ws-color-indigo-soft);
-  border-color: color-mix(in srgb, var(--ws-color-indigo) 30%, transparent);
   color: var(--ws-color-indigo);
 }
 
@@ -115,7 +116,6 @@
 .ai-dock-chip--classroom:hover,
 .ai-dock-chip--classroom.ai-dock-chip--active {
   background: var(--ws-color-violet-soft);
-  border-color: color-mix(in srgb, var(--ws-color-violet) 30%, transparent);
   color: var(--ws-color-violet);
 }
 
@@ -129,8 +129,8 @@
 /* C1 浮层工具窗口（小组讨论 / 自我评价 / 课堂互动） */
 .ai-c1-panel {
   border-radius: var(--ws-radius-lg);
-  border: var(--ws-border-width) solid var(--ws-color-border);
-  box-shadow: var(--ws-shadow-xl);
+  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  box-shadow: var(--ws-shadow-lg);
   background: var(--ws-color-surface);
   overflow: hidden;
 }
@@ -143,9 +143,9 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--ws-space-2);
-  background: var(--ws-chat-side-bg);
+  background: var(--ws-color-surface);
   color: var(--ws-color-text);
-  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-bottom: 0;
 }
 
 .ai-c1-panel-action {
@@ -154,7 +154,7 @@
 }
 
 .ai-c1-panel-action:hover:not(:disabled) {
-  background: var(--ws-color-surface);
+  background: var(--ws-color-surface-2);
   color: var(--ws-color-text);
 }
 
@@ -205,7 +205,7 @@
   border-radius: var(--ws-radius-md);
   border-top-right-radius: 0.3125rem;
   padding: 0.75rem 1.0625rem;
-  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 16%, transparent);
+  border: 0;
 }
 
 .message-bubble.agent {
@@ -294,7 +294,7 @@
 .markdown-body blockquote {
   margin: 0.75rem 0;
   padding: 0.5rem 0.875rem;
-  border-left: 0.1875rem solid var(--ws-color-primary);
+  border-left: var(--ws-border-accent-width) solid color-mix(in srgb, var(--ws-color-primary) 52%, transparent);
   border-radius: 0 var(--ws-radius-sm) var(--ws-radius-sm) 0;
   background: var(--ws-color-surface-2);
   color: var(--ws-color-text-secondary);
@@ -302,13 +302,11 @@
 
 .markdown-body table {
   width: 100%;
-  border-collapse: separate;
+  border-collapse: collapse;
   border-spacing: 0;
   margin: 0.75rem 0;
   font-size: var(--ws-text-sm);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  border-radius: var(--ws-radius-sm);
-  overflow: hidden;
+  border: 0;
 }
 
 .markdown-body th {
@@ -412,23 +410,24 @@
   background: transparent;
 }
 
-/* 精雕悬浮指令输入条：纯白微影、聚焦青岚柔环 */
+/* 轻盈扁平指令输入盒：纯白微雾融合、聚焦清晰青岚环 */
 .ai-composer-well {
   border-radius: var(--ws-radius-lg);
-  background: var(--ws-color-surface);
+  background: color-mix(in srgb, var(--ws-color-surface-2) 64%, var(--ws-color-surface));
   border: var(--ws-border-width) solid var(--ws-color-border);
-  box-shadow: var(--ws-table-shadow);
-  transition: border-color 0.16s ease, box-shadow 0.18s ease;
+  box-shadow: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease;
 }
 
 .ai-composer-well:hover {
+  background: var(--ws-color-surface);
   border-color: var(--ws-color-border-strong);
 }
 
 .ai-composer-well:focus-within {
   background: var(--ws-color-surface);
   border-color: var(--ws-color-primary);
-  box-shadow: 0 0 0 0.1875rem var(--ws-color-primary-soft), var(--ws-shadow-sm);
+  box-shadow: 0 0 0 0.1875rem var(--ws-color-primary-soft);
 }
 
 /* 欢迎空状态极简徽章 */
@@ -449,10 +448,10 @@
     color-mix(in srgb, var(--ws-color-dawn) 70%, var(--ws-color-surface)) 0%,
     color-mix(in srgb, var(--ws-color-primary-muted) 52%, var(--ws-color-surface)) 100%
   );
-  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 20%, transparent);
+  border: 0;
 }
 
-/* 欢迎提问灵感卡（玉露轻卡片，点击即填入输入框） */
+/* 欢迎提问灵感卡（扁平无框浅底，点击即填入输入框） */
 .ai-prompt-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -466,15 +465,23 @@
   gap: 0.4375rem;
   padding: 0.875rem 1rem;
   border-radius: var(--ws-radius-md);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  background: color-mix(in srgb, var(--ws-color-surface) 92%, var(--ws-color-primary-soft));
+  border: 0;
+  background: var(--ws-color-surface-2);
+  box-shadow: none;
   text-align: left;
   cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.24s var(--ws-ease-spring);
 }
 
-.ai-prompt-card:hover {
-  border-color: color-mix(in srgb, var(--ws-color-primary) 34%, var(--ws-color-border));
-  background: var(--ws-dawn-card-glow);
+.ai-prompt-card:hover,
+.ai-prompt-card:focus-visible {
+  background: color-mix(in srgb, var(--ws-color-primary-soft) 72%, var(--ws-color-surface));
+  box-shadow: none;
+  transform: translateY(-0.0625rem);
+}
+
+.ai-prompt-card:active {
+  transform: scale(0.985);
 }
 
 .ai-prompt-card-top {

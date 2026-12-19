@@ -24,6 +24,7 @@ import {
   Copy,
   GitBranch,
   Loader2,
+  PanelLeftClose,
   PanelLeftOpen,
   RotateCcw,
   SendHorizonal,
@@ -273,7 +274,7 @@ const MessageBubble = React.memo<{
             <details
               key={group.id}
               open
-              className="overflow-hidden rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)]"
+              className="overflow-hidden rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)]"
             >
               <summary className="flex cursor-pointer items-center gap-2 px-3 py-2 text-xs text-[var(--ws-color-text-secondary)]">
                 <GitBranch className="h-3.5 w-3.5 text-[var(--ws-color-primary)]" />
@@ -281,11 +282,11 @@ const MessageBubble = React.memo<{
                 <span className="tabular-nums text-[var(--ws-color-text-tertiary)]">节点 {count}</span>
                 <span className="tabular-nums text-[var(--ws-color-text-tertiary)]">耗时 {durationText}</span>
               </summary>
-              <div className="border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-3 py-2">
+              <div className="px-3 pt-1 pb-2.5">
                 {nodes.length === 0 ? (
                   <p className="m-0 text-xs text-[var(--ws-color-text-tertiary)]">暂无节点</p>
                 ) : (
-                  <div className="border-l-2 border-[var(--ws-color-border-secondary)] pl-3">
+                  <div className="border-l border-[var(--ws-color-border-secondary)] pl-3">
                     {nodes.map((n) => (
                       <div key={n.id} className="flex items-center gap-2.5 py-1 text-xs">
                         <Badge
@@ -296,7 +297,7 @@ const MessageBubble = React.memo<{
                                 ? "danger"
                                 : "info"
                           }
-                          className="min-w-12 justify-center border-none"
+                          className="min-w-12 justify-center border-0 ring-0"
                         >
                           {n.status === "finished"
                             ? "完成"
@@ -596,25 +597,29 @@ const ChatArea: React.FC<ChatAreaProps> = ({
   return (
     <TooltipProvider delayDuration={120}>
       <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[var(--ws-color-surface)]">
-        {/* 对话顶栏：桌面端精简为 h-12 (3rem)，与左侧边栏顶栏严格齐平并减轻双顶栏叠压 */}
-        <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-1.5 sm:h-12 sm:flex-nowrap sm:py-0">
+        {/* 对话顶栏：桌面端精简为 h-12 (3rem)，与左侧边栏顶栏严格齐平并去多余分割线 */}
+        <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 bg-[var(--ws-color-surface)] px-4 py-1.5 sm:h-12 sm:flex-nowrap sm:py-0">
           <div className="flex min-w-0 items-center gap-2.5">
-            {!historyVisible && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 shrink-0 rounded-[var(--ws-radius-sm)] text-[var(--ws-color-text-secondary)] hover:bg-[var(--ws-color-surface-2)] hover:text-[var(--ws-color-text)]"
-                    aria-label="显示侧边栏"
-                    onClick={onToggleSidebar}
-                  >
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 shrink-0 rounded-[var(--ws-radius-sm)] text-[var(--ws-color-text-secondary)] hover:bg-[var(--ws-color-surface-2)] hover:text-[var(--ws-color-text)]"
+                  aria-label={historyVisible ? "隐藏侧边栏" : "显示侧边栏"}
+                  onClick={onToggleSidebar}
+                >
+                  {historyVisible ? (
+                    <PanelLeftClose className="h-4 w-4" />
+                  ) : (
                     <PanelLeftOpen className="h-4 w-4" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>显示侧边栏</TooltipContent>
-              </Tooltip>
-            )}
+                  )}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {historyVisible ? "隐藏侧边栏" : "显示侧边栏"}
+              </TooltipContent>
+            </Tooltip>
             {currentAgent ? (
               <>
                 <Avatar className="h-7 w-7 shrink-0 rounded-[var(--ws-radius-sm)]">
@@ -759,14 +764,14 @@ const ChatArea: React.FC<ChatAreaProps> = ({
                           : "输入你的问题，开启学习对话")}
                     </p>
                     <div
-                      className="ai-prompt-grid ws-stagger-grid mt-6 w-full max-w-2xl"
+                      className="ai-prompt-grid ws-stagger-grid mt-6 w-full"
                       aria-label="提问灵感建议"
                     >
                       {buildWelcomePrompts(currentAgent).map((prompt) => (
                         <button
                           key={prompt.title}
                           type="button"
-                          className="ai-prompt-card ws-spring-card"
+                          className="ai-prompt-card"
                           onClick={() => {
                             onInputChange(prompt.text);
                             textareaRef.current?.focus();
@@ -820,8 +825,8 @@ const ChatArea: React.FC<ChatAreaProps> = ({
               </div>
             </div>
 
-            {/* 精雕宽幅悬浮输入条 */}
-            <div className="relative shrink-0 border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-5 pt-3 pb-4 sm:px-8">
+            {/* 轻盈扁平宽幅输入区（无顶部硬分割线） */}
+            <div className="relative shrink-0 bg-[var(--ws-color-surface)] px-5 pt-2.5 pb-4 sm:px-8">
               {showScrollToBottom && (
                 <div className="pointer-events-none absolute inset-x-0 -top-11 z-10 flex justify-center">
                   <Button
@@ -865,10 +870,10 @@ const ChatArea: React.FC<ChatAreaProps> = ({
                     {isStreaming ? (
                       <Button
                         size="sm"
-                        variant="outline"
+                        variant="ghost"
                         onClick={onStopStream}
                         aria-label="停止生成"
-                        className="h-[var(--ws-control-height)] rounded-[var(--ws-radius-sm)] border-[var(--ws-color-border)] bg-error-soft px-3 text-sm font-medium text-destructive hover:border-destructive hover:bg-destructive hover:text-destructive-foreground"
+                        className="h-[var(--ws-control-height)] rounded-[var(--ws-radius-sm)] border-0 bg-error-soft px-3 text-sm font-medium text-destructive hover:bg-destructive hover:text-destructive-foreground"
                       >
                         <Square className="h-3.5 w-3.5 fill-current" />
                         停止生成

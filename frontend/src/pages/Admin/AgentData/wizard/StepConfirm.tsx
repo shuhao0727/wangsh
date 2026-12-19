@@ -53,7 +53,7 @@ export const StepConfirm: React.FC<StepConfirmProps> = ({
 }) => {
   return (
     <section aria-labelledby="wizard-step-4-title" className="space-y-6">
-      <div className="border-b border-[var(--ws-color-border-secondary)] pb-4">
+      <div className="pb-1">
         <h2 id="wizard-step-4-title" className="text-base font-medium text-text-base">
           确认分析配置
         </h2>
@@ -79,7 +79,7 @@ export const StepConfirm: React.FC<StepConfirmProps> = ({
       {submitError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[var(--ws-color-border-secondary)] bg-error-soft px-4 py-3 text-sm text-destructive"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-sm bg-error-soft px-4 py-3 text-sm text-destructive"
         >
           <div className="flex items-start gap-2">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -96,10 +96,10 @@ export const StepConfirm: React.FC<StepConfirmProps> = ({
         </div>
       )}
 
-      {/* 结构化摘要分组（轻发丝线分隔，无双层套娃卡片） */}
-      <div className="divide-y divide-[var(--ws-color-border-secondary)]">
+      {/* 结构化摘要分组（柔和浅底色差分节，零多余横线） */}
+      <div className="space-y-3">
         {/* 分组 1：数据源 */}
-        <div className="pb-5">
+        <div className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h3 className="text-sm font-medium text-text-base">1. 数据源范围</h3>
             <button
@@ -141,7 +141,7 @@ export const StepConfirm: React.FC<StepConfirmProps> = ({
         </div>
 
         {/* 分组 2：教学设计 */}
-        <div className="py-5">
+        <div className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h3 className="text-sm font-medium text-text-base">2. 教学设计</h3>
             <button
@@ -167,14 +167,14 @@ export const StepConfirm: React.FC<StepConfirmProps> = ({
             </div>
           </dl>
           {taskSheet.trim() && (
-            <p className="mt-3 line-clamp-2 rounded-sm bg-[var(--ws-color-workspace-muted)] px-3 py-2 text-xs leading-relaxed text-text-secondary">
+            <p className="mt-3 line-clamp-2 rounded-sm bg-surface px-3 py-2 text-xs leading-relaxed text-text-secondary">
               {taskSheet.trim()}
             </p>
           )}
         </div>
 
         {/* 分组 3：LLM 配置 */}
-        <div className="pt-5">
+        <div className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h3 className="text-sm font-medium text-text-base">3. LLM 分析配置</h3>
             <button

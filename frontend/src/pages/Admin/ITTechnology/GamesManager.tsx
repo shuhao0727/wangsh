@@ -186,7 +186,7 @@ const GamesManagerPage: React.FC = () => {
           return (
             <div className="flex min-w-0 items-center gap-2.5">
               <span
-                className={`grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] ring-1 ring-inset ring-[var(--ws-color-border-secondary)] ${tone.pill}`}
+                className={`grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] ${tone.pill}`}
                 aria-hidden="true"
               >
                 <Gamepad2 className="h-3.5 w-3.5" />
@@ -339,7 +339,7 @@ const GamesManagerPage: React.FC = () => {
   return (
     <AdminPage scrollable={false}>
       {/* 统一子视图返回头条，与点名/KNN/导图/会考保持一致 */}
-      <header className="mb-3.5 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-3">
+      <header className="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-3 pb-0.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <Button
             variant="ghost"
@@ -581,7 +581,7 @@ const GamesManagerPage: React.FC = () => {
               查看该游戏资源的下载记录
             </DialogDescription>
           </DialogHeader>
-          <div className="max-h-[60vh] overflow-auto rounded-sm border border-[var(--ws-color-border-secondary)]">
+          <div className="max-h-[60vh] overflow-auto">
             {logsLoading ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-5 w-5 animate-spin text-text-tertiary" />

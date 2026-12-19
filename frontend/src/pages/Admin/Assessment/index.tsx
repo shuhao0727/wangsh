@@ -336,7 +336,7 @@ const AdminAssessment: React.FC = () => {
           return (
             <div className="flex min-w-0 items-center gap-3">
               <span
-                className={`grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] ring-1 ring-inset ring-[var(--ws-color-border-secondary)] ${
+                className={`grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] ${
                   !isMock && record.enabled
                     ? "bg-primary-soft text-primary"
                     : "bg-[var(--ws-color-surface-2)] text-text-tertiary"
@@ -938,7 +938,7 @@ const AdminAssessment: React.FC = () => {
         }}
       >
         <DialogContent className="sm:max-w-lg">
-          <DialogHeader className="space-y-1.5 border-b border-[var(--ws-color-border-secondary)] pb-3.5">
+          <DialogHeader className="space-y-1.5 pb-1">
             <DialogTitle className="text-base font-medium text-text-base">
               新建测评
             </DialogTitle>
@@ -1086,7 +1086,7 @@ const AdminAssessment: React.FC = () => {
                 )}
               />
 
-              <DialogFooter className="gap-2 border-t border-[var(--ws-color-border-secondary)] pt-4 sm:gap-2">
+              <DialogFooter className="gap-2 pt-3 sm:gap-2">
                 <Button
                   type="button"
                   variant="outline"

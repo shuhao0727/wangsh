@@ -348,7 +348,7 @@ const LearningEditorPage: React.FC = () => {
           <div
             role="group"
             aria-label="视图模式"
-            className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-0.5"
+            className="inline-flex items-center gap-0.5 rounded-lg bg-[var(--ws-color-surface-2)] p-0.5"
           >
             <Button
               size="sm"
@@ -357,7 +357,7 @@ const LearningEditorPage: React.FC = () => {
               onClick={() => setView("edit")}
               className={`gap-1.5 rounded-md px-2.5 text-sm ${
                 view === "edit"
-                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] shadow-sm hover:bg-[var(--ws-color-surface)]"
+                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] hover:bg-[var(--ws-color-surface)]"
                   : "text-[var(--ws-color-text-secondary)] hover:bg-transparent hover:text-[var(--ws-color-text)]"
               }`}
             >
@@ -371,7 +371,7 @@ const LearningEditorPage: React.FC = () => {
               onClick={() => setView("split")}
               className={`gap-1.5 rounded-md px-2.5 text-sm ${
                 view === "split"
-                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] shadow-sm hover:bg-[var(--ws-color-surface)]"
+                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] hover:bg-[var(--ws-color-surface)]"
                   : "text-[var(--ws-color-text-secondary)] hover:bg-transparent hover:text-[var(--ws-color-text)]"
               }`}
             >
@@ -385,7 +385,7 @@ const LearningEditorPage: React.FC = () => {
               onClick={() => setView("preview")}
               className={`gap-1.5 rounded-md px-2.5 text-sm ${
                 view === "preview"
-                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] shadow-sm hover:bg-[var(--ws-color-surface)]"
+                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] hover:bg-[var(--ws-color-surface)]"
                   : "text-[var(--ws-color-text-secondary)] hover:bg-transparent hover:text-[var(--ws-color-text)]"
               }`}
             >
@@ -412,7 +412,7 @@ const LearningEditorPage: React.FC = () => {
       <div className="flex min-h-0 flex-1 bg-[var(--ws-color-surface)]">
         {/* Chapter sidebar */}
         <aside className="ws-editor-sidebar flex shrink-0 flex-col border-r border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)]">
-          <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3">
+          <div className="flex h-9 shrink-0 items-center justify-between gap-2 bg-[var(--ws-color-surface-2)] px-3">
             <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-[var(--ws-color-text)]">
               <BookOpen className="h-3.5 w-3.5 shrink-0 text-[var(--ws-color-primary)]" aria-hidden="true" />
               <span className="truncate">{book.title}</span>
@@ -438,10 +438,10 @@ const LearningEditorPage: React.FC = () => {
                       aria-current={selected ? "page" : undefined}
                       title={ch.title}
                       onClick={() => handleSelectChapter(ch.slug)}
-                      className={`flex w-full items-center gap-2 rounded-md border-l-2 px-2 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--ws-color-focus-ring)] ${
+                      className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--ws-color-focus-ring)] ${
                         selected
-                          ? "border-[var(--ws-color-primary)] bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
-                          : "border-transparent text-[var(--ws-color-text-secondary)] hover:bg-[var(--ws-color-hover-bg)] hover:text-[var(--ws-color-text)]"
+                          ? "bg-[var(--ws-color-primary-soft)] font-medium text-[var(--ws-color-primary)]"
+                          : "text-[var(--ws-color-text-secondary)] hover:bg-[var(--ws-color-hover-bg)] hover:text-[var(--ws-color-text)]"
                       }`}
                     >
                       <span
@@ -483,7 +483,7 @@ const LearningEditorPage: React.FC = () => {
                   showPreview ? "border-r border-[var(--ws-color-border-secondary)]" : ""
                 }`}
               >
-                <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3">
+                <div className="flex h-9 shrink-0 items-center justify-between gap-2 bg-[var(--ws-color-surface-2)] px-3">
                   <div
                     className="flex items-center gap-0.5"
                     role="group"
@@ -584,7 +584,7 @@ const LearningEditorPage: React.FC = () => {
                 className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--ws-color-surface)]"
               >
                 {view === "split" && (
-                  <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-4 text-xs">
+                  <div className="flex h-9 shrink-0 items-center justify-between gap-2 bg-[var(--ws-color-surface-2)] px-4 text-xs">
                     <span className="font-medium text-[var(--ws-color-text-secondary)]">实时预览</span>
                     <span className="truncate text-[var(--ws-color-text-tertiary)]">{activeChapter.title}</span>
                   </div>

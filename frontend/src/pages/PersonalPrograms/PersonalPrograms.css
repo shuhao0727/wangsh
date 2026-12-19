@@ -1,26 +1,29 @@
 /* ============================================
  * C1 · 玉露清岚（Dew Mist）个人程序工作区
- * 单层极简壳层 + 发丝底线页头 + 可扩展程序目录
+ * 与顶栏 .top-header-inner 0px 对齐 + 底部贴边单层壳层 + 发丝底线页头
  * ============================================ */
 
 .pp-page {
-  width: 100%;
-  max-width: calc(var(--ws-shell-max-width) - 2 * var(--ws-space-3));
+  width: min(100%, var(--ws-shell-max-width));
   margin-inline: auto;
+  padding-block: 0;
+  padding-inline: var(--ws-space-3);
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   color: var(--ws-color-text);
 }
 
-/* 仅保留 1 层统一 C1 主工作区壳层（纯白底、发丝边框、零阴影） */
+/* 仅保留 1 层统一 C1 主工作区壳层（纯白底、顶部圆角底部贴边、零边框零阴影） */
 .pp-shell {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
-  min-height: calc(100dvh - var(--ws-header-height) - var(--ws-space-3) - var(--ws-space-5) - 0.125rem);
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
-  border-radius: var(--ws-radius-lg);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border-radius: var(--ws-radius-lg) var(--ws-radius-lg) 0 0;
+  border: 0;
   background: var(--ws-color-surface);
   box-shadow: none;
 }
@@ -34,7 +37,7 @@
   justify-content: space-between;
   gap: var(--ws-space-3);
   padding-inline: calc(var(--ws-space-unit) * 6);
-  background: var(--ws-dawn-header-glow);
+  background: var(--ws-color-surface);
   border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
 }
 
@@ -64,10 +67,11 @@
   text-overflow: ellipsis;
 }
 
-/* 纯白画布 */
+/* 纯白画布（全高壳层内独立滚动） */
 .pp-stage {
   flex: 1 1 auto;
   min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   background: var(--ws-color-surface);
@@ -82,7 +86,7 @@
   justify-content: space-between;
   gap: var(--ws-space-3);
   border-radius: var(--ws-radius-sm);
-  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-warning) 28%, var(--ws-color-border));
+  border: 0;
   background: var(--ws-color-warning-soft);
   font-size: var(--ws-text-sm);
   color: var(--ws-color-text);
@@ -140,7 +144,7 @@
 .pp-list-item:nth-child(n + 5) { animation-delay: 0.19s; }
 
 /* ============================================
- * C1 扁平程序目录行（发丝边框 + 玉露顶缘微光）
+ * C1 极简纯平程序目录行（柔和浅底 + 轻盈 hover 反馈，无外框与顶条）
  * ============================================ */
 .pp-row {
   position: relative;
@@ -150,43 +154,26 @@
   gap: calc(var(--ws-space-unit) * 3.5);
   padding-block: calc(var(--ws-space-unit) * 4.5);
   padding-inline: calc(var(--ws-space-unit) * 5.5);
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   border-radius: var(--ws-radius-md);
-  background: var(--ws-dawn-card-glow);
+  background: color-mix(in srgb, var(--ws-color-surface-2) 72%, var(--ws-color-surface));
   box-shadow: none;
   transition:
-    transform 0.28s var(--ws-ease-spring),
-    border-color 0.2s ease,
-    box-shadow 0.24s var(--ws-ease-out-expo),
+    transform 0.24s var(--ws-ease-spring),
     background-color 0.2s ease;
 }
 
-.pp-row:not(.pp-row--skeleton)::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 0.1875rem;
-  background: linear-gradient(
-    90deg,
-    var(--ws-color-primary) 0%,
-    color-mix(in srgb, var(--ws-color-success) 75%, var(--ws-color-primary)) 55%,
-    color-mix(in srgb, var(--ws-dawn-amber) 55%, var(--ws-color-primary-soft)) 100%
-  );
-  opacity: 0.85;
-}
-
 .pp-row:not(.pp-row--skeleton):hover {
-  transform: translateY(-0.125rem);
-  border-color: color-mix(in srgb, var(--ws-color-primary) 34%, var(--ws-color-border));
-  box-shadow: 0 0.75rem 1.75rem -1rem color-mix(in srgb, var(--ws-color-primary) 28%, transparent);
+  transform: translateY(-0.0625rem);
+  background: color-mix(in srgb, var(--ws-color-primary-soft) 45%, var(--ws-color-surface-2));
+  box-shadow: none;
 }
 
 .pp-row--skeleton {
-  background: var(--ws-color-surface);
+  background: color-mix(in srgb, var(--ws-color-surface-2) 60%, var(--ws-color-surface));
 }
 
-/* 左侧 40 单位翡翠淡底圆角应用图标 */
+/* 左侧 40 单位淡底圆角应用图标（无外描边） */
 .pp-row-icon {
   width: 2.5rem;
   height: 2.5rem;
@@ -194,39 +181,34 @@
   display: grid;
   place-items: center;
   border-radius: var(--ws-radius-md);
-  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 16%, transparent);
+  border: 0;
   background: var(--ws-color-primary-soft);
   color: var(--ws-color-primary);
-  transition: transform 0.32s var(--ws-ease-spring), border-color 0.2s ease, background-color 0.2s ease;
+  transition: transform 0.28s var(--ws-ease-spring), background-color 0.2s ease;
 }
 
 .pp-row[data-tone="info"] .pp-row-icon {
-  border-color: color-mix(in srgb, var(--ws-color-info) 18%, transparent);
   background: var(--ws-color-info-soft);
   color: var(--ws-color-info);
 }
 
 .pp-row[data-tone="violet"] .pp-row-icon {
-  border-color: color-mix(in srgb, var(--ws-color-violet) 18%, transparent);
   background: var(--ws-color-violet-soft);
   color: var(--ws-color-violet);
 }
 
 .pp-row[data-tone="indigo"] .pp-row-icon {
-  border-color: color-mix(in srgb, var(--ws-color-indigo) 18%, transparent);
   background: var(--ws-color-indigo-soft);
   color: var(--ws-color-indigo);
 }
 
 .pp-row[data-tone="warning"] .pp-row-icon {
-  border-color: color-mix(in srgb, var(--ws-color-warning) 20%, transparent);
   background: var(--ws-color-warning-soft);
   color: var(--ws-color-warning);
 }
 
 .pp-row:not(.pp-row--skeleton):hover .pp-row-icon {
-  transform: scale(1.08) rotate(-4deg);
-  border-color: color-mix(in srgb, var(--ws-color-primary) 34%, transparent);
+  transform: scale(1.06) rotate(-3deg);
 }
 
 .pp-row-icon-glyph {
@@ -287,13 +269,13 @@
 }
 
 .pp-row-status--admin {
-  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-warning) 28%, transparent);
+  border: 0;
   background: var(--ws-color-warning-soft);
   color: var(--ws-color-warning);
 }
 
 .pp-row-status--mode {
-  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 24%, transparent);
+  border: 0;
   background: var(--ws-color-primary-soft);
   color: var(--ws-color-primary);
 }
@@ -318,8 +300,8 @@
   align-items: center;
   padding: 0.125rem 0.5rem;
   border-radius: 999rem;
-  border: var(--ws-border-width) solid color-mix(in srgb, var(--ws-color-primary) 16%, var(--ws-color-border-secondary));
-  background: color-mix(in srgb, var(--ws-color-surface) 88%, var(--ws-color-primary-soft));
+  border: 0;
+  background: var(--ws-color-surface);
   font-size: var(--ws-text-xs);
   line-height: 1.45;
   color: var(--ws-color-text-secondary);

@@ -365,7 +365,7 @@ const AgentForm: React.FC<AgentFormProps> = ({
                 setField={setField}
               />
 
-              <DialogFooter className="gap-2 border-t border-[var(--ws-color-border-secondary)] pt-4 sm:justify-between sm:space-x-0">
+              <DialogFooter className="gap-2 pt-2 sm:justify-between sm:space-x-0">
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>

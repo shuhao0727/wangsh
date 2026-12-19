@@ -286,7 +286,7 @@ const AnalyticsTab: React.FC = () => {
 
   return (
     <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-0.5">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--ws-color-border-secondary)] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-1">
         <div className="flex flex-wrap items-center gap-2">
           <Select
             value={studyYear || ALL_FILTER_VALUE}
@@ -406,7 +406,7 @@ const AnalyticsTab: React.FC = () => {
           {error ? (
             <div
               role="alert"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[var(--ws-color-error-light)] bg-error-soft px-3.5 py-2.5 text-xs text-error"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-sm bg-error-soft px-3.5 py-2.5 text-xs text-error"
             >
               <span>{error}</span>
               <Button
@@ -421,26 +421,26 @@ const AnalyticsTab: React.FC = () => {
             </div>
           ) : null}
 
-          <div className="grid grid-cols-2 border-b border-[var(--ws-color-border-secondary)] sm:grid-cols-4">
-            <div className="border-b border-r border-[var(--ws-color-border-secondary)] py-3 pr-4 sm:border-b-0 sm:pl-0 sm:pr-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-4 py-3">
               <div className="text-xs text-text-tertiary">总交卷人次</div>
               <div className="mt-1 font-mono text-xl font-medium text-text-base tabular-nums">
                 {data?.summary.total_submissions ?? 0}
               </div>
             </div>
-            <div className="border-b border-[var(--ws-color-border-secondary)] py-3 pl-4 sm:border-b-0 sm:border-r sm:px-4">
+            <div className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-4 py-3">
               <div className="text-xs text-text-tertiary">平均得分率</div>
               <div className="mt-1 font-mono text-xl font-medium text-primary tabular-nums">
                 {data?.summary.avg_score_percent ?? 0}%
               </div>
             </div>
-            <div className="border-r border-[var(--ws-color-border-secondary)] py-3 pr-4 sm:px-4">
+            <div className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-4 py-3">
               <div className="text-xs text-text-tertiary">最高得分率</div>
               <div className="mt-1 font-mono text-xl font-medium text-success tabular-nums">
                 {data?.summary.max_score_percent ?? 0}%
               </div>
             </div>
-            <div className="py-3 pl-4 sm:pl-4 sm:pr-0">
+            <div className="rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-4 py-3">
               <div className="text-xs text-text-tertiary">及格率 (≥60%)</div>
               <div className={`mt-1 font-mono text-xl font-medium tabular-nums ${passRateColor}`}>
                 {passRate}%
@@ -448,8 +448,8 @@ const AnalyticsTab: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 border-b border-[var(--ws-color-border-secondary)] pb-4 lg:grid-cols-2">
-            <div className="space-y-2 lg:border-r lg:border-[var(--ws-color-border-secondary)] lg:pr-6">
+          <div className="grid grid-cols-1 gap-6 pb-2 lg:grid-cols-2">
+            <div className="space-y-2">
               <h3 className="text-sm font-medium text-text-base">班级知识模块掌握度</h3>
               {data?.module_mastery.length ? (
                 <div ref={masteryRef} className="h-72 w-full" />
@@ -467,7 +467,7 @@ const AnalyticsTab: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 pb-2 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-6 border-t border-[var(--ws-color-border-secondary)] pt-4 pb-2 lg:grid-cols-12">
             <div className="space-y-3 lg:col-span-8 lg:border-r lg:border-[var(--ws-color-border-secondary)] lg:pr-6">
               <div className="flex items-baseline justify-between gap-2">
                 <h3 className="text-sm font-medium text-text-base">学生答卷成绩单</h3>
@@ -484,7 +484,7 @@ const AnalyticsTab: React.FC = () => {
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
-                      <tr className="border-y border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-xs font-medium text-text-secondary">
+                      <tr className="border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-xs font-medium text-text-secondary">
                         <th className="px-2.5 py-2.5 font-medium">学生</th>
                         <th className="px-2.5 py-2.5 font-medium">班级</th>
                         <th className="px-2.5 py-2.5 font-medium">试卷</th>

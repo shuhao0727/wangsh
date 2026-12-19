@@ -51,9 +51,9 @@ export const MembersSheetAndInviteDialog: React.FC<MembersSheetAndInviteDialogPr
       <Sheet open={membersDrawerOpen} onOpenChange={onMembersDrawerOpenChange}>
         <SheetContent
           side="right"
-          className="w-[26rem] bg-[var(--ws-color-bg)] p-0 sm:max-w-[26rem]"
+          className="w-[26rem] bg-[var(--ws-color-surface)] p-0 sm:max-w-[26rem]"
         >
-          <SheetHeader className="border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] px-4 py-3.5">
+          <SheetHeader className="bg-[var(--ws-color-surface)] px-4 py-3.5">
             <div className="flex items-center justify-between gap-3 pr-8">
               <SheetTitle>{`成员列表 (${members.length})`}</SheetTitle>
               <Button
@@ -76,7 +76,7 @@ export const MembersSheetAndInviteDialog: React.FC<MembersSheetAndInviteDialogPr
                 {members.map((item) => (
                   <div
                     key={String(item.user_id)}
-                    className="rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3"
+                    className="rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] p-3"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex min-w-0 gap-3">
@@ -148,7 +148,7 @@ export const MembersSheetAndInviteDialog: React.FC<MembersSheetAndInviteDialogPr
                   return (
                     <div
                       key={String(user.id)}
-                      className="rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface)] p-3"
+                      className="rounded-[var(--ws-radius-md)] bg-[var(--ws-color-surface-2)] p-3"
                     >
                       <div className="flex justify-between gap-3">
                         <div className="flex min-w-0 gap-3">

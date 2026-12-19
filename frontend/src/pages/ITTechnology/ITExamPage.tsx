@@ -1719,12 +1719,12 @@ const ITExamPage: React.FC = () => {
                       />{" "}
                       / {paperResult.total_score}
                     </span>
-                    <span className="inline-flex items-center rounded-full border border-[color-mix(in_srgb,var(--ws-color-primary)_24%,transparent)] bg-[var(--ws-color-surface)] px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-primary">
+                    <span className="inline-flex items-center rounded-full bg-[var(--ws-color-surface)] px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-primary">
                       得分率 <AnimatedNumber value={scorePct} suffix="%" />
                     </span>
                     {paperResult.total_score > 0 &&
                       paperResult.earned_score / paperResult.total_score >= 0.85 && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--ws-color-dawn)_38%,transparent)] bg-[var(--ws-color-dawn-soft)] px-2 py-0.5 text-xs font-medium text-[var(--ws-color-primary)]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ws-color-dawn-soft)] px-2 py-0.5 text-xs font-medium text-[var(--ws-color-primary)]">
                           <HomeMorningSproutIcon className="h-3.5 w-3.5" />
                           {paperResult.earned_score >= paperResult.total_score ? "满分通关" : "高分通过"}
                         </span>
@@ -1985,10 +1985,10 @@ const ITExamPage: React.FC = () => {
                 {/* 题头元信息与存疑 */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center rounded-sm border border-[color-mix(in_srgb,var(--ws-color-primary)_26%,transparent)] bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-primary">
+                    <span className="inline-flex items-center rounded-sm bg-[var(--ws-color-primary-soft)] px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-primary">
                       第 {currentIndex + 1} / {session.questions.length} 题
                     </span>
-                    <span className="inline-flex items-center rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2 py-0.5 text-xs font-medium tabular-nums text-text-secondary">
+                    <span className="inline-flex items-center rounded-sm bg-[var(--ws-color-surface-2)] px-2 py-0.5 text-xs font-medium tabular-nums text-text-secondary">
                       {getSectionLabel(currentQuestion.section_type, currentQuestion.question_type)} · {currentQuestion.score} 分
                     </span>
                     {currentQuestion.knowledge_tag && (
@@ -2005,7 +2005,7 @@ const ITExamPage: React.FC = () => {
                       </button>
                     )}
                     {currentQuestion.appear_count > 1 && (
-                      <span className="inline-flex items-center rounded-sm border border-[color-mix(in_srgb,var(--ws-color-warning)_26%,transparent)] bg-[var(--ws-color-warning-soft)] px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-[var(--ws-color-warning)]">
+                      <span className="inline-flex items-center rounded-sm bg-[var(--ws-color-warning-soft)] px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-[var(--ws-color-warning)]">
                         高频 ×{currentQuestion.appear_count}
                       </span>
                     )}

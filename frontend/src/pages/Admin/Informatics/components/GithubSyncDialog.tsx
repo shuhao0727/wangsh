@@ -432,7 +432,7 @@ const GithubSyncDialog: FC<GithubSyncDialogProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-between rounded-md border border-border-secondary px-3 py-2">
+              <div className="flex items-center justify-between rounded-md bg-surface-2 px-3 py-2">
                 <div>
                   <div className="text-sm font-medium text-text-base">启用后台定时同步</div>
                   <div className="text-xs text-text-secondary">由 Celery Beat 按间隔拉取仓库</div>
@@ -459,7 +459,7 @@ const GithubSyncDialog: FC<GithubSyncDialogProps> = ({
             </div>
 
             {hasUnsavedSourceChanges ? (
-              <div className="rounded-sm border border-border-secondary bg-surface-2 px-3 py-2 text-xs text-text-secondary">
+              <div className="rounded-sm bg-surface-2 px-3 py-2 text-xs text-text-secondary">
                 仓库地址、分支或 Token 有未保存修改，请先点击「保存配置」再执行预览或同步。
               </div>
             ) : null}
@@ -508,7 +508,7 @@ const GithubSyncDialog: FC<GithubSyncDialogProps> = ({
             </div>
 
             {taskStatus && !taskStatus.ready ? (
-              <div className="rounded-md border border-border-secondary bg-surface-2 p-3 text-sm space-y-1">
+              <div className="rounded-md bg-surface-2 p-3 text-sm space-y-1">
                 <div className="flex items-center justify-between font-medium">
                   <span>{taskStatus.progress_phase || "正在同步"}</span>
                   <span>{taskStatus.progress_percent}%</span>
@@ -520,13 +520,13 @@ const GithubSyncDialog: FC<GithubSyncDialogProps> = ({
             ) : null}
 
             {actionError ? (
-              <div className="rounded-md border border-[var(--ws-color-error)] bg-[var(--ws-color-error-soft)] p-3 text-xs text-text-base whitespace-pre-wrap">
+              <div className="rounded-md bg-[var(--ws-color-error-soft)] p-3 text-xs text-text-base whitespace-pre-wrap">
                 {actionError}
               </div>
             ) : null}
 
             {massDeleteState.pendingDeletePaths && massDeleteState.pendingDeletePaths.length > 0 ? (
-              <div className="rounded-md border border-[var(--ws-color-warning)] bg-[var(--ws-color-warning-soft)] p-3 space-y-2">
+              <div className="rounded-md bg-[var(--ws-color-warning-soft)] p-3 space-y-2">
                 <div className="flex items-center gap-1.5 text-sm font-medium text-text-base">
                   <ShieldAlert className="h-4 w-4 text-[var(--ws-color-warning)]" />
                   检测到超过半数讲义待删除，需二次确认（{massDeleteState.pendingDeletePaths.length} 篇
@@ -577,11 +577,11 @@ const GithubSyncDialog: FC<GithubSyncDialogProps> = ({
               {runs.length === 0 ? (
                 <div className="text-xs text-text-tertiary py-2">暂无同步记录</div>
               ) : (
-                <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                <div className="divide-y divide-border-secondary max-h-48 overflow-y-auto">
                   {runs.map((r) => (
                     <div
                       key={r.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-border-secondary px-2.5 py-1.5 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 px-1 py-2 text-xs"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <Badge variant={r.status === "success" ? "default" : r.status === "running" ? "secondary" : "destructive"}>

@@ -12,7 +12,7 @@ html, body {
   --ws-control-bg: var(--ws-color-surface);
   --ws-control-border: var(--ws-color-border);
   --ws-control-action-bg: var(--ws-color-surface);
-  --ws-control-action-border: var(--ws-color-border);
+  --ws-control-action-border: color-mix(in srgb, var(--ws-color-border) 78%, transparent);
 }
 
 /* XBK 保留已确认的白色输入与细边框，作为嵌入式控件的参照。 */
@@ -26,7 +26,9 @@ html, body {
 .ws-embedded-controls .ws-admin-filter-bar {
   margin-bottom: calc(var(--ws-space-unit) * 3);
   padding-block: calc(var(--ws-space-unit) * 1);
-  border-bottom: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .ws-embedded-controls .ws-articles-toolbar {
@@ -65,11 +67,21 @@ html, body {
   background: transparent;
 }
 
+.ws-table-card__footer button:not([role="combobox"]) {
+  border-color: transparent;
+  background: transparent;
+}
+
+.ws-table-card__footer button:not([role="combobox"]):hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--ws-color-hover-bg);
+}
+
 .ws-embedded-controls .ws-data-table {
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  border-radius: var(--ws-radius-sm);
+  border: 0;
+  border-radius: 0;
   box-shadow: none;
-  background: var(--ws-color-surface);
+  background: transparent;
 }
 
 .ws-embedded-controls .ws-table-card .ws-data-table {
@@ -84,11 +96,15 @@ html, body {
   border-spacing: 0;
 }
 
-.ws-embedded-controls .ws-data-table thead,
+.ws-embedded-controls .ws-data-table thead {
+  background: var(--ws-table-header-bg);
+  border: 0;
+}
+
 .ws-embedded-controls .ws-data-table thead tr {
   background: var(--ws-table-header-bg);
-  border-top: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  border-bottom: var(--ws-border-width) solid var(--ws-color-border);
+  border-top: 0;
+  border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
 }
 
 .ws-embedded-controls .ws-data-table thead th {
@@ -105,6 +121,10 @@ html, body {
 .ws-embedded-controls .ws-data-table tbody tr {
   border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
   transition: background-color 0.14s ease;
+}
+
+.ws-embedded-controls .ws-data-table tbody tr:last-child {
+  border-bottom: 0;
 }
 
 .ws-embedded-controls .ws-data-table tbody td {
@@ -125,18 +145,20 @@ html, body {
   box-shadow: inset 0.1875rem 0 0 var(--ws-color-primary);
 }
 
-/* 去卡片化一体化摘要条：直落画布 + 底部发丝线，取消外框包裹 */
-.ws-c1-stat-inline {
+/* 去卡片化一体化摘要条：直落画布 + 底部轻发丝线，取消外框与渐变底盒 */
+.ws-c1-stat-inline,
+.ws-embedded-controls .ws-admin-page .ws-c1-stat-inline {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: calc(var(--ws-space-unit) * 2) calc(var(--ws-space-unit) * 5);
-  padding-block: 0 calc(var(--ws-space-unit) * 3);
+  padding-block: 0 calc(var(--ws-space-unit) * 2.5);
   padding-inline: 0;
   border: 0;
   border-bottom: var(--ws-border-width) solid var(--ws-color-border-secondary);
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
   margin-bottom: calc(var(--ws-space-unit) * 3);
   font-size: var(--ws-text-sm);
 }
@@ -173,8 +195,23 @@ html, body {
 
 .ws-embedded-controls .ws-card[role="button"]:hover {
   transform: none;
-  --tw-translate-y: 0px;
-  border-color: var(--ws-color-primary);
+  --tw-translate-y: 0rem;
+  border-color: color-mix(in srgb, var(--ws-color-primary) 28%, var(--ws-color-border));
+  background: var(--ws-color-hover-bg);
+  box-shadow: none;
+}
+
+.ws-embedded-controls .ws-bulk-island {
+  border-color: var(--ws-color-border);
+  background: color-mix(in srgb, var(--ws-color-surface) 95%, transparent);
+  box-shadow: var(--ws-shadow-floating);
+}
+
+.ws-embedded-controls .ws-bulk-island__sep {
+  background: var(--ws-color-border-secondary);
+}
+
+.ws-embedded-controls .ws-admin-app-row:hover {
   box-shadow: none;
 }
 
@@ -242,8 +279,8 @@ html, body {
   display: flex;
   align-items: center;
   gap: calc(var(--ws-space-unit) * 1.75);
-  padding-right: calc(var(--ws-space-unit) * 2.5);
-  border-right: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  padding-right: calc(var(--ws-space-unit) * 1.5);
+  border-right: 0;
   height: 1.25rem;
   flex-shrink: 0;
 }
@@ -305,7 +342,7 @@ html, body {
   height: 2.125rem;
   flex-shrink: 0;
   border-radius: var(--ws-radius-sm);
-  box-shadow: inset 0 0 0 var(--ws-border-width) var(--ws-color-border-secondary);
+  box-shadow: none;
   color: var(--app-color, var(--ws-color-primary));
   background: var(--app-bg, var(--ws-color-primary-soft));
 }
@@ -327,17 +364,16 @@ html, body {
   height: var(--ws-control-height-sm);
   padding: 0 0.5625rem;
   border-radius: var(--ws-radius-sm);
-  border: var(--ws-border-width) solid transparent;
+  border: 0;
   background: var(--ws-color-surface-2);
   color: var(--ws-color-text-secondary);
   font-size: var(--ws-text-xs);
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 .ws-it-tile-sublink:hover {
   background: var(--app-bg, var(--ws-color-primary-soft));
-  border-color: var(--ws-color-border-secondary);
   color: var(--app-color, var(--ws-color-primary));
 }
 .ws-it-row-actions {
@@ -363,8 +399,15 @@ html, body {
   justify-content: space-between;
   padding-inline: calc(var(--ws-space-unit) * 2.25);
   gap: calc(var(--ws-space-unit) * 1);
+  border-color: transparent;
+  background: var(--ws-color-surface-2);
   font-size: var(--ws-text-xs);
   white-space: nowrap;
+}
+.ws-it-tile-action:hover {
+  border-color: transparent;
+  background: var(--ws-color-primary-soft);
+  color: var(--ws-color-primary);
 }
 .ws-it-tile-action svg { width: 0.8125rem; height: 0.8125rem; color: var(--ws-color-text-tertiary); }
 .ws-it-entry-switch { width: 2rem; height: 1.125rem; border-width: 0.125rem; }
@@ -454,17 +497,6 @@ html, body {
 }
 
 /* 当前批次：任务分析和公共文章页的连续工作区。 */
-.ws-task-analysis-section {
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
-  border-radius: var(--ws-radius-sm);
-  background: var(--ws-color-surface);
-  box-shadow: none;
-}
-
-.ws-task-analysis-section > :first-child {
-  border-color: var(--ws-color-border-secondary);
-}
-
 .ws-task-analysis-shell {
   background: var(--ws-main-canvas);
 }
@@ -483,11 +515,15 @@ html, body {
 }
 
 .ws-task-analysis-section {
-  border: var(--ws-border-width) solid var(--ws-color-border-secondary);
+  border: 0;
   border-radius: var(--ws-radius-md);
-  background: var(--ws-color-surface);
+  background: var(--ws-color-surface-2);
   padding: var(--ws-panel-padding);
   box-shadow: none;
+}
+
+.ws-task-analysis-section > :first-child {
+  border-color: var(--ws-color-border-secondary);
 }
 
 .ws-task-analysis-section > h2,
@@ -525,8 +561,9 @@ html, body {
 
 .ws-task-result-shell section.rounded-2xl,
 .ws-task-result-shell section.rounded-xl {
-  border-color: var(--ws-color-border-secondary);
+  border: 0;
   border-radius: var(--ws-radius-md);
+  background: var(--ws-color-surface-2);
   box-shadow: none;
 }
 

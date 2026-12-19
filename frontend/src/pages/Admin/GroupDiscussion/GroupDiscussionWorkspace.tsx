@@ -231,7 +231,7 @@ const GroupDiscussionAdminTab: React.FC = () => {
 
       <section
         aria-label="小组讨论会话与详情分栏"
-        className="flex min-h-0 flex-1 flex-col overflow-hidden border-t border-[var(--ws-color-border-secondary)] bg-surface lg:flex-row"
+        className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--ws-radius-md)] bg-surface lg:flex-row"
       >
         <SessionListPane
           sessions={sessions}

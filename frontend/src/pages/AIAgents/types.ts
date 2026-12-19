@@ -52,9 +52,7 @@ export interface AgentSidebarProps {
   sessions: ConversationSummary[];
   currentSessionId: string | null;
   historyVisible: boolean;
-  showHeader?: boolean;
   onAgentChange: (agentId: string) => void;
-  onToggleSidebar: () => void;
   onStartNewConversation: () => void;
   onSelectSession: (sessionId: string) => void;
 }

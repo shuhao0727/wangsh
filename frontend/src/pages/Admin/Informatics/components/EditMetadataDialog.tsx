@@ -69,7 +69,7 @@ const EditMetadataDialog: FC<EditMetadataDialogProps> = ({
           </DialogDescription>
         </DialogHeader>
         {note?.source_path ? (
-          <div className="rounded-sm border border-border-secondary bg-surface-2 px-3 py-2 text-xs text-text-secondary">
+          <div className="rounded-sm bg-surface-2 px-3 py-2 text-xs text-text-secondary">
             当前讲义关联 GitHub 路径 <span className="font-mono text-text-base">{note.source_path}</span>
             ，后续同步仍可能更新标题、分类或正文内容。
           </div>
@@ -106,7 +106,7 @@ const EditMetadataDialog: FC<EditMetadataDialogProps> = ({
               maxLength={500}
             />
           </div>
-          <div className="flex items-center justify-between rounded-sm border border-border-secondary px-3 py-2">
+          <div className="flex items-center justify-between rounded-sm bg-surface-2 px-3 py-2">
             <Label htmlFor="meta-published" className="cursor-pointer">
               公开发布（前台公开可见）
             </Label>

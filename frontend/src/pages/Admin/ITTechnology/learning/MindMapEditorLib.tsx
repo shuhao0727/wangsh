@@ -135,7 +135,7 @@ const MindMapEditorLib: React.FC<Props> = ({ mindmapId, initialTitle, initialMar
           <span aria-hidden="true" className="h-4 w-px shrink-0 bg-[var(--ws-color-border-secondary)]" />
           <span className="min-w-0 truncate text-sm font-medium text-text-base">{title}</span>
         </div>
-        <div className="border-b border-[var(--ws-color-border-secondary)] bg-warning-soft px-4 py-3 text-sm text-warning">
+        <div className="bg-warning-soft px-4 py-3 text-sm text-warning">
           {MINDMAP_EDITOR_UNAVAILABLE_MESSAGE}
         </div>
         <div className="min-h-0 flex-1 p-4">

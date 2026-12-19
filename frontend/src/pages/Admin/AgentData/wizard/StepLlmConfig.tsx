@@ -93,7 +93,7 @@ export const StepLlmConfig: React.FC<StepLlmConfigProps> = ({
 
   return (
     <section aria-labelledby="wizard-step-3-title" className="space-y-6">
-      <div className="border-b border-[var(--ws-color-border-secondary)] pb-4">
+      <div className="pb-1">
         <h2 id="wizard-step-3-title" className="text-base font-medium text-text-base">
           配置 LLM 分析
         </h2>
@@ -188,7 +188,7 @@ export const StepLlmConfig: React.FC<StepLlmConfigProps> = ({
       </div>
 
       {/* 自定义提示词展开区 */}
-      <div className="border-t border-[var(--ws-color-border-secondary)] pt-5">
+      <div className="pt-2">
         <button
           type="button"
           aria-expanded={showPromptEditor}
@@ -222,7 +222,7 @@ export const StepLlmConfig: React.FC<StepLlmConfigProps> = ({
             />
 
             {saveTemplateOpen ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] p-2.5">
+              <div className="flex flex-wrap items-center gap-2 rounded-sm bg-[var(--ws-color-surface-2)] p-2.5">
                 <Input
                   aria-label="新模板名称"
                   value={newTemplateName}
@@ -272,7 +272,7 @@ export const StepLlmConfig: React.FC<StepLlmConfigProps> = ({
 
                 {promptTemplateId &&
                   (confirmDeleteTemplate ? (
-                    <div className="inline-flex items-center gap-2 rounded-sm border border-[var(--ws-color-border-secondary)] bg-error-soft px-3 py-1">
+                    <div className="inline-flex items-center gap-2 rounded-sm bg-error-soft px-3 py-1">
                       <span className="text-xs text-destructive">
                         确认删除「{selectedTemplate?.name}」？
                       </span>

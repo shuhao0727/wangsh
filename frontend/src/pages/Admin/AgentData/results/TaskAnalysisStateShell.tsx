@@ -71,23 +71,23 @@ const TaskAnalysisStateShell: React.FC<TaskAnalysisStateShellProps> = ({
           className="ws-task-result-content mx-auto w-full flex-1 space-y-4"
         >
           <span className="sr-only">{resolvedTitle}</span>
-          <div className="overflow-hidden rounded-md border border-[var(--ws-color-border-secondary)] bg-surface shadow-none">
-            <div className="flex flex-wrap items-center gap-5 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] px-4 py-3 sm:px-5">
+          <div className="overflow-hidden rounded-[var(--ws-radius-md)] bg-surface shadow-none">
+            <div className="flex flex-wrap items-center gap-5 bg-[var(--ws-color-surface-2)] px-4 py-3 sm:px-5">
               <div className="h-3.5 w-36 animate-pulse rounded bg-[var(--ws-color-surface-3)]" />
-              <div className="h-3.5 w-24 animate-pulse rounded bg-[var(--ws-color-surface-2)]" />
-              <div className="h-3.5 w-44 animate-pulse rounded bg-[var(--ws-color-surface-2)]" />
+              <div className="h-3.5 w-24 animate-pulse rounded bg-surface" />
+              <div className="h-3.5 w-44 animate-pulse rounded bg-surface" />
             </div>
-            <div className="grid grid-cols-2 gap-px bg-[var(--ws-color-border-secondary)] sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 p-4 sm:grid-cols-4">
               {Array.from({ length: 4 }).map((_, index) => (
-                <div key={index} className="space-y-2.5 bg-surface px-4 py-3.5 sm:px-5">
-                  <div className="h-3 w-16 animate-pulse rounded bg-[var(--ws-color-surface-2)]" />
+                <div key={index} className="space-y-2.5 rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-4 py-3.5">
+                  <div className="h-3 w-16 animate-pulse rounded bg-surface" />
                   <div className="h-6 w-20 animate-pulse rounded bg-[var(--ws-color-surface-3)]" />
                 </div>
               ))}
             </div>
           </div>
-          <div className="rounded-md border border-[var(--ws-color-border-secondary)] bg-surface p-4 shadow-none sm:p-5">
-            <div className="space-y-2 border-b border-[var(--ws-color-border-secondary)] pb-3">
+          <div className="rounded-[var(--ws-radius-md)] bg-surface p-4 shadow-none sm:p-5">
+            <div className="space-y-2 pb-1">
               <div className="h-4 w-32 animate-pulse rounded bg-[var(--ws-color-surface-3)]" />
               <div className="h-3 w-60 animate-pulse rounded bg-[var(--ws-color-surface-2)]" />
             </div>
@@ -98,10 +98,10 @@ const TaskAnalysisStateShell: React.FC<TaskAnalysisStateShellProps> = ({
         <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
           <div
             role={mode === "error" ? "alert" : "status"}
-            className="w-full max-w-md rounded-md border border-[var(--ws-color-border-secondary)] bg-surface px-6 py-8 text-center shadow-none"
+            className="w-full max-w-md rounded-[var(--ws-radius-md)] bg-surface px-6 py-8 text-center shadow-none"
           >
             <div
-              className={`mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--ws-color-border-secondary)] ${
+              className={`mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-full ${
                 mode === "error" && !isNotFound
                   ? "bg-error-soft text-destructive"
                   : "bg-[var(--ws-color-surface-2)] text-text-secondary"

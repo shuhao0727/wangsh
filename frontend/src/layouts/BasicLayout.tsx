@@ -34,6 +34,7 @@ const FULL_HEIGHT_PATHS = [
   /^\/articles(\/|$)/,
   /^\/informatics(\/|$)/,
   /^\/it-technology(\/|$)/,
+  /^\/personal-programs(\/|$)/,
   /^\/xbk(\/|$)/,
 ];
 

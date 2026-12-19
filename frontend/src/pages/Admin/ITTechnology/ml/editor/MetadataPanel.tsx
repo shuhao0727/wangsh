@@ -93,7 +93,7 @@ export const MetadataPanel: React.FC<MetadataPanelProps> = ({ chapter, allChapte
 
   return (
     <div className="ws-book-metadata flex h-full min-h-0 flex-col bg-surface">
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 py-2.5">
+      <div className="flex shrink-0 items-center justify-between gap-2 bg-[var(--ws-color-surface-2)] px-3 py-2.5">
         <h3 className="text-xs font-medium text-text-base">章节设置</h3>
         <span
           className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${
@@ -201,8 +201,8 @@ export const MetadataPanel: React.FC<MetadataPanelProps> = ({ chapter, allChapte
             {chapter.prerequisites.map((slug) => (
               <Badge
                 key={slug}
-                variant="outline"
-                className="cursor-pointer gap-1 border-[var(--ws-color-border-secondary)] text-xs font-normal"
+                variant="secondary"
+                className="cursor-pointer gap-1 text-xs font-normal"
                 onClick={() => patch({ prerequisites: chapter.prerequisites.filter((item) => item !== slug) })}
               >
                 {allChapters.find((candidate) => candidate.slug === slug)?.title ?? slug}
@@ -253,7 +253,7 @@ export const MetadataPanel: React.FC<MetadataPanelProps> = ({ chapter, allChapte
       />
 
       {/* Enabled Toggle */}
-      <div className="flex items-center justify-between gap-2 border-t border-[var(--ws-color-border-secondary)] pt-2.5">
+      <div className="flex items-center justify-between gap-2 rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3 py-2">
         <Label htmlFor="ml-book-chapter-enabled" className="text-xs font-medium text-text-secondary">启用章节</Label>
         <Switch
           id="ml-book-chapter-enabled"

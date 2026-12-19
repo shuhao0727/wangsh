@@ -154,7 +154,7 @@ const KnowledgePointsTab: React.FC = () => {
       <div className="flex flex-col space-y-3.5 pb-4 lg:col-span-8 lg:min-h-0 lg:pb-0">
         {selectedId !== null ? (
           <>
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] pb-2.5">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pb-1">
               <h3 className="text-sm font-medium text-text-base">编辑考点总结</h3>
               <div className="flex items-center gap-2">
                 <Button
@@ -221,7 +221,7 @@ const KnowledgePointsTab: React.FC = () => {
 
             {previewMode ? (
               <div
-                className="it-exam-rich-html min-h-0 flex-1 overflow-y-auto rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-4 text-sm"
+                className="it-exam-rich-html min-h-0 flex-1 overflow-y-auto rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] p-4 text-sm"
                 dangerouslySetInnerHTML={{ __html: renderSafeHtml(summaryMd) }}
               />
             ) : (

@@ -74,7 +74,7 @@ const AdminTablePanel: React.FC<Props> = ({
             description={errorDescription}
             action={
               onRetry ? (
-                <Button variant="outline" size="sm" className="text-sm" onClick={onRetry}>
+                <Button variant="secondary" size="sm" className="text-sm" onClick={onRetry}>
                   <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
                   重试
                 </Button>

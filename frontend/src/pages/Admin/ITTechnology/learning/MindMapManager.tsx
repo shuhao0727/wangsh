@@ -213,21 +213,21 @@ const MindMapManager: React.FC<MindMapManagerProps> = ({ embedded = false }) => 
     return (
       <div
         key={item.id}
-        className="group relative flex flex-col rounded-sm border border-[var(--ws-color-border-secondary)] bg-surface transition-colors duration-150 hover:border-[var(--ws-color-border-strong)] hover:bg-[var(--ws-color-hover-bg)]"
+        className="group relative flex flex-col rounded-[var(--ws-radius-md)] bg-transparent p-1.5 transition-colors duration-150 hover:bg-[var(--ws-color-hover-bg)]"
       >
         {/* 缩略预览 */}
         <div
-          className="relative h-40 w-full cursor-pointer overflow-hidden rounded-t-sm border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-2"
+          className="relative h-40 w-full cursor-pointer overflow-hidden rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] p-2"
           onClick={() => openMindmap(item)}
         >
           <MindMapViewer markdown={item.content?.markdown || `# ${item.title}`} compact />
-          <span className="pointer-events-none absolute right-2 top-2 rounded-sm bg-surface px-1.5 py-0.5 font-mono text-xs text-text-tertiary ring-1 ring-inset ring-[var(--ws-color-border-secondary)] tabular-nums">
+          <span className="pointer-events-none absolute right-2 top-2 rounded-sm bg-surface px-1.5 py-0.5 font-mono text-xs text-text-tertiary tabular-nums">
             {nodeCount} 节点
           </span>
         </div>
 
         {/* 底部信息 */}
-        <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2 px-1.5 pb-1 pt-2.5">
           <div className="min-w-0 flex-1">
             <button
               type="button"

@@ -44,7 +44,7 @@ export const FloatingBulkBar: React.FC<FloatingBulkBarProps> = ({
         variant="ghost"
         size="sm"
         onClick={onClear}
-        className="h-7 gap-1 px-2 text-xs text-text-secondary hover:text-text-base"
+        className="h-[var(--ws-control-height-sm)] gap-1 px-2 text-xs text-text-secondary hover:text-text-base"
         aria-label="取消选择"
       >
         <X className="h-3.5 w-3.5" aria-hidden="true" />

@@ -208,7 +208,7 @@ const UserForm: React.FC<UserFormProps> = ({
               </div>
             </div>
 
-            <div className="space-y-3.5 border-t border-[var(--ws-color-border-secondary)] pt-4">
+            <div className="space-y-3.5 pt-1">
               <div className="text-xs font-medium tracking-wide text-[var(--ws-color-text-tertiary)]">
                 班级与状态
               </div>
@@ -298,7 +298,7 @@ const UserForm: React.FC<UserFormProps> = ({
               </div>
             </div>
 
-            <DialogFooter className="gap-2 border-t border-[var(--ws-color-border-secondary)] pt-4 sm:space-x-0">
+            <DialogFooter className="gap-2 pt-2 sm:space-x-0">
               <Button
                 type="button"
                 variant="outline"

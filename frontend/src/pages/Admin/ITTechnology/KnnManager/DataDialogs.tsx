@@ -23,7 +23,7 @@ export function HistoryDialog({ batchId, studentNo, onClose }: { batchId: string
       <DialogHeader><DialogTitle>学号 <span className="font-mono tabular-nums">{studentNo}</span> · 答案记录</DialogTitle></DialogHeader>
       {loading ? <p role="status" className="py-8 text-center text-sm text-text-secondary">正在读取答案…</p> : error ?
         <div role="alert" className="space-y-3"><p className="text-sm text-error">{error}</p><Button variant="outline" size="sm" onClick={() => setAttempt(n => n + 1)}>重试</Button></div> :
-        answers.map((answer, index) => <details key={answer.revision} open={index === 0} className="border-t border-[var(--ws-color-border-secondary)] pt-3">
+        answers.map((answer, index) => <details key={answer.revision} open={index === 0} className="border-t border-[var(--ws-color-border-secondary)] pt-3 first:border-t-0 first:pt-0">
           <summary className="cursor-pointer text-sm font-medium">第 {answer.revision} 次提交{index === 0 ? " · 当前生效" : ""}<span className="ml-3 font-mono text-xs font-normal text-text-secondary tabular-nums">{timeText(answer.submitted_at)}</span></summary>
           <div className="py-2"><AnswerSummary features={answer.features} label={answer.label} /></div>
         </details>)}

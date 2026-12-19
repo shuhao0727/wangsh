@@ -109,7 +109,7 @@ export default function KnnManager({ onBack, backLabel = "IT 应用" }: { onBack
   const totalSubmitted = (batches.data ?? []).reduce((sum, b) => sum + (b.submitted || 0), 0);
 
   return <div className="ws-embedded-controls flex h-full min-h-0 min-w-0 flex-1 flex-col text-text-base">
-    <header className="mb-3.5 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] pb-3">
+    <header className="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-3 pb-0.5">
       <div className="flex min-w-0 items-center gap-2.5">
         <Button
           variant="ghost"
@@ -191,7 +191,7 @@ export default function KnnManager({ onBack, backLabel = "IT 应用" }: { onBack
         ) : detail.isError ?
           <div role="alert" className="space-y-3 py-12 text-center"><p className="text-sm text-error">{knnError(detail.error)}</p><Button variant="outline" size="sm" onClick={() => void detail.refetch()}>重试</Button></div> : batch &&
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-            <div className="flex shrink-0 flex-wrap items-start justify-between gap-4 border-b border-[var(--ws-color-border-secondary)] pb-3.5">
+            <div className="flex shrink-0 flex-wrap items-start justify-between gap-4 pb-2">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-base font-medium text-text-base">{batch.title}</h3>
@@ -259,8 +259,8 @@ export default function KnnManager({ onBack, backLabel = "IT 应用" }: { onBack
                 </Button>
               </div>
             </div>
-            {error && <div role="alert" className="mt-3 flex shrink-0 items-start justify-between gap-3 rounded-sm border border-[var(--ws-color-error-light)] bg-error-soft px-4 py-2.5 text-sm text-error"><p>{error}</p><Button variant="ghost" size="sm" className="h-[var(--ws-control-height-sm)]" onClick={() => setError("")}>收起</Button></div>}
-            {batch.missing > 0 && <details className="shrink-0 border-b border-[var(--ws-color-border-secondary)] py-3"><summary className="cursor-pointer text-sm text-text-secondary">未提交学号 · <span className="font-mono tabular-nums">{batch.missing}</span> 人</summary><div className="mt-2.5 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">{batch.rows.filter(row => !row.current_revision).map(row => <span key={row.student_no} className="min-w-8 rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-2 py-0.5 text-center font-mono text-xs text-text-secondary tabular-nums">{row.student_no}</span>)}</div></details>}
+            {error && <div role="alert" className="mt-3 flex shrink-0 items-start justify-between gap-3 rounded-sm bg-error-soft px-4 py-2.5 text-sm text-error"><p>{error}</p><Button variant="ghost" size="sm" className="h-[var(--ws-control-height-sm)]" onClick={() => setError("")}>收起</Button></div>}
+            {batch.missing > 0 && <details className="shrink-0 border-b border-[var(--ws-color-border-secondary)] py-3"><summary className="cursor-pointer text-sm text-text-secondary">未提交学号 · <span className="font-mono tabular-nums">{batch.missing}</span> 人</summary><div className="mt-2.5 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">{batch.rows.filter(row => !row.current_revision).map(row => <span key={row.student_no} className="min-w-8 rounded-sm bg-[var(--ws-color-surface-2)] px-2 py-0.5 text-center font-mono text-xs text-text-secondary tabular-nums">{row.student_no}</span>)}</div></details>}
             <RosterPanel key={batch.id} batch={batch} busy={busy} onRefill={refill} onHistory={setHistory} />
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[var(--ws-color-border-secondary)] pt-3">
               <span className="font-mono text-xs text-text-secondary tabular-nums">{batch.frozen_at ? `课堂数据已冻结 · ${formatShortTime(batch.frozen_at)}` : "课堂数据尚未冻结"}</span>
@@ -305,7 +305,7 @@ function BatchList({ batches, busy, formatTime, onOpen, onExport, onRemove }: {
 }) {
   return <div className="min-h-0 flex-1 overflow-auto">
     <table className="w-full min-w-[52rem] border-collapse text-left text-sm">
-      <thead className="sticky top-0 z-10 border-y border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-xs text-text-secondary">
+      <thead className="sticky top-0 z-10 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-table-header-bg)] text-xs text-text-secondary">
         <tr>
           <th className="px-3.5 py-2.5 font-medium">批次</th>
           <th className="w-24 whitespace-nowrap px-3.5 py-2.5 font-medium">状态</th>

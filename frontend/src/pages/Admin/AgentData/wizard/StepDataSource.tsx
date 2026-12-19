@@ -67,7 +67,7 @@ export const StepDataSource: React.FC<StepDataSourceProps> = ({
 }) => {
   return (
     <section aria-labelledby="wizard-step-1-title" className="space-y-6">
-      <div className="border-b border-[var(--ws-color-border-secondary)] pb-4">
+      <div className="pb-1">
         <h2 id="wizard-step-1-title" className="text-base font-medium text-text-base">
           选择数据源
         </h2>
@@ -180,7 +180,7 @@ export const StepDataSource: React.FC<StepDataSourceProps> = ({
         {dateRangeInvalid && (
           <div
             role="alert"
-            className="flex items-center gap-2 rounded-sm border border-[var(--ws-color-border-secondary)] bg-error-soft px-3.5 py-2.5 text-xs text-destructive sm:col-span-2"
+            className="flex items-center gap-2 rounded-sm bg-error-soft px-3.5 py-2.5 text-xs text-destructive sm:col-span-2"
           >
             <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>开始日期不能晚于结束日期，请调整查询时间区间。</span>
@@ -188,7 +188,7 @@ export const StepDataSource: React.FC<StepDataSourceProps> = ({
         )}
       </div>
 
-      <div className="border-t border-[var(--ws-color-border-secondary)] pt-5">
+      <div className="pt-2">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <span id="wizard-bucket-label" className={FIELD_LABEL_CLASS}>
@@ -201,9 +201,9 @@ export const StepDataSource: React.FC<StepDataSourceProps> = ({
           <div
             role="radiogroup"
             aria-labelledby="wizard-bucket-label"
-            className="inline-flex w-fit overflow-hidden rounded-sm border border-[var(--ws-color-border)] bg-surface"
+            className="inline-flex w-fit gap-1 rounded-sm bg-[var(--ws-color-surface-2)] p-1"
           >
-            {BUCKET_OPTIONS.map((opt, idx) => {
+            {BUCKET_OPTIONS.map((opt) => {
               const selected = bucketSeconds === opt.value;
               return (
                 <button
@@ -212,12 +212,10 @@ export const StepDataSource: React.FC<StepDataSourceProps> = ({
                   role="radio"
                   aria-checked={selected}
                   onClick={() => onBucketSecondsChange(opt.value)}
-                  className={`inline-flex h-9 items-center justify-center px-4 font-mono text-sm font-medium tabular-nums transition-colors ${FOCUS_RING_CLASS} ${
-                    idx > 0 ? "border-l border-[var(--ws-color-border-secondary)]" : ""
-                  } ${
+                  className={`inline-flex h-9 items-center justify-center rounded-sm px-4 font-mono text-sm font-medium tabular-nums transition-colors ${FOCUS_RING_CLASS} ${
                     selected
                       ? "bg-primary-soft text-primary"
-                      : "bg-surface text-text-secondary hover:bg-[var(--ws-color-hover-bg)] hover:text-text-base"
+                      : "bg-transparent text-text-secondary hover:bg-surface hover:text-text-base"
                   }`}
                 >
                   {opt.label}

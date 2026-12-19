@@ -317,7 +317,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="gap-4 sm:max-w-2xl">
-        <DialogHeader className="space-y-1 border-b border-[var(--ws-color-border-secondary)] pb-3.5">
+        <DialogHeader className="space-y-1 pb-1">
           <DialogTitle className="text-base font-medium text-text-base">
             {editingId ? "编辑活动" : "创建活动"}
           </DialogTitle>
@@ -390,7 +390,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                           活动类型
                         </FormLabel>
                         <FormControl>
-                          <div className="inline-flex h-[var(--ws-control-height)] items-center rounded-sm border border-[var(--ws-color-border)] bg-[var(--ws-color-surface-2)] p-0.5">
+                          <div className="inline-flex h-[var(--ws-control-height)] items-center rounded-sm bg-[var(--ws-color-surface-2)] p-0.5">
                             {[
                               { value: "vote", label: "投票 / 选择" },
                               { value: "fill_blank", label: "填空" },
@@ -402,7 +402,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                                 className={cn(
                                   "h-full rounded-sm px-3.5 text-sm transition-colors",
                                   field.value === item.value
-                                    ? "bg-surface font-medium text-primary ring-1 ring-inset ring-[var(--ws-color-border-secondary)]"
+                                    ? "bg-surface font-medium text-primary"
                                     : "text-text-secondary hover:text-text-base",
                                 )}
                                 onClick={() => {
@@ -491,7 +491,7 @@ const ActivityFormDialog: React.FC<ActivityFormDialogProps> = ({
                         {(formValues.options || []).map((option, idx) => (
                           <div key={idx} className="flex items-start gap-2">
                             <span
-                              className="grid h-[var(--ws-control-height)] w-9 shrink-0 place-content-center rounded-sm border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] font-mono text-xs font-medium text-text-secondary"
+                              className="grid h-[var(--ws-control-height)] w-9 shrink-0 place-content-center rounded-sm bg-[var(--ws-color-surface-2)] font-mono text-xs font-medium text-text-secondary"
                               aria-hidden="true"
                             >
                               {option.key}

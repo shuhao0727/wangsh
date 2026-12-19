@@ -269,7 +269,7 @@ export const getActivityColumns = (
           <div className="flex items-center gap-3">
             <div
               className={cn(
-                "grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)] ring-1 ring-inset ring-[var(--ws-color-border-secondary)]",
+                "grid h-8 w-8 shrink-0 place-content-center rounded-[var(--ws-radius-sm)]",
                 typeMeta.avatarClassName,
               )}
               aria-hidden="true"

@@ -140,7 +140,7 @@ export default function ArticleMarkdownEditorCard({
         <div
           role="group"
           aria-label="编辑视图模式"
-          className="inline-flex shrink-0 items-center rounded-md border border-border-secondary bg-surface p-0.5"
+          className="inline-flex shrink-0 items-center rounded-md bg-surface p-0.5"
         >
           {modeOptions
             .filter((item) => item.visible)
@@ -187,11 +187,11 @@ export default function ArticleMarkdownEditorCard({
           <FileCode2 className="h-3.5 w-3.5 text-text-tertiary" />
           Markdown
         </span>
-        <span className="inline-flex items-center gap-1 border-l border-border-secondary pl-3 text-xs tabular-nums text-text-secondary">
+        <span className="inline-flex items-center gap-1 pl-1 text-xs tabular-nums text-text-secondary">
           <BarChart2 className="h-3.5 w-3.5 text-primary" />
           {lineCount} 行 · {content.length} 字
         </span>
-        <span className="inline-flex items-center gap-1 border-l border-border-secondary pl-3 text-xs tabular-nums text-text-secondary">
+        <span className="inline-flex items-center gap-1 pl-1 text-xs tabular-nums text-text-secondary">
           <Clock className="h-3.5 w-3.5 text-success" />
           预计 {estimatedMinutes} 分钟阅读
         </span>

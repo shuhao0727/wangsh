@@ -24,7 +24,7 @@ const NotFoundPage: React.FC = () => {
     >
       <section
         aria-labelledby="not-found-title"
-        className="w-full max-w-md rounded-[var(--ws-radius-xl)] border border-[var(--ws-dawn-glass-border)] bg-[var(--ws-dawn-glass-strong)] px-8 py-10 text-center shadow-md backdrop-blur-md"
+        className="w-full max-w-md rounded-[var(--ws-radius-xl)] bg-[var(--ws-dawn-glass-strong)] px-8 py-10 text-center shadow-none backdrop-blur-md"
       >
         <div className="inline-flex items-center gap-2 text-sm font-medium text-text-secondary">
           <span
@@ -46,7 +46,7 @@ const NotFoundPage: React.FC = () => {
 
         <div
           aria-hidden="true"
-          className="mx-auto my-4 h-px w-12 bg-[var(--ws-color-border)]"
+          className="mx-auto my-4 h-px w-12 bg-[var(--ws-color-border-secondary)]"
         />
 
         <h1
@@ -62,7 +62,7 @@ const NotFoundPage: React.FC = () => {
 
         {currentPath && currentPath !== "/" ? (
           <p
-            className="mt-4 inline-block max-w-full truncate rounded-[var(--ws-radius-sm)] border border-[var(--ws-color-border-secondary)] bg-surface px-3 py-1 font-mono text-xs text-text-tertiary"
+            className="mt-4 inline-block max-w-full truncate rounded-[var(--ws-radius-sm)] bg-[var(--ws-color-surface-2)] px-3 py-1 font-mono text-xs text-text-tertiary"
             title={currentPath}
           >
             {currentPath}

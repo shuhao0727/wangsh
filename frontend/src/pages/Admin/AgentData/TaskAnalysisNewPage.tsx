@@ -210,7 +210,7 @@ const TaskAnalysisNewPage: React.FC = () => {
 
         <span
           aria-live="polite"
-          className="inline-flex shrink-0 items-center rounded-full border border-[var(--ws-color-border-secondary)] bg-primary-soft px-3 py-1 font-mono text-xs font-medium tabular-nums text-primary"
+          className="inline-flex shrink-0 items-center rounded-full bg-primary-soft px-3 py-1 font-mono text-xs font-medium tabular-nums text-primary"
         >
           {saving ? `执行中 ${progress}%` : `步骤 ${step} / ${STEP_ITEMS.length}`}
         </span>
@@ -228,13 +228,13 @@ const TaskAnalysisNewPage: React.FC = () => {
       ) : (
         <main className="flex-1 overflow-y-auto">
           <div className="ws-task-analysis-content max-w-4xl">
-            <div className="overflow-hidden rounded-[var(--ws-radius-md)] border border-[var(--ws-color-border-secondary)] bg-surface">
+            <div className="overflow-hidden rounded-[var(--ws-radius-md)] bg-surface">
               <WizardStepRail currentStep={step} onJumpToDoneStep={jumpToStep} />
 
               {agentsError && (
                 <div
                   role="alert"
-                  className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ws-color-border-secondary)] bg-error-soft px-5 py-3 text-sm text-destructive sm:px-7"
+                  className="flex flex-wrap items-center justify-between gap-3 bg-error-soft px-5 py-3 text-sm text-destructive sm:px-7"
                 >
                   <div className="flex items-center gap-2">
                     <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -338,7 +338,7 @@ const TaskAnalysisNewPage: React.FC = () => {
                 )}
               </div>
 
-              <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-workspace-muted)] px-5 py-4 sm:px-7">
+              <footer className="flex flex-wrap items-center justify-between gap-3 bg-[var(--ws-color-surface-2)] px-5 py-4 sm:px-7">
                 {step > 1 ? (
                   <Button type="button" variant="outline" className="h-9 px-4" onClick={goPrev}>
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />

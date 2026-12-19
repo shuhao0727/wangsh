@@ -435,7 +435,7 @@ const MindMapEditor: React.FC<Props> = ({ mindmapId, initialTitle, initialMarkdo
           <div
             role="group"
             aria-label="视图模式"
-            className="inline-flex items-center gap-0.5 rounded-lg border border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] p-0.5"
+            className="inline-flex items-center gap-0.5 rounded-lg bg-[var(--ws-color-surface-2)] p-0.5"
           >
             <Button
               size="sm"
@@ -444,7 +444,7 @@ const MindMapEditor: React.FC<Props> = ({ mindmapId, initialTitle, initialMarkdo
               onClick={() => setViewMode("edit")}
               className={`gap-1.5 rounded-md px-2.5 text-sm ${
                 viewMode === "edit"
-                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] shadow-sm hover:bg-[var(--ws-color-surface)]"
+                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] hover:bg-[var(--ws-color-surface)]"
                   : "text-[var(--ws-color-text-secondary)] hover:bg-transparent hover:text-[var(--ws-color-text)]"
               }`}
             >
@@ -458,7 +458,7 @@ const MindMapEditor: React.FC<Props> = ({ mindmapId, initialTitle, initialMarkdo
               onClick={() => setViewMode("split")}
               className={`gap-1.5 rounded-md px-2.5 text-sm ${
                 viewMode === "split"
-                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] shadow-sm hover:bg-[var(--ws-color-surface)]"
+                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] hover:bg-[var(--ws-color-surface)]"
                   : "text-[var(--ws-color-text-secondary)] hover:bg-transparent hover:text-[var(--ws-color-text)]"
               }`}
             >
@@ -472,7 +472,7 @@ const MindMapEditor: React.FC<Props> = ({ mindmapId, initialTitle, initialMarkdo
               onClick={() => setViewMode("preview")}
               className={`gap-1.5 rounded-md px-2.5 text-sm ${
                 viewMode === "preview"
-                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] shadow-sm hover:bg-[var(--ws-color-surface)]"
+                  ? "bg-[var(--ws-color-surface)] font-medium text-[var(--ws-color-primary)] hover:bg-[var(--ws-color-surface)]"
                   : "text-[var(--ws-color-text-secondary)] hover:bg-transparent hover:text-[var(--ws-color-text)]"
               }`}
             >
@@ -502,7 +502,7 @@ const MindMapEditor: React.FC<Props> = ({ mindmapId, initialTitle, initialMarkdo
               showCanvas ? "border-r border-[var(--ws-color-border-secondary)] max-[720px]:border-r-0 max-[720px]:border-b" : ""
             }`}
           >
-            <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 text-xs text-[var(--ws-color-text-secondary)]">
+            <div className="flex h-9 shrink-0 items-center justify-between gap-2 bg-[var(--ws-color-surface-2)] px-3 text-xs text-[var(--ws-color-text-secondary)]">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="shrink-0 font-medium text-[var(--ws-color-text-secondary)]">Markdown 源码</span>
                 {!markdown.trim() && (
@@ -538,7 +538,7 @@ const MindMapEditor: React.FC<Props> = ({ mindmapId, initialTitle, initialMarkdo
             aria-label="思维导图画布区"
             className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--ws-color-surface)]"
           >
-            <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--ws-color-border-secondary)] bg-[var(--ws-color-surface-2)] px-3 text-xs text-[var(--ws-color-text-secondary)]">
+            <div className="flex h-9 shrink-0 items-center justify-between gap-2 bg-[var(--ws-color-surface-2)] px-3 text-xs text-[var(--ws-color-text-secondary)]">
               <span className="shrink-0 font-medium text-[var(--ws-color-text-secondary)]">导图画布</span>
               <span className="shrink-0 text-[var(--ws-color-text-tertiary)]">滚轮缩放 · 拖拽平移</span>
             </div>

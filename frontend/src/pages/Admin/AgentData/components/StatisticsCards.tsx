@@ -95,11 +95,6 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
         </dd>
       </div>
 
-      <span
-        className="hidden h-3.5 w-px bg-[var(--ws-color-border)] sm:inline-block"
-        aria-hidden="true"
-      />
-
       {primaryItems.map((item) => (
         <div key={item.field} className="ws-c1-stat-chip items-center!">
           <span
@@ -127,11 +122,6 @@ const StatisticsCards: React.FC<StatisticsCardsProps> = ({
           </strong>
         </dd>
       </div>
-
-      <span
-        className="hidden h-3 w-px bg-[var(--ws-color-border-secondary)] sm:inline-block"
-        aria-hidden="true"
-      />
 
       {periodItems.map((item) => (
         <div key={item.field} className="ws-c1-stat-chip items-center!">
